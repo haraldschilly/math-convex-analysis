@@ -4809,7 +4809,9 @@ numbers and the scopes there stay.
 4. **The next version of the collected corrections note**, after these milestones and with what they find. In version 3,
    the literature paragraphs on [BC, Theorem 5.33 (iii) and Proposition 6.19 (iv)] should also mention the changed
    hypotheses in ReasBook, as `FINDINGS.md` does. Candidates so
-   far: [HT, Proposition IX.4]; [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
+   far: [HT, Proposition IX.4]; [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24]; [Beck, Theorem 14.3]
+   (limit points of alternating minimization; with the remark on Tseng's Theorem 4.1 (c), and credit to Yu's lecture notes for the
+   product domain); [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
    [NW, Algorithm 18.3] and [NW, Theorem 17.6], and [NW, Exercise 9.13] (small); the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
@@ -5125,18 +5127,20 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
       docstring now says what `ρ = 0` means;
     - consensus of several functions (Claude, 8 (c)): it needs the diagonal map with its adjoint and a statement for each
       function, which is not short.
-- [ ] the docking pass and, if the order of the plan asks for it, the paper.
+- [x] the docking pass (sixth run, see Reviews) and a count of what the library has of Beck (see the coverage
+  section). The next version of the paper follows after M26, as the author decided.
 
 ## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
 M17 (survey of 2026-12-03) are in parentheses. The lists of gaps are updated after M19 (2026-12-26), the percentages
-only where the entry says so.
+only where the entry says so. The row on Beck is a count of single results after M21 and not comparable with the
+other rows or with its earlier figures (55% before M17, 62% after it).
 
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%; without M21, updated at its end) | block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18) |
+| Beck | 70% of the theorems, lemmas and corollaries, 60% with definitions and examples (count of 2026-12-26, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
@@ -5146,6 +5150,72 @@ only where the entry says so.
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
 | Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
+
+### Beck, result by result
+
+Count of 2026-12-26, at the end of M21. Counted are the numbered theorems, lemmas, corollaries, definitions and
+examples of Chapters 2–15 (274 theorems, lemmas and corollaries, 184 definitions and examples), found by their headings in
+the book. Left out are remarks, assumptions and Chapter 1 (normed spaces and linear maps, Mathlib's field). A
+result counts as *full* if the library or Mathlib has its statement, also in a more general or corrected form, as *part* if
+only a part, a special case or the content without the form of the book is there, else as *open*; the percentage counts
+a part as one half. The starting point were the citations that the index of cited results reads (`site/book_index.py`).
+The Lean statement of each result counted as full or part was read against the book; results without a citation were
+searched for by statement in the library and in Mathlib.
+
+| Chapter | theorems, lemmas, corollaries: full / part / open | covered | definitions, examples: full / part / open | covered, all |
+|---|---|---|---|---|
+| 2 | 16 / 1 / 1 | 92% | 7 / 4 / 7 | 71% |
+| 3 | 20 / 9 / 13 | 58% | 12 / 7 / 14 | 53% |
+| 4 | 11 / 3 / 2 | 78% | 3 / 4 / 0 | 76% |
+| 5 | 9 / 2 / 3 | 71% | 4 / 5 / 6 | 57% |
+| 6 | 19 / 6 / 11 | 61% | 5 / 7 / 21 | 44% |
+| 7 | 9 / 0 / 0 | 100% | 5 / 11 / 6 | 63% |
+| 8 | 22 / 4 / 6 | 75% | 2 / 0 / 5 | 67% |
+| 9 | 14 / 0 / 0 | 100% | 4 / 0 / 3 | 86% |
+| 10 | 23 / 8 / 8 | 69% | 8 / 5 / 9 | 61% |
+| 11 | 1 / 5 / 9 | 23% | 0 / 0 / 2 | 21% |
+| 12 | 10 / 0 / 2 | 83% | 2 / 0 / 3 | 71% |
+| 13 | 8 / 2 / 6 | 56% | 4 / 0 / 2 | 59% |
+| 14 | 7 / 0 / 2 | 78% | 3 / 0 / 0 | 83% |
+| 15 | 2 / 0 / 0 | 100% | 2 / 0 / 2 | 67% |
+| all | 171 / 40 / 63 | 70% | 61 / 43 / 80 | 60% |
+
+Uncertainty: the numbers of results are exact (every number in each chapter is accounted for), the classification is a
+judgement by one reader. With parts counted as nothing or as full the overall figure is 51% or 69%, for theorems, lemmas and
+corollaries 62% or 77%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts as full where the book lets `f` be smooth on
+the interior of its domain (mostly Chapter 10); a statement for Hilbert spaces counts as full where the book has a
+general norm only as a frame; and a definition counts as full if the notion is used under another name. The other way
+round, all examples have the same weight as theorems, although several are numerical experiments. Results that the search
+missed would raise the figure.
+
+What is missing or only there in part, by number:
+
+- **Chapters 2–4** (tools): one-dimensional closed convex functions (2.22); half the squared norm
+  minus half the squared distance to any set (2.17); convexity from subgradients (3.11);
+  subgradients at relative interior points and unbounded subdifferentials (3.18–3.20); directional derivatives of
+  convex functions and of maxima as statements of their own (3.21–3.25; the max formula 3.26 only through Clarke's derivative
+  and as an inequality); the scalar chain rule (3.47) and explicit subdifferentials of compositions with norms and of the
+  distance (3.44–3.56, several); the value function beyond its multipliers (3.57–3.59); the simplex (3.69, 3.70), medians
+  and location problems (3.64–3.66); Fritz John conditions (3.76, 3.77); infimal convolutions as conjugates (4.19);
+  Lipschitz functions and bounded domains of conjugates (4.23).
+- **Chapters 5 and 6**: Taylor's formula with a Hessian in between (5.10); smoothness of infimal convolutions (5.30);
+  `ℓᵖ` norms and the log-sum-exp function (5.11, 5.15, 5.28); proximal points of functions of a norm (6.18–6.23) and
+  of the distance (6.43); projections onto a hyperplane or half-space with a box, onto level sets and epigraphs (6.27, 6.30–6.38);
+  sums of the largest entries and the squared `ℓ¹` norm (6.50, 6.51, 6.68–6.72); envelopes of separable functions (6.57–6.59).
+- **Chapter 7**: Schatten norms for general `p` and Ky Fan norms (7.23, 7.24), some rows of the lists of conjugates and proximal
+  maps.
+- **Chapter 8**: descent directions and the example where exact line search fails (8.1–8.6); the greedy projection
+  method (8.20, 8.21); the projected form of the stochastic subgradient method (8.35–8.37, proved without a constraint).
+- **Chapter 10**: monotonicity and Lipschitz continuity of the gradient mapping (10.9, 10.10) and rates for its norm
+  (10.26, 10.27); MFISTA (10.40), restarts for strongly convex functions (10.41); the calculus of
+  smooth approximations with its examples (10.43–10.50, 10.54, 10.55).
+- **Chapter 11**: block proximal gradient methods, cyclic and randomized; only the case of two blocks without
+  convexity (PALM) and the recursion 11.17 are there.
+- **Chapter 12**: rates of the dual block methods (12.17, 12.18).
+- **Chapter 13**: averaged rates for general `p` (13.13), the lower bound of Canon and Cullum (13.15–13.20), strongly convex level
+  sets (13.23), the randomized block method (13.29).
+- **Chapters 14 and 15**: the two auxiliary estimates 14.13 and 14.14 (inside a proof, not as statements); ADMM for robust and
+  `ℓᵖ` regression (15.6, 15.8).
 
 The author's decision (2026-12-04): the focus stays on optimization (global optimization, methods, Newton-type
 methods); M18 and M19 take the topics listed in their sections. The other directions (the survey's packages not
@@ -6314,3 +6384,31 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   error handling in `tools/mathlib_changes.sh`, three rows of `README.md`. The variant in the module docstring of
   `KakutaniFanGlicksberg.lean` keeps its short name, since the full one does not fit into a line; doc-gen4 links short
   names within a module.
+- 2026-12-26, sixth run of the `mathlib-sync` skill, on M21 (the files written or changed since `5e9eeb4`): Mathlib
+  stays at `affbfc3`, whose pin is one day old. All twelve tracked PRs are open (#45868, #39168, #41494, #43429, #41501,
+  #45720, #47157, #37951, #39393, #41477, #44928, #46264). **Mathlib**: of the new theorems whose statements use only
+  Mathlib's notions, 23 general ones were tried with `exact?` (four stopped by the heartbeat limit); none is in Mathlib. A
+  private lemma on the inner product of `ℝ` in `LegendreExamples.lean` was Mathlib's `Real.inner_apply` and is gone.
+  **Proved once** instead of several times:
+  - Fermat's rule for a convex plus a differentiable function, until now with four proofs: the core is
+    `ConvexOn.le_add_of_isMinOn_add` (`Gradient.lean`; on a set in a real vector space, with a directional derivative).
+    `le_add_of_isMinOn_coe_add` and `ConvexFun.hasSubgradientAt_neg_of_isMinOn_add` follow from it and moved to
+    `Cocoercive.lean`; `hasSubgradientAt_neg_iff_isMinOn` and `isMinOn_add_iff_forall_le` use it.
+  - Quadratic functions `x ↦ ½ xᵀ Q x + cᵀ x`: the expansion, the derivative and the convexity moved from
+    `NonEuclideanGradient.lean` to `BregmanDistance.lean`; the weak duality identity and the KKT theorem for quadratic
+    programs in `InteriorPointQP.lean` use them.
+  - Proximal maps of `τ * (σ * ∑ |x i|)`: the new `prox_const_mul_mul_sum_abs` (`Lasso.lean`) replaces the private
+    versions in the examples on dual methods and ADMM.
+  - Jensen's inequality for `f : E → EReal` (`ConvexFun.apply_sum_smul_le`, `ConvexFun.apply_average_le`) moved from
+    `ADMMErgodic.lean` to `Basic.lean`.
+
+  The scan for identical statements found two pairs, both intended. The unused-hypothesis scan (2,389 theorems, and
+  Batteries' linter for the instance arguments) found the finiteness assumptions of `diagCLM` and `edgeDiffCLM`, which are
+  dropped. No statement got weaker and no public name disappeared. 178512 → 178408 lines. Left, because the
+  statements differ: the recursions behind the rates (`mul_one_add_le_of_le_sub_mul_sq`, those of `NonEuclideanGradient.lean`,
+  `le_two_mul_div_of_le_sub_mul_add`, `le_div_of_le_mul_add`), the lemmas on quadratic growth at a minimizer (each already a few
+  lines from one subgradient inequality), the Lyapunov functions of the two ADMM proofs, and `prox_mul_sum_abs_entries`
+  (matrices). `tendsto_slope_of_hasFDerivWithinAt` is still needed.
+  Checks after the changes: build with `--wfail`, sources, axioms, `NonVacuity.lean`, examples, website and the
+  docstring and unused-argument linters pass; the vacuity scan of the 15 changed modules has no hit.
+  This run also counted what the library has of Beck's book, see "Beck, result by result" in the coverage section.

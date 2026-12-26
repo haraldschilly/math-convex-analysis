@@ -35,11 +35,12 @@ CI runs all of them on every push.
   never hold together is proved vacuously. `verify/Vacuity.lean` tries, with bounded automation (for theorems
   `contradiction`, `linarith`, `nlinarith`, `omega`, `simp_all`, `positivity`, `aesop`; for definitions `simp_all`,
   `linarith`, `constructor`, `cases`, `aesop`), to derive `False` from the hypotheses of every theorem, and to prove or
-  refute every `Prop`-valued definition for all arguments. On 2026-12-26 it scanned 7,748 theorems, 191 predicates and 88
-  set-valued definitions without a hit. This is a heuristic: automation cannot prove that hypotheses are consistent.
+  refute every `Prop`-valued definition for all arguments. After M21 (2026-12-26) it scanned 8,550 theorems, 210 predicates
+  and 92 set-valued definitions without a hit; the log of every CI run has the current numbers. This is a
+  heuristic: automation cannot prove that hypotheses are consistent.
 - **Concrete data.** `verify/NonVacuity.lean` shows for at least one main theorem of each file that its hypotheses can
-  hold (652 examples): it applies the theorems to concrete data (`x²` with step sizes at the edge of the allowed range, the projection onto `[0, 1]`, a
-  ReLU network with given weights, a monotone equilibrium network), so the kernel checks the hypotheses;
+  hold (several hundred examples): it applies the theorems to concrete data (`x²` with step sizes at the edge of the
+  allowed range, the projection onto `[0, 1]`, a ReLU network with given weights, a monotone equilibrium network), so the kernel checks the hypotheses;
   for the files on verified computation the concrete theorems of the library play this role.
 
 None of this checks that a statement says what its docstring claims, or that it matches the cited source. That is the
