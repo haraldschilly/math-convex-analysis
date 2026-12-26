@@ -341,8 +341,8 @@ theorem ConvexFun.apply_smul_add_smul_le {f : E → EReal} (hf : ConvexFun f) {x
 real `a i`, then `φ (∑ w i x i) ≤ ∑ w i a i` for weights `w i ≥ 0` with the sum `1`. For real-valued
 functions this is Mathlib's `ConvexOn.map_sum_le`. -/
 theorem ConvexFun.apply_sum_smul_le {ι : Type*} {φ : E → EReal} (hφ : ConvexFun φ)
-    {s : Finset ι} {w : ι → ℝ} {x : ι → E} {a : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i) (hw1 : ∑ i ∈ s, w i = 1)
-    (h : ∀ i ∈ s, φ (x i) ≤ a i) :
+    {s : Finset ι} {w : ι → ℝ} {x : ι → E} {a : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i)
+    (hw1 : ∑ i ∈ s, w i = 1) (h : ∀ i ∈ s, φ (x i) ≤ a i) :
     φ (∑ i ∈ s, w i • x i) ≤ ((∑ i ∈ s, w i * a i : ℝ) : EReal) := by
   have hm := Convex.sum_mem (z := fun i ↦ (x i, a i)) hφ hw hw1
     fun i hi ↦ show (x i, a i) ∈ epigraph φ from h i hi
