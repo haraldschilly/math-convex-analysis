@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
+public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Finset.Lattice.Fold
@@ -28,6 +29,7 @@ record value for cutting plane methods, and proves its elementary properties.
   least `a` iff all of them are.
 * `ConvexAnalysis.antitone_bestValue`, `ConvexAnalysis.bestValue_succ`: it decreases with `k`, and
   the next one is its minimum with the new value.
+* `ConvexAnalysis.bestValue_sub_le_div`: it is at most every weighted mean of the values.
 
 ## Implementation notes
 
@@ -88,6 +90,20 @@ theorem bestValue_succ (f : X → ℝ) (x : ℕ → X) (k : ℕ) :
   rcases Nat.lt_succ_iff_lt_or_eq.1 (Nat.lt_succ_of_le hj) with hj | rfl
   · exact (min_le_left _ _).trans (bestValue_le (Nat.lt_succ_iff.1 hj))
   · exact min_le_right _ _
+
+/-- **The best value is at most a weighted mean of the values**: if `t i ≥ 0` for `i ≤ k`,
+`∑_{i ≤ k} t i > 0` and `∑_{i ≤ k} t i (f (x i) - c) ≤ R`, then the best value after step `k` is at
+most `R / ∑_{i ≤ k} t i` above `c`. This is how the rates of subgradient methods for the best value
+follow from a bound on a sum. -/
+theorem bestValue_sub_le_div {t : ℕ → ℝ} {c R : ℝ} (ht : ∀ i ≤ k, 0 ≤ t i)
+    (hpos : 0 < ∑ i ∈ Finset.range (k + 1), t i)
+    (h : ∑ i ∈ Finset.range (k + 1), t i * (f (x i) - c) ≤ R) :
+    bestValue f x k - c ≤ R / ∑ i ∈ Finset.range (k + 1), t i := by
+  rw [le_div_iff₀ hpos, Finset.mul_sum]
+  refine (Finset.sum_le_sum fun i hi ↦ ?_).trans h
+  have hik := Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)
+  rw [mul_comm]
+  exact mul_le_mul_of_nonneg_left (sub_le_sub_right (bestValue_le hik) c) (ht i hik)
 
 /-- The best value is the value of `f` at a point of `D`, so it is at least every lower bound `m` of
 `f` on `D`. -/

@@ -39,6 +39,10 @@ functions and uniformly monotone operators is in `UniformConvexity.lean`.
 * `ConvexAnalysis.UniformConvexFun.existsUnique_isMinOn_of_coe_le`: a proper lower semicontinuous
   function on a Banach space, uniformly convex with a modulus and bounded below by a real number,
   has **exactly one minimizer**.
+* `ConvexAnalysis.StrongConvexOn.existsUnique_isMinOn`: a real valued function, strongly convex and
+  lower semicontinuous on a nonempty closed set `s` of a Banach space, has exactly one minimizer on
+  `s`; it is bounded below by
+  `ConvexAnalysis.StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt`.
 
 ## Implementation notes
 
@@ -320,11 +324,112 @@ theorem UniformConvexFun.existsUnique_isMinOn_of_coe_le [CompleteSpace E]
   have h0 : ‖q - p‖ = 0 := hφ.eq_zero_of_le_zero (norm_nonneg _) (by linarith)
   exact sub_eq_zero.1 (norm_eq_zero.1 h0)
 
+/-- **Strongly convex functions are bounded below**: if `f` is `m`-strongly convex on `s`, `m > 0`,
+and lower semicontinuous within `s` at one point `z ∈ s`, then `f` is bounded below on `s`. On a
+ball around `z` this is semicontinuity; outside it, strong convexity along the segment to `z` gives
+a bound that is quadratic in the distance. The space need not be complete. -/
+theorem StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt {f : E → ℝ} {s : Set E}
+    (hf : StrongConvexOn s m f) (hm : 0 < m) {z : E} (hz : z ∈ s)
+    (hlsc : LowerSemicontinuousWithinAt f s z) : ∃ b : ℝ, ∀ y ∈ s, b ≤ f y := by
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhdsWithin_iff.1 (hlsc (f z - 1) (by linarith))
+  -- the least value of the quadratic `m / 2 d² - c d`
+  set c : ℝ := 2 / r + m * r / 4 with hc
+  refine ⟨min (f z - 1) (f z - c ^ 2 / (2 * m)), fun y hy ↦ ?_⟩
+  by_cases hyr : dist y z < r
+  · exact (min_le_left _ _).trans (hball ⟨Metric.mem_ball.2 hyr, hy⟩ : f z - 1 < f y).le
+  refine (min_le_right _ _).trans ?_
+  rw [not_lt, dist_eq_norm] at hyr
+  set d := ‖y - z‖ with hd
+  have hd0 : 0 < d := hr.trans_le hyr
+  -- the point of the segment at distance `r / 2` from `z`
+  set a : ℝ := r / (2 * d) with ha
+  have ha0 : 0 < a := by positivity
+  have hrd : r = 2 * a * d := by rw [ha]; field_simp
+  have ha1 : a ≤ 1 := by rw [ha, div_le_one (by positivity)]; linarith
+  have hin : a • y + (1 - a) • z ∈ s := hf.1 hy hz ha0.le (by linarith) (by ring)
+  have hdist : a • y + (1 - a) • z ∈ Metric.ball z r := by
+    rw [Metric.mem_ball, dist_eq_norm, show a • y + (1 - a) • z - z = a • (y - z) by module,
+      norm_smul, Real.norm_of_nonneg ha0.le, ← hd]
+    nlinarith
+  have h1 : f z - 1 < f (a • y + (1 - a) • z) := hball ⟨hdist, hin⟩
+  have h2 := hf.2 hy hz ha0.le (by linarith : 0 ≤ 1 - a) (by ring)
+  simp only [smul_eq_mul, ← hd] at h2
+  have h3 : -1 ≤ a * (f y - f z - (1 - a) * (m / 2 * d ^ 2)) := by linarith
+  have h4 : -(2 * d / r) ≤ f y - f z - (1 - a) * (m / 2 * d ^ 2) := by
+    have e : 2 * d / r = 1 / a := by rw [ha]; field_simp
+    rw [e, ← neg_div, div_le_iff₀ ha0]
+    linarith
+  have h5 : a * d ^ 2 = r * d / 2 := by rw [ha]; field_simp
+  have h6 : m / 2 * d ^ 2 - c * d ≤ f y - f z := by
+    have e : c * d = 2 * d / r + m / 2 * (a * d ^ 2) := by rw [h5, hc]; ring
+    rw [e]
+    linarith
+  have h7 : -(c ^ 2 / (2 * m)) ≤ m / 2 * d ^ 2 - c * d := by
+    have e : m / 2 * d ^ 2 - c * d + c ^ 2 / (2 * m) = (m * d - c) ^ 2 / (2 * m) := by
+      field_simp
+      ring
+    have : 0 ≤ (m * d - c) ^ 2 / (2 * m) := by positivity
+    linarith
+  linarith
+
+/-- **Exactly one minimizer on a closed set of a Banach space**: a function that is `m`-strongly
+convex, `m > 0`, and lower semicontinuous on a nonempty closed set `s` has exactly one minimizer on
+`s`. In Hilbert spaces and for extended valued functions this is
+`ConvexAnalysis.StrongConvexFun.existsUnique_isMinOn`. -/
+theorem StrongConvexOn.existsUnique_isMinOn [CompleteSpace E] {f : E → ℝ} {s : Set E}
+    (hf : StrongConvexOn s m f) (hm : 0 < m) (hs : IsClosed s) (hne : s.Nonempty)
+    (hlsc : LowerSemicontinuousOn f s) : ∃! x, x ∈ s ∧ IsMinOn f s x := by
+  obtain ⟨z, hz⟩ := hne
+  obtain ⟨b, hb⟩ :=
+    StrongConvexOn.exists_forall_le_of_lowerSemicontinuousWithinAt hf hm hz (hlsc z hz)
+  set F : E → EReal := fun x ↦ (f x : EReal) + convexIndicator s x with hF
+  have hFs : ∀ {y}, y ∈ s → F y = f y := fun hy ↦ by simp [hF, hy]
+  have hFn : ∀ {y}, y ∉ s → F y = ⊤ := fun hy ↦ by simp [hF, hy]
+  have hFb : ∀ y, (b : EReal) ≤ F y := fun y ↦ by
+    by_cases hy : y ∈ s
+    · rw [hFs hy, EReal.coe_le_coe_iff]
+      exact hb y hy
+    · simp [hFn hy]
+  have hFl : LowerSemicontinuous F := (lowerSemicontinuous_coe_add_convexIndicator_iff hs).2 hlsc
+  have hFp : IsProper F :=
+    ⟨fun y ↦ (EReal.bot_lt_coe b).trans_le (hFb y), z, by simp [hFs hz]⟩
+  have hiff : ∀ x, IsMinOn F univ x ↔ x ∈ s ∧ IsMinOn f s x := fun x ↦ by
+    rw [isMinOn_univ_iff]
+    constructor
+    · intro h
+      have hx : x ∈ s := by
+        by_contra hx
+        have := h z
+        rw [hFn hx, hFs hz, top_le_iff] at this
+        exact EReal.coe_ne_top _ this
+      refine ⟨hx, isMinOn_iff.2 fun y hy ↦ ?_⟩
+      have := h y
+      rwa [hFs hx, hFs hy, EReal.coe_le_coe_iff] at this
+    · rintro ⟨hx, h⟩ y
+      by_cases hy : y ∈ s
+      · rw [hFs hx, hFs hy, EReal.coe_le_coe_iff]
+        exact isMinOn_iff.1 h y hy
+      · simp [hFn hy]
+  have h := UniformConvexFun.existsUnique_isMinOn_of_coe_le
+    (strongConvexFun_coe_add_convexIndicator_iff.2 hf) (isModulus_const_mul_sq (half_pos hm)) hFl
+    hFp hFb
+  exact (existsUnique_congr hiff).1 h
+
 end Functions
 
 section InnerProduct
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal}
+
+/-- `‖·‖² / 2` is `1`-strongly convex on every convex set of a real inner product space. -/
+theorem strongConvexOn_half_norm_sq {C : Set H} (hC : Convex ℝ C) :
+    StrongConvexOn C 1 fun x : H ↦ ‖x‖ ^ 2 / 2 := by
+  refine strongConvexOn_iff_convex.2 ?_
+  have e : (fun x : H ↦ ‖x‖ ^ 2 / 2 - 1 / (2 : ℝ) * ‖x‖ ^ 2) = fun _ ↦ 0 := by
+    funext x
+    ring
+  rw [e]
+  exact convexOn_const 0 hC
 
 /-- `a ‖p‖² + b ‖q‖² = ‖a p + b q‖² + a b ‖p - q‖²` for `a + b = 1`. -/
 theorem mul_norm_sq_add_mul_norm_sq {a b : ℝ} (hab : a + b = 1) (p q : H) :

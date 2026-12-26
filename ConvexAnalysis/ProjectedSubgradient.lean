@@ -1038,8 +1038,9 @@ variable {f : H → ℝ} {C : Set H} {x u : ℕ → H} {t : ℕ → ℝ} {G : �
 /-- **Jensen's inequality** for a weighted average of points of `C`, in the form used for ergodic
 rates: `(∑ w k) (f x̄ - f y) ≤ ∑ w k (f (x k) - f y)` for `x̄ = (∑ w k)⁻¹ ∑ w k x k`
 (`Finset.centerMass`), from Mathlib's `ConvexOn.map_centerMass_le`. -/
-theorem ConvexOn.sum_mul_sub_le_of_centerMass (hf : ConvexOn ℝ C f) {s : Finset ℕ} {w : ℕ → ℝ}
-    (hw : ∀ k ∈ s, 0 ≤ w k) (hpos : 0 < ∑ k ∈ s, w k) (hx : ∀ k ∈ s, x k ∈ C) (y : H) :
+theorem ConvexOn.sum_mul_sub_le_of_centerMass {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {f : E → ℝ} {C : Set E} {x : ℕ → E} (hf : ConvexOn ℝ C f) {s : Finset ℕ} {w : ℕ → ℝ}
+    (hw : ∀ k ∈ s, 0 ≤ w k) (hpos : 0 < ∑ k ∈ s, w k) (hx : ∀ k ∈ s, x k ∈ C) (y : E) :
     (∑ k ∈ s, w k) * (f (s.centerMass w x) - f y) ≤ ∑ k ∈ s, w k * (f (x k) - f y) := by
   have hJ : f (s.centerMass w x) ≤ (∑ k ∈ s, w k)⁻¹ * ∑ k ∈ s, w k * f (x k) :=
     hf.map_centerMass_le hw hpos hx

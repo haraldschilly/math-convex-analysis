@@ -182,3 +182,7 @@ import ConvexAnalysis.FeasibilityLowerBound
 import ConvexAnalysis.CuttingPlaneModel
 import ConvexAnalysis.KelleyLowerBound
 import ConvexAnalysis.LevelMethod
+import ConvexAnalysis.BregmanDistance
+import ConvexAnalysis.BregmanProx
+import ConvexAnalysis.MirrorDescent
+import ConvexAnalysis.EntropicMirrorDescent

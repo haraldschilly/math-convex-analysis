@@ -224,6 +224,13 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   condition, the DCA) take `EReal`-valued `g`, `h` and minimize `g - h` on `dom g`, as in [BC]. Outer approximation
   runs are the predicate `IsOuterApproxSeq f D Dk l x` with cuts `l : ℕ → X → ℝ`, and concavity cuts the predicate
   `IsValidCut γ f D L`.
+- Bregman distances take the derivative as an argument, `bregmanDist w w' x y` with `w : E → ℝ` and
+  `w' : E → StrongDual ℝ E` on a real normed space; that `w' y` is a derivative of `w` within `C` is a hypothesis at
+  the points where it is used. A step of mirror descent is the predicate `IsMirrorStep C h w' t g x x'`, the
+  variational inequality of the step and not a minimization problem; `h` is the part of the objective that is not
+  linearized (`h = 0` for the plain method). Theorems on where a minimizer lies relative to the domain use
+  `EReal`-valued functions. On the simplex, statements for users are about vectors `ι → ℝ`; the `ℓ₁` norm enters
+  through `PiLp 1`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`

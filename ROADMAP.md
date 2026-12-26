@@ -3432,7 +3432,7 @@ Interval methods and qualification conditions:
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1], V-FISTA
 [Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
-normal cones with the multiplier rule, mirror descent and the other first-order methods of Beck, the rest of [RW],
+normal cones with the multiplier rule, mirror descent (done in M19-F) and the other first-order methods of Beck, the rest of [RW],
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
 - [x] checked: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
   Corollaries 5.24, 5.30]") lumped three results together: Dykstra's algorithm for `m` sets is [BC, Theorem 30.7],
@@ -4593,8 +4593,43 @@ The author's choice (2026-12-04); briefs in `research/m19/`.
   `levelConstant`, since the constant occurs only in this file. **For docking**: besides the construction in
   `exists_isPiyavskiiRun`, `linearizationCut_le` of `OuterApproximation.lean` is the case `Q = univ` of
   `CuttingPlaneModel.linearizationCut_le_of_mem`.
-- [ ] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
+- [x] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
   entropic setup on the simplex with the `log n` factor.
+
+  Done in four files. `BregmanDistance.lean` (real normed spaces): `B(x, y) = w x - w y - w' y (x - y)` with an explicit
+  `w'`; the three-points identity (**Lemma 9.11**); the lower bound `σ/2 ‖x - y‖²` for `w` `σ`-strongly convex on `C`
+  with a derivative within `C` at `y` (**Lemma 9.4**); the Euclidean case. `BregmanProx.lean`: the step as a variational
+  inequality (`IsMirrorStep`), with a function `h` that is kept in the step; for `h`, `w` convex on `C`, `t ≥ 0` and a
+  derivative within `C` at the new point it is equivalent to the minimization of `t (g y + h y) + B(y, x)` over `C`
+  (**Theorem 9.12** with its converse); one minimizer on nonempty closed sets of Banach spaces for `w` strongly convex and
+  `w`, `h` lower semicontinuous on `C`; runs, if `w` has derivatives within `C` at all points of `C`; the Euclidean step is the projected or
+  proximal subgradient step. **Lemma 9.7, Theorems 9.8 and 9.12 are false as stated** in the claim that the minimizer
+  lies in `dom ∂ω` (counterexample `x log x`, `C = {0}`); it holds if `dom ψ` meets the interior of `dom ω`, in finite-dimensional inner
+  product spaces, or if `ω` is continuous at a common point, in Hilbert spaces.
+  `MirrorDescent.lean` (real normed spaces; `w` `σ`-strongly convex on `C`, `σ > 0`, with derivatives within `C` at the
+  iterates; every comparison point `u ∈ C`): the fundamental inequality (**Lemma 9.13**) and its sum, a regret bound; for
+  subgradients of norm at most `L`: **Lemma 9.14**, the best constant steps (**Lemma 9.15**), the rates with constant
+  steps for a fixed horizon (**Theorem 9.16**) and with dynamic steps (**Theorem 9.18 (b)**), each for the best value and, for
+  `f` convex on `C`, for the weighted average; the best value converges to the infimum of `f` on `C`, if it is finite
+  and `∑ t k² / ∑ t k → 0` (**Theorem 9.18 (a)**); the composite method (**Lemma 9.25, Theorems 9.26 and 9.27**) for the best value, with
+  nonincreasing steps. `EntropicMirrorDescent.lean`: Pinsker's inequality for finite distributions; the negative entropy
+  is `1`-strongly convex on the whole simplex for the `ℓ₁` norm (**Example 5.27**); the multiplicative update is the
+  unique solution of the step from a positive vector (**Example 9.10**); from the uniform vector, for subgradients with
+  entries at most `L` in absolute value, `√(2 log n) L / √(N + 1)` for the best value and, for `n ≥ 2`, `L > 0` and
+  convex `f`, for the mean, and a rate with dynamic steps; the Euclidean bound (**Example 9.17**); the regret of
+  multiplicative weights, `log n / η + η N L² / 2` and `L √(2 N log n)`.
+  Helpers in older files: `bestValue_sub_le_div` (`BestValue.lean`), minimizers of strongly convex functions on closed
+  sets of Banach spaces (`StrongConvexOn.existsUnique_isMinOn`, `UniformConvexFun.lean`), where
+  `strongConvexOn_half_norm_sq` moved from `Smoothing.lean`; `ConvexOn.sum_mul_sub_le_of_centerMass` for vector spaces.
+  **Left out**: uniqueness of the best constant steps in Lemma 9.15; the ratio of the two bounds in Example 9.17 as a
+  theorem; Examples 9.19, 9.28 and 9.29; the better constant for losses in `[0, 1]` (Hoeffding's lemma); strongly convex
+  objectives and stochastic subgradients (not in the brief); Legendre functions and the non-Euclidean proximal gradient
+  method (M21; `IsMirrorStep` has the form its step needs); the corrected Lemma 9.7 in normed spaces, since the
+  subdifferentials of the library live in Hilbert spaces. `ProjectedSubgradient.lean` is not derived from mirror descent:
+  the proofs would not become shorter, and it covers strongly convex objectives.
+  **Mathlib** (Bregman, mirror descent, proximal, Pinsker, relative entropy, total variation, multiplicative weights,
+  Legendre function): nothing in master; #36637 (Pinsker for finite distributions) was closed without a merge. A code
+  search of optlib and ReasBook for Bregman distances and mirror descent found no Lean code.
 - [ ] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
   coordinate search (`liminf ‖∇f (x k)‖ = 0`), the error of the simplex gradient.
 
@@ -4617,7 +4652,7 @@ numbers and the scopes there stay.
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
    vector maps). After every milestone or two a docking pass and a paper update.
 4. **The next version of the collected corrections note**, after these milestones and with what they find. Candidates so
-   far: [HT, Proposition IX.4]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
+   far: [HT, Proposition IX.4]; [Beck, Lemma 9.7]; [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
    [NW, Algorithm 18.3] and [NW, Theorem 17.6]; the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
@@ -4632,7 +4667,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); mirror descent (Chapter 9); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); Legendre functions (Section 26); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); derivative-free methods (Chapter 9); the watchdog strategy (Chapter 15) |

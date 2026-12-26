@@ -584,16 +584,6 @@ theorem isBounded_of_strongConvexOn (hd : StrongConvexOn Q σ d) (hσ : 0 < σ)
     (hd0 : ∀ u ∈ Q, 0 ≤ d u) (hdD : ∀ u ∈ Q, d u ≤ D) : Bornology.IsBounded Q :=
   Metric.isBounded_iff.2 ⟨_, fun _ hu _ hv ↦ dist_le_of_strongConvexOn hd hσ hd0 hdD hu hv⟩
 
-/-- The prox-function `½ ‖·‖²` is `1`-strongly convex on every convex set. -/
-theorem strongConvexOn_half_norm_sq (hQ : Convex ℝ Q) :
-    StrongConvexOn Q 1 (fun u : V ↦ ‖u‖ ^ 2 / 2) := by
-  refine strongConvexOn_iff_convex.2 ?_
-  have e : (fun u : V ↦ ‖u‖ ^ 2 / 2 - 1 / (2 : ℝ) * ‖u‖ ^ 2) = fun _ ↦ 0 := by
-    funext u
-    ring
-  rw [e]
-  exact convexOn_const 0 hQ
-
 omit [InnerProductSpace ℝ V] in
 /-- `½ ‖·‖²` is lower semicontinuous on every set. -/
 private theorem lowerSemicontinuousOn_half_norm_sq (Q : Set V) :

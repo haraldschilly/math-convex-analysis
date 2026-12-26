@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 Harald Schilly. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Harald Schilly, Claude Opus 5.6
+-/
+module
+
+public import ConvexAnalysis.UniformConvexity
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+
+/-!
+# Bregman distances
+
+For a function `w` on a real normed space `E` with derivative `w'`, the Bregman distance is
+`B(x, y) = w x - w y - w' y (x - y)`, the error at `x` of the linearization of `w` at `y`. It
+replaces `‖x - y‖² / 2` in first-order methods for norms that do not come from an inner product.
+This file defines it and proves the facts that these methods use: its sign, the lower bound for
+strongly convex `w`, and the three-points identity.
+
+## Main definitions
+
+* `ConvexAnalysis.bregmanDist w w' x y`: the Bregman distance `w x - w y - w' y (x - y)`.
+
+## Main statements
+
+* `ConvexAnalysis.bregmanDist_add_bregmanDist_sub`: the **three-points identity**
+  `B(c, a) + B(a, b) - B(c, b) = (w' b - w' a) (c - a)`, for any `w` and `w'`
+  [Beck, Lemma 9.11][Beck].
+* `ConvexAnalysis.StrongConvexOn.le_bregmanDist`: `σ / 2 ‖x - y‖² ≤ B(x, y)` for `x, y ∈ C`, if `w`
+  is `σ`-strongly convex on `C` and `w' y` is its derivative within `C` at `y`
+  [Beck, Lemma 9.4 (a)][Beck]; for `σ > 0`, `B(x, y) = 0` iff `x = y`
+  (`ConvexAnalysis.StrongConvexOn.bregmanDist_eq_zero_iff`, [Beck, Lemma 9.4 (b)][Beck]).
+* `ConvexAnalysis.ConvexOn.bregmanDist_nonneg`: `0 ≤ B(x, y)` if `w` is only convex on `C`.
+* `ConvexAnalysis.strongConvexOn_bregmanDist`: `B(·, y)` is as strongly convex as `w`.
+* `ConvexAnalysis.bregmanDist_half_norm_sq`: `B(x, y) = ‖x - y‖² / 2` for `w = ‖·‖² / 2` in a real
+  inner product space.
+
+## Implementation notes
+
+**The derivative is an argument.** `w : E → ℝ` and `w' : E → StrongDual ℝ E` are arbitrary maps, and
+that `w' y` is a derivative of `w` is a hypothesis of the theorems, at the points where they need
+it. Beck takes an extended valued `ω`, differentiable at the points where it has subgradients, and
+defines `B` on `dom ω × dom ∂ω`. Here the domain is carried by the set `C` in the theorems (values
+of `w` outside `C` do not matter), and an extended valued `ω` enters as `fun x ↦ (ω x).toReal`. With
+an explicit `w'` a formula such as `log y + 1` for the entropy can be used at every point, although
+it is a derivative only where all `y i > 0`. Mathlib's `fderiv ℝ w` is a possible choice of `w'`; it
+is `0` where `w` is not differentiable.
+
+The derivatives are taken within `C` (`HasFDerivWithinAt w (w' y) C y`), so `w` need not be
+differentiable on a neighbourhood of `y` in `E`, and its values outside `C` do not matter.
+
+**Mathlib.** There is no Bregman distance in Mathlib, and no pull request mentions one (searched on
+2026-12-26 for Bregman, mirror descent, Legendre function). A code search of optlib and ReasBook for
+Bregman distances and mirror descent found no Lean code.
+
+## References
+
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Sections 9.1 and 9.2. Beck
+  works in finite-dimensional normed spaces.
+* [G. Chen, M. Teboulle, *Convergence analysis of a proximal-like minimization algorithm using
+  Bregman functions*][ChenTeboulle1993], SIAM J. Optim. 3, 1993.
+
+## Tags
+
+Bregman distance, Bregman divergence, three-points lemma, strongly convex
+-/
+
+@[expose] public section
+
+open Set Filter Topology
+open scoped InnerProductSpace
+
+namespace ConvexAnalysis
+
+section Normed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The **Bregman distance** `B(x, y) = w x - w y - w' y (x - y)` of a function `w : E → ℝ` with
+derivative `w'` [Beck, Definition 9.2][Beck]. The map `w'` is arbitrary; that `w' y` is a derivative
+of `w` at `y` is a hypothesis of the theorems. It is not symmetric in general. -/
+def bregmanDist (w : E → ℝ) (w' : E → StrongDual ℝ E) (x y : E) : ℝ :=
+  w x - w y - w' y (x - y)
+
+variable {w ψ : E → ℝ} {w' : E → StrongDual ℝ E} {C : Set E} {σ : ℝ} {x y : E}
+
+/-- The Bregman distance of a point to itself is `0`. -/
+@[simp]
+theorem bregmanDist_self (w : E → ℝ) (w' : E → StrongDual ℝ E) (x : E) :
+    bregmanDist w w' x x = 0 := by
+  simp [bregmanDist]
+
+/-- The **three-points identity** [Beck, Lemma 9.11][Beck], due to
+Chen and Teboulle [ChenTeboulle1993]:
+`B(c, a) + B(a, b) - B(c, b) = (w' b - w' a) (c - a)`. It is algebra and needs no property of `w`
+and `w'`. For `w = ‖·‖² / 2` it is the law of cosines. -/
+theorem bregmanDist_add_bregmanDist_sub (w : E → ℝ) (w' : E → StrongDual ℝ E) (a b c : E) :
+    bregmanDist w w' c a + bregmanDist w w' a b - bregmanDist w w' c b = (w' b - w' a) (c - a) := by
+  have h : c - b = (c - a) + (a - b) := by abel
+  simp only [bregmanDist, sub_apply]
+  rw [h, map_add]
+  ring
+
+/-- The difference quotients of `w` at `a ∈ C` along a segment of the convex set `C` converge to the
+derivative within `C`. -/
+theorem tendsto_slope_of_hasFDerivWithinAt {L : StrongDual ℝ E} (hC : Convex ℝ C) (hx : x ∈ C)
+    (hy : y ∈ C) (hw : HasFDerivWithinAt w L C y) :
+    Tendsto (fun s : ℝ ↦ (w (y + s • (x - y)) - w y) / s) (𝓝[>] 0) (𝓝 (L (x - y))) := by
+  have h : HasDerivWithinAt (fun s : ℝ ↦ w (y + s • (x - y))) (L (x - y))
+      ((fun s : ℝ ↦ y + s • (x - y)) ⁻¹' C) 0 := hw.hasLineDerivWithinAt (x - y)
+  have h1 : HasDerivWithinAt (fun s : ℝ ↦ w (y + s • (x - y))) (L (x - y)) (Ioo 0 1) 0 :=
+    h.mono fun s hs ↦ hC.add_smul_sub_mem hy hx ⟨hs.1.le, hs.2.le⟩
+  rw [hasDerivWithinAt_iff_tendsto_slope' (by simp), nhdsWithin_Ioo_eq_nhdsGT one_pos] at h1
+  refine h1.congr fun s ↦ ?_
+  simp [slope_def_field]
+
+/-- The **lower bound of the Bregman distance** [Beck, Lemma 9.4 (a)][Beck]: if `w` is `σ`-strongly
+convex on `C` and `w' y` is its derivative within `C` at `y ∈ C`, then `σ / 2 ‖x - y‖² ≤ B(x, y)`
+for every `x ∈ C`. The norm is that of `E`, and `σ` may have any sign. -/
+theorem StrongConvexOn.le_bregmanDist (hw : StrongConvexOn C σ w) (hx : x ∈ C) (hy : y ∈ C)
+    (hw' : HasFDerivWithinAt w (w' y) C y) : σ / 2 * ‖x - y‖ ^ 2 ≤ bregmanDist w w' x y := by
+  have h1 := tendsto_slope_of_hasFDerivWithinAt hw.1 hx hy hw'
+  have h2 : Tendsto (fun s : ℝ ↦ w x - w y - (1 - s) * (σ / 2 * ‖x - y‖ ^ 2)) (𝓝[>] 0)
+      (𝓝 (w x - w y - (1 - 0) * (σ / 2 * ‖x - y‖ ^ 2))) :=
+    (Continuous.tendsto (by fun_prop) 0).mono_left nhdsWithin_le_nhds
+  have h3 := le_of_tendsto_of_tendsto h1 h2 (by
+    filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs
+    have h := hw.2 hx hy hs.1.le (sub_nonneg.2 hs.2.le) (by ring)
+    rw [show s • x + (1 - s) • y = y + s • (x - y) by module] at h
+    simp only [smul_eq_mul] at h
+    rw [div_le_iff₀ hs.1]
+    linarith)
+  rw [bregmanDist]
+  linarith
+
+/-- The Bregman distance of a convex function is nonnegative: `0 ≤ B(x, y)` for `x, y ∈ C`, if `w`
+is convex on `C` and `w' y` is its derivative within `C` at `y`. -/
+theorem ConvexOn.bregmanDist_nonneg (hw : ConvexOn ℝ C w) (hx : x ∈ C) (hy : y ∈ C)
+    (hw' : HasFDerivWithinAt w (w' y) C y) : 0 ≤ bregmanDist w w' x y := by
+  simpa using StrongConvexOn.le_bregmanDist (strongConvexOn_zero.2 hw) hx hy hw'
+
+/-- For `σ`-strongly convex `w`, `σ > 0`, the Bregman distance vanishes only on the diagonal
+[Beck, Lemma 9.4 (b)][Beck]. -/
+theorem StrongConvexOn.bregmanDist_eq_zero_iff (hw : StrongConvexOn C σ w) (hσ : 0 < σ) (hx : x ∈ C)
+    (hy : y ∈ C) (hw' : HasFDerivWithinAt w (w' y) C y) : bregmanDist w w' x y = 0 ↔ x = y := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, bregmanDist_self]⟩
+  have h1 := StrongConvexOn.le_bregmanDist hw hx hy hw'
+  rw [h] at h1
+  have h2 : ‖x - y‖ ^ 2 ≤ 0 := by
+    by_contra h2
+    linarith [mul_pos (half_pos hσ) (not_le.1 h2)]
+  exact sub_eq_zero.1 (norm_eq_zero.1
+    ((pow_eq_zero_iff two_ne_zero).1 (h2.antisymm (sq_nonneg _))))
+
+/-- The Bregman distance `B(·, y)`, plus a convex function `ψ`, is as strongly convex on `C` as `w`,
+since `B(·, y)` differs from `w` by an affine function. -/
+theorem strongConvexOn_bregmanDist (hw : StrongConvexOn C σ w) (hψ : ConvexOn ℝ C ψ)
+    (w' : E → StrongDual ℝ E) (y : E) :
+    StrongConvexOn C σ fun x ↦ ψ x + bregmanDist w w' x y := by
+  refine ⟨hw.1, fun x hx z hz a b ha hb hab ↦ ?_⟩
+  have h1 := hw.2 hx hz ha hb hab
+  have h2 := hψ.2 hx hz ha hb hab
+  have h3 : w' y (a • x + b • z - y) = a * w' y (x - y) + b * w' y (z - y) := by
+    rw [← smul_eq_mul, ← smul_eq_mul, ← map_smul, ← map_smul, ← map_add]
+    congr 1
+    obtain rfl : a = 1 - b := by linarith
+    module
+  simp only [smul_eq_mul, bregmanDist] at h1 h2 ⊢
+  rw [h3]
+  obtain rfl : a = 1 - b := by linarith
+  linarith
+
+end Normed
+
+section InnerProduct
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+
+/-- **The Euclidean case**: for `w = ‖·‖² / 2`, with derivative `⟪y, ·⟫` at `y`, the Bregman
+distance is `‖x - y‖² / 2`. -/
+theorem bregmanDist_half_norm_sq (x y : H) :
+    bregmanDist (fun z : H ↦ ‖z‖ ^ 2 / 2) (innerSL ℝ) x y = ‖x - y‖ ^ 2 / 2 := by
+  rw [bregmanDist, innerSL_apply_apply, inner_sub_right, real_inner_self_eq_norm_sq,
+    norm_sub_sq_real, real_inner_comm]
+  ring
+
+/-- The derivative of `‖·‖² / 2` at `y` is `⟪y, ·⟫`. -/
+theorem hasFDerivAt_half_norm_sq (y : H) :
+    HasFDerivAt (fun z : H ↦ ‖z‖ ^ 2 / 2) (innerSL ℝ y) y := by
+  have h := (hasStrictFDerivAt_norm_sq y).hasFDerivAt.const_mul (1 / 2 : ℝ)
+  convert h using 1
+  · ext z
+    ring
+  · ext z
+    simp
+
+end InnerProduct
+
+end ConvexAnalysis

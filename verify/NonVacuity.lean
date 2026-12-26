@@ -535,6 +535,15 @@ subgradient method in `ℝ⁴`, `NonsmoothLowerBound.exists_forall_le_sub_of_str
 `KelleyLowerBound.exists_isKelleyRun_bestValue_eq_one` for `E = ℓ²`), `LevelMethod` (a run for
 `|y|` on `[-1, 1]` from `exists_isLevelRun` with `IsLevelRun.gap_le_two_mul_div_sqrt`, and
 `NonsmoothLowerBound.exists_forall_isLevelRun` in `ℝ⁴`),
+`BregmanDistance` and `BregmanProx` (with `y² / 2` on `[-1, 1]`: `exists_forall_isMirrorStep`,
+`bregmanDist_half_norm_sq`; `nonempty_subdifferential_of_isMinOn_add_of_mem_interior` for
+`x log x` on `[0, 1]`), `MirrorDescent` (`mirrorDescent_bestValue_add_sub_le_of_dynamic` for
+`|y| + |y|` with one summand kept in the step, `mirrorDescent_tendsto_bestValue` for `|y|`, and
+the other rates through the entropic method), `EntropicMirrorDescent` (for `|y 0 - 1/4|` on the
+simplex of `ℝ²` from `(1/2, 1/2)`: `entropicDescent_bestValue_sub_le_of_const`,
+`entropicDescent_average_sub_le_of_const`, `entropicDescent_bestValue_sub_le_of_dynamic` and
+`projectedSubgradient_simplex_bestValue_sub_le`; one explicit update; Pinsker's inequality for
+`(1, 0)`; `multiplicativeWeights_regret_le_sqrt` for alternating losses),
 `FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
@@ -16067,5 +16076,297 @@ example (x0 : EuclideanSpace ℝ (Fin 4)) :
   norm_num
 
 end NonsmoothComplexity
+
+/-! ### `BregmanDistance`, `BregmanProx`, `MirrorDescent`, `EntropicMirrorDescent` -/
+
+section MirrorDescent
+
+open Topology
+open scoped InnerProductSpace
+
+/-- The loss `(sign (y 0 - 1/4), 0)`, a subgradient of `y ↦ |y 0 - 1/4|` on `ℝ²`. -/
+noncomputable def quarterLoss (y : Fin 2 → ℝ) : Fin 2 → ℝ := ![if 1 / 4 ≤ y 0 then 1 else -1, 0]
+
+theorem quarterLoss_le (x y : Fin 2 → ℝ) :
+    |x 0 - 1 / 4| + ∑ i, quarterLoss x i * (y i - x i) ≤ |y 0 - 1 / 4| := by
+  simp only [quarterLoss, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, zero_mul,
+    add_zero]
+  split_ifs with h
+  · rw [abs_of_nonneg (by linarith)]
+    linarith [le_abs_self (y 0 - 1 / 4)]
+  · rw [abs_of_neg (by linarith)]
+    linarith [neg_abs_le (y 0 - 1 / 4)]
+
+theorem abs_quarterLoss_le (y : Fin 2 → ℝ) (i : Fin 2) : |quarterLoss y i| ≤ 1 := by
+  fin_cases i
+  · simp only [quarterLoss]
+    split_ifs <;> simp
+  · simp [quarterLoss]
+
+/-- The run of entropic mirror descent on the simplex of `ℝ²` from `(1/2, 1/2)` with the losses
+`A k (x k)` and the steps `τ k`. -/
+noncomputable def entropicRun (A : ℕ → (Fin 2 → ℝ) → Fin 2 → ℝ) (τ : ℕ → ℝ) : ℕ → Fin 2 → ℝ
+  | 0 => fun _ ↦ ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹
+  | k + 1 => entropicStep (entropicRun A τ k) (τ k • A k (entropicRun A τ k))
+
+theorem quarter_mem : ![1 / 4, 3 / 4] ∈ probabilitySimplex (Fin 2) := by
+  refine ⟨fun i ↦ ?_, by norm_num [Fin.sum_univ_two]⟩
+  fin_cases i <;> norm_num
+
+/-- `log 2 < 1` in the form in which the rates below use it. -/
+theorem sqrt_two_mul_log_two_le : √(2 * Real.log ((Fintype.card (Fin 2) : ℕ) : ℝ)) ≤ 6 / 5 := by
+  rw [Fintype.card_fin, Real.sqrt_le_left (by norm_num)]
+  have := Real.log_two_lt_d9
+  push_cast
+  linarith
+
+/-- One multiplicative update: from `(1/2, 1/2)` with the exponents `(-log 3, 0)` to
+`(1/4, 3/4)`. -/
+example : entropicStep (fun _ : Fin 2 ↦ 1 / 2) ![Real.log 3, 0] = ![1 / 4, 3 / 4] := by
+  have h : Real.exp (-Real.log 3) = 1 / 3 := by
+    rw [Real.exp_neg, Real.exp_log (by norm_num), one_div]
+  funext i
+  fin_cases i <;> simp [entropicStep, Fin.sum_univ_two, h] <;> norm_num
+
+/-- Pinsker's inequality for `(1, 0)` and `(1/2, 1/2)`: `1 / 2 ≤ log 2`. -/
+example : 1 / 2 ≤ relativeEntropy ![1, 0] (fun _ : Fin 2 ↦ 1 / 2) := by
+  have h := half_sum_abs_sub_sq_le_relativeEntropy (x := ![1, 0]) (y := fun _ : Fin 2 ↦ 1 / 2)
+    ⟨fun i ↦ by fin_cases i <;> simp, by simp [Fin.sum_univ_two]⟩
+    ⟨fun _ ↦ by norm_num, by norm_num [Fin.sum_univ_two]⟩ (fun _ h ↦ by norm_num at h)
+  norm_num [Fin.sum_univ_two, abs_of_pos] at h ⊢
+  linarith
+
+/-- Entropic mirror descent for `|y 0 - 1/4|` on the simplex of `ℝ²` with the constant steps for
+the horizon `400`: some iterate, and the mean of the iterates, are within `6 / 100` of the
+minimum. -/
+example : ∃ x : ℕ → Fin 2 → ℝ, (∀ i, x 0 i = 1 / 2) ∧ x 1 ≠ x 0 ∧
+    (∃ i ≤ 399, |x i 0 - 1 / 4| ≤ 6 / 100) ∧
+    |((399 + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (399 + 1), x k) 0 - 1 / 4| ≤ 6 / 100 := by
+  set τ : ℝ := √(2 * Real.log ((Fintype.card (Fin 2) : ℕ) : ℝ)) / (1 * √(((399 : ℕ) : ℝ) + 1))
+  set x := entropicRun (fun _ ↦ quarterLoss) fun _ ↦ τ
+  have hτ : 0 < τ := div_pos (Real.sqrt_pos.2 (mul_pos two_pos (Real.log_pos (by simp))))
+    (by positivity)
+  have h20 : √(((399 : ℕ) : ℝ) + 1) = 20 := by
+    rw [show ((399 : ℕ) : ℝ) + 1 = 20 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  have hbd : √(2 * Real.log ((Fintype.card (Fin 2) : ℕ) : ℝ)) * 1 / √(((399 : ℕ) : ℝ) + 1) ≤
+      6 / 100 := by
+    rw [h20]
+    linarith [sqrt_two_mul_log_two_le]
+  have h1 := entropicDescent_bestValue_sub_le_of_const (N := 399) (L := 1)
+    (f := fun y ↦ |y 0 - 1 / 4|) (x := x) (a := fun k ↦ quarterLoss (x k)) rfl (fun _ _ ↦ rfl)
+    (fun k _ y _ ↦ quarterLoss_le (x k) y) (fun k _ ↦ abs_quarterLoss_le (x k)) quarter_mem
+  have hf : ConvexOn ℝ (probabilitySimplex (Fin 2)) fun y ↦ |y 0 - 1 / 4| := by
+    refine ⟨convex_probabilitySimplex, fun y _ z _ b c hb hc hbc ↦ ?_⟩
+    simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    rw [show b * y 0 + c * z 0 - 1 / 4 = b * (y 0 - 1 / 4) + c * (z 0 - 1 / 4) by
+      linear_combination (1 / 4 : ℝ) * hbc]
+    refine (abs_add_le _ _).trans_eq ?_
+    rw [abs_mul, abs_mul, abs_of_nonneg hb, abs_of_nonneg hc]
+  have h2 := entropicDescent_average_sub_le_of_const (N := 399) (L := 1) hf (x := x)
+    (a := fun k ↦ quarterLoss (x k)) rfl (fun _ _ ↦ rfl)
+    (fun k _ y _ ↦ quarterLoss_le (x k) y) one_pos (fun k _ ↦ abs_quarterLoss_le (x k)) quarter_mem
+  refine ⟨x, fun i ↦ ?_, fun h ↦ ?_, ?_, ?_⟩
+  · change ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹ = 1 / 2
+    norm_num
+  · have h3 : x 1 0 = x 0 0 := congrFun h 0
+    have hx0 : x 0 = fun _ ↦ (1 / 2 : ℝ) := by
+      funext i
+      change ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹ = 1 / 2
+      norm_num
+    have hx1 : x 1 = entropicStep (x 0) (τ • quarterLoss (x 0)) := rfl
+    rw [hx1, hx0] at h3
+    have hexp : Real.exp (-τ) < 1 := by
+      simpa using hτ
+    have hpos := Real.exp_pos (-τ)
+    norm_num [entropicStep, quarterLoss, Fin.sum_univ_two] at h3
+    rw [div_eq_iff (by positivity)] at h3
+    linarith
+  · obtain ⟨i, hi, he⟩ := exists_le_and_apply_eq_bestValue
+      (fun y : Fin 2 → ℝ ↦ |y 0 - 1 / 4|) x 399
+    refine ⟨i, hi, ?_⟩
+    have h3 := h1.trans hbd
+    rw [← he] at h3
+    simpa using h3
+  · have h3 := h2.trans hbd
+    simpa using h3
+
+/-- The same with steps that do not depend on the horizon. -/
+example : ∃ i ≤ 2499, |entropicRun (fun _ ↦ quarterLoss) (fun k ↦ √2 / (1 * √((k : ℝ) + 1))) i 0 -
+    1 / 4| ≤ (17 / 10 + Real.log 2500) / 50 := by
+  set x := entropicRun (fun _ ↦ quarterLoss) fun k ↦ √2 / (1 * √((k : ℝ) + 1))
+  have h1 := entropicDescent_bestValue_sub_le_of_dynamic (N := 2499) (L := 1)
+    (f := fun y ↦ |y 0 - 1 / 4|) (x := x) (a := fun k ↦ quarterLoss (x k)) rfl (fun _ _ ↦ rfl)
+    (fun k _ y _ ↦ quarterLoss_le (x k) y) one_pos (fun k _ ↦ abs_quarterLoss_le (x k)) quarter_mem
+  obtain ⟨i, hi, he⟩ := exists_le_and_apply_eq_bestValue
+    (fun y : Fin 2 → ℝ ↦ |y 0 - 1 / 4|) x 2499
+  refine ⟨i, hi, ?_⟩
+  rw [← he] at h1
+  have h50 : √(((2499 : ℕ) : ℝ) + 1) = 50 := by
+    rw [show ((2499 : ℕ) : ℝ) + 1 = 50 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+  rw [h50, show ((2499 : ℕ) : ℝ) + 1 = 2500 by norm_num, Fintype.card_fin] at h1
+  have hl := Real.log_two_lt_d9
+  have hl' : 0 < Real.log 2500 := Real.log_pos (by norm_num)
+  have h2 : (1 : ℝ) ≤ √2 := Real.one_le_sqrt.2 one_le_two
+  have h3 : |x i 0 - 1 / 4| ≤ 1 * (Real.log 2 + 1 + Real.log 2500) / (√2 * 50) := by simpa using h1
+  refine h3.trans ?_
+  generalize Real.log 2500 = l at hl' ⊢
+  have h4 : (17 / 10 + l) * 1 ≤ (17 / 10 + l) * √2 := mul_le_mul_of_nonneg_left h2 (by linarith)
+  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+  linarith
+
+/-- Multiplicative weights for the alternating losses `(1, 0), (0, 1), (1, 0), …`: the regret
+after `200` rounds is at most `24`. -/
+example : ∃ x : ℕ → Fin 2 → ℝ, (∀ i, x 0 i = 1 / 2) ∧ ∀ u ∈ probabilitySimplex (Fin 2),
+    ∑ k ∈ Finset.range 200, ∑ i, (if Even k then ![1, 0] else ![0, 1] : Fin 2 → ℝ) i *
+      (x k i - u i) ≤ 24 := by
+  set A : ℕ → Fin 2 → ℝ := fun k ↦ if Even k then ![1, 0] else ![0, 1]
+  refine ⟨entropicRun (fun k _ ↦ A k)
+    fun _ ↦ √(2 * Real.log ((Fintype.card (Fin 2) : ℕ) : ℝ) / (200 : ℕ)) / 1, fun i ↦ ?_,
+    fun u hu ↦ ?_⟩
+  · change ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹ = 1 / 2
+    norm_num
+  have h1 := multiplicativeWeights_regret_le_sqrt (N := 200) (L := 1) (a := A)
+    (x := entropicRun (fun k _ ↦ A k)
+      fun _ ↦ √(2 * Real.log ((Fintype.card (Fin 2) : ℕ) : ℝ) / (200 : ℕ)) / 1) rfl
+    (fun _ _ ↦ rfl) (fun k _ i ↦ by
+      simp only [A]
+      split_ifs <;> fin_cases i <;> simp) hu
+  refine h1.trans ?_
+  rw [one_mul, Real.sqrt_le_left (by norm_num), Fintype.card_fin]
+  have := Real.log_two_lt_d9
+  push_cast
+  linarith
+
+/-- The projected subgradient method for `|y 0 - 1/4|` on the simplex of `ℝ²`, from
+`(1/2, 1/2)`. -/
+example : ∃ x : ℕ → EuclideanSpace ℝ (Fin 2), (∀ i, x 0 i = 1 / 2) ∧
+    ∃ i ≤ 99, |x i 0 - 1 / 4| ≤ 1 / 10 := by
+  set C : Set (EuclideanSpace ℝ (Fin 2)) := {y | y.ofLp ∈ probabilitySimplex (Fin 2)}
+  set τ : ℝ := √(1 - ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹) / (1 * √(((99 : ℕ) : ℝ) + 1))
+  set a : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) := fun y ↦
+    WithLp.toLp 2 (quarterLoss y.ofLp)
+  have hC : Convex ℝ C := fun y hy z hz b c hb hc hbc ↦ convex_probabilitySimplex hy hz hb hc hbc
+  have hCc : IsClosed C := isCompact_probabilitySimplex.isClosed.preimage (PiLp.continuous_ofLp 2 _)
+  have hne : C.Nonempty := ⟨WithLp.toLp 2 ![1 / 4, 3 / 4], quarter_mem⟩
+  have hex : ∀ y, ∃ z, IsProxAt (convexIndicator C) z (y - τ • a y) := fun y ↦
+    exists_isProxAt_convexIndicator hne hCc.isComplete hC _
+  choose S hS using hex
+  set x : ℕ → EuclideanSpace ℝ (Fin 2) := fun k ↦
+    S^[k] (WithLp.toLp 2 fun _ ↦ ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹)
+  have h1 := projectedSubgradient_simplex_bestValue_sub_le (N := 99) (L := 1)
+    (f := fun y ↦ |y 0 - 1 / 4|) (x := x) (a := fun k ↦ a (x k))
+    (u := WithLp.toLp 2 ![1 / 4, 3 / 4]) (fun _ ↦ rfl)
+    (fun k _ ↦ by
+      change IsProxAt _ (S^[k + 1] _) _
+      rw [Function.iterate_succ_apply']
+      exact hS _)
+    (fun k _ y _ ↦ by
+      have := quarterLoss_le (x k).ofLp y.ofLp
+      simpa [PiLp.inner_apply, mul_comm] using this)
+    (fun k _ ↦ by
+      rw [EuclideanSpace.norm_eq, Real.sqrt_le_left zero_le_one]
+      simp only [a, quarterLoss, Fin.sum_univ_two]
+      split_ifs <;> simp)
+    quarter_mem
+  obtain ⟨i, hi, he⟩ := exists_le_and_apply_eq_bestValue
+    (fun y : EuclideanSpace ℝ (Fin 2) ↦ |y 0 - 1 / 4|) x 99
+  refine ⟨x, fun i ↦ ?_, i, hi, ?_⟩
+  · change ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹ = 1 / 2
+    norm_num
+  rw [← he, show ((99 : ℕ) : ℝ) + 1 = 10 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)] at h1
+  have h2 : √(1 - ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹) ≤ 1 := by
+    rw [Real.sqrt_le_left zero_le_one]
+    norm_num
+  have h3 : |x i 0 - 1 / 4| ≤ √(1 - ((Fintype.card (Fin 2) : ℕ) : ℝ)⁻¹) * 1 / 10 := by
+    simpa using h1
+  linarith
+
+theorem abs_add_absOracle_le (x y : ℝ) : |x| + innerSL ℝ (absOracle x) (y - x) ≤ |y| := by
+  have hi : ⟪absOracle x, y - x⟫_ℝ = absOracle x * (y - x) := by simp [mul_comm]
+  rw [innerSL_apply_apply, hi, absOracle]
+  split_ifs with h
+  · rw [abs_of_nonneg h]
+    linarith [le_abs_self y]
+  · rw [abs_of_neg (not_le.1 h)]
+    linarith [neg_le_abs y]
+
+/-- `y² / 2` on `[-1, 1]` as the distance generating function on `ℝ`. -/
+theorem strongConvexOn_half_sq_Icc :
+    StrongConvexOn (Icc (-1 : ℝ) 1) 1 fun y : ℝ ↦ ‖y‖ ^ 2 / 2 :=
+  strongConvexOn_half_norm_sq (convex_Icc _ _)
+
+/-- A run of mirror descent (`mirror-C`) for `|y| + |y|` on `[-1, 1]` from `1`, where the second
+`|y|` is kept in the step, with the dynamic steps: existence and the rate. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ (∀ k, x k ∈ Icc (-1 : ℝ) 1) ∧
+    bestValue (fun y ↦ |y| + |y|) x 99 ≤
+      (1 / 2 + √2 + 1 + Real.log 100) / (√2 * 10) := by
+  have hco : ConvexOn ℝ (Icc (-1 : ℝ) 1) fun y : ℝ ↦ |y| :=
+    (convexOn_norm (convex_Icc (-1 : ℝ) 1)).congr fun _ _ ↦ rfl
+  obtain ⟨x, h0, hx⟩ := exists_forall_isMirrorStep isClosed_Icc strongConvexOn_half_sq_Icc one_pos
+    (fun y _ ↦ (hasFDerivAt_half_norm_sq y).hasFDerivWithinAt) hco
+    continuous_abs.continuousOn.lowerSemicontinuousOn (fun _ y ↦ innerSL ℝ (absOracle y))
+    (T := fun k _ ↦ √(2 * 1) / (1 * √((k : ℝ) + 1))) (fun _ _ _ ↦ by positivity)
+    (show (1 : ℝ) ∈ Icc (-1) 1 by norm_num)
+  have h1 := mirrorDescent_bestValue_add_sub_le_of_dynamic (N := 99) (L := 1) (m := 0) (u := 0)
+    (f := fun y ↦ |y|) strongConvexOn_half_sq_Icc one_pos (by norm_num [h0]) (fun k _ ↦ hx k)
+    (fun k _ ↦ (hasFDerivAt_half_norm_sq (x k)).hasFDerivWithinAt)
+    (fun k _ y _ ↦ abs_add_absOracle_le (x k) y) (by norm_num) one_pos
+    (fun k _ ↦ by rw [innerSL_apply_norm, norm_absOracle]) (fun k _ ↦ abs_nonneg (x k))
+  refine ⟨x, h0, fun k ↦ ?_, ?_⟩
+  · exact mem_of_forall_isMirrorStep (N := k) (by norm_num [h0]) (fun j _ ↦ hx j) k le_rfl
+  · rw [bregmanDist_half_norm_sq, h0, show ((99 : ℕ) : ℝ) + 1 = 10 ^ 2 by norm_num,
+      Real.sqrt_sq (by norm_num)] at h1
+    norm_num at h1 ⊢
+    exact h1
+
+/-- Convergence of the best value of mirror descent for `|y|` on `[-1, 1]` with the steps
+`1 / (k + 1)`. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ Tendsto (bestValue (fun y ↦ |y|) x) atTop (𝓝 0) := by
+  obtain ⟨x, h0, hx⟩ := exists_forall_isMirrorStep isClosed_Icc strongConvexOn_half_sq_Icc one_pos
+    (fun y _ ↦ (hasFDerivAt_half_norm_sq y).hasFDerivWithinAt)
+    (convexOn_const (0 : ℝ) (convex_Icc (-1 : ℝ) 1)) lowerSemicontinuousOn_const
+    (fun _ y ↦ innerSL ℝ (absOracle y)) (T := fun k _ ↦ 1 / ((k : ℝ) + 1))
+    (fun _ _ _ ↦ by positivity) (show (1 : ℝ) ∈ Icc (-1) 1 by norm_num)
+  refine ⟨x, h0, mirrorDescent_tendsto_bestValue (L := 1) (t := fun k ↦ 1 / ((k : ℝ) + 1))
+    strongConvexOn_half_sq_Icc one_pos (by norm_num [h0]) hx
+    (fun k ↦ (hasFDerivAt_half_norm_sq (x k)).hasFDerivWithinAt) (fun _ ↦ by positivity)
+    (fun k y _ ↦ abs_add_absOracle_le (x k) y)
+    (fun k ↦ by rw [innerSL_apply_norm, norm_absOracle]) ?_ ⟨0, by norm_num⟩ ?_⟩
+  · refine IsLeast.isGLB ⟨⟨0, by norm_num, abs_zero⟩, ?_⟩
+    rintro _ ⟨y, -, rfl⟩
+    exact abs_nonneg y
+  · have hs : Summable fun k : ℕ ↦ (1 / ((k : ℝ) + 1)) ^ 2 := by
+      have := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+      refine this.congr fun k ↦ ?_
+      push_cast
+      rw [div_pow, one_pow]
+    exact hs.hasSum.tendsto_sum_nat.div_atTop Real.tendsto_sum_range_one_div_nat_succ_atTop
+
+/-- The minimizer of `x log x + ι_[0,1]` is a point where `x log x` (as an extended valued function
+with domain `[0, ∞)`) has a subgradient: here `1` lies in the interior of the domain. -/
+example {z : ℝ} (hz : IsMinOn (((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) +
+    convexIndicator (Ici 0)) + convexIndicator (Icc (0 : ℝ) 1)) univ z) :
+    (subdifferential ((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) + convexIndicator (Ici 0))
+      z).Nonempty := by
+  have hdom : ∀ x : ℝ, 0 ≤ x → x ∈ effectiveDomain
+      ((fun x : ℝ ↦ ((x * Real.log x : ℝ) : EReal)) + convexIndicator (Ici 0)) := fun x hx ↦ by
+    rw [mem_effectiveDomain, Pi.add_apply, convexIndicator_of_mem (mem_Ici.2 hx), add_zero]
+    exact EReal.coe_lt_top _
+  refine nonempty_subdifferential_of_isMinOn_add_of_mem_interior (y₀ := 1)
+    (convexFun_coe_add_convexIndicator_iff.2 Real.convexOn_mul_log)
+    ⟨fun x ↦ ?_, 1, hdom 1 zero_le_one⟩
+    (convexFun_convexIndicator_iff.2 (convex_Icc _ _))
+    (isProper_convexIndicator_iff.2 ⟨0, by norm_num⟩) ?_ ?_ hz
+  · rcases lt_or_ge x 0 with hx | hx
+    · rw [Pi.add_apply, convexIndicator_of_notMem (show x ∉ Ici (0 : ℝ) from not_le.2 hx),
+        EReal.coe_add_top]
+      exact bot_lt_top
+    · rw [Pi.add_apply, convexIndicator_of_mem (mem_Ici.2 hx), add_zero]
+      exact EReal.bot_lt_coe _
+  · exact mem_interior.2 ⟨Ioi 0, fun x hx ↦ hdom x (le_of_lt hx), isOpen_Ioi, mem_Ioi.2 one_pos⟩
+  · rw [effectiveDomain_convexIndicator]
+    norm_num
+
+end MirrorDescent
 
 end NonVacuity
