@@ -80,8 +80,8 @@ private theorem cubic_interpolation {C S r a b c d : ℝ} (hr : r ^ 2 = 3) :
   simp only [hr, h4]
   ring
 
-/-- The three points of `ConvexAnalysis.cubic_interpolation` have length `sin (3 s)`: a form that is
-homogeneous of degree six in `(C, S)`. -/
+/-- The three points of the private lemma `cubic_interpolation` have length `sin (3 s)`: a form that
+is homogeneous of degree six in `(C, S)`. -/
 private theorem interpolation_point_sq {C S r : ℝ} (hr : r ^ 2 = 3) (hCS : S ^ 2 + C ^ 2 = 1) :
     ((r * C - S) / 2) ^ 2 + 2 * ((r * C - S) / 2) * (-(S * C) - r / 2 * (C ^ 2 - S ^ 2)) *
       (C ^ 3 - 3 * S ^ 2 * C) + (-(S * C) - r / 2 * (C ^ 2 - S ^ 2)) ^ 2 =

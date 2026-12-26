@@ -49,8 +49,12 @@ method applied to the dual problem `0 ∈ ∂φ_g y + ∂φ_f y`, with the conve
   (`ConvexAnalysis.isMinOn_add_of_eq_of_kkt`, from the Lagrangian bound
   `ConvexAnalysis.add_sub_inner_le_of_kkt`) and a solution of the dual problem
   `max ConvexAnalysis.admmDual f g A B c` with zero gap (`ConvexAnalysis.isMaxOn_admmDual_of_kkt`).
-  Conversely every `y'` with `0 ∈ ∂φ_g y' + ∂φ_f y'` is a Lagrange multiplier for the primal part
-  `(x, z)` of every Kuhn–Tucker point
+  Conversely a feasible `(x, z)` and a `y'` with `f x + g z ≤ q y'` form a Kuhn–Tucker point
+  (`ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_of_le_admmDual`, from
+  `ConvexAnalysis.admmDual_le_add_inner` and
+  `ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_of_le_lagrangian`), and every `y'` with
+  `0 ∈ ∂φ_g y' + ∂φ_f y'` is a Lagrange multiplier for the primal part `(x, z)` of every Kuhn–Tucker
+  point
   (`ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm`).
 * `ConvexAnalysis.admm_douglasRachfordStep_subdifferential`: **ADMM is the Douglas–Rachford
   method for the dual problem** ([Gabay][Gabay1983]): with
@@ -431,6 +435,48 @@ theorem isMinOn_add_of_eq_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G �
   have h := add_sub_inner_le_of_kkt hx hz hc x' z'
   rwa [hc', sub_self, inner_zero_left, neg_zero, EReal.coe_zero, add_zero] at h
 
+/-- **A minimizer of the Lagrangian is a Kuhn–Tucker point**: if `(x₀, z₀)` is feasible, `f x₀`,
+`g z₀` are finite and `f x₀ + g z₀ - ⟪A u + B v - c, y'⟫ ≤ f u + g v` for all `u`, `v`, then
+`-A† y' ∈ ∂f x₀` and `-B† y' ∈ ∂g z₀`. -/
+theorem hasSubgradientAt_and_hasSubgradientAt_of_le_lagrangian [CompleteSpace G]
+    {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} (hfp : IsProper f) (hgp : IsProper g)
+    {x₀ : H} {z₀ : G} {y' : K} (hfx : f x₀ ≠ ⊤) (hgz : g z₀ ≠ ⊤) (hc : A x₀ + B z₀ = c)
+    (hL : ∀ u v, f x₀ + g z₀ + ((-⟪A u + B v - c, y'⟫_ℝ : ℝ) : EReal) ≤ f u + g v) :
+    HasSubgradientAt f (-((A†) y')) x₀ ∧ HasSubgradientAt g (-((B†) y')) z₀ := by
+  obtain ⟨s, hs⟩ : ∃ s : ℝ, f x₀ = s := ⟨_, (EReal.coe_toReal hfx (hfp.ne_bot x₀)).symm⟩
+  obtain ⟨t, ht⟩ : ∃ t : ℝ, g z₀ = t := ⟨_, (EReal.coe_toReal hgz (hgp.ne_bot z₀)).symm⟩
+  constructor
+  · refine (hasSubgradientAt_iff_of_eq_coe hs).2 fun u ↦ ?_
+    rcases eq_or_ne (f u) ⊤ with hu | hu
+    · rw [hu]
+      exact le_top
+    obtain ⟨s', hs'⟩ : ∃ s' : ℝ, f u = s' := ⟨_, (EReal.coe_toReal hu (hfp.ne_bot u)).symm⟩
+    have h := hL u z₀
+    rw [hs, ht, hs'] at h
+    have h' : s + t + -⟪A u + B z₀ - c, y'⟫_ℝ ≤ s' + t := by exact_mod_cast h
+    rw [hs', EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
+      map_sub]
+    have e : A u + B z₀ - c = A u - A x₀ := by
+      rw [← hc]
+      abel
+    rw [e] at h'
+    linarith
+  · refine (hasSubgradientAt_iff_of_eq_coe ht).2 fun v ↦ ?_
+    rcases eq_or_ne (g v) ⊤ with hv | hv
+    · rw [hv]
+      exact le_top
+    obtain ⟨t', ht'⟩ : ∃ t' : ℝ, g v = t' := ⟨_, (EReal.coe_toReal hv (hgp.ne_bot v)).symm⟩
+    have h := hL x₀ v
+    rw [hs, ht, ht'] at h
+    have h' : s + t + -⟪A x₀ + B v - c, y'⟫_ℝ ≤ s + t' := by exact_mod_cast h
+    rw [ht', EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
+      map_sub]
+    have e : A x₀ + B v - c = B v - B z₀ := by
+      rw [← hc]
+      abel
+    rw [e] at h'
+    linarith
+
 /-- The **dual function** of `min f x + g z` subject to `A x + B z = c`,
 `q y = -f* (-A† y) - g* (-B† y) - ⟪c, y⟫` [Beck, (15.2)][Beck], the infimum over `x`, `z` of the
 Lagrangian `f x + g z + ⟪y, A x + B z - c⟫`. For proper `f` and `g` it is
@@ -475,13 +521,60 @@ theorem isMaxOn_admmDual_of_kkt [CompleteSpace G] {A : H →L[ℝ] K} {B : G →
   rw [heq, e, ← hval v, EReal.coe_add, EReal.coe_add]
   exact add_le_add (add_le_add h1 h2) le_rfl
 
+/-- **The dual function is below the Lagrangian**: `q y ≤ f u + g v + ⟪A u + B v - c, y⟫` for all
+`u`, `v`, for the dual function `q = ConvexAnalysis.admmDual f g A B c`; weak duality is the case
+`A u + B v = c`. No hypothesis on `f` and `g` is needed. -/
+theorem admmDual_le_add_inner [CompleteSpace G] (f : H → EReal) (g : G → EReal) (A : H →L[ℝ] K)
+    (B : G →L[ℝ] K) (c y : K) (u : H) (v : G) :
+    admmDual f g A B c y ≤ f u + g v + ((⟪A u + B v - c, y⟫_ℝ : ℝ) : EReal) := by
+  have key : ∀ (a : ℝ) (s F : EReal), (a : EReal) - s ≤ F → -F ≤ s + ((-a : ℝ) : EReal) := by
+    intro a s F h
+    refine (EReal.neg_le_neg_iff.2 h).trans (le_of_eq ?_)
+    induction s with
+    | bot => rfl
+    | top => rfl
+    | coe r => norm_cast; ring
+  have h1 := key _ _ _ (inner_sub_le_fenchelConjugate f u (-((A†) y)))
+  have h2 := key _ _ _ (inner_sub_le_fenchelConjugate g v (-((B†) y)))
+  have h3 := add_le_add (add_le_add h1 h2) (le_refl ((-⟪c, y⟫_ℝ : ℝ) : EReal))
+  unfold admmDual
+  rw [sub_eq_add_neg, sub_eq_add_neg, ← EReal.coe_neg]
+  refine h3.trans (le_of_eq ?_)
+  rw [add_add_add_comm, add_assoc, ← EReal.coe_add, ← EReal.coe_add]
+  congr 2
+  rw [inner_neg_right, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
+    ContinuousLinearMap.adjoint_inner_right, inner_sub_left, inner_add_left]
+  ring
+
+/-- **A primal and a dual point with equal values form a Kuhn–Tucker point**, the converse of
+`ConvexAnalysis.isMaxOn_admmDual_of_kkt`: let `f`, `g` be proper, `A xs + B zs = c` and
+`f xs + g zs ≤ q ys` for the dual function `q = ConvexAnalysis.admmDual f g A B c`. Then
+`-A† ys ∈ ∂f xs` and `-B† ys ∈ ∂g zs`. No convexity is needed. -/
+theorem hasSubgradientAt_and_hasSubgradientAt_of_le_admmDual [CompleteSpace G] {A : H →L[ℝ] K}
+    {B : G →L[ℝ] K} {c : K} (hfp : IsProper f) (hgp : IsProper g) {xs : H} {zs : G} {ys : K}
+    (hcs : A xs + B zs = c) (h : f xs + g zs ≤ admmDual f g A B c ys) :
+    HasSubgradientAt f (-((A†) ys)) xs ∧ HasSubgradientAt g (-((B†) ys)) zs := by
+  have hL := fun u v ↦ h.trans (admmDual_le_add_inner f g A B c ys u v)
+  obtain ⟨u₀, hu₀⟩ := hfp.nonempty_effectiveDomain
+  obtain ⟨v₀, hv₀⟩ := hgp.nonempty_effectiveDomain
+  have hlt : f xs + g zs < ⊤ := (hL u₀ v₀).trans_lt
+    (EReal.add_lt_top (EReal.add_lt_top hu₀.ne hv₀.ne).ne (EReal.coe_ne_top _))
+  refine hasSubgradientAt_and_hasSubgradientAt_of_le_lagrangian hfp hgp (fun h0 ↦ ?_)
+    (fun h0 ↦ ?_) hcs fun u v ↦ ?_
+  · rw [h0, EReal.top_add_of_ne_bot (hgp.ne_bot _)] at hlt
+    exact hlt.false
+  · rw [h0, EReal.add_top_of_ne_bot (hfp.ne_bot _)] at hlt
+    exact hlt.false
+  · refine (add_le_add (hL u v) le_rfl).trans (le_of_eq ?_)
+    rw [add_assoc, ← EReal.coe_add, add_neg_cancel, EReal.coe_zero, add_zero]
+
 /-- **Dual solutions are Lagrange multipliers for every primal solution** (cf.
 [BC, Corollary 19.2][BC]): if `(x, z, y)` is a Kuhn–Tucker point of `min f x + g z` subject to
 `A x + B z = c` and `0 ∈ ∂φ_g y' + ∂φ_f y'`, that is `u ∈ ∂φ_g y'` and `-u ∈ ∂φ_f y'` for
 `φ_f = ConvexAnalysis.admmDualTerm f A 0` and `φ_g = ConvexAnalysis.admmDualTerm g B c`, then
 `(x, z, y')` is a Kuhn–Tucker point: `-A† y' ∈ ∂f x` and `-B† y' ∈ ∂g z`. The proof: `y'`
-minimizes `φ_f + φ_g`, whose value at `y` is `-(f x + g z)` (zero gap), and the Fenchel–Young
-inequalities at `x` and `z` add up to `φ_f y' + φ_g y' ≥ -(f x + g z)`, so both are equalities. No
+minimizes `φ_f + φ_g`, whose value at `y` is `-(f x + g z)` (zero gap), so
+`ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_of_le_admmDual` applies. No
 convexity is needed. -/
 theorem hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTerm
     [CompleteSpace G] {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c y y' u : K} {x : H} {z : G}
@@ -489,10 +582,7 @@ theorem hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTer
     (hc : A x + B z = c) (hu : u ∈ subdifferential (admmDualTerm g B c) y')
     (hu' : -u ∈ subdifferential (admmDualTerm f A 0) y') :
     HasSubgradientAt f (-((A†) y')) x ∧ HasSubgradientAt g (-((B†) y')) z := by
-  have hid : ∀ v, ⟪x, -((A†) v)⟫_ℝ + ⟪z, -((B†) v)⟫_ℝ + ⟪c, v⟫_ℝ = 0 := fun v ↦ by
-    rw [inner_neg_right, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      ContinuousLinearMap.adjoint_inner_right, ← hc, inner_add_left]
-    ring
+  refine hasSubgradientAt_and_hasSubgradientAt_of_le_admmDual hx.isProper hz.isProper hc ?_
   obtain ⟨p, hp⟩ := hx.exists_coe
   obtain ⟨q, hq⟩ := hz.exists_coe
   obtain ⟨r, hr⟩ := HasSubgradientAt.exists_coe hu
@@ -504,28 +594,20 @@ theorem hasSubgradientAt_and_hasSubgradientAt_of_mem_subdifferential_admmDualTer
     EReal.coe_le_coe_iff] at h1
   rw [admmDualTerm, (hasSubgradientAt_iff_fenchelConjugate_eq hp).1 hx, ← EReal.coe_add,
     EReal.coe_le_coe_iff, inner_zero_left, add_zero, inner_neg_right] at h2
-  -- the values at `y'`
+  have hid : ⟪x, -((A†) y)⟫_ℝ + ⟪z, -((B†) y)⟫_ℝ + ⟪c, y⟫_ℝ = 0 := by
+    rw [inner_neg_right, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
+      ContinuousLinearMap.adjoint_inner_right, ← hc, inner_add_left]
+    ring
+  -- the value of the dual function at `y'`
   have hF : fenchelConjugate f (-((A†) y')) = s := by
     rw [← hs, admmDualTerm, inner_zero_left, EReal.coe_zero, add_zero]
-  have hF' := inner_sub_le_fenchelConjugate f x (-((A†) y'))
-  rw [hF, hp, ← EReal.coe_sub, EReal.coe_le_coe_iff] at hF'
-  have hG' := inner_sub_le_fenchelConjugate g z (-((B†) y'))
-  rw [hq, ← EReal.coe_sub] at hG'
-  have hGr : fenchelConjugate g (-((B†) y')) + ((⟪c, y'⟫_ℝ : ℝ) : EReal) = r := hr
-  have hGtop : fenchelConjugate g (-((B†) y')) ≠ ⊤ := fun ht ↦ by
-    rw [ht, EReal.top_add_coe] at hGr
-    exact EReal.coe_ne_top _ hGr.symm
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, fenchelConjugate g (-((B†) y')) = t :=
-    ⟨_, (EReal.coe_toReal hGtop ((EReal.bot_lt_coe _).trans_le hG').ne').symm⟩
-  rw [ht, ← EReal.coe_add, EReal.coe_eq_coe_iff] at hGr
-  rw [ht, EReal.coe_le_coe_iff] at hG'
-  have hy := hid y
-  have hy' := hid y'
-  constructor
-  · rw [hasSubgradientAt_iff_fenchelConjugate_eq hp, hF, EReal.coe_eq_coe_iff]
-    linarith
-  · rw [hasSubgradientAt_iff_fenchelConjugate_eq hq, ht, EReal.coe_eq_coe_iff]
-    linarith
+  have hG : -fenchelConjugate g (-((B†) y')) - ((⟪c, y'⟫_ℝ : ℝ) : EReal) = ((-r : ℝ) : EReal) := by
+    rw [EReal.coe_neg, ← hr, admmDualTerm, EReal.neg_add (Or.inr (EReal.coe_ne_top _))
+      (Or.inr (EReal.coe_ne_bot _))]
+  unfold admmDual
+  rw [hF, sub_eq_add_neg, sub_eq_add_neg, add_assoc, ← sub_eq_add_neg, hG, hp, hq,
+    ← EReal.coe_neg, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
+  linarith
 
 end DualOperator
 

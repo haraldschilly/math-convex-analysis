@@ -9,6 +9,7 @@ public import ConvexAnalysis.Cocoercive
 public import ConvexAnalysis.ProxActivation
 public import ConvexAnalysis.SmoothConvex
 public import ConvexAnalysis.StronglyConvexFista
+public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 
@@ -33,7 +34,8 @@ the rates of `Algorithms.lean`.
   `EuclideanSpace ℝ ι` is soft thresholding `ConvexAnalysis.softThreshold` (defined in
   `ProxActivation.lean`) in each coordinate (from
   `ConvexAnalysis.prox_sum_apply_euclideanSpace` and `ConvexAnalysis.prox_const_mul_abs`);
-  `ConvexAnalysis.proxGradStep_mul_sum_abs` is the proximal gradient step for `μ ‖·‖₁`.
+  `ConvexAnalysis.proxGradStep_mul_sum_abs` is the proximal gradient step for `μ ‖·‖₁`, and
+  `ConvexAnalysis.mul_sum_abs_sub_le` its Lipschitz constant `μ √(card ι)`.
 * `ConvexAnalysis.hasSubgradientAt_mul_sum_abs_iff`: the subgradients of `μ ‖·‖₁`, and
   `ConvexAnalysis.isMinOn_lasso_iff`: the **optimality condition** `|u i| ≤ μ`,
   `u i * x i = μ |x i|` for `u = A† (b - A x)`.
@@ -178,6 +180,15 @@ theorem convexOn_mul_sum_abs {μ : ℝ} (hμ : 0 ≤ μ) :
     _ = a * (μ * ∑ i, |x i|) + b * (μ * ∑ i, |y i|) := by
         rw [sum_add_distrib, ← mul_sum, ← mul_sum]
         ring
+
+/-- `μ ‖·‖₁`, `μ ≥ 0`, is Lipschitz for the Euclidean norm with the constant `μ √(card ι)`. -/
+theorem mul_sum_abs_sub_le {μ : ℝ} (hμ : 0 ≤ μ) (x y : EuclideanSpace ℝ ι) :
+    μ * ∑ i, |x i| - μ * ∑ i, |y i| ≤ μ * √(Fintype.card ι) * ‖x - y‖ := by
+  rw [← mul_sub, ← sum_sub_distrib, mul_assoc, EuclideanSpace.norm_eq,
+    ← Real.sqrt_mul (Nat.cast_nonneg _)]
+  refine mul_le_mul_of_nonneg_left ((sum_le_sum fun i _ ↦ abs_sub_abs_le_abs_sub (x i) (y i)).trans
+    (Real.le_sqrt_of_sq_le ?_)) hμ
+  simpa using sq_sum_le_card_mul_sum_sq (s := univ) (f := fun i ↦ |x i - y i|)
 
 /-- `μ ‖·‖₁` is continuous on `EuclideanSpace ℝ ι`. -/
 theorem continuous_mul_sum_abs (μ : ℝ) :

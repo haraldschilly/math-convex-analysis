@@ -5084,20 +5084,47 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     its proximal steps, existence of runs and explicit constant; existence of a multiplier from a qualification condition
     (`sri` in Hilbert spaces, relative interiors in finite dimension, [Beck, Theorem 15.3]); Fejér monotonicity.
     `ADMMErgodicExamples.lean`: `min ‖T x - b‖² / 2 + τ ‖D x‖₁` without linear systems, and the low-rank plus sparse
-    decomposition of a matrix with the nuclear norm, both with explicit steps and rates.
+    decomposition of a matrix with the nuclear norm, both with explicit steps and rates; since the reviews also
+    ADMM for the LASSO and basis pursuit.
     `ADMM.lean`: Fermat's rule for a convex plus a differentiable function (`ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`), from
     which the optimality condition of the ADMM steps now follows.
     The source: Theorem 15.4 and both constants are correct as printed; the averages are over the iterates `1, …, N + 1`. Slips
-    without consequences: p. 431 writes `z ∈ dom h₁` for `z ∈ dom h₂`; the linearized method admits `α = 0` for `A = 0`; on
-    p. 436 the minimum for `x` is written over `ℝᵐ` in place of `ℝⁿ`.
+    without consequences: p. 431 writes `z ∈ dom h₁` for `z ∈ dom h₂`; the linearized method admits `α = 0` for `A = 0`;
+    p. 433 pairs `f₁` with `z` and `f₂` with `w` in the function of the second block, the other way round than in the problem and
+    in Algorithm 2; on p. 436 the minimum for `x` is written over `ℝᵐ` in place of `ℝⁿ`, and `wᵏ = xᵏ` is claimed for all `k`,
+    which at `k = 0` needs `w⁰ = x⁰`.
     Witnesses in `verify/NonVacuity.lean`, among them a run with `P = Q = id`.
     Left out: convergence of the iterates of the proximal method (only Fejér monotonicity; the limit argument of `ADMMStep.lean`
     would have to be redone in the seminorms of `P`, `Q`); dual steps `τ ρ` in the ergodic rate; over-relaxation; rates of the
-    last iterate; the remaining examples of Beck's Section 15.3, which are instances of the general steps.
+    last iterate; the remaining examples of Beck's Section 15.4, which are instances of the general steps.
     Searches (2026-12-26): Mathlib has no ADMM, and no open PR matches ADMM, alternating direction, method of multipliers,
-    augmented Lagrangian or ergodic. optlib has convergence of ADMM and no rate file. ReasBook (branch `v4.30.0`) proves the upper
-    value bound and the residual bound in finite dimension and has the recursions of the examples. He–Yuan (2012) and
-    Gao–Zhang (2017), read as preprints, have ergodic bounds of other forms. Nothing adapted.
+    augmented Lagrangian or ergodic. optlib has convergence of ADMM and no rate file. ReasBook (branch `v4.30.0`) proves
+    Theorem 15.3 and the upper value bound and the residual bound in finite dimension, and has the recursions of the
+    examples. He–Yuan (2012) and Gao–Zhang (2017), read as preprints, have ergodic bounds of other forms. Nothing adapted.
+  - Reviews: Claude (`research/m21/review-G-claude.md`) and Gemini (`research/gemini-reviews/review-M21G.md`) found no false or
+    vacuous Lean statement and confirm Theorem 15.4 as printed. Acted on:
+    - the value bound against every feasible point with `γ = 0`, the residual bound with the factor `γ - ‖ys‖`, and the main
+      theorem derived from both;
+    - **Theorem 15.3** as a statement of its own (`exists_isMaxOn_admmDual_of_intrinsicInterior`);
+    - `isProxADMMRun_neg_id_iff` (the `z`-step for `B = -id` is a proximal step), the rate for `min f x` subject to `A x = b`
+      without a second block, ADMM for the LASSO with its normal equation, basis pursuit, the Lipschitz constant of `τ ‖·‖₁`
+      (`Lasso.lean`), the matrix iteration as a run of its own;
+    - no duplicates: the lemma that a minimizer of the Lagrangian is a Kuhn–Tucker point moved from `ADMMStep.lean` to
+      `ADMM.lean` and is public; the dual function is below the Lagrangian (`admmDual_le_add_inner`), which gives the converse of
+      zero duality gap and from it the older lemma on zeros of the dual operators;
+    - Jensen's inequality in real vector spaces with finite weights; coercivity from a trivial common kernel;
+    - the explicit method for `‖T x - b‖² / 2 + τ ‖D x‖₁` is Algorithm 3.2 of Condat (checked in the author's version), whose
+      convergence needs only half of `‖T‖²`; the sources of the method and of the proof from Beck's notes; the descriptions of
+      Gao–Zhang and ReasBook; the list of slips above;
+    - `verify/check_site.sh` checks that every name `ConvexAnalysis.…` in backticks in a library file exists. Besides the wrong name
+      found by both reviewers there were two names of private lemmas.
+
+    Not adopted, with reasons:
+    - He–Yuan have no proximal term (Gemini, 2): the preprint has a semidefinite one in the first step, (1.5), and none in the second;
+    - `ρ > 0` in `isProxADMMRun_linearizedProx_iff` (Gemini, 7, as an alternative): the statement is true without it, and the
+      docstring now says what `ρ = 0` means;
+    - consensus of several functions (Claude, 8 (c)): it needs the diagonal map with its adjoint and a statement for each
+      function, which is not short.
 - [ ] the docking pass and, if the order of the plan asks for it, the paper.
 
 ## Coverage of the reference texts

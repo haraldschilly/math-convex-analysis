@@ -22,8 +22,9 @@ for `min f x + g z` subject to `A x + B z = c` adds a quadratic form to each sub
 
 ADMM is the case `P = 0`, `Q = 0`; the choice `P = α id - ρ A† A`, `Q = β id - ρ B† B` turns the
 subproblems into proximal steps (the linearized method, AD-LPMM). For convex `f : H → EReal`,
-`g : G → EReal` on real Hilbert spaces and positive semidefinite `P`, `Q`, the values and the
-residuals at the averages of the iterates `1, …, N + 1` converge with the rate `O(1 / N)`.
+`g : G → EReal` on real Hilbert spaces, `ρ > 0` and positive semidefinite `P`, `Q`, the values and
+the residuals at the averages of the iterates `1, …, N + 1` converge with the rate `O(1 / N)` if
+there is a Kuhn–Tucker point.
 
 ## Main definitions
 
@@ -41,7 +42,10 @@ residuals at the averages of the iterates `1, …, N + 1` converge with the rate
 * `ConvexAnalysis.IsProxADMMRun.average_add_inner_sub_inner_le`: **the ergodic bound for an
   arbitrary comparison point**, from which all rates follow:
   `ConvexAnalysis.IsProxADMMRun.average_add_mul_norm_le` with the penalty `γ ‖A x̄ + B z̄ - c‖`, for
-  a feasible `(u, v)` and `γ ≥ 0`, without any multiplier.
+  a feasible `(u, v)` and `γ ≥ 0`, without any multiplier, and its case `γ = 0`,
+  `ConvexAnalysis.IsProxADMMRun.average_le_of_feasible`, a bound for the value alone;
+  `ConvexAnalysis.IsProxADMMRun.sub_mul_norm_average_le`, a bound for the residual at a Kuhn–Tucker
+  point for every `γ > ‖ys‖`.
 * `ConvexAnalysis.IsProxADMMRun.average_le_and_le_and_mul_norm_le`: **the rate**
   [Beck, Theorem 15.4][Beck] at a Kuhn–Tucker point, with a lower bound for the value as well;
   `ConvexAnalysis.IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_intrinsicInterior` under
@@ -50,20 +54,25 @@ residuals at the averages of the iterates `1, …, N + 1` converge with the rate
   linearized method.
 * `ConvexAnalysis.IsProxADMMRun.average_comp_le_of_lipschitz`: for `min f x + g (A x - c)` with a
   Lipschitz `g`, a rate at the feasible points `x̄`, against every `u`.
+  `ConvexAnalysis.average_le_and_le_and_mul_norm_le_of_eq`: the rate for `min f x` subject to
+  `A x = b`, a method without a second block.
 * `ConvexAnalysis.exists_isProxADMMRun`: **runs exist** if the subproblems are solvable;
   `ConvexAnalysis.exists_isProxADMMRun_of_mul_norm_sq_le` if the quadratic parts are coercive
   (`ConvexAnalysis.ConvexFun.existsUnique_isMinOn_add_norm_sq_add_inner`; in finite dimension
   `ConvexAnalysis.exists_pos_mul_norm_sq_le_of_forall_eq_zero` gives the constant), and
   `ConvexAnalysis.exists_isProxADMMRun_linearizedProx` for the linearized method.
 * `ConvexAnalysis.isProxADMMRun_linearizedProx_iff`: **the explicit steps of the linearized
-  method**, from `ConvexAnalysis.isMinOn_add_linearizedProx_iff_isProxAt`.
+  method**, from `ConvexAnalysis.isMinOn_add_linearizedProx_iff_isProxAt`;
+  `ConvexAnalysis.isProxADMMRun_neg_id_iff`: for `B = -id` and `Q = 0` the `z`-step is a proximal
+  step (`ConvexAnalysis.isMinOn_add_norm_sq_neg_id_iff_isProxAt`).
 * `ConvexAnalysis.exists_kkt_of_zero_mem_strongRelativeInterior`,
   `ConvexAnalysis.exists_kkt_of_intrinsicInterior`: **a primal solution has a multiplier** under a
-  qualification condition [Beck, Theorem 15.3][Beck];
-  `ConvexAnalysis.hasSubgradientAt_and_hasSubgradientAt_of_le_admmDual`: a primal and a dual
-  solution without duality gap form a Kuhn–Tucker point.
+  qualification condition; `ConvexAnalysis.exists_isMaxOn_admmDual_of_intrinsicInterior`: **strong
+  duality** [Beck, Theorem 15.3][Beck].
+* `ConvexAnalysis.ConvexFun.apply_sum_smul_le`: **Jensen's inequality** for functions with values in
+  `EReal`.
 
-`ConvexAnalysis/ADMMErgodicExamples.lean` has two applications with explicit steps and constants.
+`ConvexAnalysis/ADMMErgodicExamples.lean` has applications with explicit steps and constants.
 
 ## Implementation notes
 
@@ -81,11 +90,10 @@ value and `2 δ / γ` for the residual. The averages start with the first comput
 * solvable subproblems: only for the existence of the run;
 * finite dimension: only for the form of the qualification condition.
 
-Here a Kuhn–Tucker point is the hypothesis, in Hilbert spaces. The lower bound for the value has the
-same constant and follows from the Lagrangian bound
-`ConvexAnalysis.add_sub_inner_le_of_kkt` and
-`ConvexAnalysis.abs_le_and_mul_le_two_mul_of_add_mul_le`, the lemma that also gives the rates of the
-dual proximal gradient method. The residual bound is stated as `γ ‖A x̄ + B z̄ - c‖ ≤ 2 δ`, which
+Here a Kuhn–Tucker point is the hypothesis, in Hilbert spaces. It is needed for the residual and for
+the lower bound of the value, which has the same constant and follows from
+`ConvexAnalysis.add_le_add_mul_norm_of_kkt`. The upper bound of the value holds with `γ = 0` and
+without a multiplier. The residual bound is stated as `γ ‖A x̄ + B z̄ - c‖ ≤ 2 δ`, which
 needs no `γ > 0`. The linearized method needs `α > 0` for its proximal steps; `α ≥ ρ ‖A‖²` gives
 this only for `A ≠ 0`.
 
@@ -97,17 +105,26 @@ collected in a structure, since the run has two further parameters and occurs in
 `ConvexAnalysis/ADMMStep.lean` would have to be redone with the seminorms of `P` and `Q`), a dual
 step `τ ρ` in the ergodic rate, over-relaxed variants, and a rate for the last iterate.
 
-**Other work.** [He–Yuan, Theorem 4.1][HeYuan2012a] prove an ergodic `O(1 / t)` rate, as a bound
-for a variational inequality and with one proximal term, for real-valued convex functions on closed
-convex sets. [Gao–Zhang, Theorem 2.2][GaoZhang2017] have two proximal terms and a coupled smooth
-part of the objective, and bound the value plus a multiple of the residual. The proof here follows
-[Beck, Theorem 15.4][Beck], with the comparison point kept arbitrary until the end. ReasBook
-(branch `v4.30.0`, Chapter 15 of its formalization of Beck's book) proves the upper value bound and
-the residual bound in finite dimension, for a primal and a dual solution under a bundle of Beck's
-assumptions, and has the recursions of Beck's examples; optlib proves the convergence of ADMM with a
-dual step `τ ρ` (see `ConvexAnalysis/ADMMStep.lean`) and has no file on a rate. Nothing was adapted
-from either. Mathlib has no ADMM, and no open Mathlib pull request proposes one (searched for ADMM,
-alternating direction, method of multipliers, augmented Lagrangian, ergodic).
+**Other work.** According to Beck's bibliographic notes the method with proximal terms is due to
+[Eckstein][Eckstein1994], [Shefi–Teboulle][ShefiTeboulle2014] analyse a class of methods that
+contains it, and the proof of [Beck, Theorem 15.4][Beck] combines arguments of He–Yuan and
+Gao–Zhang. [He–Yuan, Theorem 4.1][HeYuan2012a] have a semidefinite proximal term in the first step
+and none in the second, so that ADMM and its linearized form in the first block are both covered,
+for real-valued convex functions on closed convex sets; the ergodic `O(1 / t)` bound is one for a
+variational inequality, against every point of the feasible set of that inequality.
+[Gao–Zhang, Theorem 2.2][GaoZhang2017] have two proximal terms and a smooth part of the objective
+that couples the blocks, for a strongly convex second function and a sufficiently large second
+proximal term, and bound the value plus a multiple of the residual; they then derive separate
+bounds, for the residual with the factor of `ConvexAnalysis.IsProxADMMRun.sub_mul_norm_average_le`.
+The proof here follows Beck, who also has an arbitrary comparison point up to his (15.22).
+
+ReasBook (branch `v4.30.0`, Chapter 15 of its formalization of Beck's book) proves strong duality
+[Beck, Theorem 15.3][Beck], with the equality of the values and a dual solution, and the upper value
+bound and the residual bound in finite dimension, for a primal and a dual solution under a bundle of
+Beck's assumptions, and has the recursions of Beck's examples. optlib proves the convergence of ADMM
+with a dual step `τ ρ` (see `ConvexAnalysis/ADMMStep.lean`) and has no file on a rate. Nothing was
+adapted from either. Mathlib has no ADMM, and no open Mathlib pull request proposes one (searched
+for ADMM, alternating direction, method of multipliers, augmented Lagrangian, ergodic).
 
 ## References
 
@@ -118,6 +135,11 @@ alternating direction, method of multipliers, augmented Lagrangian, ergodic).
 * [X. Gao, S.-Z. Zhang, *First-order algorithms for convex optimization with nonseparable objective
   and coupled constraints*][GaoZhang2017], J. Oper. Res. Soc. China 5 (2017), 131–159; Theorem 2.2
   is cited in the numbering of the public preprint.
+* [J. Eckstein, *Some saddle-function splitting methods for convex programming*][Eckstein1994],
+  Optim. Methods Softw. 4 (1994), 75–83.
+* [R. Shefi, M. Teboulle, *Rate of convergence analysis of decomposition methods based on the
+  proximal method of multipliers for convex minimization*][ShefiTeboulle2014], SIAM J. Optim. 24
+  (2014), 269–297.
 
 ## Tags
 
@@ -136,6 +158,35 @@ variable {H G K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   [NormedAddCommGroup G] [InnerProductSpace ℝ G] [NormedAddCommGroup K] [InnerProductSpace ℝ K]
   {f : H → EReal} {g : G → EReal} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ : ℝ}
   {P : H →L[ℝ] H} {Q : G →L[ℝ] G} {x : ℕ → H} {z : ℕ → G} {y : ℕ → K}
+
+/-! ### Jensen's inequality -/
+
+section Jensen
+
+variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] {φ : E → EReal}
+
+/-- **Jensen's inequality** for a convex function with values in `EReal`: if `φ (x i) ≤ a i` with
+real `a i`, then `φ (∑ w i x i) ≤ ∑ w i a i` for weights `w i ≥ 0` with the sum `1`. For real-valued
+functions this is Mathlib's `ConvexOn.map_sum_le`. -/
+theorem ConvexFun.apply_sum_smul_le (hφ : ConvexFun φ) {s : Finset ι} {w : ι → ℝ} {x : ι → E}
+    {a : ι → ℝ} (hw : ∀ i ∈ s, 0 ≤ w i) (hw1 : ∑ i ∈ s, w i = 1) (h : ∀ i ∈ s, φ (x i) ≤ a i) :
+    φ (∑ i ∈ s, w i • x i) ≤ ((∑ i ∈ s, w i * a i : ℝ) : EReal) := by
+  have hm := Convex.sum_mem (z := fun i ↦ (x i, a i)) hφ hw hw1
+    fun i hi ↦ show (x i, a i) ∈ epigraph φ from h i hi
+  simpa [mem_epigraph, Prod.fst_sum, Prod.snd_sum] using hm
+
+/-- **Jensen's inequality for an average** and a convex function with values in `EReal`: if
+`φ (x k) ≤ a k` with real `a k` for `k ≤ N`, then the value of `φ` at the average of `x 0, …, x N`
+is at most the average of `a 0, …, a N`. -/
+theorem ConvexFun.apply_average_le (hφ : ConvexFun φ) {x : ℕ → E} {a : ℕ → ℝ} {N : ℕ}
+    (h : ∀ k ∈ range (N + 1), φ (x k) ≤ a k) :
+    φ ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x k) ≤
+      (((N + 1 : ℝ)⁻¹ * ∑ k ∈ range (N + 1), a k : ℝ) : EReal) := by
+  have hN : (0 : ℝ) < N + 1 := by positivity
+  rw [Finset.smul_sum, Finset.mul_sum]
+  exact hφ.apply_sum_smul_le (fun _ _ ↦ by positivity) (by simp [hN.ne']) h
+
+end Jensen
 
 /-! ### The method -/
 
@@ -328,11 +379,12 @@ theorem step_le (h : IsProxADMMRun f g A B c ρ P Q x z y) (hf : ConvexFun f) (h
   simp only [inner_add_right] at aux ⊢
   linarith
 
-/-- **The distance to a Kuhn–Tucker point decreases** (Fejér monotonicity in the seminorm of
+/-- **The distance to a Kuhn–Tucker point decreases** (Fejér monotonicity for
 `ConvexAnalysis.proxADMMDist`): for a Kuhn–Tucker point `(xs, zs, ys)` and
 `D k = ConvexAnalysis.proxADMMDist B ρ P Q xs zs ys (x k) (z k) (y k)`,
 `D (k + 1) + ‖x (k + 1) - x k‖²_P + ‖z (k + 1) - z k‖²_Q + ρ ‖A x (k + 1) + B z k - c‖² ≤ D k`. The
-case `η = ys` of `ConvexAnalysis.IsProxADMMRun.step_le`. -/
+case `η = ys` of `ConvexAnalysis.IsProxADMMRun.step_le`. The inequality needs only symmetric `P` and
+`Q`; `D (k + 1) ≤ D k` follows from it if they are positive semidefinite. -/
 theorem proxADMMDist_succ_add_le (h : IsProxADMMRun f g A B c ρ P Q x z y) (hf : ConvexFun f)
     (hg : ConvexFun g) (hρ : 0 < ρ) (hP : (P : H →ₗ[ℝ] H).IsSymmetric)
     (hQ : (Q : G →ₗ[ℝ] G).IsSymmetric) {xs : H} {zs : G} {ys : K}
@@ -355,22 +407,31 @@ theorem proxADMMDist_succ_add_le (h : IsProxADMMRun f g A B c ρ P Q x z y) (hf 
 
 end IsProxADMMRun
 
-/-! ### The averages -/
+/-- At a Kuhn–Tucker point `(xs, zs, ys)` the optimal value is bounded by the value and the residual
+at any point: `f xs + g zs ≤ f u + g v + ‖ys‖ ‖A u + B v - c‖`. -/
+theorem add_le_add_mul_norm_of_kkt {xs : H} {zs : G} {ys : K}
+    (hxs : HasSubgradientAt f (-((A†) ys)) xs) (hzs : HasSubgradientAt g (-((B†) ys)) zs)
+    (hcs : A xs + B zs = c) (u : H) (v : G) :
+    f xs + g zs ≤ f u + g v + ((‖ys‖ * ‖A u + B v - c‖ : ℝ) : EReal) := by
+  have h := add_le_add (add_sub_inner_le_of_kkt hxs hzs hcs u v)
+    (EReal.coe_le_coe_iff.2 (abs_le.1 (abs_real_inner_le_norm (A u + B v - c) ys)).2)
+  rw [add_assoc, ← EReal.coe_add, neg_add_cancel, EReal.coe_zero, add_zero] at h
+  rwa [mul_comm ‖ys‖]
 
-omit [CompleteSpace H] in
-/-- **Jensen's inequality for an average** and a convex function with values in `EReal`: if
-`f (x k) ≤ a k` with real `a k`, then the value of `f` at the average of `x 0, …, x N` is at most
-the average of `a 0, …, a N`. -/
-theorem ConvexFun.apply_average_le (hf : ConvexFun f) {x : ℕ → H} {a : ℕ → ℝ}
-    (h : ∀ k, f (x k) ≤ a k) (N : ℕ) :
-    f ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x k) ≤
-      (((N + 1 : ℝ)⁻¹ * ∑ k ∈ range (N + 1), a k : ℝ) : EReal) := by
-  have hN : (0 : ℝ) < N + 1 := by positivity
-  have hm := Convex.sum_mem (t := range (N + 1)) (w := fun _ ↦ (N + 1 : ℝ)⁻¹)
-    (z := fun k ↦ (x k, a k)) hf (fun _ _ ↦ by positivity)
-    (by simp [hN.ne']) fun k _ ↦ show (x k, a k) ∈ epigraph f from h k
-  rw [← Finset.smul_sum] at hm
-  simpa [mem_epigraph, Prod.fst_sum, Prod.snd_sum] using hm
+/-- Moving a real summand to the other side. -/
+private theorem le_add_of_add_coe_le {a : EReal} {r s : ℝ} {t : ℝ} {q : ℝ}
+    (h : a + ((r : ℝ) : EReal) ≤ (s : EReal) + t + ((q : ℝ) : EReal)) :
+    a ≤ ((s + t + q - r : ℝ) : EReal) := by
+  induction a with
+  | bot => exact bot_le
+  | top =>
+    rw [EReal.top_add_coe] at h
+    exact absurd (top_le_iff.1 h) (by norm_cast)
+  | coe a =>
+    norm_cast at h ⊢
+    linarith
+
+/-! ### The averages -/
 
 namespace IsProxADMMRun
 
@@ -423,8 +484,8 @@ theorem average_add_inner_sub_inner_le (h : IsProxADMMRun f g A B c ρ P Q x z y
   simp only [Finset.sum_add_distrib, Finset.sum_sub_distrib, ← sum_inner, ← inner_sum] at hsum
   rw [htel] at hsum
   simp only [Finset.sum_const, Finset.card_range, nsmul_eq_mul, Nat.cast_add_one] at hsum
-  have hf1 := hf.apply_average_le (x := fun k ↦ x (k + 1)) (fun k ↦ (ha k).le) N
-  have hg1 := hg.apply_average_le (x := fun k ↦ z (k + 1)) (fun k ↦ (hb k).le) N
+  have hf1 := hf.apply_average_le (x := fun k ↦ x (k + 1)) (N := N) fun k _ ↦ (ha k).le
+  have hg1 := hg.apply_average_le (x := fun k ↦ z (k + 1)) (N := N) fun k _ ↦ (hb k).le
   have hres : A ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x (k + 1)) +
       B ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), z (k + 1)) - c =
         (N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), r k := by
@@ -497,14 +558,54 @@ theorem average_add_mul_norm_le (h : IsProxADMMRun f g A B c ρ P Q x z y)
   unfold proxADMMDist
   gcongr
 
+/-- **The value bound against every feasible point**: for `A u + B v = c`,
+`f x̄ + g z̄ ≤ f u + g v +
+(‖u - x 0‖²_P + ‖v - z 0‖²_Q + ρ ‖B (v - z 0)‖² + ‖y 0‖² / ρ) / (2 (N + 1))`.
+Neither a multiplier nor a solution is assumed to exist, and the constant has no `γ`: it is that of
+(15.13) in [Beck, Theorem 15.4][Beck] with `γ = 0`. -/
+theorem average_le_of_feasible (h : IsProxADMMRun f g A B c ρ P Q x z y)
+    (hf : ConvexFun f) (hfp : IsProper f) (hg : ConvexFun g) (hgp : IsProper g) (hρ : 0 < ρ)
+    (hP : P.IsPositive) (hQ : Q.IsPositive) {u : H} {v : G} (huv : A u + B v = c) (N : ℕ) :
+    f ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x (k + 1)) +
+        g ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), z (k + 1)) ≤
+      f u + g v + (((⟪P (u - x 0), u - x 0⟫_ℝ + ⟪Q (v - z 0), v - z 0⟫_ℝ +
+        ρ * ‖B (v - z 0)‖ ^ 2 + ρ⁻¹ * ‖y 0‖ ^ 2) / (2 * (N + 1)) : ℝ) : EReal) := by
+  simpa using h.average_add_mul_norm_le hf hfp hg hgp hρ hP hQ huv le_rfl N
+
+/-- **The residual bound at a Kuhn–Tucker point** `(xs, zs, ys)`: for every `γ ≥ 0`,
+`(γ - ‖ys‖) ‖A x̄ + B z̄ - c‖ ≤ (‖xs - x 0‖²_P + ‖zs - z 0‖²_Q + ρ ‖B (zs - z 0)‖² +
+(γ + ‖y 0‖)² / ρ) / (2 (N + 1))`. It bounds the residual as soon as `γ > ‖ys‖`; for `γ ≥ 2 ‖ys‖`
+it gives (15.14) in [Beck, Theorem 15.4][Beck]. -/
+theorem sub_mul_norm_average_le (h : IsProxADMMRun f g A B c ρ P Q x z y)
+    (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ) (hP : P.IsPositive) (hQ : Q.IsPositive)
+    {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
+    (hzs : HasSubgradientAt g (-((B†) ys)) zs) (hcs : A xs + B zs = c) {γ : ℝ} (hγ : 0 ≤ γ)
+    (N : ℕ) :
+    (γ - ‖ys‖) * ‖A ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x (k + 1)) +
+        B ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), z (k + 1)) - c‖ ≤
+      (⟪P (xs - x 0), xs - x 0⟫_ℝ + ⟪Q (zs - z 0), zs - z 0⟫_ℝ +
+        ρ * ‖B (zs - z 0)‖ ^ 2 + ρ⁻¹ * (γ + ‖y 0‖) ^ 2) / (2 * (N + 1)) := by
+  have h1 := h.average_add_mul_norm_le hf hxs.isProper hg hzs.isProper hρ hP hQ hcs hγ N
+  have h2 := add_le_add_mul_norm_of_kkt hxs hzs hcs
+    ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x (k + 1))
+    ((N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), z (k + 1))
+  obtain ⟨s, hs⟩ := hxs.exists_coe
+  obtain ⟨t, ht⟩ := hzs.exists_coe
+  rw [hs, ht] at h1 h2
+  have h3 := h2.trans (add_le_add (le_add_of_add_coe_le h1) le_rfl)
+  rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h3
+  linarith
+
 /-- **The `O(1 / N)` rate of the proximal ADMM**, sharper than [Beck, Theorem 15.4][Beck]: if
 `(xs, zs, ys)` is a Kuhn–Tucker point of `min f x + g z` subject to `A x + B z = c` and
 `γ ≥ 2 ‖ys‖`, then the averages `x̄`, `z̄` of the iterates `1, …, N + 1` satisfy, with
 `δ = (‖xs - x 0‖²_P + ‖zs - z 0‖²_Q + ρ ‖B (zs - z 0)‖² + (γ + ‖y 0‖)² / ρ) / (2 (N + 1))`,
 `f x̄ + g z̄ ≤ f xs + g zs + δ`, `f xs + g zs ≤ f x̄ + g z̄ + δ` and
-`γ ‖A x̄ + B z̄ - c‖ ≤ 2 δ`. Beck states the first and the third bound. The Kuhn–Tucker point
-replaces lower semicontinuity, the qualification condition and the solvability of all subproblems;
-`ConvexAnalysis.exists_kkt_of_intrinsicInterior` gives one under Beck's assumptions. -/
+`γ ‖A x̄ + B z̄ - c‖ ≤ 2 δ`. Beck states the first and the third bound. The first one holds with
+`γ = 0` and without a multiplier (`ConvexAnalysis.IsProxADMMRun.average_le_of_feasible`), and the
+third one follows from `ConvexAnalysis.IsProxADMMRun.sub_mul_norm_average_le`. The Kuhn–Tucker
+point replaces lower semicontinuity, the qualification condition and the solvability of all
+subproblems; `ConvexAnalysis.exists_kkt_of_intrinsicInterior` gives one under Beck's assumptions. -/
 theorem average_le_and_le_and_mul_norm_le (h : IsProxADMMRun f g A B c ρ P Q x z y)
     (hf : ConvexFun f) (hg : ConvexFun g) (hρ : 0 < ρ) (hP : P.IsPositive) (hQ : Q.IsPositive)
     {xs : H} {zs : G} {ys : K} (hxs : HasSubgradientAt f (-((A†) ys)) xs)
@@ -518,27 +619,19 @@ theorem average_le_and_le_and_mul_norm_le (h : IsProxADMMRun f g A B c ρ P Q x 
       γ * ‖A xa + B za - c‖ ≤ 2 * δ := by
   intro xa za δ
   have hγ0 : 0 ≤ γ := le_trans (by positivity) hγ
-  have h1 : f xa + g za + ((γ * ‖A xa + B za - c‖ : ℝ) : EReal) ≤ f xs + g zs + ((δ : ℝ) : EReal) :=
-    h.average_add_mul_norm_le hf hxs.isProper hg hzs.isProper hρ hP hQ hcs hγ0 N
-  have h2 := add_sub_inner_le_of_kkt hxs hzs hcs xa za
-  obtain ⟨s, hs⟩ := hxs.exists_coe
-  obtain ⟨t, ht⟩ := hzs.exists_coe
-  rw [hs, ht, ← EReal.coe_add] at h1 h2 ⊢
-  have hfin : f xa + g za + ((γ * ‖A xa + B za - c‖ : ℝ) : EReal) ≠ ⊤ :=
-    (h1.trans_lt (by rw [← EReal.coe_add]; exact EReal.coe_lt_top _)).ne
-  have hbot : f xa + g za ≠ ⊥ :=
-    (EReal.bot_lt_add_iff.2 ⟨hxs.isProper.bot_lt _, hzs.isProper.bot_lt _⟩).ne'
-  have htop : f xa + g za ≠ ⊤ := fun h0 ↦ hfin (by rw [h0, EReal.top_add_coe])
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, f xa + g za = a := ⟨_, (EReal.coe_toReal htop hbot).symm⟩
-  rw [ha] at h1 h2 ⊢
-  norm_cast at h1 h2 ⊢
-  have h3 := abs_le.1 (abs_real_inner_le_norm (A xa + B za - c) ys)
-  obtain ⟨h4, h5, -⟩ := abs_le_and_mul_le_two_mul_of_add_mul_le (a := a - (s + t)) (b₁ := ‖ys‖)
-    (b₂ := 0) (s₁ := ‖A xa + B za - c‖) (s₂ := 0) (ρ₂ := 0) (δ := δ) (norm_nonneg _) le_rfl
-    (norm_nonneg _) le_rfl (by linarith [mul_comm ‖ys‖ ‖A xa + B za - c‖]) hγ (by simp)
-    (by linarith)
-  have h6 := abs_le.1 h4
-  exact ⟨by linarith, by linarith, h5⟩
+  have h1 := h.sub_mul_norm_average_le hf hg hρ hP hQ hxs hzs hcs hγ0 N
+  have h2 : ‖ys‖ * ‖A xa + B za - c‖ ≤ (γ - ‖ys‖) * ‖A xa + B za - c‖ := by
+    gcongr
+    linarith
+  refine ⟨(h.average_le_of_feasible hf hxs.isProper hg hzs.isProper hρ hP hQ hcs N).trans
+    (add_le_add le_rfl (EReal.coe_le_coe_iff.2 ?_)),
+    (add_le_add_mul_norm_of_kkt hxs hzs hcs xa za).trans
+      (add_le_add le_rfl (EReal.coe_le_coe_iff.2 (h2.trans h1))), ?_⟩
+  · simp only [δ]
+    gcongr
+    linarith
+  · change (γ - ‖ys‖) * ‖A xa + B za - c‖ ≤ δ at h1
+    linarith
 
 /-- **The ergodic rate for `min f x + g (A x - c)` at feasible points**: let `z` be split off by the
 constraint `A x - z = c` (`B = -id`), and let `g` be real valued, convex and `ℓ`-Lipschitz. For
@@ -599,9 +692,10 @@ end Rates
 
 section Existence
 
-/-- **Runs exist** from every starting point if the subproblems are solvable for all data, the
-assumption (D) of [Beck, Assumption 15.2][Beck] (after completing the square). Conditions to check
-are in `ConvexAnalysis.ConvexFun.exists_isMinOn_add_norm_sq_add_inner`. -/
+/-- **Runs exist** from every starting point if the subproblems are solvable for all data. This is
+implied by the assumption (D) of [Beck, Assumption 15.2][Beck], which adds an arbitrary linear term;
+here only those occur that come from `w` and `a`. Conditions to check are in
+`ConvexAnalysis.ConvexFun.existsUnique_isMinOn_add_norm_sq_add_inner`. -/
 theorem exists_isProxADMMRun
     (hf : ∀ w a, ∃ p, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 +
       ⟪P (u - a), u - a⟫_ℝ / 2 : ℝ) : EReal)) univ p)
@@ -663,11 +757,36 @@ theorem ConvexFun.existsUnique_isMinOn_add_norm_sq_add_inner (hf : ConvexFun f) 
   · obtain ⟨u, hu⟩ := hfp.nonempty_effectiveDomain
     exact ⟨u, EReal.add_lt_top (EReal.coe_ne_top _) hu.ne⟩
 
+omit [CompleteSpace H] in
+/-- A positive semidefinite operator vanishes where its quadratic form does. -/
+theorem apply_eq_zero_of_inner_eq_zero (hP : P.IsPositive) {u : H} (h : ⟪P u, u⟫_ℝ = 0) :
+    P u = 0 := by
+  have h1 := hP.inner_nonneg_left (P u)
+  set b := ⟪P (P u), P u⟫_ℝ
+  have h2 := hP.inner_nonneg_left (u - (‖P u‖ ^ 2 / (b + 1)) • P u)
+  have hs : ⟪P (P u), u⟫_ℝ = ‖P u‖ ^ 2 :=
+    (hP.isSymmetric (P u) u).trans (real_inner_self_eq_norm_sq _)
+  simp only [map_sub, map_smul, inner_sub_left, inner_sub_right, real_inner_smul_left,
+    real_inner_smul_right, h, hs, real_inner_self_eq_norm_sq] at h2
+  have hb : 0 < b + 1 := by linarith
+  have e : 0 - ‖P u‖ ^ 2 / (b + 1) * ‖P u‖ ^ 2 - (‖P u‖ ^ 2 / (b + 1) * ‖P u‖ ^ 2 -
+      ‖P u‖ ^ 2 / (b + 1) * (‖P u‖ ^ 2 / (b + 1) * b)) =
+      -((‖P u‖ ^ 2) ^ 2 * (b + 2) / (b + 1) ^ 2) := by
+    field_simp
+    ring
+  change 0 ≤ 0 - ‖P u‖ ^ 2 / (b + 1) * ‖P u‖ ^ 2 - (‖P u‖ ^ 2 / (b + 1) * ‖P u‖ ^ 2 -
+    ‖P u‖ ^ 2 / (b + 1) * (‖P u‖ ^ 2 / (b + 1) * b)) at h2
+  rw [e] at h2
+  by_contra h0
+  have : 0 < ‖P u‖ := norm_pos_iff.2 h0
+  have : 0 < (‖P u‖ ^ 2) ^ 2 * (b + 2) / (b + 1) ^ 2 := by positivity
+  linarith
+
 omit [CompleteSpace H] [CompleteSpace K] in
 /-- In finite dimension, `ρ ‖A u‖² + ⟪P u, u⟫` with `ρ > 0` and a positive semidefinite `P` is
-coercive if `u = 0` is the only common zero of `‖A u‖` and `⟪P u, u⟫`. -/
+coercive if `A` and `P` have no common zero except `0`. -/
 theorem exists_pos_mul_norm_sq_le_of_forall_eq_zero [ProperSpace H] (hρ : 0 < ρ)
-    (hP : P.IsPositive) (h0 : ∀ u, A u = 0 → ⟪P u, u⟫_ℝ = 0 → u = 0) :
+    (hP : P.IsPositive) (h0 : ∀ u, A u = 0 → P u = 0 → u = 0) :
     ∃ m > 0, ∀ u, m * ‖u‖ ^ 2 ≤ ρ * ‖A u‖ ^ 2 + ⟪P u, u⟫_ℝ := by
   rcases subsingleton_or_nontrivial H with hH | hH
   · exact ⟨1, one_pos, fun u ↦ by simp [Subsingleton.elim u 0]⟩
@@ -681,7 +800,7 @@ theorem exists_pos_mul_norm_sq_le_of_forall_eq_zero [ProperSpace H] (hρ : 0 < �
   refine ⟨ρ * ‖A p‖ ^ 2 + ⟪P p, p⟫_ℝ, lt_of_le_of_ne (by positivity) fun h ↦ ?_, fun u ↦ ?_⟩
   · have h1 : ρ * ‖A p‖ ^ 2 = 0 := by linarith
     have h2 : A p = 0 := by simpa [hρ.ne'] using h1
-    simp [h0 p h2 (by linarith)] at hp1
+    simp [h0 p h2 (apply_eq_zero_of_inner_eq_zero hP (by linarith))] at hp1
   · rcases eq_or_ne u 0 with rfl | hu
     · simp
     have hu' : ‖u‖ ≠ 0 := norm_ne_zero_iff.2 hu
@@ -786,13 +905,61 @@ theorem isMinOn_add_linearizedProx_iff_isProxAt (hα : 0 < α) {w : K} {a p : H}
   refine forall_congr' fun u ↦ ?_
   exact (addOrderIso _).le_iff_le (x := f p + _) (y := f u + _)
 
+/-- For `B = -id` and without a proximal term **the `z`-step of ADMM is a proximal step**: for
+`ρ > 0`, `p` minimizes `g + (ρ / 2) ‖-· + w‖²` iff `p` is a proximal point of `ρ⁻¹ g` at `w`. -/
+theorem isMinOn_add_norm_sq_neg_id_iff_isProxAt {g : K → EReal} (hρ : 0 < ρ) {w p : K} :
+    IsMinOn (fun v ↦ g v + ((ρ / 2 * ‖-v + w‖ ^ 2 : ℝ) : EReal)) univ p ↔
+      IsProxAt (fun v ↦ ((ρ⁻¹ : ℝ) : EReal) * g v) p w := by
+  have h := isMinOn_add_linearizedProx_iff_isProxAt (f := g)
+    (A := -ContinuousLinearMap.id ℝ K) (ρ := ρ) hρ (w := w) (a := p) (p := p)
+  simpa [linearizedProx_neg_id, div_self hρ.ne'] using h
+
+omit [CompleteSpace H] in
+/-- **The proximal ADMM for `min f x + g (A x - c)`** (`B = -id`, `Q = 0`): for a proper lower
+semicontinuous convex `g` and `ρ > 0` the `z`-step is
+`z (k + 1) = prox_{g / ρ} (A x (k + 1) - c + y k / ρ)`. For `P = 0` this is ADMM. -/
+theorem isProxADMMRun_neg_id_iff {g : K → EReal} {z : ℕ → K} (hg : ConvexFun g) (hgp : IsProper g)
+    (hglsc : LowerSemicontinuous g) (hρ : 0 < ρ) :
+    IsProxADMMRun f g A (-ContinuousLinearMap.id ℝ K) c ρ P 0 x z y ↔
+      (∀ k, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u - z k - c + ρ⁻¹ • y k‖ ^ 2 +
+        ⟪P (u - x k), u - x k⟫_ℝ / 2 : ℝ) : EReal)) univ (x (k + 1))) ∧
+      (∀ k, z (k + 1) = prox (fun v ↦ ((ρ⁻¹ : ℝ) : EReal) * g v)
+        (A (x (k + 1)) - c + ρ⁻¹ • y k)) ∧
+      ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) - z (k + 1) - c) := by
+  have hg' := hg.const_mul (inv_pos.2 hρ).le
+  have hgl := lowerSemicontinuous_const_mul hglsc (inv_pos.2 hρ).le
+  have hp : ∀ p a, IsProxAt (fun v ↦ ((ρ⁻¹ : ℝ) : EReal) * g v) p a ↔
+      p = prox (fun v ↦ ((ρ⁻¹ : ℝ) : EReal) * g v) a := fun p a ↦
+    ⟨fun h ↦ h.eq hg' (hgp.const_mul (inv_pos.2 hρ)) (hg'.isProxAt_prox hgl a),
+      fun h ↦ h ▸ hg'.isProxAt_prox hgl a⟩
+  have e : ∀ k v, A (x (k + 1)) + (-ContinuousLinearMap.id ℝ K) v - c + ρ⁻¹ • y k =
+      -v + (A (x (k + 1)) - c + ρ⁻¹ • y k) := fun k v ↦ by
+    simp only [neg_apply, ContinuousLinearMap.id_apply]
+    abel
+  have e' : ∀ u v, A u + (-ContinuousLinearMap.id ℝ K) v = A u - v := fun u v ↦ by
+    simp [sub_eq_add_neg]
+  have hz : ∀ k, IsMinOn (fun v ↦ g v +
+      ((ρ / 2 * ‖A (x (k + 1)) + (-ContinuousLinearMap.id ℝ K) v - c + ρ⁻¹ • y k‖ ^ 2 +
+        ⟪(0 : K →L[ℝ] K) (v - z k), v - z k⟫_ℝ / 2 : ℝ) : EReal)) univ (z (k + 1)) ↔
+      z (k + 1) = prox (fun v ↦ ((ρ⁻¹ : ℝ) : EReal) * g v) (A (x (k + 1)) - c + ρ⁻¹ • y k) :=
+    fun k ↦ by
+      rw [← hp, ← isMinOn_add_norm_sq_neg_id_iff_isProxAt hρ]
+      simp only [e, zero_apply, inner_zero_left, zero_div, add_zero]
+  constructor
+  · rintro ⟨h1, h2, h3⟩
+    simp only [e'] at h1 h3
+    exact ⟨h1, fun k ↦ (hz k).1 (h2 k), h3⟩
+  · rintro ⟨h1, h2, h3⟩
+    refine ⟨?_, fun k ↦ (hz k).2 (h2 k), ?_⟩ <;> simpa only [e']
+
 /-- **The linearized ADMM** (AD-LPMM, [Beck, Section 15.2.1][Beck]) for proper lower semicontinuous
 convex `f`, `g` and `α, β > 0` is the proximal ADMM with `P = α id - ρ A† A` and
 `Q = β id - ρ B† B`, and its steps are explicit up to the proximal operators:
 `x (k + 1) = prox_{f / α} (x k - (ρ / α) A† (A x k + B z k - c + y k / ρ))`,
 `z (k + 1) = prox_{g / β} (z k - (ρ / β) B† (A x (k + 1) + B z k - c + y k / ρ))`,
-`y (k + 1) = y k + ρ (A x (k + 1) + B z (k + 1) - c)`. The steps make sense for every `ρ`; the
-rates need `ρ > 0`, `α ≥ ρ ‖A‖²` and `β ≥ ρ ‖B‖²`. -/
+`y (k + 1) = y k + ρ (A x (k + 1) + B z (k + 1) - c)`. The rates need
+`ρ > 0`, `α ≥ ρ ‖A‖²` and `β ≥ ρ ‖B‖²`. The equivalence holds for every `ρ ≠ 0`, and for `ρ = 0`
+with Lean's `0⁻¹ = 0` on both sides. -/
 theorem isProxADMMRun_linearizedProx_iff (hf : ConvexFun f) (hfp : IsProper f)
     (hflsc : LowerSemicontinuous f) (hg : ConvexFun g) (hgp : IsProper g)
     (hglsc : LowerSemicontinuous g) (hα : 0 < α) (hβ : 0 < β) :
@@ -879,69 +1046,66 @@ theorem IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_linearizedProx
 
 end Linearized
 
+/-! ### Linear equality constraints -/
+
+section EqualityConstraint
+
+variable [CompleteSpace H] [CompleteSpace K] {b : K}
+
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- For `min f x` subject to `A x = b` the proximal ADMM needs no second block: with `g = 0` and
+`B = 0` it is the method `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · - b + y k / ρ‖² +
+⟪P (· - x k), · - x k⟫ / 2`, `y (k + 1) = y k + ρ (A x (k + 1) - b)`, the augmented Lagrangian
+method with a proximal term. -/
+theorem isProxADMMRun_zero_right_iff : IsProxADMMRun f (fun _ : K ↦ 0) A 0 b ρ P 0 x 0 y ↔
+    (∀ k, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u - b + ρ⁻¹ • y k‖ ^ 2 +
+      ⟪P (u - x k), u - x k⟫_ℝ / 2 : ℝ) : EReal)) univ (x (k + 1))) ∧
+    ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) - b) := by
+  constructor
+  · rintro ⟨h1, -, h3⟩
+    exact ⟨by simpa using h1, by simpa using h3⟩
+  · rintro ⟨h1, h3⟩
+    exact ⟨by simpa using h1, fun k ↦ isMinOn_iff.2 fun v _ ↦ by simp, by simpa using h3⟩
+
+/-- **The ergodic rate for `min f x` subject to `A x = b`**, a special case of
+[Beck, Theorem 15.4][Beck]: for a multiplier `ys` of a solution `xs`, that is `-A† ys ∈ ∂f xs`,
+`A xs = b`, and `γ ≥ 2 ‖ys‖`, the average `x̄` of `x 1, …, x (N + 1)` satisfies
+`f x̄ ≤ f xs + δ`, `f xs ≤ f x̄ + δ` and `γ ‖A x̄ - b‖ ≤ 2 δ` with
+`δ = (‖xs - x 0‖²_P + (γ + ‖y 0‖)² / ρ) / (2 (N + 1))`. -/
+theorem average_le_and_le_and_mul_norm_le_of_eq (hf : ConvexFun f) (hρ : 0 < ρ)
+    (hP : P.IsPositive)
+    (hx : ∀ k, IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u - b + ρ⁻¹ • y k‖ ^ 2 +
+      ⟪P (u - x k), u - x k⟫_ℝ / 2 : ℝ) : EReal)) univ (x (k + 1)))
+    (hy : ∀ k, y (k + 1) = y k + ρ • (A (x (k + 1)) - b)) {xs : H} {ys : K}
+    (hxs : HasSubgradientAt f (-((A†) ys)) xs) (hcs : A xs = b) {γ : ℝ} (hγ : 2 * ‖ys‖ ≤ γ)
+    (N : ℕ) :
+    let xa := (N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x (k + 1)
+    let δ : ℝ := (⟪P (xs - x 0), xs - x 0⟫_ℝ + ρ⁻¹ * (γ + ‖y 0‖) ^ 2) / (2 * (N + 1))
+    f xa ≤ f xs + ((δ : ℝ) : EReal) ∧ f xs ≤ f xa + ((δ : ℝ) : EReal) ∧
+      γ * ‖A xa - b‖ ≤ 2 * δ := by
+  have h0 : HasSubgradientAt (fun _ : K ↦ (0 : EReal)) (-(((0 : K →L[ℝ] K)†) ys)) 0 := by
+    have h := hasSubgradientAt_coe_iff (f := fun _ : K ↦ (0 : ℝ)) (x := 0)
+      (u := -(((0 : K →L[ℝ] K)†) ys))
+    exact h.2 fun v ↦ by simp
+  have h := (isProxADMMRun_zero_right_iff.2 ⟨hx, hy⟩).average_le_and_le_and_mul_norm_le hf
+    (convexFun_coe_iff.2 (convexOn_const (0 : ℝ) convex_univ)) hρ hP
+    ContinuousLinearMap.isPositive_zero hxs h0 (by simpa using hcs) hγ N
+  simpa using h
+
+end EqualityConstraint
+
 /-! ### Kuhn–Tucker points -/
 
 section KuhnTucker
 
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K]
 
-/-- **A primal and a dual point with equal values form a Kuhn–Tucker point**, the converse of
-`ConvexAnalysis.isMaxOn_admmDual_of_kkt`: let `f`, `g` be proper, `A xs + B zs = c` and
-`f xs + g zs ≤ q ys` for the dual function `q = ConvexAnalysis.admmDual f g A B c`. Then
-`-A† ys ∈ ∂f xs` and `-B† ys ∈ ∂g zs`. No convexity is needed. -/
-theorem hasSubgradientAt_and_hasSubgradientAt_of_le_admmDual (hfp : IsProper f) (hgp : IsProper g)
-    {xs : H} {zs : G} {ys : K} (hcs : A xs + B zs = c)
-    (h : f xs + g zs ≤ admmDual f g A B c ys) :
-    HasSubgradientAt f (-((A†) ys)) xs ∧ HasSubgradientAt g (-((B†) ys)) zs := by
-  obtain ⟨u₀, hu₀⟩ := hfp.nonempty_effectiveDomain
-  obtain ⟨v₀, hv₀⟩ := hgp.nonempty_effectiveDomain
-  have b1 : ⊥ < fenchelConjugate f (-((A†) ys)) := bot_lt_fenchelConjugate hu₀ _
-  have b2 : ⊥ < fenchelConjugate g (-((B†) ys)) := bot_lt_fenchelConjugate hv₀ _
-  have b3 := hfp.bot_lt xs
-  have b4 := hgp.bot_lt zs
-  have f1 := inner_sub_le_fenchelConjugate f xs (-((A†) ys))
-  have f2 := inner_sub_le_fenchelConjugate g zs (-((B†) ys))
-  have hid : ⟪xs, -((A†) ys)⟫_ℝ + ⟪zs, -((B†) ys)⟫_ℝ + ⟪c, ys⟫_ℝ = 0 := by
-    rw [inner_neg_right, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      ContinuousLinearMap.adjoint_inner_right, ← hcs, inner_add_left]
-    ring
-  unfold admmDual at h
-  generalize hF : fenchelConjugate f (-((A†) ys)) = F at *
-  generalize hG' : fenchelConjugate g (-((B†) ys)) = G' at *
-  have hsum := EReal.bot_lt_add_iff.2 ⟨b3, b4⟩
-  have hFt : F ≠ ⊤ := by
-    rintro rfl
-    rw [EReal.neg_top, EReal.bot_sub, EReal.bot_sub] at h
-    exact (hsum.trans_le h).false
-  have hGt : G' ≠ ⊤ := by
-    rintro rfl
-    rw [EReal.sub_top, EReal.bot_sub] at h
-    exact (hsum.trans_le h).false
-  lift F to ℝ using ⟨hFt, b1.ne'⟩
-  lift G' to ℝ using ⟨hGt, b2.ne'⟩
-  have hlt : f xs + g zs < ⊤ := h.trans_lt (by norm_cast; exact EReal.coe_lt_top _)
-  have hft : f xs ≠ ⊤ := fun h0 ↦ by
-    rw [h0, EReal.top_add_of_ne_bot b4.ne'] at hlt
-    exact hlt.false
-  have hgt : g zs ≠ ⊤ := fun h0 ↦ by
-    rw [h0, EReal.add_top_of_ne_bot b3.ne'] at hlt
-    exact hlt.false
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, f xs = s := ⟨_, (EReal.coe_toReal hft b3.ne').symm⟩
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, g zs = t := ⟨_, (EReal.coe_toReal hgt b4.ne').symm⟩
-  rw [hs, ht] at h
-  rw [hs] at f1
-  rw [ht] at f2
-  norm_cast at h f1 f2
-  constructor
-  · rw [hasSubgradientAt_iff_fenchelConjugate_eq hs, hF, EReal.coe_eq_coe_iff]
-    linarith
-  · rw [hasSubgradientAt_iff_fenchelConjugate_eq ht, hG', EReal.coe_eq_coe_iff]
-    linarith
-
-/-- **Existence of a Lagrange multiplier**: if `(xs, zs)` minimizes `f x + g z` subject to
+/-- **Existence of a Lagrange multiplier**, more general than [Beck, Theorem 15.3][Beck] (the
+Attouch–Brézis form in Hilbert spaces): if `(xs, zs)` minimizes `f x + g z` subject to
 `A x + B z = c`, `f` and `g` are proper, convex and lower semicontinuous, and
 `0 ∈ sri ({c} - (A (dom f) + B (dom g)))`, then there is a `ys` for which `(xs, zs, ys)` is a
-Kuhn–Tucker point. The Attouch–Brézis form, in Hilbert spaces, of [Beck, Theorem 15.3][Beck]. -/
+Kuhn–Tucker point; by `ConvexAnalysis.isMaxOn_admmDual_of_kkt` it solves the dual problem with zero
+duality gap. -/
 theorem exists_kkt_of_zero_mem_strongRelativeInterior (hf : ConvexFun f) (hfp : IsProper f)
     (hflsc : LowerSemicontinuous f) (hg : ConvexFun g) (hgp : IsProper g)
     (hglsc : LowerSemicontinuous g)
@@ -991,48 +1155,16 @@ theorem exists_kkt_of_zero_mem_strongRelativeInterior (hf : ConvexFun f) (hfp : 
   have hw' : HasSubgradientAt F (-((M†) w)) (WithLp.toLp 2 (xs, zs)) := hw
   obtain ⟨r, hr⟩ := hw'.exists_coe
   have hr' : f xs + g zs = r := hr
-  have hft : f xs ≠ ⊤ := fun h0 ↦ by
-    rw [h0, EReal.top_add_of_ne_bot (hgp.ne_bot _)] at hr'
+  refine ⟨w, hasSubgradientAt_and_hasSubgradientAt_of_le_lagrangian hfp hgp (fun h0 ↦ ?_)
+    (fun h0 ↦ ?_) hcs fun u v ↦ ?_⟩
+  · rw [h0, EReal.top_add_of_ne_bot (hgp.ne_bot _)] at hr'
     exact EReal.coe_ne_top _ hr'.symm
-  have hgt : g zs ≠ ⊤ := fun h0 ↦ by
-    rw [h0, EReal.add_top_of_ne_bot (hfp.ne_bot _)] at hr'
+  · rw [h0, EReal.add_top_of_ne_bot (hfp.ne_bot _)] at hr'
     exact EReal.coe_ne_top _ hr'.symm
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, f xs = s := ⟨_, (EReal.coe_toReal hft (hfp.ne_bot _)).symm⟩
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, g zs = t := ⟨_, (EReal.coe_toReal hgt (hgp.ne_bot _)).symm⟩
-  have hrst : r = s + t := by
-    rw [hs, ht] at hr'
-    exact_mod_cast hr'.symm
-  have hsub := (hasSubgradientAt_iff_of_eq_coe hr).1 hw'
-  refine ⟨w, (hasSubgradientAt_iff_of_eq_coe hs).2 fun u ↦ ?_,
-    (hasSubgradientAt_iff_of_eq_coe ht).2 fun v ↦ ?_⟩
-  · rcases eq_or_ne (f u) ⊤ with hu | hu
-    · rw [hu]
-      exact le_top
-    obtain ⟨a, ha⟩ : ∃ a : ℝ, f u = a := ⟨_, (EReal.coe_toReal hu (hfp.ne_bot _)).symm⟩
-    have h1 := hsub (WithLp.toLp 2 (u, zs))
-    rw [show F (WithLp.toLp 2 (u, zs)) = ((a + t : ℝ) : EReal) by
-      rw [EReal.coe_add, ← ha, ← ht]; rfl, EReal.coe_le_coe_iff, inner_neg_right,
-      ContinuousLinearMap.adjoint_inner_right, map_sub, hM, hM] at h1
-    rw [ha, EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      map_sub]
-    have e : A u + B zs - (A xs + B zs) = A u - A xs := by abel
-    have h2 : r + -⟪A u + B zs - (A xs + B zs), w⟫_ℝ ≤ a + t := h1
-    rw [e] at h2
-    linarith
-  · rcases eq_or_ne (g v) ⊤ with hv | hv
-    · rw [hv]
-      exact le_top
-    obtain ⟨b, hb⟩ : ∃ b : ℝ, g v = b := ⟨_, (EReal.coe_toReal hv (hgp.ne_bot _)).symm⟩
-    have h1 := hsub (WithLp.toLp 2 (xs, v))
-    rw [show F (WithLp.toLp 2 (xs, v)) = ((s + b : ℝ) : EReal) by
-      rw [EReal.coe_add, ← hb, ← hs]; rfl, EReal.coe_le_coe_iff, inner_neg_right,
-      ContinuousLinearMap.adjoint_inner_right, map_sub, hM, hM] at h1
-    rw [hb, EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      map_sub]
-    have e : A xs + B v - (A xs + B zs) = B v - B zs := by abel
-    have h2 : r + -⟪A xs + B v - (A xs + B zs), w⟫_ℝ ≤ s + b := h1
-    rw [e] at h2
-    linarith
+  · have h1 := (hasSubgradientAt_iff_of_eq_coe hr).1 hw' (WithLp.toLp 2 (u, v))
+    rw [inner_neg_right, ContinuousLinearMap.adjoint_inner_right, map_sub, hcp, EReal.coe_add] at h1
+    rw [hr']
+    exact h1
 
 end KuhnTucker
 
@@ -1040,12 +1172,11 @@ section FiniteDimensional
 
 variable [FiniteDimensional ℝ H] [FiniteDimensional ℝ G] [FiniteDimensional ℝ K]
 
-/-- **Existence of a Lagrange multiplier in finite dimension**, a form of
-[Beck, Theorem 15.3][Beck]: if `(xs, zs)` minimizes `f x + g z` subject to `A x + B z = c`, `f` and
-`g` are proper, convex and lower semicontinuous, and the constraint has a solution `(u, v)` with
-`u ∈ ri (dom f)` and `v ∈ ri (dom g)`, then there is a `ys` for which `(xs, zs, ys)` is a
-Kuhn–Tucker point; by `ConvexAnalysis.isMaxOn_admmDual_of_kkt` it solves the dual problem with zero
-duality gap. The solvability of the subproblems, which Beck assumes there as well, is not needed. -/
+/-- **Existence of a Lagrange multiplier in finite dimension**: if `(xs, zs)` minimizes `f x + g z`
+subject to `A x + B z = c`, `f` and `g` are proper, convex and lower semicontinuous, and the
+constraint has a solution `(u, v)` with `u ∈ ri (dom f)` and `v ∈ ri (dom g)`, then there is a `ys`
+for which `(xs, zs, ys)` is a Kuhn–Tucker point. The form with the dual problem is
+`ConvexAnalysis.exists_isMaxOn_admmDual_of_intrinsicInterior`. -/
 theorem exists_kkt_of_intrinsicInterior (hf : ConvexFun f) (hfp : IsProper f)
     (hflsc : LowerSemicontinuous f) (hg : ConvexFun g) (hgp : IsProper g)
     (hglsc : LowerSemicontinuous g) {u : H} {v : G}
@@ -1058,19 +1189,31 @@ theorem exists_kkt_of_intrinsicInterior (hf : ConvexFun f) (hfp : IsProper f)
   have hC := hf.convex_effectiveDomain
   have hD := hg.convex_effectiveDomain
   have hAC : Convex ℝ (A '' effectiveDomain f) := hC.linear_image (A : H →ₗ[ℝ] K)
-  have hBD : Convex ℝ ((-B) '' effectiveDomain g) := hD.linear_image ((-B : G →L[ℝ] K) : G →ₗ[ℝ] K)
-  have e : A '' effectiveDomain f + B '' effectiveDomain g =
-      A '' effectiveDomain f - (-B) '' effectiveDomain g := by
-    ext w
-    simp [Set.mem_add, Set.mem_sub]
-  rw [e, Convex.strongRelativeInterior_eq_intrinsicInterior ((convex_singleton c).sub
-    (hAC.sub hBD)), Convex.intrinsicInterior_sub (convex_singleton c) (hAC.sub hBD),
-    Convex.intrinsicInterior_sub hAC hBD, intrinsicInterior_singleton]
+  have hBD : Convex ℝ (B '' effectiveDomain g) := hD.linear_image (B : G →ₗ[ℝ] K)
   have h1 := Convex.intrinsicInterior_image_linearMap hC (A : H →ₗ[ℝ] K)
-  have h2 := Convex.intrinsicInterior_image_linearMap hD ((-B : G →L[ℝ] K) : G →ₗ[ℝ] K)
+  have h2 := Convex.intrinsicInterior_image_linearMap hD (B : G →ₗ[ℝ] K)
   rw [ContinuousLinearMap.coe_coe] at h1 h2
-  rw [h1, h2]
-  exact ⟨c, rfl, c, ⟨A u, ⟨u, hu, rfl⟩, (-B) v, ⟨v, hv, rfl⟩, by simp [← huv]⟩, sub_self c⟩
+  rw [Convex.strongRelativeInterior_eq_intrinsicInterior ((convex_singleton c).sub
+    (hAC.add hBD)), Convex.intrinsicInterior_sub (convex_singleton c) (hAC.add hBD),
+    Convex.intrinsicInterior_add hAC hBD, intrinsicInterior_singleton, h1, h2]
+  exact ⟨c, rfl, c, ⟨A u, ⟨u, hu, rfl⟩, B v, ⟨v, hv, rfl⟩, huv⟩, sub_self c⟩
+
+/-- **Strong duality** [Beck, Theorem 15.3][Beck]: if `(xs, zs)` solves
+`min f x + g z` subject to `A x + B z = c` with proper convex lower semicontinuous `f`, `g`, and the
+constraint has a solution `(u, v)` with `u ∈ ri (dom f)` and `v ∈ ri (dom g)`, then the dual problem
+`max ConvexAnalysis.admmDual f g A B c` has a solution, and its value is the optimal value
+`f xs + g zs`. The solvability of the subproblems, which Beck assumes as well, is not needed. -/
+theorem exists_isMaxOn_admmDual_of_intrinsicInterior (hf : ConvexFun f) (hfp : IsProper f)
+    (hflsc : LowerSemicontinuous f) (hg : ConvexFun g) (hgp : IsProper g)
+    (hglsc : LowerSemicontinuous g) {u : H} {v : G}
+    (hu : u ∈ intrinsicInterior ℝ (effectiveDomain f))
+    (hv : v ∈ intrinsicInterior ℝ (effectiveDomain g)) (huv : A u + B v = c)
+    {xs : H} {zs : G} (hcs : A xs + B zs = c)
+    (hmin : IsMinOn (fun p : H × G ↦ f p.1 + g p.2) {p | A p.1 + B p.2 = c} (xs, zs)) :
+    ∃ ys : K, IsMaxOn (admmDual f g A B c) univ ys ∧ admmDual f g A B c ys = f xs + g zs := by
+  obtain ⟨ys, h1, h2⟩ := exists_kkt_of_intrinsicInterior hf hfp hflsc hg hgp hglsc hu hv huv hcs
+    hmin
+  exact ⟨ys, isMaxOn_admmDual_of_kkt h1 h2 hcs⟩
 
 /-- **The rate of the proximal ADMM under the assumptions of the source**,
 [Beck, Theorem 15.4][Beck]: finite dimension, proper convex lower semicontinuous `f`, `g`, positive

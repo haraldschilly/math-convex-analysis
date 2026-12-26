@@ -9,6 +9,7 @@
 # 4. All links and anchors of the built pages (site/check_links.py --site).
 # The website build in .github/workflows/docs.yml repeats 2 to 4 with the real parts, so it finds a difference between
 # doc-gen4 or LeanViz and the stand-ins.
+# 5. Every name `ConvexAnalysis.…` in backticks in a library file is a declaration or a module of the library.
 # With an argument, the site is written to that directory and kept.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
@@ -18,6 +19,24 @@ out="${1:-$tmp/site}"
 python3 site/check_links.py
 lake env lean tools/Docstrings.lean > "$tmp/docstrings.json"
 python3 site/test_book_index.py "$tmp/docstrings.json"
+python3 - "$tmp/docstrings.json" <<'PY'
+import json, pathlib, re, sys
+known = {"ConvexAnalysis"}
+for d in json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")):
+    known |= {d["name"], d["module"]}
+known |= set(re.findall(r"^(?:public )?import (ConvexAnalysis[\w.]*)",
+                        pathlib.Path("ConvexAnalysis.lean").read_text(encoding="utf-8"), re.M))
+bad = count = 0
+for path in sorted(pathlib.Path("ConvexAnalysis").rglob("*.lean")):
+    for no, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        for name in re.findall(r"`(ConvexAnalysis(?:\.[^\s`.()\[\]{},:;]+)+)", line):
+            count += 1
+            if name not in known:
+                bad += 1
+                print(f"{path}:{no}: no public declaration or module {name}")
+print(f"Checked {count} names in backticks, {bad} unknown.")
+sys.exit(1 if bad or not count else 0)
+PY
 python3 - "$tmp" <<'PY'
 import collections, gzip, html, json, pathlib, re, sys
 tmp = pathlib.Path(sys.argv[1])

@@ -373,7 +373,7 @@ theorem IsMaximalMonotone.projectedTseng_tendsto_of_uniformlyMonotone (hA : IsMa
 
 /-- The forward–backward–forward method with a monotone `L`-Lipschitz `B : H → H` is Tseng's
 method with `C = H`: `A + B` is maximal monotone, and the hypotheses of
-`ConvexAnalysis.IsMaximalMonotone.projectedTseng_aux` hold. -/
+the private lemma `IsMaximalMonotone.projectedTseng_aux` hold. -/
 private theorem IsMaximalMonotone.tseng_aux (hA : IsMaximalMonotone A)
     (hBm : IsMonotoneOp fun x ↦ {B x}) (hBL : ∀ x y, ‖B x - B y‖ ≤ L * ‖x - y‖)
     (hx : ∀ k, x (k + 1) = tsengStep A B (γ k) (x k)) :

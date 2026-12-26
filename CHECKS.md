@@ -13,7 +13,7 @@ lake env lean verify/Axioms.lean     # axioms of every declaration
 lake env lean verify/Vacuity.lean    # scan for inconsistent hypotheses and trivial predicates
 lake env lean -DwarningAsError=true verify/NonVacuity.lean  # main theorems on concrete data
 verify/examples.sh                   # build the worked examples, check their axioms and the names in the texts
-verify/check_site.sh                 # build the website with stand-ins, test the index, check all links
+verify/check_site.sh                 # build the website with stand-ins, test the index, check all links and names
 verify/con-leche.sh                  # re-check everything with con-leche, an external checker
 ```
 
@@ -22,6 +22,9 @@ CI runs all of them on every push.
 - **Sources and axioms.** The axiom check covers every declaration of the library and allows only `propext`,
   `Classical.choice` and `Quot.sound`; it also catches a `sorry` hidden from `--wfail` by
   `set_option warn.sorry false`.
+- **Names in docstrings.** `verify/check_site.sh` compares every name `ConvexAnalysis.…` in backticks in a library file with
+  the public declarations and the modules of the compiled library, so that a renamed lemma leaves no dead name behind.
+  Names without the prefix `ConvexAnalysis` are not checked.
 - **Other checkers.** `verify/con-leche.sh` re-checks the library and everything it imports (about 490,000
   declarations) with [con-leche](https://github.com/leanprover/con-leche), an external checker of the Lean FRO whose
   consistency is proved in Lean: it accepts no file with a proof of `False` and only the three standard axioms. The

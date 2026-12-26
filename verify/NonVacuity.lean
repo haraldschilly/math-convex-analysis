@@ -58,9 +58,14 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `ADMMErgodic` (`exists_isProxADMMRun_linearizedProx` and
 `IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_linearizedProx` with `P = Q = id`,
 `admm_average_le_and_le_and_mul_norm_le`, `exists_isProxADMMRun_of_mul_norm_sq_le`,
-`isProxADMMRun_linearizedProx_iff`, `exists_kkt_of_intrinsicInterior`,
+`isProxADMMRun_linearizedProx_iff`, `IsProxADMMRun.average_le_of_feasible`,
+`IsProxADMMRun.sub_mul_norm_average_le`, `isProxADMMRun_neg_id_iff`,
+`average_le_and_le_and_mul_norm_le_of_eq`, `exists_pos_mul_norm_sq_le_of_forall_eq_zero`,
+`exists_kkt_of_intrinsicInterior`, `exists_isMaxOn_admmDual_of_intrinsicInterior`,
 `IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_intrinsicInterior`),
 `ADMMErgodicExamples` (`leastSquares_add_l1_average_sub_le_of_start`,
+`leastSquares_add_l1_average_sub_le_of_normalEquation` for the LASSO with
+`existsUnique_normalEquation`, `basisPursuit_average_abs_sub_le`,
 `nuclearNorm_add_l1_average_sub_le`),
 `AbsoluteContinuity` (`LocallyLipschitz.comp_absolutelyContinuousOnInterval`,
 `eq_of_ae_hasFDerivAt_zero`), `AcceleratedVariants` (`ista_rate_backtrack`,
@@ -1293,6 +1298,62 @@ example := (isProxADMMRun_zero_iff.2 ⟨admmX_isMinOn 1, admmZY_isMinOn 1,
     (by simp) (isMinOn_add_of_eq_of_kkt admmEx_kkt.1 admmEx_kkt.2 (by simp))
     (isMaxOn_admmDual_of_kkt admmEx_kkt.1 admmEx_kkt.2 (by simp)).1 le_rfl
 
+/-- **Strong duality** (`exists_isMaxOn_admmDual_of_intrinsicInterior`) for the same problem. -/
+example := exists_isMaxOn_admmDual_of_intrinsicInterior
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
+    (isProper_coe _) (sqHalf_lsc 1) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (isProper_coe _)
+    (sqHalf_lsc 0) (half_mem_intrinsicInterior_sqHalf 1) (half_mem_intrinsicInterior_sqHalf 0)
+    (A := ContinuousLinearMap.id ℝ ℝ) (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (by simp)
+    (by simp) (isMinOn_add_of_eq_of_kkt admmEx_kkt.1 admmEx_kkt.2 (by simp))
+
+/-- The iterates `admmX 1`, `admmZY 1` are a run of ADMM. -/
+theorem admmEx_isProxADMMRun : IsProxADMMRun (sqHalf 1) (sqHalf 0) (ContinuousLinearMap.id ℝ ℝ)
+    (-ContinuousLinearMap.id ℝ ℝ) 0 1 0 0 (admmX 1) (fun k ↦ (admmZY 1 k).1)
+    (fun k ↦ (admmZY 1 k).2) :=
+  isProxADMMRun_zero_iff.2 ⟨admmX_isMinOn 1, admmZY_isMinOn 1,
+    fun k ↦ by rw [admmZY_snd 1 k, one_mul]⟩
+
+/-- **The value bound against a feasible point that is no solution**
+(`IsProxADMMRun.average_le_of_feasible`), here `(3, 3)`. -/
+example := admmEx_isProxADMMRun.average_le_of_feasible (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
+    (isProper_coe _) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (isProper_coe _) one_pos
+    ContinuousLinearMap.isPositive_zero ContinuousLinearMap.isPositive_zero (u := 3) (v := 3)
+    (by simp)
+
+/-- **The residual bound** (`IsProxADMMRun.sub_mul_norm_average_le`) with `γ = 3/4`, between
+`|ys| = 1/2` and `2 |ys|`. -/
+example := admmEx_isProxADMMRun.sub_mul_norm_average_le
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0))
+    one_pos ContinuousLinearMap.isPositive_zero ContinuousLinearMap.isPositive_zero
+    admmEx_kkt.1 admmEx_kkt.2 (by simp) (γ := 3 / 4) (by norm_num)
+
+/-- **The `z`-steps are proximal steps** (`isProxADMMRun_neg_id_iff`) for the same run. -/
+example := (isProxADMMRun_neg_id_iff (convexFun_coe_iff.2 (convexOn_sq_sub_div 0))
+    (isProper_coe _) (sqHalf_lsc 0) one_pos).1 admmEx_isProxADMMRun
+
+/-- **Coercivity of the `x`-step** (`exists_pos_mul_norm_sq_le_of_forall_eq_zero`) for a map with a
+nontrivial kernel, `A = 0`, and `P = id`. -/
+example : ∃ m > 0, ∀ u : ℝ, m * ‖u‖ ^ 2 ≤ 1 * ‖(0 : ℝ →L[ℝ] ℝ) u‖ ^ 2 +
+    inner ℝ (ContinuousLinearMap.id ℝ ℝ u) u :=
+  exists_pos_mul_norm_sq_le_of_forall_eq_zero one_pos ContinuousLinearMap.isPositive_one
+    fun _ _ h ↦ h
+
+/-- **The rate for one block** (`average_le_and_le_and_mul_norm_le_of_eq`) for
+`min (x - 1)² / 2` subject to `x = 0`, with the constant iterates `x k = 0`, `y k = 1` from the
+multiplier `1`. -/
+example := average_le_and_le_and_mul_norm_le_of_eq (f := sqHalf 1) (A := ContinuousLinearMap.id ℝ ℝ)
+    (b := 0) (ρ := 1) (P := 0) (x := fun _ ↦ 0) (y := fun _ ↦ 1)
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) one_pos ContinuousLinearMap.isPositive_zero
+    (fun _ u _ ↦ by
+      simp only [mem_ofPred_eq, ContinuousLinearMap.id_apply, sub_zero, zero_apply,
+        inner_zero_left, inv_one, one_smul, Real.norm_eq_abs, sq_abs, sqHalf, ← EReal.coe_add,
+        EReal.coe_le_coe_iff]
+      nlinarith [sq_nonneg u])
+    (fun _ ↦ by simp) (xs := 0) (ys := 1)
+    (hasSubgradientAt_coe_iff.2 fun w ↦ by
+      simp [RCLike.inner_apply]
+      nlinarith [sq_nonneg w]) (by simp) (γ := 2) (by norm_num)
+
 /-- Sequences given by three steps, each of which uses the newest values, exist. -/
 theorem exists_alternating_iterates {α β γ : Type*} (X : α → β → γ → α) (Z : α → γ → β)
     (Y : α → β → γ → γ) (a : α) (b : β) (c : γ) : ∃ (x : ℕ → α) (z : ℕ → β) (y : ℕ → γ),
@@ -1325,6 +1386,51 @@ example (T : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 4))
     (fun x z y ↦ y + (1 : ℝ) • (D x - z)) 0 0 0
   exact ⟨x, hx0, leastSquares_add_l1_average_sub_le_of_start zero_le_one one_pos (by positivity)
     (by linarith) hx hz hy (by rw [hz0, hx0, map_zero]) hy0⟩
+
+/-- **ADMM for the LASSO** (`leastSquares_add_l1_average_sub_le_of_normalEquation` with `D = id`)
+for arbitrary `T`, `b`, with `ρ = 1`: the iterates exist by `existsUnique_normalEquation`. -/
+example (T : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    (b : EuclideanSpace ℝ (Fin 4)) :
+    ∃ x z y : ℕ → EuclideanSpace ℝ (Fin 3), z 0 = 0 ∧ y 0 = 0 ∧
+      let F : EuclideanSpace ℝ (Fin 3) → ℝ := fun v ↦ ‖T v - b‖ ^ 2 / 2 + 1 * ∑ i, |v i|
+      ∀ (u : EuclideanSpace ℝ (Fin 3)) (N : ℕ),
+        F ((N + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (N + 1), x (k + 1)) - F u ≤
+          (1 * ‖u - z 0‖ ^ 2 + (1 : ℝ)⁻¹ * (1 * √(Fintype.card (Fin 3)) + ‖y 0‖) ^ 2) /
+            (2 * (N + 1)) := by
+  choose X hX _ using existsUnique_normalEquation (T := T) (b := b) (ρ := 1)
+    (D := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3))) one_pos
+    (fun u ↦ by simp)
+  obtain ⟨x, z, y, -, hz0, hy0, hx, hz, hy⟩ := exists_alternating_iterates
+    (fun (_ z y : EuclideanSpace ℝ (Fin 3)) ↦ X z y)
+    (fun x y ↦ WithLp.toLp 2 fun i ↦ softThreshold (1 / 1) (x i + y i / 1))
+    (fun x z y ↦ y + (1 : ℝ) • (x - z)) 0 0 0
+  exact ⟨x, z, y, hz0, hy0, leastSquares_add_l1_average_sub_le_of_normalEquation
+    (D := ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3))) zero_le_one one_pos
+    (fun k ↦ by rw [hx k]; exact hX _ _) hz hy⟩
+
+/-- **The rate for basis pursuit** (`basisPursuit_average_abs_sub_le`): `min |u 0| + |u 1|` subject
+to `u 0 + u 1 = 1` with the solution `(1, 0)`, `ρ = 1`, `α = ‖T‖² + 1`, from `0`. -/
+example :
+    let T : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 0 + EuclideanSpace.proj 1
+    let xs : EuclideanSpace ℝ (Fin 2) := !₂[1, 0]
+    ∃ (x : ℕ → EuclideanSpace ℝ (Fin 2)) (y : ℕ → ℝ), x 0 = 0 ∧ y 0 = 0 ∧
+      ∃ ys : ℝ, ∀ γ, 2 * ‖ys‖ ≤ γ → ∀ N : ℕ,
+        let xa := (N + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (N + 1), x (k + 1)
+        let δ := ((‖T‖ ^ 2 + 1) * ‖xs - x 0‖ ^ 2 - 1 * ‖T (xs - x 0)‖ ^ 2 +
+          (1 : ℝ)⁻¹ * (γ + ‖y 0‖) ^ 2) / (2 * (N + 1))
+        |(∑ i, |xa i|) - (∑ i, |xs i|)| ≤ δ ∧ γ * ‖T xa - 1‖ ≤ 2 * δ := by
+  intro T xs
+  obtain ⟨x, z, y, hx0, -, hy0, hx, -, hy⟩ := exists_alternating_iterates
+    (fun (x : EuclideanSpace ℝ (Fin 2)) (_ : ℝ) (y : ℝ) ↦
+      WithLp.toLp 2 fun i ↦ softThreshold (‖T‖ ^ 2 + 1)⁻¹
+        ((x - (‖T‖ ^ 2 + 1)⁻¹ • T.adjoint (y + (1 : ℝ) • (T x - 1))) i))
+    (fun _ _ ↦ 0) (fun x _ y ↦ y + (1 : ℝ) • (T x - 1)) 0 0 0
+  refine ⟨x, y, hx0, hy0, basisPursuit_average_abs_sub_le one_pos (by positivity) (by linarith)
+    hx hy (by simp [T, xs]) fun u hu ↦ ?_⟩
+  have hu' : u 0 + u 1 = 1 := by simpa [T] using hu
+  have h := abs_add_le (u 0) (u 1)
+  rw [hu', abs_one] at h
+  simpa [xs, Fin.sum_univ_two] using h
 
 end ADMMErgodic
 

@@ -1281,15 +1281,19 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
   [`le_max_of_sq_succ_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_max_of_sq_succ_le_mul_sub).
 - **The ergodic rate of ADMM** (Beck, Theorem 15.4, for the method with proximal terms). The theorem is correct as printed,
-  with both constants. A Kuhn–Tucker point suffices, in Hilbert spaces: closedness of the functions and the condition on
-  relative interiors serve only to obtain a multiplier, and the solvability of the subproblems only to obtain a run. The
-  value is bounded from below with the same constant as from above. The bound with the residual as a penalty holds against
-  every feasible point, without a solution or a multiplier. We do not claim that this is new: bounds against arbitrary
-  points are in He and Yuan (2012), in the form of a variational inequality.
-  Lean: [`IsProxADMMRun.average_le_and_le_and_mul_norm_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_le_and_le_and_mul_norm_le),
+  with both constants. In Hilbert spaces, the upper bound for the value holds against every feasible point, without a solution
+  or a multiplier, and with `γ = 0` in the constant of (15.13), that is with `‖y⁰‖²` in place of `(γ + ‖y⁰‖)²`. The bound
+  for the residual and the lower bound for the value, which has the same constant as (15.13), need a Kuhn–Tucker point;
+  for the residual, `(γ - ‖y*‖) ‖A x̄ + B z̄ - c‖` is bounded for every `γ ≥ 0`, so that `γ > ‖y*‖` suffices. Closedness of
+  the functions and the condition on relative interiors serve only to obtain a multiplier, and the solvability of the
+  subproblems only to obtain a run. We do not claim that any of this is new: He and Yuan (2012) have bounds against arbitrary
+  points in the form of a variational inequality, Gao and Zhang (2017) the factor `γ - ‖y*‖`, and Shefi and Teboulle
+  (2014), whose paper we have not read, treat a class of methods that contains this one.
+  Lean: [`IsProxADMMRun.average_le_of_feasible`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_le_of_feasible),
+  [`IsProxADMMRun.sub_mul_norm_average_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.sub_mul_norm_average_le),
+  [`IsProxADMMRun.average_le_and_le_and_mul_norm_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_le_and_le_and_mul_norm_le),
   [`IsProxADMMRun.average_add_inner_sub_inner_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_add_inner_sub_inner_le),
-  [`IsProxADMMRun.average_add_mul_norm_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_add_mul_norm_le),
-  [`exists_kkt_of_intrinsicInterior`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.exists_kkt_of_intrinsicInterior).
+  [`exists_isMaxOn_admmDual_of_intrinsicInterior`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.exists_isMaxOn_admmDual_of_intrinsicInterior).
 - **Spectral functions** (Beck, Theorems 7.15, 7.17, 7.18, 7.26, 7.28 and 7.29). For a permutation symmetric `f`, the
   conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without closedness (this is Davis' theorem of
   1957), and lower semicontinuous iff `f` is, without convexity. The formula for the proximal operator needs no

@@ -375,54 +375,6 @@ private theorem admm_lyapunov_consequences (hf : ConvexFun f) (hg : ConvexFun g)
 
 end Lyapunov
 
-section Lagrangian
-
-variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {A : H →L[ℝ] K} {B : G →L[ℝ] K}
-  {c : K}
-
-/-- **A minimizer of the Lagrangian is a Kuhn–Tucker point**: if `(x₀, z₀)` is feasible, `f x₀`,
-`g z₀` are finite and `f x₀ + g z₀ - ⟪A u + B v - c, y'⟫ ≤ f u + g v` for all `u`, `v`, then
-`-A† y' ∈ ∂f x₀` and `-B† y' ∈ ∂g z₀`. -/
-private theorem hasSubgradientAt_of_le_lagrangian (hfp : IsProper f) (hgp : IsProper g)
-    {x₀ : H} {z₀ : G} {y' : K} (hfx : f x₀ ≠ ⊤) (hgz : g z₀ ≠ ⊤) (hc : A x₀ + B z₀ = c)
-    (hL : ∀ u v, f x₀ + g z₀ + ((-⟪A u + B v - c, y'⟫_ℝ : ℝ) : EReal) ≤ f u + g v) :
-    HasSubgradientAt f (-((A†) y')) x₀ ∧ HasSubgradientAt g (-((B†) y')) z₀ := by
-  obtain ⟨s, hs⟩ : ∃ s : ℝ, f x₀ = s := ⟨_, (EReal.coe_toReal hfx (hfp.ne_bot x₀)).symm⟩
-  obtain ⟨t, ht⟩ : ∃ t : ℝ, g z₀ = t := ⟨_, (EReal.coe_toReal hgz (hgp.ne_bot z₀)).symm⟩
-  constructor
-  · refine (hasSubgradientAt_iff_of_eq_coe hs).2 fun u ↦ ?_
-    rcases eq_or_ne (f u) ⊤ with hu | hu
-    · rw [hu]
-      exact le_top
-    obtain ⟨s', hs'⟩ : ∃ s' : ℝ, f u = s' := ⟨_, (EReal.coe_toReal hu (hfp.ne_bot u)).symm⟩
-    have h := hL u z₀
-    rw [hs, ht, hs'] at h
-    have h' : s + t + -⟪A u + B z₀ - c, y'⟫_ℝ ≤ s' + t := by exact_mod_cast h
-    rw [hs', EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      map_sub]
-    have e : A u + B z₀ - c = A u - A x₀ := by
-      rw [← hc]
-      abel
-    rw [e] at h'
-    linarith
-  · refine (hasSubgradientAt_iff_of_eq_coe ht).2 fun v ↦ ?_
-    rcases eq_or_ne (g v) ⊤ with hv | hv
-    · rw [hv]
-      exact le_top
-    obtain ⟨t', ht'⟩ : ∃ t' : ℝ, g v = t' := ⟨_, (EReal.coe_toReal hv (hgp.ne_bot v)).symm⟩
-    have h := hL x₀ v
-    rw [hs, ht, ht'] at h
-    have h' : s + t + -⟪A x₀ + B v - c, y'⟫_ℝ ≤ s + t' := by exact_mod_cast h
-    rw [ht', EReal.coe_le_coe_iff, inner_neg_right, ContinuousLinearMap.adjoint_inner_right,
-      map_sub]
-    have e : A x₀ + B v - c = B v - B z₀ := by
-      rw [← hc]
-      abel
-    rw [e] at h'
-    linarith
-
-end Lagrangian
-
 section Convergence
 
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {x : ℕ → H} {z : ℕ → G}
@@ -602,7 +554,7 @@ theorem admm_exists_tendsto_toWeakSpace_of_lt_goldenRatio (hf : ConvexFun f) (hg
       rw [hp, hq, hs, ht, real_inner_comm]
       exact_mod_cast (by linarith : p + q + -⟪y', A u + B v - c⟫_ℝ ≤ s + t)
     rw [hp, hq] at hL
-    exact hasSubgradientAt_of_le_lagrangian hfp hgp (hp ▸ EReal.coe_ne_top p)
+    exact hasSubgradientAt_and_hasSubgradientAt_of_le_lagrangian hfp hgp (hp ▸ EReal.coe_ne_top p)
       (hq ▸ EReal.coe_ne_top q) hcs (by rwa [hp, hq])
   obtain ⟨y', hy'C, hyw⟩ := exists_mem_tendsto_toWeakSpace_of_tendsto_inner hybdd hconv hclus
   exact ⟨y', hy'C.1, hy'C.2, hyw, hr, hd, hval⟩
@@ -747,8 +699,8 @@ theorem admm_exists_tendsto_of_injective_of_lt_goldenRatio [FiniteDimensional �
     rw [h, EReal.add_top_of_ne_bot (hfp.ne_bot _), hp, hq, top_le_iff] at hle
     exact (EReal.add_lt_top (EReal.coe_ne_top p) (EReal.coe_ne_top q)).ne hle
   -- `(x', z', y')` is a Kuhn–Tucker point
-  have hkkt := hasSubgradientAt_of_le_lagrangian hfp hgp hfx hgz hfeas fun u v ↦
-    (add_le_add_left hle _).trans (add_sub_inner_le_of_kkt hy'1 hy'2 hcs u v)
+  have hkkt := hasSubgradientAt_and_hasSubgradientAt_of_le_lagrangian hfp hgp hfx hgz hfeas
+    fun u v ↦ (add_le_add_left hle _).trans (add_sub_inner_le_of_kkt hy'1 hy'2 hcs u v)
   -- the Lyapunov function of `(x', z', y')` tends to `0`
   obtain ⟨hanti, hV, -⟩ :=
     admm_lyapunov_consequences hf hg hρ hτ hx hz hy ha hα hcα hkkt.1 hkkt.2 hfeas
