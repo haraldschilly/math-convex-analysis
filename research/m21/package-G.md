@@ -4,7 +4,7 @@ Source: [Beck, Theorem 15.4], with Theorem 3.60 (see package C for the lemma) an
 rules are those of `research/m19/common-brief.md` and `AGENTS.md`. The notes are the lead's sketch; verify each claim.
 
 Existing API: `ADMM.lean` (steps as minimizers, subgradients at the steps, multipliers, `add_sub_inner_le_of_kkt`),
-`ADMMStep.lean` (longer dual steps), `PrimalDual.lean`, `ConvexOn.sum_mul_sub_le_of_centerMass`, the lemma of package C that
+`ADMMStep.lean` (longer dual steps), `PrimalDual.lean`, `ConvexOn.sum_mul_sub_le_of_centerMass`, the lemma of package C (`abs_sub_le_and_mul_infeasibility_le`, `abs_le_and_mul_le_two_mul_of_add_mul_le` in `LagrangeDual.lean`) that
 turns a bound on `F x - F* + gamma |residual|` into one on each term. Record at the head of `ADMMStep.lean` and in `ROADMAP.md` that
 the item left open there is done.
 
