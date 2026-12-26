@@ -1,0 +1,35 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M19-G: commit 5bd6903 (`git show 5bd6903`). New files in ConvexAnalysis/: PositiveSpanning.lean,
+PatternSearch.lean, SimplexGradient.lean, ImplicitFiltering.lean, ConjugateDirectionSearch.lean (Nocedal and Wright,
+Numerical Optimization, 2nd ed. 2006, Chapter 9). Also changed: verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item
+M19-G), README.md, DESIGN.md, docs/references.bib. The brief is research/m19/package-G.md; what was left out is listed
+in ROADMAP.md and the module docstrings. The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Statements: is every theorem correct as a formalization of the result it cites, in the right generality, and
+   non-vacuous? In particular: CosineMeasureGe (zero vectors, the trivial space, negative delta); IsPatternSearchRun
+   (does it describe Algorithm 9.2: which steps are free, what happens at an unsuccessful poll); the gradient bound
+   after an unsuccessful poll (recompute the constant); frequently_norm_gradient_lt and its rule hypothesis hrule;
+   the simplex gradient constant; Lemma 9.1 with L / 6 and forward differences with L / 2 and 2 eta / eps (recompute);
+   implicit filtering; IsConjugateDirectionSearch against Algorithm 9.3 (the update of the directions, the iteration
+   count n - 1, the hypothesis that no direction is 0).
+2. The counterexample exists_isPatternSearchRun_quarter_le_norm: check by hand that it is a run of the algorithm with a
+   legitimate forcing function. Does the text describe correctly what it shows (a remark, no theorem of the book)?
+3. The entry in FINDINGS.md that Exercise 9.13 is false as stated: is the counterexample right, is the entry fair?
+   Mark as "unverified" what needs the book.
+4. API: duplication with existing lemmas of the library (descent lemma in Algorithms.lean, LineSearch, CubicNewton,
+   ConjugateGradient, BestValue) or Mathlib (PointedCone.hull, Module.Basis duality); hypotheses that are redundant;
+   names.
+5. Documentation: docstrings that claim more than is proved, citations, ROADMAP and README text; passages that follow a
+   book too closely (see Copyright in AGENTS.md). ROADMAP.md: is the summary of milestone M19 as a whole consistent?
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
