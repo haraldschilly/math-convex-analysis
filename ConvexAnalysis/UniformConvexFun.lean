@@ -258,6 +258,32 @@ theorem UniformConvexFun.convexFun (hf : UniformConvexFun φ f) (hφ : ∀ r, 0 
 theorem StrongConvexFun.convexFun (hf : StrongConvexFun m f) (hm : 0 ≤ m) : ConvexFun f :=
   UniformConvexFun.convexFun hf fun _ _ ↦ by positivity
 
+/-- The sum of an `m`-strongly convex and a convex function that never take the value `⊥` is
+`m`-strongly convex. -/
+theorem StrongConvexFun.add_convexFun {g : E → EReal} (hf : StrongConvexFun m f)
+    (hg : ConvexFun g) (hfb : ∀ x, ⊥ < f x) (hgb : ∀ x, ⊥ < g x) :
+    StrongConvexFun m fun x ↦ f x + g x := by
+  have key : ∀ {x : E} {s : ℝ}, f x + g x ≤ s → ∃ a b : ℝ, f x = a ∧ g x = b ∧ a + b ≤ s := by
+    intro x s h
+    have h1 := h.trans_lt (EReal.coe_lt_top s)
+    have hfx : f x ≠ ⊤ := fun h2 ↦ by
+      rw [h2, EReal.top_add_of_ne_bot (hgb x).ne'] at h1
+      exact h1.false
+    have hgx : g x ≠ ⊤ := fun h2 ↦ by
+      rw [h2, EReal.add_top_of_ne_bot (hfb x).ne'] at h1
+      exact h1.false
+    refine ⟨_, _, (EReal.coe_toReal hfx (hfb x).ne').symm,
+      (EReal.coe_toReal hgx (hgb x).ne').symm, ?_⟩
+    rwa [← EReal.coe_le_coe_iff, EReal.coe_add, EReal.coe_toReal hfx (hfb x).ne',
+      EReal.coe_toReal hgx (hgb x).ne']
+  intro x y s t hx hy a b ha hb hab
+  obtain ⟨p, q, hp, hq, hpq⟩ := key hx
+  obtain ⟨p', q', hp', hq', hpq'⟩ := key hy
+  refine (add_le_add (hf hp.le hp'.le ha hb hab)
+    (hg.apply_smul_add_smul_le hq.le hq'.le ha hb hab)).trans ?_
+  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+  nlinarith [mul_le_mul_of_nonneg_left hpq ha, mul_le_mul_of_nonneg_left hpq' hb]
+
 /-- A uniformly convex function with a modulus `φ` (`ConvexAnalysis.IsModulus`) is convex. -/
 theorem UniformConvexFun.convexFun_of_isModulus (hf : UniformConvexFun φ f) (hφ : IsModulus φ) :
     ConvexFun f :=

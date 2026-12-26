@@ -115,14 +115,18 @@ theorem isProper_sum_piLp (hp : ∀ i, IsProper (f i)) :
   rwa [Finset.sum_apply] at this
 
 /-- **The subdifferential of a separable sum is the product of the subdifferentials**
-[BC, Proposition 16.9][BC]: for functions that never take the value `⊥`, `u` is a subgradient of
-`y ↦ ∑ i, f i (y i)` at `x` iff `u i ∈ ∂(f i) (x i)` for all `i`. -/
-theorem hasSubgradientAt_sum_piLp_iff (hbot : ∀ i x, ⊥ < f i x)
-    {u x : PiLp 2 E} :
+[BC, Proposition 16.9][BC]: `u` is a subgradient of `y ↦ ∑ i, f i (y i)` at `x` iff
+`u i ∈ ∂(f i) (x i)` for all `i`. Both sides imply that the functions are proper, so nothing is
+assumed about them. -/
+theorem hasSubgradientAt_sum_piLp_iff {u x : PiLp 2 E} :
     HasSubgradientAt (fun y : PiLp 2 E ↦ ∑ i, f i (y i)) u x ↔
       ∀ i, HasSubgradientAt (f i) (u i) (x i) := by
   classical
   refine ⟨fun h i ↦ ?_, hasSubgradientAt_sum_piLp⟩
+  have hbot : ∀ i z, ⊥ < f i z := fun i z ↦ by
+    have h1 : ⊥ < ∑ j, f j ((x + PiLp.single 2 i (z - x i) : PiLp 2 E) j) := h.isProper.bot_lt _
+    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i)] at h1
+    simpa using (EReal.bot_lt_add_iff.1 h1).1
   have hx := (mem_effectiveDomain_sum_piLp_iff hbot).1 h.mem_effectiveDomain
   refine ⟨hx i, hbot i _, fun z ↦ ?_⟩
   by_cases hz : z ∈ effectiveDomain (f i)

@@ -44,8 +44,8 @@ The dual problem:
 * `ConvexAnalysis.StrongConvexFun.isMaxOn_fenchelDual_iff`: the dual solutions are the Kuhn–Tucker
   vectors `A† w ∈ ∂f x`, `-w ∈ ∂g (A x)`.
 * `ConvexAnalysis.exists_isMaxOn_fenchelDual_of_zero_mem_strongRelativeInterior`,
-  `ConvexAnalysis.exists_isMaxOn_fenchelDual_of_intrinsicInterior`: dual solutions exist under a
-  qualification condition.
+  `ConvexAnalysis.exists_isMaxOn_fenchelDual_of_intrinsicInterior`: dual solutions with zero duality
+  gap exist under a qualification condition.
 * `ConvexAnalysis.StrongConvexFun.mul_norm_sq_add_fenchelDual_le`: the **primal–dual relation**
   `σ / 2 ‖x - u‖² + q v ≤ f x + g (A x)`, which turns dual accuracy into primal accuracy.
 
@@ -59,6 +59,9 @@ The methods:
 * `ConvexAnalysis.IsDualProxGradRun.fenchelDual_le`,
   `ConvexAnalysis.IsFastDualProxGradRun.fenchelDual_le`: the rates of the dual values, against every
   comparison point.
+* `ConvexAnalysis.IsDualProxGradRun.mul_norm_sq_add_fenchelDual_le`,
+  `ConvexAnalysis.IsFastDualProxGradRun.mul_norm_sq_add_fenchelDual_le`: bounds for the primal error
+  with any dual point.
 * `ConvexAnalysis.IsDualProxGradRun.norm_sub_sq_le`,
   `ConvexAnalysis.IsFastDualProxGradRun.norm_sub_sq_le`: the **rates of the primal sequence**,
   `‖x (k + 1) - xs‖² ≤ L ‖y 0 - ys‖² / (σ (k + 1))` and `4 L ‖y 0 - ys‖² / (σ (k + 2)²)`.
@@ -70,7 +73,8 @@ Several terms:
 * `ConvexAnalysis.isDualProxGradRun_diagCLM_iff`,
   `ConvexAnalysis.isFastDualProxGradRun_diagCLM_iff`: for `min f + ∑ i, G i` every dual block takes
   a step with the proximal operator of its own term;
-  `ConvexAnalysis.IsFastDualProxGradRun.norm_sub_sq_le_sum`: the rate with `L = p / σ`;
+  `ConvexAnalysis.IsDualProxGradRun.norm_sub_sq_le_sum`,
+  `ConvexAnalysis.IsFastDualProxGradRun.norm_sub_sq_le_sum`: the rates with `L ≥ p / σ`;
   `ConvexAnalysis.exists_dual_of_intrinsicInterior`: dual blocks exist.
 * `ConvexAnalysis.IsFastDualProxGradRun.norm_sub_sq_le_two`: the accelerated method for two terms,
   which dualizes only one of them and has the step size `σ`.
@@ -92,11 +96,14 @@ a dual solution: the dual values converge to `sup q` because the rates hold agai
 `sup q` is the primal value because `f*` is finite and continuous. [Combettes, Dũng and
 Vũ][CombettesDungVu2010] prove the convergence in norm for the unaccelerated method, with
 relaxation and variable steps, under the qualification condition `0 ∈ sri (A (dom f) - dom g)`.
+In return they allow steps up to `2 / ‖A‖²` for `σ = 1`, twice the range `1 / L ≤ σ / ‖A‖²` used
+here, and summable errors in the evaluations, and they obtain weak convergence of the dual sequence
+to a dual solution.
 
 The accelerated method for two terms is another form of a method of
 [Chambolle and Pock][ChambollePock2015] ([Beck, Section 12.5.4][Beck]). The block methods of
-[Beck, Section 12.5.3][Beck] need the block proximal gradient method of [Beck, Chapter 11][Beck] and
-are not covered, except for their step
+[Beck, Section 12.5.2][Beck] and their rates in [Beck, Section 12.5.3][Beck] need the block proximal
+gradient method of [Beck, Chapter 11][Beck] and are not covered, except for their step
 (`ConvexAnalysis.StrongConvexFun.eq_proxGradStep_gradient_block_iff`).
 
 Mathlib has no proximal operators and no Fenchel duality. ReasBook
@@ -129,7 +136,7 @@ namespace ConvexAnalysis
 
 section Maximizer
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f g : H → EReal} {m : ℝ}
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → EReal}
 
 /-- **The conjugate subgradient theorem** for the maximizers in the conjugate, part of
 [Beck, Corollary 4.21][Beck] (there for closed convex `f`): for a proper `f`, `u ∈ ∂f x` iff `x`
@@ -151,31 +158,6 @@ theorem IsProper.hasSubgradientAt_iff_isMaxOn (hp : IsProper f) {u x : H} :
     refine (hasSubgradientAt_iff_fenchelConjugate_le hr).2 (iSup_le fun y ↦ ?_)
     rw [EReal.coe_sub, ← hr]
     exact h (mem_univ y)
-
-/-- The sum of an `m`-strongly convex and a convex function that never take the value `⊥` is
-`m`-strongly convex. -/
-theorem StrongConvexFun.add_convexFun (hf : StrongConvexFun m f) (hg : ConvexFun g)
-    (hfb : ∀ x, ⊥ < f x) (hgb : ∀ x, ⊥ < g x) : StrongConvexFun m fun x ↦ f x + g x := by
-  have key : ∀ {x : H} {s : ℝ}, f x + g x ≤ s → ∃ a b : ℝ, f x = a ∧ g x = b ∧ a + b ≤ s := by
-    intro x s h
-    have h1 := h.trans_lt (EReal.coe_lt_top s)
-    have hfx : f x ≠ ⊤ := fun h2 ↦ by
-      rw [h2, EReal.top_add_of_ne_bot (hgb x).ne'] at h1
-      exact h1.false
-    have hgx : g x ≠ ⊤ := fun h2 ↦ by
-      rw [h2, EReal.add_top_of_ne_bot (hfb x).ne'] at h1
-      exact h1.false
-    refine ⟨_, _, (EReal.coe_toReal hfx (hfb x).ne').symm,
-      (EReal.coe_toReal hgx (hgb x).ne').symm, ?_⟩
-    rwa [← EReal.coe_le_coe_iff, EReal.coe_add, EReal.coe_toReal hfx (hfb x).ne',
-      EReal.coe_toReal hgx (hgb x).ne']
-  intro x y s t hx hy a b ha hb hab
-  obtain ⟨p, q, hp, hq, hpq⟩ := key hx
-  obtain ⟨p', q', hp', hq', hpq'⟩ := key hy
-  refine (add_le_add (hf hp.le hp'.le ha hb hab)
-    (hg.apply_smul_add_smul_le hq.le hq'.le ha hb hab)).trans ?_
-  rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-  nlinarith [mul_le_mul_of_nonneg_left hpq ha, mul_le_mul_of_nonneg_left hpq' hb]
 
 end Maximizer
 
@@ -208,9 +190,9 @@ theorem fenchelDual_le (f : H → EReal) (g : K → EReal) (A : H →L[ℝ] K) (
   neg_fenchelConjugate_sub_le_add_comp f g A x w
 
 /-- **The gradient of the smooth part of the dual objective** (part of
-[Beck, Lemma 12.3 (a)][Beck], with the shift `b` of [Beck, Lemma 12.5][Beck]): for a strongly
-convex `f` and `A† v + b ∈ ∂f u`, that is, if `u` maximizes `⟪·, A† v + b⟫ - f`, the function
-`w ↦ f* (A† w + b)` has the gradient `A u` at `v`. -/
+[Beck, Lemma 12.3 (a)][Beck]), with a shift `b`: for a strongly convex `f` and `A† v + b ∈ ∂f u`,
+that is, if `u` maximizes `⟪·, A† v + b⟫ - f`, the function `w ↦ f* (A† w + b)` has the gradient
+`A u` at `v`. The shift is needed for the steps of [Beck, Lemma 12.5][Beck]. -/
 theorem StrongConvexFun.hasGradientAt_fenchelConjugate_adjoint_add (hf : StrongConvexFun σ f)
     (hσ : 0 < σ) {v : K} {b u : H} (hu : HasSubgradientAt f ((A†) v + b) u) :
     HasGradientAt (fun w ↦ (fenchelConjugate f ((A†) w + b)).toReal) (A u) v := by
@@ -361,27 +343,28 @@ theorem StrongConvexFun.isMaxOn_fenchelDual_iff (hf : StrongConvexFun σ f) (hσ
   · intro h v _
     exact (le_iSup (fenchelDual f g A) v).trans_eq h.symm
 
-/-- **The dual problem has a solution** under the qualification condition
-`0 ∈ sri (dom g - A (dom f))`, for proper lower semicontinuous convex `f` and `g`: more general
-than [Beck, Theorem 12.2][Beck], whose condition implies this one in finite dimension
+/-- **Strong duality with a dual solution** under the qualification condition
+`0 ∈ sri (dom g - A (dom f))`, for lower semicontinuous convex `f` and `g`: some `w` maximizes the
+dual objective, and `q w` is the optimal value of the primal problem. This is more general than
+[Beck, Theorem 12.2][Beck], whose condition implies this one in finite dimension
 (`ConvexAnalysis.exists_isMaxOn_fenchelDual_of_intrinsicInterior`). -/
 theorem exists_isMaxOn_fenchelDual_of_zero_mem_strongRelativeInterior (hf : ConvexFun f)
     (hg : ConvexFun g) (hflsc : LowerSemicontinuous f) (hglsc : LowerSemicontinuous g)
     (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - A '' effectiveDomain f)) :
-    ∃ w, IsMaxOn (fenchelDual f g A) univ w := by
+    ∃ w, IsMaxOn (fenchelDual f g A) univ w ∧ fenchelDual f g A w = ⨅ x, f x + g (A x) := by
   obtain ⟨w, hw⟩ :=
     exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior hf hg
       hflsc hglsc A h
-  exact ⟨w, fun v _ ↦ (le_iInf fun x ↦ fenchelDual_le f g A v x).trans_eq hw.symm⟩
+  exact ⟨w, fun v _ ↦ (le_iInf fun x ↦ fenchelDual_le f g A v x).trans_eq hw.symm, hw⟩
 
-/-- **The dual problem has a solution** in finite dimension if `A` maps a relative interior point of
-`dom f` to a relative interior point of `dom g`, the attainment part of
-[Beck, Theorem 12.2][Beck]. -/
+/-- **Strong duality with a dual solution in finite dimension**, more general than
+[Beck, Theorem 12.2][Beck]: it is enough that `A` maps a relative interior point of `dom f` to a
+relative interior point of `dom g`; neither strong convexity nor properness is needed. -/
 theorem exists_isMaxOn_fenchelDual_of_intrinsicInterior [FiniteDimensional ℝ H]
     [FiniteDimensional ℝ K] (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
     (hglsc : LowerSemicontinuous g) {x : H} (hx : x ∈ intrinsicInterior ℝ (effectiveDomain f))
     (hAx : A x ∈ intrinsicInterior ℝ (effectiveDomain g)) :
-    ∃ w, IsMaxOn (fenchelDual f g A) univ w :=
+    ∃ w, IsMaxOn (fenchelDual f g A) univ w ∧ fenchelDual f g A w = ⨅ x, f x + g (A x) :=
   exists_isMaxOn_fenchelDual_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc
     (zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior_image A
       hf.convex_effectiveDomain hg.convex_effectiveDomain ⟨A x, hAx, x, hx, rfl⟩)
@@ -418,27 +401,13 @@ theorem ConvexFun.prox_inv_mul_fenchelConjugate_neg (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hL : 0 < L) (v a : K) :
     prox (fun w ↦ ((L⁻¹ : ℝ) : EReal) * fenchelConjugate g (-w)) (v - L⁻¹ • a) =
       v - L⁻¹ • a + L⁻¹ • prox (fun z ↦ (L : EReal) * g z) (a - L • v) := by
-  have h := ((hg.prox_const_mul_eq_iff hglsc hgp hL (x := a - L • v)).1 rfl)
-  set p := prox (fun z ↦ (L : EReal) * g z) (a - L • v)
-  have h' := h.hasSubgradientAt_fenchelConjugate
-  refine HasSubgradientAt.prox_eq ?_
-  have e1 : v - L⁻¹ • a - (v - L⁻¹ • a + L⁻¹ • p) = L⁻¹ • -p := by
-    rw [smul_neg]
-    abel
-  have e2 : L⁻¹ • (a - L • v - p) = -(v - L⁻¹ • a + L⁻¹ • p) := by
-    rw [smul_sub, smul_sub, inv_smul_smul₀ hL.ne']
-    abel
-  rw [e1]
-  refine HasSubgradientAt.const_mul ?_ (inv_nonneg.2 hL.le)
-  rw [e2] at h'
-  obtain ⟨r, hr⟩ := h'.exists_coe
-  rw [hasSubgradientAt_iff_of_eq_coe hr] at h'
-  refine (hasSubgradientAt_iff_of_eq_coe (f := fun w ↦ fenchelConjugate g (-w)) hr).2 fun w ↦ ?_
-  have h1 := h' (-w)
-  rwa [show ⟪-w - -(v - L⁻¹ • a + L⁻¹ • p), p⟫_ℝ = ⟪w - (v - L⁻¹ • a + L⁻¹ • p), -p⟫_ℝ by
-    rw [inner_neg_right, ← inner_neg_left]
-    congr 1
-    abel] at h1
+  have h := ConvexFun.prox_comp_neg (f := fun w ↦ ((L⁻¹ : ℝ) : EReal) * fenchelConjugate g w)
+    ((convexFun_fenchelConjugate g).const_mul (inv_nonneg.2 hL.le))
+    ((hgp.isProper_fenchelConjugate hg hglsc).const_mul (inv_pos.2 hL)) (v - L⁻¹ • a)
+  rw [h, show -(v - L⁻¹ • a) = L⁻¹ • (a - L • v) by
+    rw [smul_sub, inv_smul_smul₀ hL.ne', neg_sub], hg.prox_inv_mul_fenchelConjugate hglsc hgp hL,
+    smul_sub, smul_sub, inv_smul_smul₀ hL.ne']
+  abel
 
 omit [CompleteSpace H] in
 /-- The dual proximal gradient step is the proximal gradient step of the dual problem, for every
@@ -595,26 +564,57 @@ theorem IsFastDualProxGradRun.fenchelDual_le (h : IsFastDualProxGradRun f g A L 
       (fun v v' ↦ (hLip v v').trans (by gcongr)) hG hGlsc hGp ht0 ht h.init
       (h.succ_eq_proxGradStep hg hglsc hgp hL0 hF'A) h.extrapolation hs k
 
-/-- A dual accuracy `B` gives the primal accuracy `σ / 2 ‖x - xs‖² ≤ B`. -/
-private theorem norm_sub_sq_le_of_fenchelDual_le (hf : StrongConvexFun σ f)
-    (hfxs : HasSubgradientAt f ((A†) ys) xs) (hgxs : HasSubgradientAt g (-ys) (A xs)) {v : K}
-    {p : H} (hp : HasSubgradientAt f ((A†) v) p) {B : ℝ}
-    (h : fenchelDual f g A ys ≤ fenchelDual f g A v + B) : σ / 2 * ‖p - xs‖ ^ 2 ≤ B := by
+/-- The primal–dual relation together with a bound for the dual values. -/
+private theorem mul_norm_sq_add_le_of_fenchelDual_le (hf : StrongConvexFun σ f) {v z : K} {u : H}
+    (hu : HasSubgradientAt f ((A†) v) u) {B : ℝ}
+    (h : fenchelDual f g A z ≤ fenchelDual f g A v + B) (p : H) :
+    ((σ / 2 * ‖p - u‖ ^ 2 : ℝ) : EReal) + fenchelDual f g A z ≤ f p + g (A p) + B :=
+  calc _ ≤ ((σ / 2 * ‖p - u‖ ^ 2 : ℝ) : EReal) + (fenchelDual f g A v + B) :=
+        add_le_add le_rfl h
+    _ = ((σ / 2 * ‖p - u‖ ^ 2 : ℝ) : EReal) + fenchelDual f g A v + B := (add_assoc _ _ _).symm
+    _ ≤ _ := add_le_add (hf.mul_norm_sq_add_fenchelDual_le g hu p) le_rfl
+
+/-- **The primal error of the dual proximal gradient method, bounded with any dual point `z`**: for
+`L ≥ ‖A‖² / σ` and every `p`,
+`σ / 2 ‖p - x (k + 1)‖² + q z ≤ f p + g (A p) + L ‖y 0 - z‖² / (2 (k + 1))`. So a dual point whose
+value is close to the optimal value gives an explicit bound even if the dual problem has no
+solution; for a dual solution `z` this is the rate
+`ConvexAnalysis.IsDualProxGradRun.norm_sub_sq_le`. -/
+theorem IsDualProxGradRun.mul_norm_sq_add_fenchelDual_le (h : IsDualProxGradRun f g A L x y)
+    (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hL0 : 0 < L) (hL : ‖A‖ ^ 2 / σ ≤ L) (p : H)
+    (z : K) (k : ℕ) :
+    ((σ / 2 * ‖p - x (k + 1)‖ ^ 2 : ℝ) : EReal) + fenchelDual f g A z ≤
+      f p + g (A p) + ((L * ‖y 0 - z‖ ^ 2 / (2 * (k + 1)) : ℝ) : EReal) :=
+  mul_norm_sq_add_le_of_fenchelDual_le hf (h.subgradient (k + 1))
+    (h.fenchelDual_le hf hσ hflsc hg hglsc hgp hL0 hL z k) p
+
+/-- **The primal error of the fast dual proximal gradient method, bounded with any dual point `z`**:
+compare `ConvexAnalysis.IsDualProxGradRun.mul_norm_sq_add_fenchelDual_le`; the last term is
+`2 L ‖y 0 - z‖² / (k + 2)²`. -/
+theorem IsFastDualProxGradRun.mul_norm_sq_add_fenchelDual_le
+    (h : IsFastDualProxGradRun f g A L t u y w)
+    (hx : ∀ k, HasSubgradientAt f ((A†) (y k)) (x k)) (ht0 : t 0 = 1)
+    (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
+    (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSemicontinuous f) (hg : ConvexFun g)
+    (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hL0 : 0 < L) (hL : ‖A‖ ^ 2 / σ ≤ L) (p : H)
+    (z : K) (k : ℕ) :
+    ((σ / 2 * ‖p - x (k + 1)‖ ^ 2 : ℝ) : EReal) + fenchelDual f g A z ≤
+      f p + g (A p) + ((2 * L * ‖y 0 - z‖ ^ 2 / ((k : ℝ) + 2) ^ 2 : ℝ) : EReal) :=
+  mul_norm_sq_add_le_of_fenchelDual_le hf (hx (k + 1))
+    (h.fenchelDual_le ht0 ht hf hσ hflsc hg hglsc hgp hL0 hL z k) p
+
+/-- For a dual solution `ys` the values in the bounds above cancel. -/
+private theorem norm_sub_sq_le_of_mul_norm_sq_add_le (hfxs : HasSubgradientAt f ((A†) ys) xs)
+    (hgxs : HasSubgradientAt g (-ys) (A xs)) {p : H} {B : ℝ}
+    (h : ((σ / 2 * ‖xs - p‖ ^ 2 : ℝ) : EReal) + fenchelDual f g A ys ≤ f xs + g (A xs) + B) :
+    σ / 2 * ‖p - xs‖ ^ 2 ≤ B := by
   obtain ⟨a, ha⟩ := hfxs.exists_coe
   obtain ⟨b, hb⟩ := hgxs.exists_coe
   have hq : fenchelDual f g A ys = f xs + g (A xs) :=
     (hasSubgradientAt_and_hasSubgradientAt_iff_dual_eq A
       (r := a + b) (by rw [ha, hb, EReal.coe_add])).1 ⟨hfxs, hgxs⟩
-  have h1 := hf.mul_norm_sq_add_fenchelDual_le g hp xs
-  rw [hq] at h
-  rw [ha, hb, ← EReal.coe_add] at h h1
-  have hv : fenchelDual f g A v ≠ ⊤ := fun hv ↦ by
-    rw [hv, EReal.coe_add_top, top_le_iff] at h1
-    exact EReal.coe_ne_top _ h1
-  have hv' : fenchelDual f g A v ≠ ⊥ := fun hv ↦ by
-    rw [hv, EReal.bot_add, le_bot_iff] at h
-    exact EReal.coe_ne_bot _ h
-  rw [← EReal.coe_toReal hv hv', ← EReal.coe_add, EReal.coe_le_coe_iff] at h h1
+  rw [hq, ha, hb, ← EReal.coe_add, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
   rw [norm_sub_rev]
   linarith
 
@@ -627,8 +627,8 @@ theorem IsDualProxGradRun.norm_sub_sq_le (h : IsDualProxGradRun f g A L x y)
     (hglsc : LowerSemicontinuous g) (hL0 : 0 < L) (hL : ‖A‖ ^ 2 / σ ≤ L)
     (hfxs : HasSubgradientAt f ((A†) ys) xs) (hgxs : HasSubgradientAt g (-ys) (A xs)) (k : ℕ) :
     ‖x (k + 1) - xs‖ ^ 2 ≤ L * ‖y 0 - ys‖ ^ 2 / (σ * (k + 1)) := by
-  have h1 := norm_sub_sq_le_of_fenchelDual_le hf hfxs hgxs (h.subgradient (k + 1))
-    (h.fenchelDual_le hf hσ hflsc hg hglsc hgxs.isProper hL0 hL ys k)
+  have h1 := norm_sub_sq_le_of_mul_norm_sq_add_le hfxs hgxs
+    (h.mul_norm_sq_add_fenchelDual_le hf hσ hflsc hg hglsc hgxs.isProper hL0 hL xs ys k)
   rw [le_div_iff₀ (by positivity)] at h1 ⊢
   nlinarith
 
@@ -644,8 +644,8 @@ theorem IsFastDualProxGradRun.norm_sub_sq_le (h : IsFastDualProxGradRun f g A L 
     (hglsc : LowerSemicontinuous g) (hL0 : 0 < L) (hL : ‖A‖ ^ 2 / σ ≤ L)
     (hfxs : HasSubgradientAt f ((A†) ys) xs) (hgxs : HasSubgradientAt g (-ys) (A xs)) (k : ℕ) :
     ‖x (k + 1) - xs‖ ^ 2 ≤ 4 * L * ‖y 0 - ys‖ ^ 2 / (σ * ((k : ℝ) + 2) ^ 2) := by
-  have h1 := norm_sub_sq_le_of_fenchelDual_le hf hfxs hgxs (hx (k + 1))
-    (h.fenchelDual_le ht0 ht hf hσ hflsc hg hglsc hgxs.isProper hL0 hL ys k)
+  have h1 := norm_sub_sq_le_of_mul_norm_sq_add_le hfxs hgxs
+    (h.mul_norm_sq_add_fenchelDual_le hx ht0 ht hf hσ hflsc hg hglsc hgxs.isProper hL0 hL xs ys k)
   rw [le_div_iff₀ (by positivity)] at h1 ⊢
   nlinarith
 
@@ -873,9 +873,11 @@ theorem dualProxStep_sum {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
     (fun i ↦ lowerSemicontinuous_const_mul (hGlsc i) hL.le) fun i ↦ (hGp i).const_mul hL]
   rfl
 
-/-- **The dual proximal gradient method for `min f + ∑ i, G i`** ([Beck, Section 12.5][Beck]): a run
-for the diagonal map consists of the maximizers `x k` of `⟪·, ∑ i, y k i⟫ - f` and, for each term,
-the step `y (k + 1) i = y k i - (1/L) x k + (1/L) prox_{L G i} (x k - L y k i)`. -/
+/-- **The dual proximal gradient method for `min f + ∑ i, G i`**: a run for the diagonal map
+consists of the maximizers `x k` of `⟪·, ∑ i, y k i⟫ - f` and, for each term, the step
+`y (k + 1) i = y k i - (1/L) x k + (1/L) prox_{L G i} (x k - L y k i)`. This is the unaccelerated
+form of the method of [Beck, Section 12.5.1][Beck]
+(`ConvexAnalysis.isFastDualProxGradRun_diagCLM_iff`). -/
 theorem isDualProxGradRun_diagCLM_iff (hG : ∀ i, ConvexFun (G i))
     (hGlsc : ∀ i, LowerSemicontinuous (G i)) (hGp : ∀ i, IsProper (G i)) (hL : 0 < L)
     {x : ℕ → H} {y : ℕ → PiLp 2 fun _ : ι ↦ H} :
@@ -947,7 +949,8 @@ theorem exists_dual_of_subdifferential_add_sum {x : H}
 
 omit [CompleteSpace H] in
 /-- **Dual solutions for `min f + ∑ i, G i` in finite dimension**, under the qualification condition
-of [Beck, Assumption 12.14][Beck]: the relative interiors of the domains have a common point. -/
+in the hypotheses of [Beck, Assumption 12.14][Beck]: the relative interiors of the domains have a
+common point. -/
 theorem exists_dual_of_intrinsicInterior [FiniteDimensional ℝ H] (hf : ConvexFun f)
     (hflsc : LowerSemicontinuous f) (hG : ∀ i, ConvexFun (G i))
     (hGlsc : ∀ i, LowerSemicontinuous (G i)) {z : H}
@@ -962,32 +965,45 @@ theorem exists_dual_of_intrinsicInterior [FiniteDimensional ℝ H] (hf : ConvexF
     ⟨z, mem_iInter.2 (Option.forall.2 ⟨hzf, hzG⟩)⟩ x
   simpa [Fintype.sum_option] using h
 
-/-- **Rate of the fast dual proximal gradient method for `min f + ∑ i, G i`**, the step size
-`σ / p` (part of [Beck, Section 12.5][Beck], [Beck, Theorem 12.10][Beck] for Algorithm 9 there):
-with `p` terms, `L = p / σ` and dual blocks `ys i`,
-`‖x (k + 1) - xs‖² ≤ 4 p ∑ i, ‖y 0 i - ys i‖² / (σ² (k + 2)²)`. -/
-theorem IsFastDualProxGradRun.norm_sub_sq_le_sum [Nonempty ι] {t : ℕ → ℝ} {x u : ℕ → H}
+/-- **Rate of the dual proximal gradient method for `min f + ∑ i, G i`** with `p` terms: for
+`L ≥ p / σ` and dual blocks `ys i`, that is, `∑ i, ys i ∈ ∂f xs` and `-ys i ∈ ∂(G i) xs`,
+`‖x (k + 1) - xs‖² ≤ L ∑ i, ‖y 0 i - ys i‖² / (σ (k + 1))`. -/
+theorem IsDualProxGradRun.norm_sub_sq_le_sum {x : ℕ → H} {y : ℕ → PiLp 2 fun _ : ι ↦ H}
+    (h : IsDualProxGradRun f (fun z : PiLp 2 fun _ : ι ↦ H ↦ ∑ i, G i (z i)) (diagCLM ι H) L x y)
+    (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSemicontinuous f)
+    (hG : ∀ i, ConvexFun (G i)) (hGlsc : ∀ i, LowerSemicontinuous (G i)) (hL0 : 0 < L)
+    (hL : Fintype.card ι / σ ≤ L) {xs : H} {ys : PiLp 2 fun _ : ι ↦ H}
+    (hfxs : HasSubgradientAt f (∑ i, ys i) xs) (hGxs : ∀ i, HasSubgradientAt (G i) (-ys i) xs)
+    (k : ℕ) :
+    ‖x (k + 1) - xs‖ ^ 2 ≤ L * (∑ i, ‖y 0 i - ys i‖ ^ 2) / (σ * (k + 1)) := by
+  have h1 := h.norm_sub_sq_le (xs := xs) (ys := ys) hf hσ hflsc
+    (convexFun_sum_piLp hG fun i ↦ (hGxs i).isProper.bot_lt) (lowerSemicontinuous_sum_piLp hGlsc)
+    hL0 ((div_le_div_of_nonneg_right norm_diagCLM_sq_le hσ.le).trans hL) (by simpa using hfxs)
+    (hasSubgradientAt_sum_piLp hGxs) k
+  rwa [PiLp.norm_sq_eq_of_L2] at h1
+
+/-- **Rate of the fast dual proximal gradient method for `min f + ∑ i, G i`** with `p` terms
+([Beck, Theorem 12.10][Beck] for the method of [Beck, Section 12.5.1][Beck], where `L = p / σ`):
+for `L ≥ p / σ` and dual blocks `ys i` as in `ConvexAnalysis.IsDualProxGradRun.norm_sub_sq_le_sum`,
+`‖x (k + 1) - xs‖² ≤ 4 L ∑ i, ‖y 0 i - ys i‖² / (σ (k + 2)²)`. -/
+theorem IsFastDualProxGradRun.norm_sub_sq_le_sum {t : ℕ → ℝ} {x u : ℕ → H}
     {y w : ℕ → PiLp 2 fun _ : ι ↦ H}
-    (h : IsFastDualProxGradRun f (fun z : PiLp 2 fun _ : ι ↦ H ↦ ∑ i, G i (z i)) (diagCLM ι H)
-      (Fintype.card ι / σ) t u y w)
+    (h : IsFastDualProxGradRun f (fun z : PiLp 2 fun _ : ι ↦ H ↦ ∑ i, G i (z i)) (diagCLM ι H) L
+      t u y w)
     (hx : ∀ k, HasSubgradientAt f (∑ i, y k i) (x k)) (ht0 : t 0 = 1)
     (ht : ∀ k, t (k + 1) = (1 + √(1 + 4 * t k ^ 2)) / 2)
     (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSemicontinuous f)
-    (hG : ∀ i, ConvexFun (G i)) (hGlsc : ∀ i, LowerSemicontinuous (G i)) {xs : H}
-    {ys : PiLp 2 fun _ : ι ↦ H} (hfxs : HasSubgradientAt f (∑ i, ys i) xs)
-    (hGxs : ∀ i, HasSubgradientAt (G i) (-ys i) xs) (k : ℕ) :
-    ‖x (k + 1) - xs‖ ^ 2 ≤
-      4 * Fintype.card ι * (∑ i, ‖y 0 i - ys i‖ ^ 2) / (σ ^ 2 * ((k : ℝ) + 2) ^ 2) := by
-  have hbot : ∀ i z, ⊥ < G i z := fun i ↦ (hGxs i).isProper.bot_lt
-  have hp : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+    (hG : ∀ i, ConvexFun (G i)) (hGlsc : ∀ i, LowerSemicontinuous (G i)) (hL0 : 0 < L)
+    (hL : Fintype.card ι / σ ≤ L) {xs : H} {ys : PiLp 2 fun _ : ι ↦ H}
+    (hfxs : HasSubgradientAt f (∑ i, ys i) xs) (hGxs : ∀ i, HasSubgradientAt (G i) (-ys i) xs)
+    (k : ℕ) :
+    ‖x (k + 1) - xs‖ ^ 2 ≤ 4 * L * (∑ i, ‖y 0 i - ys i‖ ^ 2) / (σ * ((k : ℝ) + 2) ^ 2) := by
   have h1 := h.norm_sub_sq_le (x := x) (xs := xs) (ys := ys) (by simpa using hx) ht0 ht hf hσ
-    hflsc (convexFun_sum_piLp hG hbot) (lowerSemicontinuous_sum_piLp hGlsc) (div_pos hp hσ)
-    (div_le_div_of_nonneg_right norm_diagCLM_sq_le hσ.le) (by simpa using hfxs)
+    hflsc (convexFun_sum_piLp hG fun i ↦ (hGxs i).isProper.bot_lt)
+    (lowerSemicontinuous_sum_piLp hGlsc) hL0
+    ((div_le_div_of_nonneg_right norm_diagCLM_sq_le hσ.le).trans hL) (by simpa using hfxs)
     (hasSubgradientAt_sum_piLp hGxs) k
-  refine h1.trans_eq ?_
-  rw [PiLp.norm_sq_eq_of_L2]
-  simp only [PiLp.sub_apply]
-  field_simp
+  rwa [PiLp.norm_sq_eq_of_L2] at h1
 
 end Sum
 

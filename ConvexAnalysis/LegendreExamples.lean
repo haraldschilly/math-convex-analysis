@@ -109,14 +109,13 @@ theorem isProper_sum_apply_euclideanSpace (hp : ∀ i, IsProper (f i)) :
   isProper_sum_piLp hp
 
 /-- **The subdifferential of a separable sum is the product of the subdifferentials**
-(special case of [BC, Proposition 16.9][BC], for functions on `ℝ`): for functions that never take
-the value `⊥`, `u` is a subgradient of `y ↦ ∑ i, f i (y i)` at `x` iff `u i ∈ ∂(f i) (x i)` for
-all `i`. -/
-theorem hasSubgradientAt_sum_apply_euclideanSpace_iff (hbot : ∀ i x, ⊥ < f i x)
+(special case of [BC, Proposition 16.9][BC], for functions on `ℝ`): `u` is a subgradient of
+`y ↦ ∑ i, f i (y i)` at `x` iff `u i ∈ ∂(f i) (x i)` for all `i`. -/
+theorem hasSubgradientAt_sum_apply_euclideanSpace_iff
     {u x : EuclideanSpace ℝ ι} :
     HasSubgradientAt (fun y : EuclideanSpace ℝ ι ↦ ∑ i, f i (y i)) u x ↔
       ∀ i, HasSubgradientAt (f i) (u i) (x i) :=
-  hasSubgradientAt_sum_piLp_iff hbot
+  hasSubgradientAt_sum_piLp_iff
 
 /-- **The interior of the domain of a separable sum** of functions that never take the value `⊥` is
 the product of the interiors of the domains. -/
@@ -146,7 +145,7 @@ theorem IsEssentiallySmooth.hasGradientAt_sum_apply_euclideanSpace
   have hbot : ∀ i x, ⊥ < f i x := fun i ↦ (hf i).isProper.1
   refine ((convexFun_sum_apply_euclideanSpace (fun i ↦ (hf i).convexFun)
     hbot).hasGradientAt_of_subdifferential_eq_singleton (Set.ext fun u ↦ ?_)).2
-  rw [mem_subdifferential, hasSubgradientAt_sum_apply_euclideanSpace_iff hbot, mem_singleton_iff]
+  rw [mem_subdifferential, hasSubgradientAt_sum_apply_euclideanSpace_iff, mem_singleton_iff]
   refine ⟨fun h ↦ ?_, fun h i ↦ ?_⟩
   · ext i
     exact ((hf i).mem_subdifferential_iff.1 (h i)).2.symm
@@ -205,8 +204,8 @@ theorem IsEssentiallyStrictlyConvex.sum_apply_euclideanSpace
       (isProper_sum_apply_euclideanSpace fun i ↦ (hf i).isProper)).2 fun u x hx y hy ↦ ?_
   ext i
   exact ((hf i).convexFun.isEssentiallyStrictlyConvex_iff_forall_subsingleton (hf i).isProper).1
-    (hf i) (u i) ((hasSubgradientAt_sum_apply_euclideanSpace_iff hbot).1 hx i)
-    ((hasSubgradientAt_sum_apply_euclideanSpace_iff hbot).1 hy i)
+    (hf i) (u i) (hasSubgradientAt_sum_apply_euclideanSpace_iff.1 hx i)
+    (hasSubgradientAt_sum_apply_euclideanSpace_iff.1 hy i)
 
 /-- **A separable sum of Legendre functions on `ℝ` is a Legendre function** on
 `EuclideanSpace ℝ ι`. -/

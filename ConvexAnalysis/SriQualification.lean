@@ -845,8 +845,11 @@ theorem subdifferential_sum_range_of_intrinsicInterior [FiniteDimensional ℝ H]
     Convex.intrinsicInterior_sub hfi hD]
   exact ⟨z, hz i hi, z, hzD, sub_self z⟩
 
-/-- **Sum rule for a finite family in finite dimension** [R, Theorem 23.8][R], there for proper
-convex X finite index type. -/
+/-- **Sum rule for a finite family in finite dimension**, variant of [R, Theorem 23.8][R]: for
+convex lower semicontinuous functions `f i`, `i` in a finite type, whose domains have a common
+relative interior point, `∂(∑ i, f i) x = ∑ i, ∂(f i) x`. Rockafellar assumes that the functions are
+proper, but not that they are lower semicontinuous.
+`ConvexAnalysis.subdifferential_sum_range_of_intrinsicInterior` is the form for a sequence. -/
 theorem subdifferential_sum_univ_of_intrinsicInterior [FiniteDimensional ℝ H] {ι : Type*}
     [Fintype ι] {f : ι → H → EReal} (hf : ∀ i, ConvexFun (f i))
     (hflsc : ∀ i, LowerSemicontinuous (f i))

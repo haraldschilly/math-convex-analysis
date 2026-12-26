@@ -579,7 +579,10 @@ functions on the simplex of `ℝ²`; `negEntropyProxGrad_sub_le` and
 `SeparableSum`, `DualProximalGradient` and `DualProximalGradientExamples` (denoising of
 `(3, 0, 0)` with `τ = 1`, minimizer `(2, 1/2, 1/2)`, with the runs defined by recursion:
 `tv_denoising_path_rate`, `tv_denoising_path_rate_fast`, `tv_denoising_path_rate_two`;
-`projection_polyhedron_rate` with `exists_dual_projection_polyhedron` for two half-planes;
+`projection_polyhedron_rate` with `exists_dual_projection_polyhedron` for two half-planes, and
+`projection_iInter_rate_fast` with `exists_dual_projection_iInter_halfSpace` for the same;
+`l1_comp_rate` for `z² - 3 z + |z|` with `strongConvexFun_quadratic` and
+`hasSubgradientAt_quadratic_iff`;
 `projection_iInter_tendsto` for two discs that touch, where the qualification condition fails;
 `IsFastDualProxGradRun.norm_sub_sq_le_sum` for `(x - 3)² / 2 + |x| + |x - 1|` with a run from
 `StrongConvexFun.exists_isFastDualProxGradRun`),
@@ -17918,8 +17921,9 @@ example : ∃ y : ℕ → EuclideanSpace ℝ (Fin (2 + 1)), y 0 = 0 ∧
   let s : ℕ → EuclideanSpace ℝ (Fin (2 + 1)) × EuclideanSpace ℝ (Fin (2 + 1)) :=
     Nat.rec 0 fun k p ↦ (D p.2, D p.2 + ((tvT k - 1) / tvT (k + 1)) • (D p.2 - p.1))
   refine ⟨fun n ↦ (s n).1, rfl, fun n ↦ ?_⟩
-  have h := tv_denoising_path_rate_two (N := 2) (τ := 1) zero_le_one (g := g) (fun _ ↦ rfl)
-    (t := tvT) (u := fun n ↦ prox (g 0) (tvD + (s n).2)) (x := fun n ↦ prox (g 0) (tvD + (s n).1))
+  have h := tv_denoising_path_rate_two (N := 2) (τ := 1) zero_le_one (g₁ := g 0) (g₂ := g 1)
+    rfl rfl (t := tvT) (u := fun n ↦ prox (g 0) (tvD + (s n).2))
+    (x := fun n ↦ prox (g 0) (tvD + (s n).1))
     (y := fun n ↦ (s n).1) (w := fun n ↦ (s n).2) rfl (fun _ ↦ rfl) rfl rfl (fun _ ↦ rfl)
     (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ rfl) tvD_isMinOn n
   norm_num at h
@@ -17944,8 +17948,69 @@ example : let a : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![!₂[1, 0], !₂[1, 
     norm_num
   refine ⟨y, (∑ k, ‖a k‖ ^ 2) * ‖y 0 - ys‖ ^ 2, fun n ↦ ?_⟩
   rw [← hxs]
-  exact projection_polyhedron_rate hL (sum_inner_sq_le a) (x := fun n ↦ X (y n)) (fun _ ↦ rfl)
-    (fun _ _ ↦ rfl) h1 h2 h3 h4 n
+  exact (projection_polyhedron_rate hL (sum_inner_sq_le a) (x := fun n ↦ X (y n)) (fun _ ↦ rfl)
+    (fun _ _ ↦ rfl) h1 h2 h3 h4).2 n
+
+/-- The same projection by projections onto the two half-planes, with the accelerated method and
+`L = 2` (`projection_iInter_rate_fast` with `exists_dual_projection_iInter_halfSpace`). -/
+example : let a : Fin 2 → EuclideanSpace ℝ (Fin 2) := ![!₂[1, 0], !₂[1, 1]]
+    ∃ (y : ℕ → PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2)) (C : ℝ), ∀ n : ℕ,
+      ‖∑ i, y (n + 1) i + !₂[2, 2] -
+        prox (convexIndicator (⋂ i, {x | ⟪a i, x⟫_ℝ ≤ (fun _ ↦ 1) i})) !₂[2, 2]‖ ^ 2 ≤
+          C / ((n : ℝ) + 2) ^ 2 := by
+  intro a
+  obtain ⟨ys, h1, h2⟩ := exists_dual_projection_iInter_halfSpace a (fun _ ↦ 1) !₂[2, 2]
+    ⟨0, mem_iInter.2 fun k ↦ by simp⟩
+  let X : (PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2)) → EuclideanSpace ℝ (Fin 2) :=
+    fun v ↦ ∑ i, v i + !₂[2, 2]
+  let D : (PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2)) →
+      PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2) := fun v ↦ WithLp.toLp 2 fun i ↦
+    v i - (2 : ℝ)⁻¹ • X v + (2 : ℝ)⁻¹ •
+      prox (convexIndicator {x | ⟪a i, x⟫_ℝ ≤ (fun _ ↦ 1) i}) (X v - (2 : ℝ) • v i)
+  let s : ℕ → (PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2)) ×
+      PiLp 2 fun _ : Fin 2 ↦ EuclideanSpace ℝ (Fin 2) :=
+    Nat.rec 0 fun k p ↦ (D p.2, D p.2 + ((tvT k - 1) / tvT (k + 1)) • (D p.2 - p.1))
+  refine ⟨fun n ↦ (s n).1, 4 * 2 * ∑ i, ‖(s 0).1 i - ys i‖ ^ 2, fun n ↦ ?_⟩
+  exact (projection_iInter_rate_fast (L := 2)
+    (fun i ↦ convex_halfSpace_le (innerSL ℝ (a i)).toLinearMap.isLinear _)
+    (fun i ↦ isClosed_le (by fun_prop) continuous_const) two_pos (by simp) (t := tvT)
+    (u := fun n ↦ X (s n).2) (x := fun n ↦ X (s n).1) (y := fun n ↦ (s n).1)
+    (w := fun n ↦ (s n).2) rfl (fun _ ↦ rfl) rfl (fun _ ↦ rfl) (fun _ _ ↦ rfl) (fun _ ↦ rfl)
+    (fun _ ↦ rfl) h1 h2).2 n
+
+/-- **A quadratic with an `ℓ₁` term** (`l1_comp_rate` with `strongConvexFun_quadratic` and
+`hasSubgradientAt_quadratic_iff`): `z² - 3 z + |z|` has the minimizer `1`, and `σ = 2`, `L = 1`. -/
+example : ∃ y : ℕ → EuclideanSpace ℝ (Fin 1), y 0 = 0 ∧
+    ∀ n : ℕ, ‖(y (n + 1) 0 + 3) / 2 - 1‖ ^ 2 ≤ 1 / (2 * ((n : ℝ) + 1)) := by
+  let Q : ℝ →L[ℝ] ℝ := (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+  have hQ : (Q : ℝ →ₗ[ℝ] ℝ).IsSymmetric := fun x y ↦ by
+    simp [Q]
+    ring
+  have hQσ : ∀ z, (2 : ℝ) * ‖z‖ ^ 2 ≤ ⟪Q z, z⟫_ℝ := fun z ↦ by
+    simp [Q]
+    nlinarith
+  let D : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 1) := rowCLM fun _ ↦ 1
+  let y : ℕ → EuclideanSpace ℝ (Fin 1) := Nat.rec 0 fun _ v ↦ WithLp.toLp 2 fun e ↦
+    v e - (1 : ℝ)⁻¹ * D ((v 0 + 3) / 2) e +
+      (1 : ℝ)⁻¹ * softThreshold (1 * 1) (D ((v 0 + 3) / 2) e - 1 * v e)
+  refine ⟨y, rfl, fun n ↦ ?_⟩
+  have h := l1_comp_rate (D := D) (L := 1) (τ := 1) (xs := 1) (x := fun n ↦ (y n 0 + 3) / 2)
+    (y := y) (strongConvexFun_quadratic hQ hQσ 3) two_pos
+    ((by fun_prop : Continuous fun x : ℝ ↦
+      ⟪Q x, x⟫_ℝ / 2 - ⟪(3 : ℝ), x⟫_ℝ).lowerSemicontinuous_coe) zero_le_one one_pos ?_ rfl
+    (fun n ↦ (hasSubgradientAt_quadratic_iff hQ
+      fun z ↦ (mul_nonneg two_pos.le (sq_nonneg _)).trans (hQσ z)).2 ?_) (fun _ _ ↦ rfl)
+    (fun z _ ↦ ?_) n
+  · simpa using h
+  · have h1 : ‖D‖ ^ 2 ≤ 1 := opNorm_sq_le_of_forall_norm_sq_le zero_le_one fun x ↦ by
+      rw [EuclideanSpace.real_norm_sq_eq]
+      simp [D]
+    linarith
+  · simp [Q, D]
+    ring
+  · simp only [mem_ofPred_eq, ← EReal.coe_add, EReal.coe_le_coe_iff]
+    simp [Q, D]
+    nlinarith [le_abs_self z, sq_nonneg (z - 1)]
 
 /-- **Convergence without a qualification condition** (`projection_iInter_tendsto`): two closed
 balls that touch at `0` have no common relative interior point, but the method converges to the
@@ -17999,6 +18064,7 @@ example : ∃ (y : ℕ → PiLp 2 fun _ : Fin 2 ↦ ℝ) (x : ℕ → ℝ), (∀
   simp only [adjoint_diagCLM_apply] at hx
   refine ⟨y, x, fun k ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.1 (hx k), fun k ↦ ?_⟩
   have h := hrun.norm_sub_sq_le_sum hx rfl (fun _ ↦ rfl) hf one_pos hflsc (fun i ↦ ?_) (fun i ↦ ?_)
+    (by norm_num) le_rfl
     (xs := 1) (ys := WithLp.toLp 2 fun _ ↦ -1)
     (hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by norm_num [Fin.sum_univ_two])) (fun i ↦ ?_) k
   · rw [hy0] at h

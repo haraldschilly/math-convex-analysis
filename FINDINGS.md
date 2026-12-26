@@ -512,15 +512,23 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`abs_sub_le_and_mul_infeasibility_le`](ConvexAnalysis/LagrangeDual.lean#ConvexAnalysis.abs_sub_le_and_mul_infeasibility_le),
   [`IsDualSubgradientRun.average_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.average_le_of_slater),
   [`IsDualSubgradientRun.partialAverage_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater).
-- **Beck, Example 12.22** (one-dimensional total variation denoising): in (12.31) the total variation is printed with the
-  differences `x_{i-1} - x_i` for `i = 1, …, n - 1`, so the first one contains `x_0`, which does not exist. The differences
-  `x_i - x_{i+1}` of Section 12.4.3 are meant; the splitting in the example uses them.
-  Lean: [`tv_denoising_path_rate_two`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_path_rate_two).
 - **Beck, Example 9.17** (mirror descent on the simplex): in (9.25) the entropy is `∞` outside the open orthant. This
   function is not closed, and its domain does not contain the simplex, although Assumption 9.3 requires both; the
   definition of Example 9.10, on the closed orthant, is meant. ReasBook uses the definition on the closed orthant.
   Lean: [`lowerSemicontinuous_orthantEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.lowerSemicontinuous_orthantEntropy),
   [`strongConvexOn_negEntropy`](ConvexAnalysis/EntropicMirrorDescent.lean#ConvexAnalysis.strongConvexOn_negEntropy).
+- **Beck, Section 12.4.1** (projection onto a polyhedron `{x | A x ≤ b}` by dual proximal gradient methods): only
+  `S ≠ ∅` is assumed, but the convergence theorems rest on Assumption 12.1, whose part (D) asks here for a point with
+  `A x < b` in every row. A nonempty polyhedron need not have one, for example if an equation is written as two
+  inequalities. The results are correct for every nonempty polyhedron: a dual solution exists by polyhedral duality. The
+  strong duality theorem of the book's appendix (Theorem A.1) covers this case too, since it asks for no strict
+  inequality in affine constraints.
+  Lean: [`exists_dual_projection_polyhedron`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.exists_dual_projection_polyhedron),
+  [`projection_polyhedron_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.projection_polyhedron_rate).
+- **Beck, Example 12.22** (one-dimensional total variation denoising): in (12.31) the total variation is printed with the
+  differences `x_{i-1} - x_i` for `i = 1, …, n - 1`, so the first one contains `x_0`, which does not exist. The differences
+  `x_i - x_{i+1}` of Section 12.4.3 are meant; the splitting in the example uses them.
+  Lean: [`tv_denoising_path_rate_two`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_path_rate_two).
 - **Nocedal–Wright, Theorem 3.4** (the rate of steepest descent with exact line searches near a nondegenerate
   minimizer) is stated without proof; the library proves it, with only a derivative of the gradient at the minimizer
   and line searches over the steps `[0, 1/m]`, so `f` may be unbounded below away from the minimizer.
@@ -1170,12 +1178,14 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsDualSubgradientRun.partialAverage_le_of_slater`](ConvexAnalysis/DualSubgradient.lean#ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater).
 - **Dual proximal gradient methods** (Beck, Chapter 12). In Hilbert spaces, and without the condition on relative interiors
   (Assumption 12.1 (D)) wherever no dual solution occurs: the duality gap is zero and the primal sequences of both methods
-  converge in norm even if the dual problem has no solution, for example for projections onto two discs that touch. The
+  converge in norm even if the dual problem has no solution, for example for the projection onto two discs that touch, from
+  a point off the line through their centers. The
   rates of the dual values (Theorems 12.4 and 12.9) hold against every point, not only against a dual solution, and the
-  primal–dual relation (Lemma 12.7) for every primal point. For the projection onto a polyhedron (Section 12.4.1) the
-  rates hold for every nonempty polyhedron. For total variation the constants are explicit, and any graph is allowed. We do
-  not claim that these forms are new: for the unaccelerated method Combettes, Dũng and Vũ (2010) prove convergence in
-  norm in Hilbert spaces, with an `sri` condition.
+  primal–dual relation (Lemma 12.7) for every primal point. For the projection onto a polyhedron (Section 12.4.1), also as
+  an intersection of half-spaces (Example 12.11), the rates hold for every nonempty polyhedron. For total variation the
+  constants are explicit, and any graph is allowed. We do not claim that these forms are new: for the unaccelerated method
+  Combettes, Dũng and Vũ (2010) prove convergence in norm in Hilbert spaces, with an `sri` condition; they allow steps
+  up to twice as long and summable errors, and the dual sequence converges weakly.
   Lean: [`StrongConvexFun.exists_iSup_fenchelDual_eq`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.StrongConvexFun.exists_iSup_fenchelDual_eq),
   [`StrongConvexFun.mul_norm_sq_add_fenchelDual_le`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.StrongConvexFun.mul_norm_sq_add_fenchelDual_le),
   [`IsDualProxGradRun.fenchelDual_le`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.IsDualProxGradRun.fenchelDual_le),
@@ -1184,4 +1194,5 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsFastDualProxGradRun.tendsto`](ConvexAnalysis/DualProximalGradient.lean#ConvexAnalysis.IsFastDualProxGradRun.tendsto),
   [`projection_polyhedron_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.projection_polyhedron_rate),
   [`projection_iInter_tendsto`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.projection_iInter_tendsto),
+  [`exists_dual_projection_iInter_halfSpace`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.exists_dual_projection_iInter_halfSpace),
   [`tv_denoising_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_rate).

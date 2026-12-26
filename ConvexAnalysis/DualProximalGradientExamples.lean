@@ -7,15 +7,17 @@ module
 
 public import ConvexAnalysis.DualProximalGradient
 public import ConvexAnalysis.Lasso
+public import ConvexAnalysis.LineSearchRates
 public import ConvexAnalysis.PolyhedralDuality
 
 /-!
 # Projections and total variation denoising by dual proximal gradient methods
 
-The dual proximal gradient methods of `DualProximalGradient.lean` for `f = ‖· - d‖² / 2`, with every
-step in explicit form: the projection of `d` onto a polyhedron or onto an intersection of closed
-convex sets, and the denoising of a signal `d` with a total variation term
-[Beck, Sections 12.4 and 12.6][Beck].
+The dual proximal gradient methods of `DualProximalGradient.lean` with every step in explicit form:
+for `f = ‖· - d‖² / 2`, the projection of `d` onto a polyhedron or onto an intersection of closed
+convex sets and the denoising of a signal `d` with a total variation term
+[Beck, Sections 12.4 and 12.6][Beck], and for a strongly convex `f`, for example a quadratic, an
+`ℓ₁` term behind a linear map.
 
 ## Main definitions
 
@@ -31,12 +33,20 @@ convex sets, and the denoising of a signal `d` with a total variation term
   nonempty polyhedron.
 * `ConvexAnalysis.projection_iInter_tendsto`, `ConvexAnalysis.projection_iInter_tendsto_fast`: the
   **projection onto an intersection** of closed convex sets by projections onto the single sets,
-  for every nonempty intersection in a Hilbert space; `ConvexAnalysis.projection_iInter_rate`: the
-  rate, given a dual solution, and `ConvexAnalysis.exists_dual_projection_iInter`: dual solutions in
-  finite dimension.
+  for every nonempty intersection in a Hilbert space; `ConvexAnalysis.projection_iInter_rate`,
+  `ConvexAnalysis.projection_iInter_rate_fast`: the rates, given a dual solution;
+  `ConvexAnalysis.exists_dual_projection_iInter`,
+  `ConvexAnalysis.exists_dual_projection_iInter_halfSpace`: dual solutions in finite dimension, and
+  for half-spaces in every Hilbert space.
+* `ConvexAnalysis.l1_comp_rate`, `ConvexAnalysis.l1_comp_rate_fast`: **an `ℓ₁` term behind a linear
+  map**, `min f + τ ‖D ·‖₁` for a strongly convex `f`, with
+  `ConvexAnalysis.exists_dual_l1` for the dual solution and its size;
+  `ConvexAnalysis.strongConvexFun_quadratic`, `ConvexAnalysis.hasSubgradientAt_quadratic_iff`: the
+  quadratic `f`.
 * `ConvexAnalysis.tv_denoising_rate`, `ConvexAnalysis.tv_denoising_rate_fast`: **total variation
   denoising on a graph** with explicit constants; `ConvexAnalysis.tv_denoising_path_rate`,
-  `ConvexAnalysis.tv_denoising_path_rate_fast`: **one-dimensional signals**.
+  `ConvexAnalysis.tv_denoising_path_rate_fast`: **one-dimensional signals**;
+  `ConvexAnalysis.existsUnique_isMinOn_tv`: the minimizer exists and is unique.
 * `ConvexAnalysis.tv_denoising_rate_two`, `ConvexAnalysis.tv_denoising_path_rate_two`: the
   accelerated method for two terms, with the edges split into two matchings (even and odd edges of a
   path), and `ConvexAnalysis.prox_mul_sum_abs_edge_of_injective`: the proximal operator for a
@@ -45,15 +55,25 @@ convex sets, and the denoising of a signal `d` with a total variation term
 ## Implementation notes
 
 The iterations are written out in the hypotheses, so that they can be compared with a program. Each
-is defined by recursion, so the hypotheses can be met for all data. The minimizers `xs` in the total
-variation theorems exist and are unique
-(`ConvexAnalysis.StrongConvexFun.existsUnique_isMinOn_add_comp`).
+is defined by recursion, so the hypotheses can be met for all data. The dual steps are written with
+the proximal operator of `g`, as in the book; `ConvexAnalysis.sub_add_inv_mul_min_eq` and
+`ConvexAnalysis.sub_add_inv_mul_softThreshold_eq` turn them into projections onto `(-∞, 0]` and
+`[-τ, τ]`.
+
+For a polyhedron the condition on relative interiors in the hypotheses of
+[Beck, Assumption 12.1][Beck] asks for a point with `⟪a k, x⟫ < β k` for all `k`, which a nonempty
+polyhedron need not have. Dual solutions exist all the same
+(`ConvexAnalysis.exists_dual_projection_polyhedron`), by polyhedral duality.
 
 For the total variation the dual solutions satisfy `|ys e| ≤ τ`, so with `y 0 = 0` the constants of
 the rates depend only on the number of edges, `τ` and the largest degree. A grid with horizontal and
 vertical edges has degree at most `4`, so `ConvexAnalysis.tv_denoising_rate_fast` with `L = 8` is
 the method of [Beck, Section 12.4.4][Beck] for the anisotropic two-dimensional total variation. The
 isotropic one is not covered.
+
+In (12.31) of [Beck, Example 12.22][Beck] the differences of the one-dimensional total variation are
+printed with the indices shifted by one, so that `x 0` occurs, which does not exist;
+`ConvexAnalysis.tv_denoising_path_rate_two` uses the intended ones.
 
 ## References
 
@@ -194,21 +214,53 @@ private theorem sq_div_one_le_of_rows (hL0 : 0 ≤ L)
   rw [EuclideanSpace.real_norm_sq_eq]
   exact hL x
 
+omit [CompleteSpace H] in
+/-- A point with multipliers as in `ConvexAnalysis.exists_dual_projection_polyhedron` is the
+projection. -/
+private theorem prox_convexIndicator_polyhedron_eq {ys : EuclideanSpace ℝ κ} {xs : H}
+    (hys : ∀ k, ys k ≤ 0) (hc : ∀ k, ys k * (⟪a k, xs⟫_ℝ - β k) = 0)
+    (hxs : ∀ k, ⟪a k, xs⟫_ℝ ≤ β k) (hxd : xs = ∑ k, ys k • a k + d) :
+    prox (convexIndicator {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k}) d = xs := by
+  refine prox_convexIndicator_eq_of_inner_le hxs fun z hz ↦ ?_
+  rw [show d - xs = ∑ k, -ys k • a k by
+    simp only [neg_smul, Finset.sum_neg_distrib]
+    nth_rw 1 [hxd]
+    abel, inner_sum]
+  refine Finset.sum_nonpos fun k _ ↦ ?_
+  rw [real_inner_smul_right, inner_sub_left, real_inner_comm (a k), real_inner_comm (a k)]
+  nlinarith [mul_nonneg (neg_nonneg.2 (hys k)) (sub_nonneg.2 (hz k)), hc k]
+
+/-- **The dual step for the projection onto a polyhedron is a projected gradient step**: for `L > 0`
+the step of `ConvexAnalysis.projection_polyhedron_rate` is `min 0 (y - (s - β) / L)`, where
+`s = ⟪a k, x⟫`. -/
+theorem sub_add_inv_mul_min_eq (hL : 0 < L) (y s β : ℝ) :
+    y - L⁻¹ * s + L⁻¹ * min (s - L * y) β = min 0 (y - L⁻¹ * (s - β)) := by
+  have h1 : L⁻¹ * (L * y) = y := inv_mul_cancel_left₀ hL.ne' y
+  rw [mul_min_of_nonneg _ _ (inv_nonneg.2 hL.le), ← min_add_add_left]
+  congr 1
+  · rw [mul_sub, h1]
+    ring
+  · ring
+
 /-- **Projection onto a polyhedron by the dual proximal gradient method**
 ([Beck, Section 12.4.1][Beck], Algorithm 1 there): for `S = {x | ∀ k, ⟪a k, x⟫ ≤ β k}` and `L > 0`
 with `∑ k, ⟪a k, x⟫² ≤ L ‖x‖²` (for example `L = ∑ k, ‖a k‖²`, `ConvexAnalysis.sum_inner_sq_le`),
 the iteration `x n = ∑ k, y n k • a k + d`,
 `y (n + 1) k = y n k - ⟪a k, x n⟫ / L + min (⟪a k, x n⟫ - L y n k) (β k) / L` satisfies
-`‖x (n + 1) - P_S d‖² ≤ L ‖y 0 - ys‖² / (n + 1)` for multipliers `ys` as in
-`ConvexAnalysis.exists_dual_projection_polyhedron`, which exist if `S` is not empty. -/
+`‖x (n + 1) - xs‖² ≤ L ‖y 0 - ys‖² / (n + 1)` for multipliers `ys` and `xs` as in
+`ConvexAnalysis.exists_dual_projection_polyhedron`, which exist if `S` is not empty; `xs` is the
+projection of `d` onto `S`. A simpler form of the step is `ConvexAnalysis.sub_add_inv_mul_min_eq`.
+-/
 theorem projection_polyhedron_rate (hL0 : 0 < L) (hL : ∀ x, ∑ k, ⟪a k, x⟫_ℝ ^ 2 ≤ L * ‖x‖ ^ 2)
     {x : ℕ → H} {y : ℕ → EuclideanSpace ℝ κ} (hx : ∀ n, x n = ∑ k, y n k • a k + d)
     (hy : ∀ n k, y (n + 1) k =
       y n k - L⁻¹ * ⟪a k, x n⟫_ℝ + L⁻¹ * min (⟪a k, x n⟫_ℝ - L * y n k) (β k))
     {ys : EuclideanSpace ℝ κ} {xs : H} (hys : ∀ k, ys k ≤ 0)
     (hc : ∀ k, ys k * (⟪a k, xs⟫_ℝ - β k) = 0) (hxs : ∀ k, ⟪a k, xs⟫_ℝ ≤ β k)
-    (hxd : xs = ∑ k, ys k • a k + d) (n : ℕ) :
-    ‖x (n + 1) - xs‖ ^ 2 ≤ L * ‖y 0 - ys‖ ^ 2 / (n + 1) := by
+    (hxd : xs = ∑ k, ys k • a k + d) :
+    prox (convexIndicator {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k}) d = xs ∧ ∀ n : ℕ,
+      ‖x (n + 1) - xs‖ ^ 2 ≤ L * ‖y 0 - ys‖ ^ 2 / (n + 1) := by
+  refine ⟨prox_convexIndicator_polyhedron_eq hys hc hxs hxd, fun n ↦ ?_⟩
   obtain ⟨hg, hglsc, -⟩ := box_props β
   have hrun : IsDualProxGradRun (fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal))
       (fun z : EuclideanSpace ℝ κ ↦ ∑ k, convexIndicator (Iic (β k)) (z k)) (rowCLM a) L x y :=
@@ -234,8 +286,10 @@ theorem projection_polyhedron_rate_fast (hL0 : 0 < L)
     (hx : ∀ n, x n = ∑ k, y n k • a k + d)
     {ys : EuclideanSpace ℝ κ} {xs : H} (hys : ∀ k, ys k ≤ 0)
     (hc : ∀ k, ys k * (⟪a k, xs⟫_ℝ - β k) = 0) (hxs : ∀ k, ⟪a k, xs⟫_ℝ ≤ β k)
-    (hxd : xs = ∑ k, ys k • a k + d) (n : ℕ) :
-    ‖x (n + 1) - xs‖ ^ 2 ≤ 4 * L * ‖y 0 - ys‖ ^ 2 / ((n : ℝ) + 2) ^ 2 := by
+    (hxd : xs = ∑ k, ys k • a k + d) :
+    prox (convexIndicator {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k}) d = xs ∧ ∀ n : ℕ,
+      ‖x (n + 1) - xs‖ ^ 2 ≤ 4 * L * ‖y 0 - ys‖ ^ 2 / ((n : ℝ) + 2) ^ 2 := by
+  refine ⟨prox_convexIndicator_polyhedron_eq hys hc hxs hxd, fun n ↦ ?_⟩
   obtain ⟨hg, hglsc, -⟩ := box_props β
   have hrun : IsFastDualProxGradRun (fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal))
       (fun z : EuclideanSpace ℝ κ ↦ ∑ k, convexIndicator (Iic (β k)) (z k)) (rowCLM a) L t u y w :=
@@ -283,7 +337,7 @@ private theorem isMinOn_add_sum_convexIndicator {p : H} (hp : p ∈ ⋂ i, C i)
 `⋂ i, C i ≠ ∅` and `L` at least the number of sets, the iteration `x n = ∑ i, y n i + d`,
 `y (n + 1) i = y n i - x n / L + P_{C i} (x n - L y n i) / L`, which projects only onto the single
 sets, converges in norm to the projection of `d` onto the intersection. [Beck] asks for a common
-point of the relative interiors, which is needed only for a rate
+point of the relative interiors, which is used only for a rate
 (`ConvexAnalysis.projection_iInter_rate`). -/
 theorem projection_iInter_tendsto (hC : ∀ i, Convex ℝ (C i)) (hcl : ∀ i, IsClosed (C i))
     (hne : (⋂ i, C i).Nonempty) (hL0 : 0 < L) (hL : Fintype.card ι ≤ L) {x : ℕ → H}
@@ -338,12 +392,51 @@ theorem projection_iInter_tendsto_fast (hC : ∀ i, Convex ℝ (C i)) (hcl : ∀
     (convexFun_sum_piLp hG fun i ↦ (hGp i).bot_lt) (lowerSemicontinuous_sum_piLp hGlsc)
     (isProper_sum_piLp hGp) hL0 (by rw [div_one]; exact norm_diagCLM_sq_le.trans hL) h1 h2
 
+omit [CompleteSpace H] in
+/-- A point with dual blocks in the normal cones is the projection onto the intersection. -/
+private theorem prox_convexIndicator_iInter_eq {xs : H} {ys : PiLp 2 fun _ : ι ↦ H}
+    (hxs : xs = ∑ i, ys i + d) (hys : ∀ i, -ys i ∈ normalCone (C i) xs) :
+    prox (convexIndicator (⋂ i, C i)) d = xs := by
+  refine prox_convexIndicator_eq_of_inner_le
+    (mem_iInter.2 fun i ↦ (mem_normalCone.1 (hys i)).1) fun z hz ↦ ?_
+  rw [show d - xs = ∑ i, -ys i by rw [hxs, Finset.sum_neg_distrib]; abel, inner_sum]
+  exact Finset.sum_nonpos fun i _ ↦ (mem_normalCone.1 (hys i)).2 z (mem_iInter.1 hz i)
+
 /-- **Rate for the projection onto an intersection** (part of [Beck, Section 12.4.2][Beck],
-Algorithm 4 there): if `xs = ∑ i, ys i + d` with `-ys i` in the normal cone of `C i` at `xs`, then
-`xs` is the projection of `d` onto the intersection and
-`‖x (n + 1) - xs‖² ≤ 4 L ∑ i, ‖y 0 i - ys i‖² / (n + 2)²`. Such `ys` exist if the relative interiors
-have a common point (`ConvexAnalysis.exists_dual_projection_iInter`). -/
+Algorithm 3 there), for the iteration of `ConvexAnalysis.projection_iInter_tendsto`: if
+`xs = ∑ i, ys i + d` with `-ys i` in the normal cone of `C i` at `xs`, then `xs` is the projection
+of `d` onto the intersection and `‖x (n + 1) - xs‖² ≤ L ∑ i, ‖y 0 i - ys i‖² / (n + 1)`. Such `ys`
+exist if the relative interiors have a common point
+(`ConvexAnalysis.exists_dual_projection_iInter`), and for half-spaces whenever the intersection is
+not empty (`ConvexAnalysis.exists_dual_projection_iInter_halfSpace`). -/
 theorem projection_iInter_rate (hC : ∀ i, Convex ℝ (C i)) (hcl : ∀ i, IsClosed (C i))
+    (hL0 : 0 < L) (hL : Fintype.card ι ≤ L) {x : ℕ → H} {y : ℕ → PiLp 2 fun _ : ι ↦ H}
+    (hx : ∀ n, x n = ∑ i, y n i + d)
+    (hy : ∀ n i, y (n + 1) i =
+      y n i - L⁻¹ • x n + L⁻¹ • prox (convexIndicator (C i)) (x n - L • y n i))
+    {xs : H} {ys : PiLp 2 fun _ : ι ↦ H} (hxs : xs = ∑ i, ys i + d)
+    (hys : ∀ i, -ys i ∈ normalCone (C i) xs) :
+    prox (convexIndicator (⋂ i, C i)) d = xs ∧ ∀ n : ℕ,
+      ‖x (n + 1) - xs‖ ^ 2 ≤ L * (∑ i, ‖y 0 i - ys i‖ ^ 2) / (n + 1) := by
+  have hG := fun i ↦ convexFun_convexIndicator_iff.2 (hC i)
+  have hGlsc := fun i ↦ lowerSemicontinuous_convexIndicator_iff.2 (hcl i)
+  have hGp := fun i ↦ isProper_convexIndicator_iff.2 ⟨xs, (mem_normalCone.1 (hys i)).1⟩
+  have hrun := (isDualProxGradRun_diagCLM_iff
+    (f := fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal)) hG hGlsc hGp hL0 (x := x) (y := y)).2
+    ⟨fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (hx n), fun n i ↦ by
+      rw [hy, prox_const_mul_convexIndicator hL0]⟩
+  refine ⟨prox_convexIndicator_iInter_eq hxs hys, fun n ↦ ?_⟩
+  simpa using hrun.norm_sub_sq_le_sum (strongConvexFun_norm_sub_sq_div_two d) one_pos
+    (lowerSemicontinuous_norm_sub_sq_div_two d) hG hGlsc hL0 (by rwa [div_one])
+    (hasSubgradientAt_norm_sub_sq_div_two_iff.2 hxs) (fun i ↦ by
+      rw [← mem_subdifferential, subdifferential_convexIndicator]
+      exact hys i) n
+
+/-- **Fast rate for the projection onto an intersection** (part of [Beck, Section 12.4.2][Beck],
+Algorithm 4 there), for the iteration of `ConvexAnalysis.projection_iInter_tendsto_fast` and `xs`,
+`ys` as in `ConvexAnalysis.projection_iInter_rate`:
+`‖x (n + 1) - xs‖² ≤ 4 L ∑ i, ‖y 0 i - ys i‖² / (n + 2)²`. -/
+theorem projection_iInter_rate_fast (hC : ∀ i, Convex ℝ (C i)) (hcl : ∀ i, IsClosed (C i))
     (hL0 : 0 < L) (hL : Fintype.card ι ≤ L) {t : ℕ → ℝ} {x u : ℕ → H}
     {y w : ℕ → PiLp 2 fun _ : ι ↦ H} (ht0 : t 0 = 1)
     (ht : ∀ n, t (n + 1) = (1 + √(1 + 4 * t n ^ 2)) / 2) (hw0 : w 0 = y 0)
@@ -358,25 +451,40 @@ theorem projection_iInter_rate (hC : ∀ i, Convex ℝ (C i)) (hcl : ∀ i, IsCl
   have hG := fun i ↦ convexFun_convexIndicator_iff.2 (hC i)
   have hGlsc := fun i ↦ lowerSemicontinuous_convexIndicator_iff.2 (hcl i)
   have hGp := fun i ↦ isProper_convexIndicator_iff.2 ⟨xs, (mem_normalCone.1 (hys i)).1⟩
-  refine ⟨prox_convexIndicator_eq_of_inner_le
-    (mem_iInter.2 fun i ↦ (mem_normalCone.1 (hys i)).1) fun z hz ↦ ?_, fun n ↦ ?_⟩
-  · rw [show d - xs = ∑ i, -ys i by rw [hxs, Finset.sum_neg_distrib]; abel, inner_sum]
-    exact Finset.sum_nonpos fun i _ ↦ (mem_normalCone.1 (hys i)).2 z (mem_iInter.1 hz i)
   have hrun := (isFastDualProxGradRun_diagCLM_iff
     (f := fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal)) hG hGlsc hGp hL0 (t := t) (u := u) (y := y)
     (w := w)).2 ⟨hw0, fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (hu n), fun n i ↦ by
       rw [hy, prox_const_mul_convexIndicator hL0], hw⟩
-  have h := hrun.norm_sub_sq_le (x := x)
-    (fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by simpa using hx n)) ht0 ht
-    (strongConvexFun_norm_sub_sq_div_two d) one_pos
-    (lowerSemicontinuous_norm_sub_sq_div_two d)
-    (convexFun_sum_piLp hG fun i ↦ (hGp i).bot_lt) (lowerSemicontinuous_sum_piLp hGlsc)
-    hL0 (by rw [div_one]; exact norm_diagCLM_sq_le.trans hL) (xs := xs) (ys := ys)
-    (hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by simpa using hxs))
-    (hasSubgradientAt_sum_piLp fun i ↦ by
+  refine ⟨prox_convexIndicator_iInter_eq hxs hys, fun n ↦ ?_⟩
+  simpa using hrun.norm_sub_sq_le_sum (x := x)
+    (fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (hx n)) ht0 ht
+    (strongConvexFun_norm_sub_sq_div_two d) one_pos (lowerSemicontinuous_norm_sub_sq_div_two d)
+    hG hGlsc hL0 (by rwa [div_one]) (hasSubgradientAt_norm_sub_sq_div_two_iff.2 hxs) (fun i ↦ by
       rw [← mem_subdifferential, subdifferential_convexIndicator]
       exact hys i) n
-  rwa [PiLp.norm_sq_eq_of_L2, one_mul] at h
+
+/-- **Dual solutions for the projection onto an intersection of half-spaces**
+`C i = {x | ⟪a i, x⟫ ≤ β i}`: if the intersection is not empty, the projection of `d` is
+`∑ i, ys i + d` with `-ys i` in the normal cone of `C i` at it, in every Hilbert space and without
+a condition on relative interiors. With `ConvexAnalysis.projection_iInter_rate_fast` this gives the
+rate for the second method of [Beck, Example 12.11][Beck], which projects onto the single
+half-spaces and has `L = |ι|`. -/
+theorem exists_dual_projection_iInter_halfSpace (a : ι → H) (β : ι → ℝ) (d : H)
+    (hne : (⋂ i, {x | ⟪a i, x⟫_ℝ ≤ β i}).Nonempty) :
+    ∃ ys : PiLp 2 fun _ : ι ↦ H,
+      prox (convexIndicator (⋂ i, {x | ⟪a i, x⟫_ℝ ≤ β i})) d = ∑ i, ys i + d ∧
+        ∀ i, -ys i ∈ normalCone {x | ⟪a i, x⟫_ℝ ≤ β i}
+          (prox (convexIndicator (⋂ i, {x | ⟪a i, x⟫_ℝ ≤ β i})) d) := by
+  have hS : (⋂ i, {x | ⟪a i, x⟫_ℝ ≤ β i}) = {x | ∀ i, ⟪a i, x⟫_ℝ ≤ β i} := by
+    ext x
+    simp
+  rw [hS] at hne ⊢
+  obtain ⟨ys, xs, h1, h2, h3, h4, h5⟩ := exists_dual_projection_polyhedron a β d hne
+  rw [← h1]
+  refine ⟨WithLp.toLp 2 fun i ↦ ys i • a i, h5, fun i ↦ mem_normalCone.2 ⟨h4 i, fun z hz ↦ ?_⟩⟩
+  rw [← neg_smul, real_inner_smul_right, inner_sub_left, real_inner_comm (a i),
+    real_inner_comm (a i)]
+  nlinarith [mul_nonneg (neg_nonneg.2 (h2 i)) (sub_nonneg.2 (show ⟪a i, z⟫_ℝ ≤ β i from hz)), h3 i]
 
 omit [CompleteSpace H] in
 /-- **Dual solutions for the projection onto an intersection** in finite dimension: if the relative
@@ -420,6 +528,144 @@ theorem exists_dual_projection_iInter [FiniteDimensional ℝ H] (hC : ∀ i, Con
   exact h4 i
 
 end Intersection
+
+/-! ### An `ℓ₁` term behind a linear map -/
+
+section L1
+
+variable {κ : Type*} [Fintype κ] {f : H → EReal} {D : H →L[ℝ] EuclideanSpace ℝ κ} {xs : H}
+  {σ τ : ℝ}
+
+private theorem l1_props (hτ : 0 ≤ τ) :
+    let g : EuclideanSpace ℝ κ → EReal := fun z ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)
+    ConvexFun g ∧ LowerSemicontinuous g ∧ IsProper g :=
+  ⟨convexFun_coe_iff.2 (convexOn_mul_sum_abs hτ),
+    lowerSemicontinuous_coe_iff.2 (continuous_mul_sum_abs τ).lowerSemicontinuous,
+    isProper_coe _⟩
+
+/-- **Dual solutions for `f + τ ‖D ·‖₁`** and their size: for a proper convex `f`, a continuous
+linear map `D` into `ℝ^κ` and a minimizer `xs` of `f + τ ‖D ·‖₁` there is a `ys` with
+`D† ys ∈ ∂f xs` and `-ys ∈ ∂(τ ‖·‖₁) (D xs)`, and `‖ys‖² ≤ |κ| τ²`. No qualification condition is
+needed, because the `ℓ₁` norm is continuous. -/
+theorem exists_dual_l1 (hf : ConvexFun f) (hfp : IsProper f) (hτ : 0 ≤ τ)
+    (D : H →L[ℝ] EuclideanSpace ℝ κ)
+    (hmin : IsMinOn (fun z ↦ f z + ((τ * ∑ e, |D z e| : ℝ) : EReal)) univ xs) :
+    ∃ ys : EuclideanSpace ℝ κ, HasSubgradientAt f ((D†) ys) xs ∧
+      HasSubgradientAt (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) (-ys) (D xs) ∧
+        ‖ys‖ ^ 2 ≤ Fintype.card κ * τ ^ 2 := by
+  obtain ⟨hg, -, -⟩ := l1_props (κ := κ) hτ
+  obtain ⟨x₀, hx₀⟩ := hfp.nonempty_effectiveDomain
+  have hc := (continuous_mul_sum_abs (ι := κ) τ).tendsto (D x₀)
+  have hev : ∀ᶠ z in 𝓝 (D x₀), ((τ * ∑ e, |z e| : ℝ) : EReal) ≤
+      ((τ * ∑ e, |D x₀ e| + 1 : ℝ) : EReal) := by
+    filter_upwards [hc.eventually_lt_const (lt_add_one _)] with z hz
+    exact EReal.coe_le_coe_iff.2 hz.le
+  obtain ⟨w, hw, hw'⟩ := (isMinOn_add_comp_iff hf hg D hx₀ hev (x := xs)
+    (EReal.bot_lt_add_iff.2 ⟨hfp.bot_lt _, EReal.bot_lt_coe _⟩)).1 hmin
+  refine ⟨-w, by simpa using hw', by simpa using hw, ?_⟩
+  rw [norm_neg, EuclideanSpace.real_norm_sq_eq, ← nsmul_eq_mul, ← Finset.card_univ,
+    ← Finset.sum_const]
+  exact Finset.sum_le_sum fun e _ ↦
+    sq_le_sq' (abs_le.1 (hasSubgradientAt_mul_sum_abs_iff.1 hw e).1).1
+      (abs_le.1 (hasSubgradientAt_mul_sum_abs_iff.1 hw e).1).2
+
+private theorem prox_mul_l1 (hL : 0 < L) (hτ : 0 ≤ τ) (z : EuclideanSpace ℝ κ) :
+    prox (fun z : EuclideanSpace ℝ κ ↦ (L : EReal) * ((τ * ∑ e, |z e| : ℝ) : EReal)) z =
+      WithLp.toLp 2 fun e ↦ softThreshold (L * τ) (z e) := by
+  rw [← prox_mul_sum_abs (mul_nonneg hL.le hτ)]
+  congr 1
+  funext z
+  rw [← EReal.coe_mul, mul_assoc]
+
+/-- **The dual step for an `ℓ₁` term is a clamp**: for `L > 0` and `τ ≥ 0` the step of
+`ConvexAnalysis.l1_comp_rate` is `max (-τ) (min τ (y - δ / L))`, the projection of `y - δ / L` onto
+`[-τ, τ]`, where `δ = D x e`. -/
+theorem sub_add_inv_mul_softThreshold_eq (hL : 0 < L) (hτ : 0 ≤ τ) (y δ : ℝ) :
+    y - L⁻¹ * δ + L⁻¹ * softThreshold (L * τ) (δ - L * y) =
+      max (-τ) (min τ (y - L⁻¹ * δ)) := by
+  obtain ⟨c, hc⟩ : ∃ c, c = L⁻¹ * (δ - L * y) := ⟨_, rfl⟩
+  have h1 : δ - L * y = L * c := by rw [hc, mul_inv_cancel_left₀ hL.ne']
+  have h2 : y - L⁻¹ * δ = -c := by
+    rw [hc, mul_sub, inv_mul_cancel_left₀ hL.ne', neg_sub]
+  rw [softThreshold, h1, h2, ← mul_min_of_nonneg _ _ hL.le, ← mul_neg,
+    ← mul_max_of_nonneg _ _ hL.le, ← mul_sub, inv_mul_cancel_left₀ hL.ne']
+  rcases le_total c τ with h | h <;> rcases le_total (-τ) c with h' | h' <;>
+    rcases le_total τ (-c) with h'' | h'' <;> simp [h, h', h''] <;> grind
+
+/-- **The dual proximal gradient method for `f + τ ‖D ·‖₁`**, special case of
+[Beck, Theorem 12.8][Beck]: for a `σ`-strongly convex lower semicontinuous `f` and `L ≥ ‖D‖² / σ`,
+let `x n` maximize `⟪·, D† (y n)⟫ - f` and
+`y (n + 1) e = y n e - δ / L + S_{L τ} (δ - L y n e) / L` with `δ = D (x n) e` and soft
+thresholding `S`, from `y 0 = 0`. Then `‖x (n + 1) - xs‖² ≤ L |κ| τ² / (σ (n + 1))` for the
+minimizer `xs`. The constant is explicit because of the bound in `ConvexAnalysis.exists_dual_l1`.
+The subproblem for a quadratic `f` is `ConvexAnalysis.hasSubgradientAt_quadratic_iff`; a simpler
+form of the step is `ConvexAnalysis.sub_add_inv_mul_softThreshold_eq`. -/
+theorem l1_comp_rate (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSemicontinuous f)
+    (hτ : 0 ≤ τ) (hL0 : 0 < L) (hL : ‖D‖ ^ 2 / σ ≤ L) {x : ℕ → H} {y : ℕ → EuclideanSpace ℝ κ}
+    (hy0 : y 0 = 0) (hx : ∀ n, HasSubgradientAt f ((D†) (y n)) (x n))
+    (hy : ∀ n e, y (n + 1) e = y n e - L⁻¹ * D (x n) e +
+      L⁻¹ * softThreshold (L * τ) (D (x n) e - L * y n e))
+    (hxs : IsMinOn (fun z ↦ f z + ((τ * ∑ e, |D z e| : ℝ) : EReal)) univ xs) (n : ℕ) :
+    ‖x (n + 1) - xs‖ ^ 2 ≤ L * (Fintype.card κ * τ ^ 2) / (σ * (n + 1)) := by
+  obtain ⟨hg, hglsc, -⟩ := l1_props (κ := κ) hτ
+  obtain ⟨ys, h1, h2, h3⟩ := exists_dual_l1 (hf.convexFun hσ.le) (hx 0).isProper hτ D hxs
+  have hrun : IsDualProxGradRun f (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) D
+      L x y := ⟨hx, fun n ↦ by
+    ext e
+    rw [hy, dualProxStep, prox_mul_l1 hL0 hτ]
+    simp⟩
+  have h4 := hrun.norm_sub_sq_le hf hσ hflsc hg hglsc hL0 hL h1 h2 n
+  rw [hy0, zero_sub, norm_neg] at h4
+  exact h4.trans (by gcongr)
+
+/-- **The fast dual proximal gradient method for `f + τ ‖D ·‖₁`**, special case of
+[Beck, Theorem 12.10][Beck]: compare `ConvexAnalysis.l1_comp_rate`; from `y 0 = w 0 = 0`,
+`‖x (n + 1) - xs‖² ≤ 4 L |κ| τ² / (σ (n + 2)²)`. -/
+theorem l1_comp_rate_fast (hf : StrongConvexFun σ f) (hσ : 0 < σ) (hflsc : LowerSemicontinuous f)
+    (hτ : 0 ≤ τ) (hL0 : 0 < L) (hL : ‖D‖ ^ 2 / σ ≤ L) {t : ℕ → ℝ} {x u : ℕ → H}
+    {y w : ℕ → EuclideanSpace ℝ κ} (ht0 : t 0 = 1)
+    (ht : ∀ n, t (n + 1) = (1 + √(1 + 4 * t n ^ 2)) / 2) (hy0 : y 0 = 0) (hw0 : w 0 = 0)
+    (hu : ∀ n, HasSubgradientAt f ((D†) (w n)) (u n))
+    (hy : ∀ n e, y (n + 1) e = w n e - L⁻¹ * D (u n) e +
+      L⁻¹ * softThreshold (L * τ) (D (u n) e - L * w n e))
+    (hw : ∀ n, w (n + 1) = y (n + 1) + ((t n - 1) / t (n + 1)) • (y (n + 1) - y n))
+    (hx : ∀ n, HasSubgradientAt f ((D†) (y n)) (x n))
+    (hxs : IsMinOn (fun z ↦ f z + ((τ * ∑ e, |D z e| : ℝ) : EReal)) univ xs) (n : ℕ) :
+    ‖x (n + 1) - xs‖ ^ 2 ≤ 4 * L * (Fintype.card κ * τ ^ 2) / (σ * ((n : ℝ) + 2) ^ 2) := by
+  obtain ⟨hg, hglsc, -⟩ := l1_props (κ := κ) hτ
+  obtain ⟨ys, h1, h2, h3⟩ := exists_dual_l1 (hf.convexFun hσ.le) (hx 0).isProper hτ D hxs
+  have hrun : IsFastDualProxGradRun f
+      (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) D L t u y w :=
+    ⟨hw0.trans hy0.symm, hu, fun n ↦ by
+      ext e
+      rw [hy, dualProxStep, prox_mul_l1 hL0 hτ]
+      simp, hw⟩
+  have h4 := hrun.norm_sub_sq_le hx ht0 ht hf hσ hflsc hg hglsc hL0 hL h1 h2 n
+  rw [hy0, zero_sub, norm_neg] at h4
+  exact h4.trans (by gcongr)
+
+/-- A quadratic `x ↦ ⟪Q x, x⟫ / 2 - ⟪q, x⟫` with symmetric `Q` and `⟪Q z, z⟫ ≥ σ ‖z‖²` is
+`σ`-strongly convex. -/
+theorem strongConvexFun_quadratic {Q : H →L[ℝ] H} (hQ : (Q : H →ₗ[ℝ] H).IsSymmetric)
+    (hQσ : ∀ z, σ * ‖z‖ ^ 2 ≤ ⟪Q z, z⟫_ℝ) (q : H) :
+    StrongConvexFun σ fun x ↦ ((⟪Q x, x⟫_ℝ / 2 - ⟪q, x⟫_ℝ : ℝ) : EReal) := by
+  refine strongConvexFun_coe_iff.2 (strongConvexOn_of_mul_norm_sub_sq_le_inner convex_univ
+    (fun x _ ↦ HasGradientAt.hasGradientWithinAt
+      (hasGradientAt_quadratic hQ (b := q) (fun _ ↦ rfl) x)) fun x _ y _ ↦ ?_)
+  rw [sub_sub_sub_cancel_right, ← map_sub, real_inner_comm]
+  exact hQσ _
+
+/-- **The subproblem for a quadratic `f`** is a linear equation: for symmetric positive semidefinite
+`Q`, `u` maximizes `⟪·, v⟫ - f`, `f x = ⟪Q x, x⟫ / 2 - ⟪q, x⟫`, iff `Q u - q = v`. -/
+theorem hasSubgradientAt_quadratic_iff {Q : H →L[ℝ] H} (hQ : (Q : H →ₗ[ℝ] H).IsSymmetric)
+    (hQ0 : ∀ z, 0 ≤ ⟪Q z, z⟫_ℝ) {q u v : H} :
+    HasSubgradientAt (fun x ↦ ((⟪Q x, x⟫_ℝ / 2 - ⟪q, x⟫_ℝ : ℝ) : EReal)) v u ↔ Q u - q = v := by
+  have hg := hasGradientAt_quadratic hQ (b := q) (fun _ ↦ rfl) u
+  refine ⟨fun h ↦ (h.eq_of_hasGradientAt hg).symm, fun h ↦ h ▸
+    hasSubgradientAt_coe_of_hasGradientAt (convexFun_coe_iff.1 ?_) hg⟩
+  exact (strongConvexFun_quadratic (σ := 0) hQ (by simpa using hQ0) q).convexFun le_rfl
+
+end L1
 
 /-! ### Total variation denoising -/
 
@@ -480,61 +726,31 @@ theorem sum_edge_sub_sq_le {m : ℕ} (hm : ∀ i, #{e | a e = i} + #{e | b e = i
         rw [← Finset.mul_sum, EuclideanSpace.real_norm_sq_eq]
         ring
 
-private theorem l1_props (hτ : 0 ≤ τ) :
-    let g : EuclideanSpace ℝ κ → EReal := fun z ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)
-    ConvexFun g ∧ LowerSemicontinuous g ∧ IsProper g :=
-  ⟨convexFun_coe_iff.2 (convexOn_mul_sum_abs hτ),
-    lowerSemicontinuous_coe_iff.2 (continuous_mul_sum_abs τ).lowerSemicontinuous,
-    isProper_coe _⟩
-
 omit [DecidableEq ι] in
-/-- Dual solutions for an `ℓ₁` term behind a linear map. -/
-private theorem exists_dual_l1 {f : EuclideanSpace ℝ ι → EReal} (hf : ConvexFun f)
-    (hfp : IsProper f) (hτ : 0 ≤ τ) (D : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ κ)
-    (hmin : IsMinOn (fun z ↦ f z + ((τ * ∑ e, |D z e| : ℝ) : EReal)) univ xs) :
-    ∃ ys : EuclideanSpace ℝ κ, HasSubgradientAt f ((D†) ys) xs ∧
-      HasSubgradientAt (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) (-ys) (D xs) ∧
-        ‖ys‖ ^ 2 ≤ Fintype.card κ * τ ^ 2 := by
-  obtain ⟨hg, -, -⟩ := l1_props (κ := κ) hτ
-  obtain ⟨x₀, hx₀⟩ := hfp.nonempty_effectiveDomain
-  have hc := (continuous_mul_sum_abs (ι := κ) τ).tendsto (D x₀)
-  have hev : ∀ᶠ z in 𝓝 (D x₀), ((τ * ∑ e, |z e| : ℝ) : EReal) ≤
-      ((τ * ∑ e, |D x₀ e| + 1 : ℝ) : EReal) := by
-    filter_upwards [hc.eventually_lt_const (lt_add_one _)] with z hz
-    exact EReal.coe_le_coe_iff.2 hz.le
-  obtain ⟨w, hw, hw'⟩ := (isMinOn_add_comp_iff hf hg D hx₀ hev (x := xs)
-    (EReal.bot_lt_add_iff.2 ⟨hfp.bot_lt _, EReal.bot_lt_coe _⟩)).1 hmin
-  refine ⟨-w, by simpa using hw', by simpa using hw, ?_⟩
-  rw [norm_neg, EuclideanSpace.real_norm_sq_eq, ← nsmul_eq_mul, ← Finset.card_univ,
-    ← Finset.sum_const]
-  exact Finset.sum_le_sum fun e _ ↦
-    sq_le_sq' (abs_le.1 (hasSubgradientAt_mul_sum_abs_iff.1 hw e).1).1
-      (abs_le.1 (hasSubgradientAt_mul_sum_abs_iff.1 hw e).1).2
-
-private theorem prox_mul_l1 (hL : 0 < L) (hτ : 0 ≤ τ) (z : EuclideanSpace ℝ κ) :
-    prox (fun z : EuclideanSpace ℝ κ ↦ (L : EReal) * ((τ * ∑ e, |z e| : ℝ) : EReal)) z =
-      WithLp.toLp 2 fun e ↦ softThreshold (L * τ) (z e) := by
-  rw [← prox_mul_sum_abs (mul_nonneg hL.le hτ)]
-  congr 1
-  funext z
-  rw [← EReal.coe_mul, mul_assoc]
-
-omit [DecidableEq ι] in
-private theorem isMinOn_tv_coe
-    (hxs : IsMinOn (fun z : EuclideanSpace ℝ ι ↦
-      ‖z - d‖ ^ 2 / 2 + τ * ∑ e, |z (a e) - z (b e)|) univ xs) :
+private theorem isMinOn_tv_coe_iff :
     IsMinOn (fun z ↦ ((‖z - d‖ ^ 2 / 2 : ℝ) : EReal) +
-      ((τ * ∑ e, |edgeDiffCLM a b z e| : ℝ) : EReal)) univ xs := fun z _ ↦ by
-  have h := hxs (mem_univ z)
-  simp only [mem_ofPred_eq, edgeDiffCLM_apply] at h ⊢
-  rw [← EReal.coe_add, ← EReal.coe_add]
-  exact EReal.coe_le_coe_iff.2 h
+      ((τ * ∑ e, |edgeDiffCLM a b z e| : ℝ) : EReal)) univ xs ↔
+    IsMinOn (fun z : EuclideanSpace ℝ ι ↦
+      ‖z - d‖ ^ 2 / 2 + τ * ∑ e, |z (a e) - z (b e)|) univ xs := by
+  simp only [isMinOn_univ_iff, edgeDiffCLM_apply, ← EReal.coe_add, EReal.coe_le_coe_iff]
 
-private theorem norm_edgeDiffCLM_sq_div_one_le {m : ℕ}
-    (hm : ∀ i, #{e | a e = i} + #{e | b e = i} ≤ m) (hL : 2 * m ≤ L) :
-    ‖edgeDiffCLM a b‖ ^ 2 / 1 ≤ L := by
-  rw [div_one]
-  refine (opNorm_sq_le_of_forall_norm_sq_le (by positivity) fun x ↦ ?_).trans hL
+omit [DecidableEq ι] in
+/-- **The minimizer in total variation denoising exists and is unique**, for every graph and
+`τ ≥ 0`. -/
+theorem existsUnique_isMinOn_tv (a b : κ → ι) (hτ : 0 ≤ τ) (d : EuclideanSpace ℝ ι) :
+    ∃! xs, IsMinOn (fun z : EuclideanSpace ℝ ι ↦
+      ‖z - d‖ ^ 2 / 2 + τ * ∑ e, |z (a e) - z (b e)|) univ xs := by
+  obtain ⟨hg, hglsc, hgp⟩ := l1_props (κ := κ) hτ
+  simpa only [isMinOn_tv_coe_iff] using
+    (strongConvexFun_norm_sub_sq_div_two d).existsUnique_isMinOn_add_comp one_pos
+      (lowerSemicontinuous_norm_sub_sq_div_two d) (isProper_coe _) hg hglsc hgp
+      (A := edgeDiffCLM a b) ⟨0, by rw [← EReal.coe_add]; exact EReal.coe_lt_top _⟩
+
+/-- **The norm of the difference map**: `‖D‖² ≤ 2 m` if every vertex belongs to at most `m` edges;
+compare `ConvexAnalysis.sum_edge_sub_sq_le`. -/
+theorem norm_edgeDiffCLM_sq_le {m : ℕ} (hm : ∀ i, #{e | a e = i} + #{e | b e = i} ≤ m) :
+    ‖edgeDiffCLM a b‖ ^ 2 ≤ 2 * m := by
+  refine opNorm_sq_le_of_forall_norm_sq_le (by positivity) fun x ↦ ?_
   rw [EuclideanSpace.real_norm_sq_eq]
   exact sum_edge_sub_sq_le hm x
 
@@ -545,7 +761,7 @@ belong to at most `m` edges `(a e, b e)` and `L ≥ 2 m`. From `y 0 = 0`, the it
 `y (n + 1) e = y n e - δ / L + S_{L τ} (δ - L y n e) / L` with `δ = x n (a e) - x n (b e)` and soft
 thresholding `S` converges to the minimizer `xs` of `‖x - d‖² / 2 + τ ∑ e, |x (a e) - x (b e)|` with
 `‖x (n + 1) - xs‖² ≤ L |κ| τ² / (n + 1)`. The constant is explicit because the dual solutions
-satisfy `|ys e| ≤ τ`. -/
+satisfy `|ys e| ≤ τ`. The minimizer exists (`ConvexAnalysis.existsUnique_isMinOn_tv`). -/
 theorem tv_denoising_rate {m : ℕ} (hm : ∀ i, #{e | a e = i} + #{e | b e = i} ≤ m) (hτ : 0 ≤ τ)
     (hL0 : 0 < L) (hL : 2 * m ≤ L) {x : ℕ → EuclideanSpace ℝ ι} {y : ℕ → EuclideanSpace ℝ κ}
     (hy0 : y 0 = 0)
@@ -555,23 +771,13 @@ theorem tv_denoising_rate {m : ℕ} (hm : ∀ i, #{e | a e = i} + #{e | b e = i}
     (hxs : IsMinOn (fun z : EuclideanSpace ℝ ι ↦
       ‖z - d‖ ^ 2 / 2 + τ * ∑ e, |z (a e) - z (b e)|) univ xs) (n : ℕ) :
     ‖x (n + 1) - xs‖ ^ 2 ≤ L * (Fintype.card κ * τ ^ 2) / (n + 1) := by
-  obtain ⟨hg, hglsc, -⟩ := l1_props (κ := κ) hτ
-  obtain ⟨ys, h1, h2, h3⟩ := exists_dual_l1
-    ((strongConvexFun_norm_sub_sq_div_two d).convexFun zero_le_one) (isProper_coe _) hτ
-    (edgeDiffCLM a b) (isMinOn_tv_coe hxs)
-  have hrun : IsDualProxGradRun (fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal))
-      (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) (edgeDiffCLM a b) L x y :=
-    ⟨fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by
+  simpa using l1_comp_rate (D := edgeDiffCLM a b) (strongConvexFun_norm_sub_sq_div_two d) one_pos
+    (lowerSemicontinuous_norm_sub_sq_div_two d) hτ hL0
+    (by rw [div_one]; exact (norm_edgeDiffCLM_sq_le hm).trans hL) hy0
+    (fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by
       ext i
-      rw [hx, PiLp.add_apply, adjoint_edgeDiffCLM_apply, add_comm]), fun n ↦ by
-      ext e
-      rw [hy, dualProxStep, prox_mul_l1 hL0 hτ]
-      simp⟩
-  have h4 := hrun.norm_sub_sq_le (strongConvexFun_norm_sub_sq_div_two d) one_pos
-    (lowerSemicontinuous_norm_sub_sq_div_two d) hg hglsc hL0
-    (norm_edgeDiffCLM_sq_div_one_le hm hL) h1 h2 n
-  rw [hy0, zero_sub, norm_neg, one_mul] at h4
-  exact h4.trans (by gcongr)
+      rw [hx, PiLp.add_apply, adjoint_edgeDiffCLM_apply, add_comm])) hy
+    (isMinOn_tv_coe_iff.2 hxs) n
 
 /-- **Total variation denoising on a graph by the fast dual proximal gradient method** (more general
 than [Beck, Section 12.4.3][Beck], Algorithm 7 there): compare `ConvexAnalysis.tv_denoising_rate`;
@@ -588,26 +794,16 @@ theorem tv_denoising_rate_fast {m : ℕ} (hm : ∀ i, #{e | a e = i} + #{e | b e
     (hxs : IsMinOn (fun z : EuclideanSpace ℝ ι ↦
       ‖z - d‖ ^ 2 / 2 + τ * ∑ e, |z (a e) - z (b e)|) univ xs) (n : ℕ) :
     ‖x (n + 1) - xs‖ ^ 2 ≤ 4 * L * (Fintype.card κ * τ ^ 2) / ((n : ℝ) + 2) ^ 2 := by
-  obtain ⟨hg, hglsc, -⟩ := l1_props (κ := κ) hτ
-  obtain ⟨ys, h1, h2, h3⟩ := exists_dual_l1
-    ((strongConvexFun_norm_sub_sq_div_two d).convexFun zero_le_one) (isProper_coe _) hτ
-    (edgeDiffCLM a b) (isMinOn_tv_coe hxs)
-  have hrun : IsFastDualProxGradRun (fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal))
-      (fun z : EuclideanSpace ℝ κ ↦ ((τ * ∑ e, |z e| : ℝ) : EReal)) (edgeDiffCLM a b) L t u y w :=
-    ⟨hw0.trans hy0.symm, fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by
+  simpa using l1_comp_rate_fast (D := edgeDiffCLM a b) (strongConvexFun_norm_sub_sq_div_two d)
+    one_pos (lowerSemicontinuous_norm_sub_sq_div_two d) hτ hL0
+    (by rw [div_one]; exact (norm_edgeDiffCLM_sq_le hm).trans hL) ht0 ht hy0 hw0
+    (fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by
       ext i
-      rw [hu, PiLp.add_apply, adjoint_edgeDiffCLM_apply, add_comm]), fun n ↦ by
-      ext e
-      rw [hy, dualProxStep, prox_mul_l1 hL0 hτ]
-      simp, hw⟩
-  have h4 := hrun.norm_sub_sq_le (x := x) (fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by
+      rw [hu, PiLp.add_apply, adjoint_edgeDiffCLM_apply, add_comm])) hy hw
+    (fun n ↦ hasSubgradientAt_norm_sub_sq_div_two_iff.2 (by
       ext i
-      rw [hx, PiLp.add_apply, adjoint_edgeDiffCLM_apply, add_comm])) ht0 ht
-    (strongConvexFun_norm_sub_sq_div_two d) one_pos
-    (lowerSemicontinuous_norm_sub_sq_div_two d) hg hglsc hL0
-    (norm_edgeDiffCLM_sq_div_one_le hm hL) h1 h2 n
-  rw [hy0, zero_sub, norm_neg, one_mul] at h4
-  exact h4.trans (by gcongr)
+      rw [hx, PiLp.add_apply, adjoint_edgeDiffCLM_apply, add_comm]))
+    (isMinOn_tv_coe_iff.2 hxs) n
 
 /-! #### The one-dimensional case -/
 
@@ -696,9 +892,10 @@ theorem edgeDiffCLM_adjoint_apply_of_injective (hab : Function.Injective (Sum.el
   simp
   ring
 
-/-- **The proximal operator of the total variation of a matching** ([Beck, Theorem 6.15][Beck]
-applied as in [Beck, Example 12.22][Beck]): if no two edges share a vertex, `prox_{τ ‖D ·‖₁}` only
-changes the two ends of each edge, by half of `S_{2 τ} δ - δ`, `δ = x (a e) - x (b e)`:
+/-- **The proximal operator of the total variation of a matching** (special case of
+[Beck, Theorem 6.15][Beck], applied as in [Beck, Example 12.22][Beck]): if no two edges share a
+vertex, `prox_{τ ‖D ·‖₁}` only changes the two ends of each edge, by half of `S_{2 τ} δ - δ`,
+`δ = x (a e) - x (b e)`:
 `prox x = x + D† (S_{2 τ} (D x) - D x) / 2`. -/
 theorem prox_mul_sum_abs_edge_of_injective (hab : Function.Injective (Sum.elim a b)) (hτ : 0 ≤ τ)
     (x : EuclideanSpace ℝ ι) :
@@ -795,15 +992,17 @@ those with odd `e` (indices from `0`). For signals with `N + 1` entries the boun
 `ConvexAnalysis.tv_denoising_rate_two` is `4 N τ² / (n + 2)²`, a quarter of the bound of
 `ConvexAnalysis.tv_denoising_path_rate_fast`. -/
 theorem tv_denoising_path_rate_two {d xs : EuclideanSpace ℝ (Fin (N + 1))} (hτ : 0 ≤ τ)
-    {g : ℕ → EuclideanSpace ℝ (Fin (N + 1)) → EReal}
-    (hg : ∀ r, g r = fun z ↦ ((τ * ∑ e : {e : Fin N // e.val % 2 = r},
+    {g₁ g₂ : EuclideanSpace ℝ (Fin (N + 1)) → EReal}
+    (hg₁ : g₁ = fun z ↦ ((τ * ∑ e : {e : Fin N // e.val % 2 = 0},
+      |z e.1.castSucc - z e.1.succ| : ℝ) : EReal))
+    (hg₂ : g₂ = fun z ↦ ((τ * ∑ e : {e : Fin N // e.val % 2 = 1},
       |z e.1.castSucc - z e.1.succ| : ℝ) : EReal)) {t : ℕ → ℝ}
     {x u y w : ℕ → EuclideanSpace ℝ (Fin (N + 1))} (ht0 : t 0 = 1)
     (ht : ∀ n, t (n + 1) = (1 + √(1 + 4 * t n ^ 2)) / 2) (hy0 : y 0 = 0) (hw0 : w 0 = 0)
-    (hu : ∀ n, u n = prox (g 0) (d + w n))
-    (hy : ∀ n, y (n + 1) = w n - u n + prox (g 1) (u n - w n))
+    (hu : ∀ n, u n = prox g₁ (d + w n))
+    (hy : ∀ n, y (n + 1) = w n - u n + prox g₂ (u n - w n))
     (hw : ∀ n, w (n + 1) = y (n + 1) + ((t n - 1) / t (n + 1)) • (y (n + 1) - y n))
-    (hx : ∀ n, x n = prox (g 0) (d + y n))
+    (hx : ∀ n, x n = prox g₁ (d + y n))
     (hxs : IsMinOn (fun z : EuclideanSpace ℝ (Fin (N + 1)) ↦
       ‖z - d‖ ^ 2 / 2 + τ * ∑ e : Fin N, |z e.castSucc - z e.succ|) univ xs) (n : ℕ) :
     ‖x (n + 1) - xs‖ ^ 2 ≤ 4 * N * τ ^ 2 / ((n : ℝ) + 2) ^ 2 := by
@@ -823,7 +1022,7 @@ theorem tv_denoising_path_rate_two {d xs : EuclideanSpace ℝ (Fin (N + 1))} (h�
     exact Subtype.ext (Fin.ext (by omega))
   have hcard' : (2 : ℝ) * Fintype.card {e : Fin N // e.val % 2 = 1} ≤ N := by
     exact_mod_cast (by omega : 2 * Fintype.card {e : Fin N // e.val % 2 = 1} ≤ N)
-  have h := tv_denoising_rate_two (injective_sumElim_castSucc_succ N 1) hτ (hg 0) (hg 1) ht0 ht
+  have h := tv_denoising_rate_two (injective_sumElim_castSucc_succ N 1) hτ hg₁ hg₂ ht0 ht
     hy0 hw0 hu hy hw hx (by simpa only [hsplit] using hxs) n
   refine h.trans (div_le_div_of_nonneg_right ?_ (sq_nonneg _))
   nlinarith [mul_le_mul_of_nonneg_right hcard' (sq_nonneg τ)]

@@ -4948,21 +4948,39 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   solution; several terms with the step of each block (Algorithm 9, **Lemma 12.15**), dual blocks from the sum rule; the
   accelerated method for two terms (**Theorem 12.19, Remark 12.20**).
   `DualProximalGradientExamples.lean`: projection onto a polyhedron (Algorithms 1, 2) and onto an intersection (Algorithms
-  3, 4), total variation on graphs and on a path (Algorithms 6, 7), **Example 12.22** with even and odd edges.
+  3, 4), with dual solutions for every nonempty intersection of half-spaces (**Example 12.11**), `f + τ ‖D ·‖₁` for strongly
+  convex `f` and the quadratic `f`, total variation on graphs and on a path (Algorithms 6, 7), **Example 12.22** with
+  even and odd edges.
   Also `ConvexFun.prox_comp_of_comp_adjoint_eq_smul` ([BC, Proposition 24.14]) in `ProxCalculus.lean`, the sum rule over a
   finite type in `SriQualification.lean`; `const_mul_convexIndicator` moved to `Prox.lean`.
-  Witnesses in `verify/NonVacuity.lean`: three runs for the signal `(3, 0, 0)`, two half-planes, two discs that touch, three
-  terms on `ℝ`.
+  Witnesses in `verify/NonVacuity.lean`: three runs for the signal `(3, 0, 0)`, two half-planes with both methods, two discs that
+  touch, `z² - 3 z + |z|`, three terms on `ℝ`.
   Left out: the dual block methods with cyclic and random order (Theorems 12.17, 12.18), which need the block proximal
   gradient method of [Beck, Chapter 11], for a later package; backtracking and other weights (they follow from the bridge to
   `proxGradStep`); a dual solution for polyhedral `g` in general; the slow example 12.12 and all numerical comparisons;
-  Algorithm 5 (half-spaces in Algorithm 4); isotropic total variation in two dimensions (Algorithm 8, Example 12.23; the
+  the explicit projections onto half-spaces in Algorithm 5; isotropic total variation in two dimensions (Algorithm 8, Example 12.23; the
   anisotropic one is the graph theorem with degree `4`).
   Mathlib has no proximal operators and no Fenchel duality; no open PR (searched 2026-12-26 for dual proximal gradient, proximal
   gradient, total variation denoising, Fenchel dual, separable sum, proximal). In optlib's file list we found no dual
   proximal gradient method. ReasBook (branch `v4.30.0`) has the chapter in finite dimension, by its file names Lemmas 12.3, 12.5, 12.7,
-  12.15, Theorems 12.2 to 12.10, 12.17 and 12.19 and the algorithms, with one- and two-dimensional total variation; we read
-  only a few of the files and found none for Theorem 12.18. Nothing adapted.
+  12.15, Theorems 12.2 to 12.10, 12.17 and 12.19 and the algorithms, with one- and two-dimensional total variation. It
+  also has Theorem 12.18, under another number: `Chap12/Theorem_12_14.lean` proves both bounds for the dual block method with
+  random order, in expectation and with the integrability of the bounded quantities as a hypothesis (to compare with in the
+  package on block methods), and `Definition_12_22.lean`, `Definition_12_23.lean` split the isotropic total variation into
+  three terms (Example 12.23). We read only a few of the files. Nothing adapted.
+  **Reviews** (2026-12-26) by Claude (`research/m21/review-D-claude.md`) and Gemini
+  (`research/gemini-reviews/review-M21D.md`); no statement was false or vacuous. Acted on: bounds for the primal error of both
+  methods with any dual point, from which the primal rates now follow; the duality gap `0` in the attainment theorems; dual
+  solutions for intersections of half-spaces; the rates for `f + τ ‖D ·‖₁`, from which those for the total variation follow,
+  with the dual solution and its size public, and the quadratic `f`; the unaccelerated rate for intersections
+  (`projection_iInter_rate`; the fast one is now `projection_iInter_rate_fast`); the rates for several terms for every
+  `L ≥ p / σ`; the polyhedron rates also say that the limit is the projection; the simplified dual steps; existence and
+  uniqueness of the minimizer of the total variation problem and the norm of the difference map as lemmas; the subdifferential
+  of a separable sum without a condition on the functions; `StrongConvexFun.add_convexFun` in normed spaces
+  (`UniformConvexFun.lean`); a shorter proof of the proximal step for the conjugate; the gap in Section 12.4.1
+  (`FINDINGS.md`), the comparison with Combettes, Dũng and Vũ, the record on ReasBook, a damaged docstring, citations. Not
+  changed: the convergence theorems still go through the convergence of the dual values, which is a result of its own, not
+  through the new bounds.
 - [ ] E. alternating minimization ([Beck, Chapter 14]): convergence to coordinate-wise minima and stationary points, the
   two `O(1 / k)` rates, Powell's cycling example.
 - [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal

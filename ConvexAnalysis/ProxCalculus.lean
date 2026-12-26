@@ -388,7 +388,7 @@ theorem ConvexFun.prox_comp_neg (hf : ConvexFun f) (hp : IsProper f) (x : H) :
   exact h
 
 /-- **Composition with a linear map `L` with `L L* = μ Id`** [BC, Proposition 24.14][BC]
-([Beck, Theorem 6.15][Beck] with a shift):
+(special case of [Beck, Theorem 6.15][Beck], which also allows a shift):
 `prox_{f ∘ L} x = x + μ⁻¹ L* (prox_{μ f} (L x) - L x)` for proper lower semicontinuous convex `f`
 and `μ > 0`. -/
 theorem ConvexFun.prox_comp_of_comp_adjoint_eq_smul [CompleteSpace H] [CompleteSpace K]
