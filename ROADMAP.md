@@ -5130,6 +5130,26 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
 - [x] the docking pass (sixth run, see Reviews) and a count of what the library has of Beck (see the coverage
   section). The next version of the paper follows after M26, as the author decided.
 
+## M27. Semialgebraic functions and rates under a Kurdyka–Łojasiewicz exponent
+
+The survey of 2026-12-26 (`research/m27/survey.md`) compares four routes. Chosen: elementary classes with explicit exponents first,
+then semialgebraic functions through the Tarski–Seidenberg theorem, adapted from the Apache-2.0 project `chrisflav/oka`; no
+general o-minimal structures yet. PaperLib (`google-deepmind/formal-papers`) already has the KL property of semialgebraic
+functions and the rates, so the results are not new; the aim is that the library's convergence theorems apply to concrete problems.
+Briefs in `research/m27/`; one package after another, two reviews for each.
+
+- [ ] A. KL exponents and the three convergence regimes (finite, linear, sublinear), for descent sequences, the proximal
+  point and proximal gradient methods and PALM.
+- [ ] B. Calculus of exponents (minimum, separable sum, composition), Hoffman's error bound, exponent 1/2 for convex quadratic
+  plus polyhedral functions, local linear convergence for the lasso.
+- [ ] C. Semialgebraic sets and the Tarski–Seidenberg theorem; the first step decides whether the port is feasible.
+- [ ] D. Semialgebraic functions of one variable, semialgebraic choice.
+- [ ] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM.
+- [ ] a docking pass and the paper, as the order of the plan asks for it.
+
+Later: general o-minimal structures (after what Mathlib adopts), the real exponential function (logistic loss, entropy), KL implies
+error bounds for convex functions, further calculus of Li and Pong, stratification for conservative fields.
+
 ## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
