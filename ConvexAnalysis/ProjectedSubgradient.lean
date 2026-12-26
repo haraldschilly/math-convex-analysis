@@ -56,7 +56,7 @@ every best iterate `x m` among the first `N`, that is with `f (x m) ≤ f (x k)`
   `ConvexAnalysis.projectedSubgradient_centerMass_le_of_mul_norm_eq`) and for general weights
   (`ConvexAnalysis.projectedSubgradient_centerMass_le_of_norm`).
 * **Bounded `C`**: the best value within `G √(2 Θ) (1 + log 3) / √(k + 1)` for
-  `‖a - b‖² ≤ 2 Θ` on `C`, without the logarithm of `k`
+  `‖a - y‖² ≤ 2 Θ` on `C`, without the logarithm of `k`
   (`ConvexAnalysis.projectedSubgradient_bestValue_sub_le_of_bounded`, sharper than
   [Beck, Theorem 8.30][Beck]). It rests on `ConvexAnalysis.add_sum_Ico_half_div_le`, a corrected and
   sharper form of [Beck, Lemma 8.27 (b)][Beck], through a scalar statement that the incremental
@@ -150,7 +150,7 @@ projected subgradient method (found on 2026-12-26). No proof was adapted from ei
 ## References
 
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Section 8.2 (Lemmas 8.11,
-  8.24, 8.27, Remarks 8.10, 8.14, Theorems 8.13, 8.17, 8.25, 8.28, 8.31). Beck works in
+  8.24, 8.27, Remarks 8.10, 8.14, Theorems 8.13, 8.17, 8.25, 8.28, 8.30, 8.31). Beck works in
   finite-dimensional Euclidean spaces, the library in real inner product spaces.
 * [Yu. Nesterov, *Lectures on Convex Optimization*][Nesterov], 2nd ed., Springer, 2018,
   Theorem 3.2.2.
@@ -1235,23 +1235,24 @@ theorem le_div_sqrt_of_forall_le_sub {d e s : ℕ → ℝ} {D G R : ℝ} {k m : 
     _ = _ := by ring
 
 /-- **The `O(1 / √k)` rate of the projected subgradient method on a bounded set**, sharper than
-[Beck, Theorem 8.30][Beck]: let `‖a - b‖² ≤ 2 Θ` for `a, b ∈ C`, `‖u n‖ ≤ G` for `n ≤ k`, `k ≥ 1`,
-and let the steps satisfy `t n ‖u n‖ ≤ √(2 Θ) / √(n + 1) ≤ G t n`, as
-`t n = √(2 Θ) / (G √(n + 1))` and `t n = √(2 Θ) / (‖u n‖ √(n + 1))` do. Then
-`min_{n ≤ k} f (x n) - f y ≤ G √(2 Θ) (1 + log 3) / √(k + 1)` for every `y ∈ C`. [Beck] has the
-larger bound `2 (1 + log 3) G √(2 Θ) / √(k + 2)`, for `k ≥ 2` and a compact `C`. -/
+[Beck, Theorem 8.30][Beck]: let `y ∈ C`, `‖a - y‖² ≤ 2 Θ` for `a ∈ C`, `k ≥ 1`, and let the steps
+satisfy `t n ‖u n‖ ≤ √(2 Θ) / √(n + 1) ≤ G t n` for `n ≤ k`. Then
+`min_{n ≤ k} f (x n) - f y ≤ G √(2 Θ) (1 + log 3) / √(k + 1)`. If `‖u n‖ ≤ G` and `G > 0`, the
+condition on the steps holds for `t n = √(2 Θ) / (G √(n + 1))`, and where `u n ≠ 0` also for
+`t n = √(2 Θ) / (‖u n‖ √(n + 1))`. [Beck] has the larger bound `2 (1 + log 3) G √(2 Θ) / √(k + 2)`,
+for `k ≥ 2`, a compact `C` and `‖a - b‖² ≤ 2 Θ` for all `a, b ∈ C`. -/
 theorem projectedSubgradient_bestValue_sub_le_of_bounded (hC : Convex ℝ C)
     (hu : ∀ k, HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) (u k) (x k))
     (hx : ∀ k, IsProxAt (convexIndicator C) (x (k + 1)) (x k - t k • u k)) (ht : ∀ k, 0 ≤ t k)
-    (hG : 0 ≤ G) {Θ : ℝ} (hΘ : ∀ a ∈ C, ∀ b ∈ C, ‖a - b‖ ^ 2 ≤ 2 * Θ) {k : ℕ} (hk : 1 ≤ k)
+    (hG : 0 ≤ G) {Θ : ℝ} (hΘ : ∀ a ∈ C, ‖a - y‖ ^ 2 ≤ 2 * Θ) {k : ℕ} (hk : 1 ≤ k)
     (ht₁ : ∀ n ≤ k, t n * ‖u n‖ ≤ √(2 * Θ) / √((n : ℝ) + 1))
     (ht₂ : ∀ n ≤ k, √(2 * Θ) / √((n : ℝ) + 1) ≤ G * t n) (hy : y ∈ C) :
     bestValue f x k - f y ≤ G * √(2 * Θ) * (1 + Real.log 3) / √((k : ℝ) + 1) := by
   have hxC k := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 (hu k)).1
   obtain ⟨m, -, hm⟩ := exists_le_and_apply_eq_bestValue f x k
-  have h2Θ : 0 ≤ 2 * Θ := (sq_nonneg _).trans (hΘ y hy y hy)
+  have h2Θ : 0 ≤ 2 * Θ := (sq_nonneg _).trans (hΘ y hy)
   rcases h2Θ.eq_or_lt with h0 | h0
-  · have h1 := hΘ _ (hxC m) y hy
+  · have h1 := hΘ _ (hxC m)
     rw [← h0] at h1
     have h2 : x m = y := sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
       (le_antisymm h1 (sq_nonneg _))))
@@ -1265,7 +1266,7 @@ theorem projectedSubgradient_bestValue_sub_le_of_bounded (hC : Convex ℝ C)
       rw [← mul_pow]
       exact add_le_add le_rfl (pow_le_pow_left₀ (mul_nonneg (ht n) (norm_nonneg _)) (ht₁ n hn) 2)
     · rw [one_mul, Real.sq_sqrt h2Θ]
-      exact hΘ _ (hxC n) y hy
+      exact hΘ _ (hxC n)
 
 /-- **The `O(log k / √k)` rate with dynamic steps** [Beck, Theorem 8.28 (a)][Beck]: with steps
 `t k = 1 / (‖u k‖ √(k + 1))` whenever `u k ≠ 0` and `‖u k‖ ≤ G` for `k < N`, `N > 0`, every best

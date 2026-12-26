@@ -242,8 +242,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   (x (k + 1))`. A run of the non-Euclidean gradient method is the predicate `IsNonEuclideanGradientRun f' ρ τ x v`, whose
   directions need not attain the dual norm (`ρ ≤ 1`); for `ρ < 1` runs exist in every normed space.
 - Runs of the incremental and of the dual projected subgradient method are the predicates `IsIncrementalSubgradientRun f C e t
-  x z u` (with an order `e k` of the components in each cycle) and `IsDualSubgradientRun f g X t x l`. Constraints `g i y ≤ 0`
-  on a set `X` have the dual function `dualFunction f g X : EuclideanSpace ℝ ι → EReal` and the violation `infeasibility g y`;
+  x z u` (with an order `e k` of the components in each cycle; subgradients of `f i + ι_C`, so that extended-valued
+  components enter through their values on the domain) and `IsDualSubgradientRun f g X t x l`. Constraints `g i y ≤ 0`
+  on a set `X` have the dual function `dualFunction f g X : (ι → ℝ) → EReal` (its subgradients are stated on
+  `EuclideanSpace ℝ ι`) and the violation `infeasibility g y`;
   the optimal value `p` is given by `IsGLB`, so that no solution is assumed. `nlpDual` is the case `X = univ`.
 - Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on

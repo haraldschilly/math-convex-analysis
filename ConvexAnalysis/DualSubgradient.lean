@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.LagrangeDual
+public import ConvexAnalysis.Polar
 public import ConvexAnalysis.ProjectedSubgradient
 public import ConvexAnalysis.Simplex
 
@@ -40,7 +41,8 @@ Let `p` be the infimum of `f` on the feasible set, `x̄ = ∑ t n x n / ∑ t n`
   steps and every `ρ ≥ 0`; with normalized steps
   `ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le_of_normalized`
   [Beck, Lemma 8.45][Beck].
-* `ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le_of_const`: constant steps.
+* `ConvexAnalysis.IsDualSubgradientRun.average_le_of_slater_of_const`: constant steps, from the
+  penalized bound `ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le_of_const`.
 * `ConvexAnalysis.IsDualSubgradientRun.average_le_of_slater`: the `O(log N / √N)` rate of the
   averages over all iterates [Beck, Theorem 8.46][Beck]; without a Slater point, but with a
   multiplier, `ConvexAnalysis.IsDualSubgradientRun.average_le`.
@@ -60,13 +62,23 @@ Let `p` be the infimum of `f` on the feasible set, `x̄ = ∑ t n x n / ∑ t n`
 **Steps.** [Beck] takes `t k = γ k / ‖g (x k)‖` and stops when `g (x k) = 0`, where `x k` is a
 solution (`ConvexAnalysis.isMinOn_of_isMinOn_lagrangian`). The weights of the averages are then the
 steps `t k`, so the same bounds hold for all nonnegative steps. The results for normalized steps
-assume `t n ‖g (x n)‖ ≤ h n ≤ L t n`. This holds for `t n = h n / ‖g (x n)‖` if
-`0 < ‖g (x n)‖ ≤ L`, for `t n = h n / L`, and with `g (x n) = 0` for every `t n ≥ h n / L`, so that
+assume `t n ‖g (x n)‖ ≤ η n ≤ L t n`. This holds for `t n = η n / ‖g (x n)‖` if
+`0 < ‖g (x n)‖ ≤ L`, for `t n = η n / L`, and with `g (x n) = 0` for every `t n ≥ η n / L`, so that
 a run need not stop (`ConvexAnalysis.normalizedDualStep_mul_le_and_le`).
 
-**The optimal value.** `p` is the infimum of `f` on the feasible set; a primal solution need not
-exist, and the minimizers of the Lagrangian are needed only along the run. `X` is a convex set in a
-real vector space without topology.
+**The optimal value.** The basic bounds hold for every `p` with
+`f (x k) + ∑ i, l k i * g i (x k) ≤ p` for all `k`, that is for every upper bound of the dual values
+of the run: the value at any feasible point
+(`ConvexAnalysis.IsDualSubgradientRun.lagrangian_le_of_feasible`) and the infimum of `f` on the
+feasible set (`ConvexAnalysis.IsDualSubgradientRun.lagrangian_le_of_isGLB`). In the theorems with a
+Slater point `p` is this infimum. A primal solution need not exist, and the minimizers of the
+Lagrangian are needed only along the run. `X` is a convex set in a real vector space without
+topology.
+
+**Two-sided bounds.** The averages need not be feasible, so `f x̄` can lie below `p`. A multiplier
+bounds `p - f x̄` by the violation; the step from a bound on `f x̄ - p + 2 c ‖(g x̄)₊‖` to bounds on
+`|f x̄ - p|` and `c ‖(g x̄)₊‖` is
+`ConvexAnalysis.abs_sub_le_and_mul_infeasibility_le_of_norm_le` for all rates.
 
 **Constants.** `‖λ a - μ‖² ≤ ‖λ a‖² + ‖μ‖²` for nonnegative vectors gives `‖λ a‖² + ρ²` where
 [Beck] has `(‖λ a‖ + ρ)²`. The sums over the last half of the iterates are bounded by
@@ -141,17 +153,15 @@ vector `-g (x k)`, which is a subgradient of `-q` at `l k` for the dual function
 theorem isProxAt (h : IsDualSubgradientRun f g X t x l) (k : ℕ) :
     IsProxAt (convexIndicator {y : EuclideanSpace ℝ ι | ∀ i, 0 ≤ y i}) (l (k + 1))
       (l k - t k • -constraintVec g (x k)) := by
-  refine (isProxAt_convexIndicator_iff ⟨l 0, h.nonneg_zero⟩).2 ⟨h.nonneg _, fun y hy ↦ ?_⟩
-  rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero,
-    EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq]
-  refine sum_le_sum fun i _ ↦ sq_le_sq.2 ?_
-  have hyi : 0 ≤ y i := hy i
-  simp only [PiLp.sub_apply, PiLp.smul_apply, PiLp.neg_apply, constraintVec_apply, smul_eq_mul,
-    h.apply_succ, mul_neg, sub_neg_eq_add]
-  rcases le_total 0 (l k i + t k * g i (x k)) with h0 | h0
-  · simp [max_eq_left h0]
-  · rw [max_eq_right h0, abs_of_nonneg (by linarith), abs_of_nonneg (by linarith)]
-    linarith
+  have h1 : {y : EuclideanSpace ℝ ι | ∀ i, 0 ≤ y i} = ⋂ i, {y | 0 ≤ y i} := by ext; simp
+  have hC : Convex ℝ {y : EuclideanSpace ℝ ι | ∀ i, 0 ≤ y i} := h1 ▸ convex_iInter fun i ↦
+    convex_halfSpace_ge (EuclideanSpace.proj (𝕜 := ℝ) i).isLinear 0
+  have hCc : IsClosed {y : EuclideanSpace ℝ ι | ∀ i, 0 ≤ y i} := h1 ▸ isClosed_iInter fun i ↦
+    isClosed_le continuous_const (EuclideanSpace.proj (𝕜 := ℝ) i).continuous
+  convert Convex.isProxAt_prox_convexIndicator hC hCc (l k - t k • -constraintVec g (x k)) using 1
+  rw [prox_convexIndicator_nonnegOrthant]
+  ext i
+  simp [h.apply_succ]
 
 /-- `-g (x k)` is a subgradient of `-q + ι` at `l k`, where `q` is the real valued dual function and
 `ι` the indicator of the nonnegative orthant, if the Lagrangian is bounded below on `X` for all
@@ -193,18 +203,27 @@ theorem norm_sub_sq_le (h : IsDualSubgradientRun f g X t x l) {μ : EuclideanSpa
       nlinarith [hμ i, mul_nonneg (neg_nonneg.2 h0) (hμ i)]
   linarith
 
-/-- For the infimum `p` of `f` on the feasible set, the Lagrangian at `x k` is at most `p`. -/
-theorem add_sum_mul_le (h : IsDualSubgradientRun f g X t x l) {p : ℝ}
+/-- Weak duality for a feasible point: `f (x k) + ∑ i, l k i * g i (x k) ≤ f y` for every `y ∈ X`
+with `g i y ≤ 0`. -/
+theorem lagrangian_le_of_feasible (h : IsDualSubgradientRun f g X t x l) {y : E} (hy : y ∈ X)
+    (hgy : ∀ i, g i y ≤ 0) (k : ℕ) : f (x k) + ∑ i, l k i * g i (x k) ≤ f y := by
+  have h1 : f (x k) + ∑ i, l k i * g i (x k) ≤ f y + ∑ i, l k i * g i y := h.isMinOn k hy
+  linarith [sum_nonpos fun i (_ : i ∈ Finset.univ) ↦
+    mul_nonpos_of_nonneg_of_nonpos (h.nonneg k i) (hgy i)]
+
+/-- Weak duality for the infimum `p` of `f` on the feasible set:
+`f (x k) + ∑ i, l k i * g i (x k) ≤ p`. -/
+theorem lagrangian_le_of_isGLB (h : IsDualSubgradientRun f g X t x l) {p : ℝ}
     (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) (k : ℕ) :
-    f (x k) + ∑ i, l k i * g i (x k) ≤ p := by
-  have h1 := dualFunction_le_of_isGLB hp (μ := l k) (h.nonneg k)
-  rwa [dualFunction_eq_of_isMinOn (h.mem k) (h.isMinOn k), EReal.coe_le_coe_iff] at h1
+    f (x k) + ∑ i, l k i * g i (x k) ≤ p :=
+  hp.2 (by rintro _ ⟨y, ⟨hy, hgy⟩, rfl⟩; exact h.lagrangian_le_of_feasible hy hgy k)
 
 /-- **The summed inequality** (the proof of [Beck, Lemma 8.45][Beck]): for steps `t k ≥ 0`, every
-`μ ≥ 0` and `a ≤ b`, the weighted sum of `f (x n) + ∑ i, μ i g i (x n) - p` over `a ≤ n < b` is at
-most `(‖l a - μ‖² + ∑ t n² ‖g (x n)‖²) / 2`. -/
+`μ ≥ 0`, `a ≤ b` and every bound `p` of the values of the Lagrangian along the run, the weighted sum
+of `f (x n) + ∑ i, μ i g i (x n) - p` over `a ≤ n < b` is at most
+`(‖l a - μ‖² + ∑ t n² ‖g (x n)‖²) / 2`. -/
 theorem two_mul_sum_le (h : IsDualSubgradientRun f g X t x l) (ht : ∀ k, 0 ≤ t k) {p : ℝ}
-    (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {μ : EuclideanSpace ℝ ι} (hμ : ∀ i, 0 ≤ μ i)
+    (hp : ∀ k, f (x k) + ∑ i, l k i * g i (x k) ≤ p) {μ : EuclideanSpace ℝ ι} (hμ : ∀ i, 0 ≤ μ i)
     {a b : ℕ} (hab : a ≤ b) :
     2 * ∑ n ∈ Finset.Ico a b, t n * (f (x n) + ∑ i, μ i * g i (x n) - p) ≤
       ‖l a - μ‖ ^ 2 + ∑ n ∈ Finset.Ico a b, t n ^ 2 * ‖constraintVec g (x n)‖ ^ 2 := by
@@ -213,19 +232,24 @@ theorem two_mul_sum_le (h : IsDualSubgradientRun f g X t x l) (ht : ∀ k, 0 ≤
         -(‖l b - μ‖ ^ 2 - ‖l a - μ‖ ^ 2) := by
     rw [mul_sum, ← sum_sub_distrib, ← sum_Ico_sub (fun n ↦ ‖l n - μ‖ ^ 2) hab, ← sum_neg_distrib]
     refine sum_le_sum fun n _ ↦ ?_
-    linarith [h.norm_sub_sq_le hμ n, mul_le_mul_of_nonneg_left (h.add_sum_mul_le hp n) (ht n)]
+    linarith [h.norm_sub_sq_le hμ n, mul_le_mul_of_nonneg_left (hp n) (ht n)]
   linarith [sq_nonneg ‖l b - μ‖]
 
 variable [AddCommGroup E] [Module ℝ E]
 
 /-- **The basic bound for the averages of the dual subgradient method**, more general than
-[Beck, Lemma 8.45][Beck]: for convex `f`, `g i` on `X`, the infimum `p` of `f` on the feasible set,
-steps `t k ≥ 0`, every `ρ ≥ 0` and the average `x̄` of `x a, …, x (b - 1)` with the weights `t n`,
-`f x̄ - p + ρ ‖(g x̄)₊‖ ≤ (‖l a‖² + ρ² + ∑ t n² ‖g (x n)‖²) / (2 ∑ t n)`. [Beck] has
-normalized steps, `a = 0` or `a = ⌈k / 2⌉`, and `(‖l a‖ + ρ)²` for `‖l a‖² + ρ²`. -/
+[Beck, Lemma 8.45][Beck]: for convex `f`, `g i` on `X`, every `p` that bounds the dual values
+`f (x k) + ∑ i, l k i * g i (x k)` of the run from above, steps `t k ≥ 0`, every `ρ ≥ 0` and the
+average `x̄` of `x a, …, x (b - 1)` with the weights `t n`,
+`f x̄ - p + ρ ‖(g x̄)₊‖ ≤ (‖l a‖² + ρ² + ∑ t n² ‖g (x n)‖²) / (2 ∑ t n)`. Such a `p` is the value
+`f y` at a feasible `y`
+(`ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le_of_feasible`), the infimum of `f`
+on the feasible set (`ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le_of_isGLB`)
+and the supremum of the dual function. [Beck] has the optimal value, normalized steps, `a = 0` or
+`a = ⌈k / 2⌉`, and `(‖l a‖ + ρ)²` for `‖l a‖² + ρ²`. -/
 theorem sub_add_mul_infeasibility_le (h : IsDualSubgradientRun f g X t x l)
     (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {p : ℝ}
-    (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℕ}
+    (hp : ∀ k, f (x k) + ∑ i, l k i * g i (x k) ≤ p) {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℕ}
     (hpos : 0 < ∑ n ∈ Finset.Ico a b, t n) :
     f ((Finset.Ico a b).centerMass t x) - p +
         ρ * infeasibility g ((Finset.Ico a b).centerMass t x) ≤
@@ -258,7 +282,31 @@ theorem sub_add_mul_infeasibility_le (h : IsDualSubgradientRun f g X t x l)
   rw [le_div_iff₀ (by positivity)]
   linarith
 
-/-- **The violation of the constraints from the size of the multipliers**
+/-- `ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le` for the value `p = f y` at a
+feasible point `y`. -/
+theorem sub_add_mul_infeasibility_le_of_feasible (h : IsDualSubgradientRun f g X t x l)
+    (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {y : E} (hy : y ∈ X)
+    (hgy : ∀ i, g i y ≤ 0) {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℕ}
+    (hpos : 0 < ∑ n ∈ Finset.Ico a b, t n) :
+    f ((Finset.Ico a b).centerMass t x) - f y +
+        ρ * infeasibility g ((Finset.Ico a b).centerMass t x) ≤
+      (‖l a‖ ^ 2 + ρ ^ 2 + ∑ n ∈ Finset.Ico a b, t n ^ 2 * ‖constraintVec g (x n)‖ ^ 2) /
+        (2 * ∑ n ∈ Finset.Ico a b, t n) :=
+  h.sub_add_mul_infeasibility_le hf hg ht (h.lagrangian_le_of_feasible hy hgy) hρ hpos
+
+/-- `ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le` for the infimum `p` of `f` on
+the feasible set. -/
+theorem sub_add_mul_infeasibility_le_of_isGLB (h : IsDualSubgradientRun f g X t x l)
+    (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {p : ℝ}
+    (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℕ}
+    (hpos : 0 < ∑ n ∈ Finset.Ico a b, t n) :
+    f ((Finset.Ico a b).centerMass t x) - p +
+        ρ * infeasibility g ((Finset.Ico a b).centerMass t x) ≤
+      (‖l a‖ ^ 2 + ρ ^ 2 + ∑ n ∈ Finset.Ico a b, t n ^ 2 * ‖constraintVec g (x n)‖ ^ 2) /
+        (2 * ∑ n ∈ Finset.Ico a b, t n) :=
+  h.sub_add_mul_infeasibility_le hf hg ht (h.lagrangian_le_of_isGLB hp) hρ hpos
+
+/-- **The violation of the constraints from the size of the multipliers**, more general than
 [NedicOzdaglar2009, Proposition 1 (a)][NedicOzdaglar2009] (there for constant steps and `a = 0`):
 the average `x̄` of `x a, …, x (b - 1)` with the weights `t n ≥ 0` satisfies
 `‖(g x̄)₊‖ ≤ ‖l b‖ / ∑ t n`. -/
@@ -297,14 +345,15 @@ theorem infeasibility_centerMass_le (h : IsDualSubgradientRun f g X t x l)
 /-- **Constant steps** `t k = τ > 0`, a variant of
 [NedicOzdaglar2009, Proposition 1][NedicOzdaglar2009]: if `‖g (x n)‖ ≤ L` for `n < N`, `N > 0`, the
 average `x̄` of `x 0, …, x (N - 1)` satisfies
-`f x̄ - p + ρ ‖(g x̄)₊‖ ≤ (‖l 0‖² + ρ²) / (2 τ N) + L² τ / 2` for every `ρ ≥ 0`. -/
+`f x̄ - p + ρ ‖(g x̄)₊‖ ≤ (‖l 0‖² + ρ²) / (2 τ N) + L² τ / 2` for every `ρ ≥ 0` and every `p` as in
+`ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le`. -/
 theorem sub_add_mul_infeasibility_le_of_const (h : IsDualSubgradientRun f g X t x l)
     (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) {τ : ℝ} (hτ : 0 < τ) (ht : ∀ k, t k = τ)
-    {p : ℝ} (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {ρ : ℝ} (hρ : 0 ≤ ρ) {N : ℕ}
+    {p : ℝ} (hp : ∀ k, f (x k) + ∑ i, l k i * g i (x k) ≤ p) {ρ : ℝ} (hρ : 0 ≤ ρ) {N : ℕ}
     (hN : 0 < N) {L : ℝ} (hL : ∀ n < N, ‖constraintVec g (x n)‖ ≤ L) :
-    f ((Finset.Ico 0 N).centerMass t x) - p +
-        ρ * infeasibility g ((Finset.Ico 0 N).centerMass t x) ≤
+    f ((range N).centerMass t x) - p + ρ * infeasibility g ((range N).centerMass t x) ≤
       (‖l 0‖ ^ 2 + ρ ^ 2) / (2 * τ * N) + L ^ 2 * τ / 2 := by
+  rw [Finset.range_eq_Ico]
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
   have hs : ∑ n ∈ Finset.Ico 0 N, t n = N * τ := by simp [ht]
   have h1 : ∑ n ∈ Finset.Ico 0 N, t n ^ 2 * ‖constraintVec g (x n)‖ ^ 2 ≤ N * (τ ^ 2 * L ^ 2) := by
@@ -319,14 +368,15 @@ theorem sub_add_mul_infeasibility_le_of_const (h : IsDualSubgradientRun f g X t 
     _ = _ := by field_simp
 
 /-- **Normalized steps**, sharper than [Beck, Lemma 8.45][Beck]: if `t n ≥ 0`,
-`t n ‖g (x n)‖ ≤ h n ≤ L t n` for all `n`, as for `t n = h n / ‖g (x n)‖` with `0 < ‖g (x n)‖ ≤ L`,
+`t n ‖g (x n)‖ ≤ η n ≤ L t n` for all `n`, as for `t n = η n / ‖g (x n)‖` with `0 < ‖g (x n)‖ ≤ L`,
 the average `x̄` of `x a, …, x (b - 1)` with the weights `t n` satisfies
-`f x̄ - p + ρ ‖(g x̄)₊‖ ≤ L (‖l a‖² + ρ² + ∑ h n²) / (2 ∑ h n)` for every `ρ ≥ 0`. [Beck] has
+`f x̄ - p + ρ ‖(g x̄)₊‖ ≤ L (‖l a‖² + ρ² + ∑ η n²) / (2 ∑ η n)` for every `ρ ≥ 0` and every
+`p` as in `ConvexAnalysis.IsDualSubgradientRun.sub_add_mul_infeasibility_le`. [Beck] has
 `(‖l a‖ + ρ)²` for `‖l a‖² + ρ²`. -/
 theorem sub_add_mul_infeasibility_le_of_normalized (h : IsDualSubgradientRun f g X t x l)
     (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {η : ℕ → ℝ} {L : ℝ}
     (hη₁ : ∀ n, t n * ‖constraintVec g (x n)‖ ≤ η n) (hη₂ : ∀ n, η n ≤ L * t n) {p : ℝ}
-    (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℕ}
+    (hp : ∀ k, f (x k) + ∑ i, l k i * g i (x k) ≤ p) {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℕ}
     (hpos : 0 < ∑ n ∈ Finset.Ico a b, η n) :
     f ((Finset.Ico a b).centerMass t x) - p +
         ρ * infeasibility g ((Finset.Ico a b).centerMass t x) ≤
@@ -350,76 +400,112 @@ theorem sub_add_mul_infeasibility_le_of_normalized (h : IsDualSubgradientRun f g
         (2 * (L * ∑ n ∈ Finset.Ico a b, t n)) := by gcongr
     _ = _ := by ring
 
+/-- With `1 / √(n + 1) ≤ L t n` and `t n ≥ 0`, all steps and `L` are positive. -/
+private theorem pos_and_pos_of_inv_sqrt_le {L : ℝ} (ht : ∀ k, 0 ≤ t k)
+    (hη₂ : ∀ n : ℕ, 1 / √((n : ℝ) + 1) ≤ L * t n) : 0 < L ∧ ∀ n, 0 < t n := by
+  have h1 : ∀ n : ℕ, 0 < L * t n := fun n ↦
+    (by positivity : 0 < 1 / √((n : ℝ) + 1)).trans_le (hη₂ n)
+  have h2 : ∀ n, 0 < t n := fun n ↦ (ht n).lt_of_ne fun h0 ↦ by simpa [← h0] using h1 n
+  exact ⟨pos_of_mul_pos_left (h1 0) (ht 0), h2⟩
+
 /-! ### Averages over all iterates -/
 
+/-- **Constant steps with a known multiplier**: let `t k = τ > 0`, `‖g (x n)‖ ≤ L` for `n < N`,
+`N > 0`, and let `μ ≥ 0`, `‖μ‖ ≤ c`, satisfy `p ≤ f y + ∑ μ i g i y` on `X` for a `p` that bounds
+the values of the Lagrangian along the run, such as the infimum of `f` on the feasible set
+(`ConvexAnalysis.IsDualSubgradientRun.lagrangian_le_of_isGLB`). The average `x̄` of
+`x 0, …, x (N - 1)` satisfies `|f x̄ - p| ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
+`B = (‖l 0‖² + (2 c)²) / (2 τ N) + L² τ / 2`. -/
+theorem average_le_of_const (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
+    (hg : ∀ i, ConvexOn ℝ X (g i)) {τ : ℝ} (hτ : 0 < τ) (ht : ∀ k, t k = τ) {p : ℝ}
+    (hp : ∀ k, f (x k) + ∑ i, l k i * g i (x k) ≤ p) {μ : EuclideanSpace ℝ ι} (hμ : ∀ i, 0 ≤ μ i)
+    (hμp : ∀ y ∈ X, p ≤ f y + ∑ i, μ i * g i y) {c : ℝ} (hc : ‖μ‖ ≤ c) {N : ℕ} (hN : 0 < N) {L : ℝ}
+    (hL : ∀ n < N, ‖constraintVec g (x n)‖ ≤ L) :
+    |f ((range N).centerMass t x) - p| ≤
+        (‖l 0‖ ^ 2 + (2 * c) ^ 2) / (2 * τ * N) + L ^ 2 * τ / 2 ∧
+      c * infeasibility g ((range N).centerMass t x) ≤
+        (‖l 0‖ ^ 2 + (2 * c) ^ 2) / (2 * τ * N) + L ^ 2 * τ / 2 :=
+  abs_sub_le_and_mul_infeasibility_le_of_norm_le hμ
+    (hμp _ (hf.1.centerMass_mem (fun k _ ↦ ht k ▸ hτ.le)
+      (sum_pos (fun k _ ↦ ht k ▸ hτ) ⟨0, Finset.mem_range.2 hN⟩) fun n _ ↦ h.mem n)) hc
+    (h.sub_add_mul_infeasibility_le_of_const hf hg hτ ht hp
+      (mul_nonneg zero_le_two ((norm_nonneg _).trans hc)) hN hL)
+
+/-- **Constant steps under Slater's condition**, a variant of
+[NedicOzdaglar2009, Proposition 1][NedicOzdaglar2009]: let `t k = τ > 0`, `‖g (x n)‖ ≤ L` for
+`n < N`, `N > 0`, let `z ∈ X` satisfy `g i z ≤ -β` for all `i` with `β > 0`, and let `c` be at least
+`(f z - p) / β` for the infimum `p` of `f` on the feasible set. The average `x̄` of
+`x 0, …, x (N - 1)` satisfies `|f x̄ - p| ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
+`B = (‖l 0‖² + (2 c)²) / (2 τ N) + L² τ / 2`. -/
+theorem average_le_of_slater_of_const (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
+    (hg : ∀ i, ConvexOn ℝ X (g i)) {τ : ℝ} (hτ : 0 < τ) (ht : ∀ k, t k = τ) {p : ℝ}
+    (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {z : E} (hz : z ∈ X) {β : ℝ} (hβ : 0 < β)
+    (hzg : ∀ i, g i z ≤ -β) {c : ℝ} (hc : (f z - p) / β ≤ c) {N : ℕ} (hN : 0 < N) {L : ℝ}
+    (hL : ∀ n < N, ‖constraintVec g (x n)‖ ≤ L) :
+    |f ((range N).centerMass t x) - p| ≤
+        (‖l 0‖ ^ 2 + (2 * c) ^ 2) / (2 * τ * N) + L ^ 2 * τ / 2 ∧
+      c * infeasibility g ((range N).centerMass t x) ≤
+        (‖l 0‖ ^ 2 + (2 * c) ^ 2) / (2 * τ * N) + L ^ 2 * τ / 2 :=
+  let ⟨_, hμ, hμc, hμp⟩ := exists_multiplier_norm_le_of_slater hf hg hz hβ hzg
+    fun _ hy hgy ↦ hp.1 (mem_image_of_mem f ⟨hy, hgy⟩)
+  h.average_le_of_const hf hg hτ ht (h.lagrangian_le_of_isGLB hp) hμ hμp (hμc.trans hc) hN hL
+
 /-- **The `O(log N / √N)` rate of the full averages with a known multiplier**, more general than
-[Beck, Theorem 8.46][Beck]: let `μ ≥ 0`, `‖μ‖ ≤ c`, satisfy `p ≤ f y + ∑ μ i g i y` on `X` for the
-infimum `p` of `f` on the feasible set, and `t n ‖g (x n)‖ ≤ 1 / √(n + 1) ≤ L t n`. For `N > 0` the
-average `x̄` of `x 0, …, x (N - 1)` with the weights `t n` satisfies `f x̄ - p ≤ B` and
-`c ‖(g x̄)₊‖ ≤ B` with `B = L (‖l 0‖² + (2 c)² + 1 + log N) / (2 √N)`. No Slater point is needed,
-for example for linear constraints. -/
+[Beck, Theorem 8.46][Beck]: let `μ ≥ 0`, `‖μ‖ ≤ c`, satisfy `p ≤ f y + ∑ μ i g i y` on `X` for a `p`
+that bounds the values of the Lagrangian along the run, such as the infimum of `f` on the feasible
+set, and let `t n ‖g (x n)‖ ≤ 1 / √(n + 1) ≤ L t n`. For `N > 0` the average `x̄` of
+`x 0, …, x (N - 1)` with the weights `t n` satisfies `|f x̄ - p| ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
+`B = L (‖l 0‖² + (2 c)² + 1 + log N) / (2 √N)`. No Slater point is needed, for example for linear
+constraints. -/
 theorem average_le (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
     (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {L : ℝ}
     (hη₁ : ∀ n : ℕ, t n * ‖constraintVec g (x n)‖ ≤ 1 / √((n : ℝ) + 1))
     (hη₂ : ∀ n : ℕ, 1 / √((n : ℝ) + 1) ≤ L * t n) {p : ℝ}
-    (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {μ : EuclideanSpace ℝ ι} (hμ : ∀ i, 0 ≤ μ i)
+    (hp : ∀ k, f (x k) + ∑ i, l k i * g i (x k) ≤ p) {μ : EuclideanSpace ℝ ι} (hμ : ∀ i, 0 ≤ μ i)
     (hμp : ∀ y ∈ X, p ≤ f y + ∑ i, μ i * g i y) {c : ℝ} (hc : ‖μ‖ ≤ c) {N : ℕ} (hN : 0 < N) :
-    f ((range N).centerMass t x) - p ≤
+    |f ((range N).centerMass t x) - p| ≤
         L * (‖l 0‖ ^ 2 + (2 * c) ^ 2 + 1 + Real.log N) / (2 * √N) ∧
       c * infeasibility g ((range N).centerMass t x) ≤
         L * (‖l 0‖ ^ 2 + (2 * c) ^ 2 + 1 + Real.log N) / (2 * √N) := by
-  have hc0 : 0 ≤ c := (norm_nonneg _).trans hc
-  have hL : 0 ≤ L := by
-    by_contra hL
-    have h1 := hη₂ 0
-    have h2 : (0 : ℝ) < 1 / √(((0 : ℕ) : ℝ) + 1) := by positivity
-    nlinarith [ht 0]
-  have hpos : 0 < ∑ n ∈ range N, 1 / √((n : ℝ) + 1) :=
-    sum_pos (fun n _ ↦ by positivity) ⟨0, Finset.mem_range.2 hN⟩
-  have hsum : 0 < ∑ n ∈ range N, t n := sum_pos (fun n _ ↦ (ht n).lt_of_ne fun h0 ↦ by
-    have h1 := hη₂ n
-    rw [← h0, mul_zero] at h1
-    exact h1.not_gt (by positivity)) ⟨0, Finset.mem_range.2 hN⟩
-  have hxX : (range N).centerMass t x ∈ X :=
-    hf.1.centerMass_mem (fun n _ ↦ ht n) hsum fun n _ ↦ h.mem n
-  rw [Finset.range_eq_Ico] at hpos
+  obtain ⟨hL, htpos⟩ := pos_and_pos_of_inv_sqrt_le ht hη₂
+  have hne : (range N).Nonempty := ⟨0, Finset.mem_range.2 hN⟩
+  refine abs_sub_le_and_mul_infeasibility_le_of_norm_le hμ (hμp _ (hf.1.centerMass_mem
+    (fun n _ ↦ ht n) (sum_pos (fun n _ ↦ htpos n) hne) fun n _ ↦ h.mem n)) hc ?_
   have h1 := h.sub_add_mul_infeasibility_le_of_normalized hf hg ht hη₁ hη₂ hp
-    (mul_nonneg zero_le_two hc0) hpos
+    (mul_nonneg zero_le_two ((norm_nonneg _).trans hc)) (a := 0) (b := N)
+    (sum_pos (fun n _ ↦ by positivity) (Finset.range_eq_Ico N ▸ hne))
   rw [← Finset.range_eq_Ico] at h1
-  replace h1 := h1.trans (mul_add_sum_div_le_of_inv_sqrt (by positivity) hL hN)
-  have h2 := le_add_norm_mul_infeasibility (g := g) hμ hc (hμp _ hxX)
-  have h3 := mul_nonneg hc0 (infeasibility_nonneg g ((range N).centerMass t x))
-  exact ⟨by linarith, by linarith⟩
+  exact h1.trans (mul_add_sum_div_le_of_inv_sqrt (by positivity) hL.le hN)
 
 /-- **The `O(log N / √N)` rate of the full averages under Slater's condition**, sharper than
 [Beck, Theorem 8.46][Beck]: let `z ∈ X` satisfy `g i z ≤ -β` for all `i` with `β > 0`, let `c` be at
 least `(f z - p) / β` for the infimum `p` of `f` on the feasible set, and let
 `t n ‖g (x n)‖ ≤ 1 / √(n + 1) ≤ L t n`, as for Beck's steps `1 / (‖g (x n)‖ √(n + 1))` with
 `0 < ‖g (x n)‖ ≤ L`. For `N > 0` the average `x̄` of `x 0, …, x (N - 1)` with the weights `t n`
-satisfies `f x̄ - p ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
-`B = L (‖l 0‖² + (2 c)² + 1 + log N) / (2 √N)`; [Beck] has `(‖l 0‖ + 2 c)²` for
-`‖l 0‖² + (2 c)²`. -/
+satisfies `|f x̄ - p| ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
+`B = L (‖l 0‖² + (2 c)² + 1 + log N) / (2 √N)`; [Beck] bounds `f x̄ - p` from above only and has
+`(‖l 0‖ + 2 c)²` for `‖l 0‖² + (2 c)²`. -/
 theorem average_le_of_slater (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
     (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {L : ℝ}
     (hη₁ : ∀ n : ℕ, t n * ‖constraintVec g (x n)‖ ≤ 1 / √((n : ℝ) + 1))
     (hη₂ : ∀ n : ℕ, 1 / √((n : ℝ) + 1) ≤ L * t n) {p : ℝ}
     (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {z : E} (hz : z ∈ X) {β : ℝ} (hβ : 0 < β)
     (hzg : ∀ i, g i z ≤ -β) {c : ℝ} (hc : (f z - p) / β ≤ c) {N : ℕ} (hN : 0 < N) :
-    f ((range N).centerMass t x) - p ≤
+    |f ((range N).centerMass t x) - p| ≤
         L * (‖l 0‖ ^ 2 + (2 * c) ^ 2 + 1 + Real.log N) / (2 * √N) ∧
       c * infeasibility g ((range N).centerMass t x) ≤
         L * (‖l 0‖ ^ 2 + (2 * c) ^ 2 + 1 + Real.log N) / (2 * √N) :=
   let ⟨_, hμ, hμc, hμp⟩ := exists_multiplier_norm_le_of_slater hf hg hz hβ hzg
     fun _ hy hgy ↦ hp.1 (mem_image_of_mem f ⟨hy, hgy⟩)
-  h.average_le hf hg ht hη₁ hη₂ hp hμ hμp (hμc.trans hc) hN
+  h.average_le hf hg ht hη₁ hη₂ (h.lagrangian_le_of_isGLB hp) hμ hμp (hμc.trans hc) hN
 
 /-! ### Averages over the last half of the iterates -/
 
 /-- **The multipliers of the dual subgradient method stay bounded** [Beck, Lemma 8.47][Beck],
 [NedicOzdaglar2009, Lemma 3][NedicOzdaglar2009]: let `z ∈ X` satisfy `g i z ≤ -β` with `β > 0`, `c`
-be at least `(f z - p) / β`, and `t n ‖g (x n)‖ ≤ h n ≤ L t n` with `h n ≤ γ`. Then
+be at least `(f z - p) / β`, and `t n ‖g (x n)‖ ≤ η n ≤ L t n` with `η n ≤ γ`. Then
 `‖l n‖ ≤ max ‖l 0‖ (c + L γ / (2 β) + γ) + 2 c` for all `n`. [Beck] has `c = (f z - p) / β` and
-decreasing steps with `γ = h 0`; for constant steps `τ` take `h n = γ = L τ`. -/
+decreasing steps with `γ = η 0`; for constant steps `τ` take `η n = γ = L τ`. -/
 theorem norm_le_of_slater (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
     (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {η : ℕ → ℝ} {L γ : ℝ}
     (hη₁ : ∀ n, t n * ‖constraintVec g (x n)‖ ≤ η n) (hη₂ : ∀ n, η n ≤ L * t n)
@@ -480,7 +566,7 @@ theorem norm_le_of_slater (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn 
 `(f z - p) / β` for the infimum `p` of `f` on the feasible set, and
 `t n ‖g (x n)‖ ≤ 1 / √(n + 1) ≤ L t n`, as for Beck's steps `1 / (‖g (x n)‖ √(n + 1))` with
 `0 < ‖g (x n)‖ ≤ L`. For `k ≥ 1` the average `x̄` of `x n`, `⌈k / 2⌉ ≤ n ≤ k`, with the weights
-`t n` satisfies `f x̄ - p ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
+`t n` satisfies `|f x̄ - p| ≤ B` and `c ‖(g x̄)₊‖ ≤ B` with
 `B = L (M² + (2 c)² + log 3) / √(k + 1)`, `M = max ‖l 0‖ (c + L / (2 β) + 1) + 2 c`. [Beck] has
 `2 L ((M + 2 c)² + log 3) / √(k + 2)` and `k ≥ 2`. -/
 theorem partialAverage_le_of_slater (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
@@ -490,7 +576,7 @@ theorem partialAverage_le_of_slater (h : IsDualSubgradientRun f g X t x l) (hf :
     (hp : IsGLB (f '' {y ∈ X | ∀ i, g i y ≤ 0}) p) {z : E} (hz : z ∈ X) {β : ℝ} (hβ : 0 < β)
     (hzg : ∀ i, g i z ≤ -β) {c M : ℝ} (hc : (f z - p) / β ≤ c)
     (hM : max ‖l 0‖ (c + L / (2 * β) + 1) + 2 * c ≤ M) {k : ℕ} (hk : 1 ≤ k) :
-    f ((Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x) - p ≤
+    |f ((Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x) - p| ≤
         L * (M ^ 2 + (2 * c) ^ 2 + Real.log 3) / √((k : ℝ) + 1) ∧
       c * infeasibility g ((Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x) ≤
         L * (M ^ 2 + (2 * c) ^ 2 + Real.log 3) / √((k : ℝ) + 1) := by
@@ -498,53 +584,38 @@ theorem partialAverage_le_of_slater (h : IsDualSubgradientRun f g X t x l) (hf :
     fun y hy hgy ↦ hp.1 (mem_image_of_mem f ⟨hy, hgy⟩)
   replace hμc := hμc.trans hc
   have hc0 : 0 ≤ c := (norm_nonneg _).trans hμc
-  have hL : 0 ≤ L := by
-    by_contra hL
-    have h1 := hη₂ 0
-    have h2 : (0 : ℝ) < 1 / √(((0 : ℕ) : ℝ) + 1) := by positivity
-    nlinarith [ht 0]
+  obtain ⟨hL, htpos⟩ := pos_and_pos_of_inv_sqrt_le ht hη₂
   have hne : (Finset.Ico ((k + 1) / 2) (k + 1)).Nonempty :=
     ⟨k, Finset.mem_Ico.2 ⟨by omega, by omega⟩⟩
   have hpos : 0 < ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1) :=
     sum_pos (fun n _ ↦ by positivity) hne
-  have hsum : 0 < ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), t n :=
-    sum_pos (fun n _ ↦ (ht n).lt_of_ne fun h0 ↦ by
-      have h1 := hη₂ n
-      rw [← h0, mul_zero] at h1
-      exact h1.not_gt (by positivity)) hne
   have hMn : ‖l ((k + 1) / 2)‖ ≤ M := by
     refine (h.norm_le_of_slater hf hg ht hη₁ hη₂ (γ := 1) (fun n ↦ ?_) hp hz hβ hzg hc _).trans
       (by rwa [mul_one])
     rw [div_le_one (by positivity)]
     exact Real.one_le_sqrt.2 (by linarith [n.cast_nonneg (α := ℝ)])
-  set y := (Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x
-  have hy : y ∈ X := hf.1.centerMass_mem (fun n _ ↦ ht n) hsum fun n _ ↦ h.mem n
-  have h1 := h.sub_add_mul_infeasibility_le_of_normalized hf hg ht hη₁ hη₂ hp
-    (mul_nonneg zero_le_two hc0) hpos
-  have h2 : L * (‖l ((k + 1) / 2)‖ ^ 2 + (2 * c) ^ 2 +
+  refine abs_sub_le_and_mul_infeasibility_le_of_norm_le hμ (hμp _ (hf.1.centerMass_mem
+    (fun n _ ↦ ht n) (sum_pos (fun n _ ↦ htpos n) hne) fun n _ ↦ h.mem n)) hμc ?_
+  have h1 := h.sub_add_mul_infeasibility_le_of_normalized hf hg ht hη₁ hη₂
+    (h.lagrangian_le_of_isGLB hp) (mul_nonneg zero_le_two hc0) hpos
+  refine h1.trans ?_
+  have h3 := add_sum_Ico_half_div_le (D := M ^ 2 + (2 * c) ^ 2)
+    (by linarith [Real.log_pos (show (1 : ℝ) < 3 by norm_num), sq_nonneg M, sq_nonneg (2 * c)]) hk
+  calc _ ≤ L * (M ^ 2 + (2 * c) ^ 2 +
       ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), (1 / √((n : ℝ) + 1)) ^ 2) /
-        (2 * ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1)) ≤
-      L * (M ^ 2 + (2 * c) ^ 2 + Real.log 3) / √((k : ℝ) + 1) := by
-    have h3 := add_sum_Ico_half_div_le (D := M ^ 2 + (2 * c) ^ 2)
-      (by linarith [Real.log_pos (show (1 : ℝ) < 3 by norm_num), sq_nonneg M, sq_nonneg (2 * c)]) hk
-    calc _ ≤ L * (M ^ 2 + (2 * c) ^ 2 +
-        ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), (1 / √((n : ℝ) + 1)) ^ 2) /
-          (2 * ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1)) := by gcongr
-      _ = L / 2 * ((M ^ 2 + (2 * c) ^ 2 +
-        ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), (1 / √((n : ℝ) + 1)) ^ 2) /
-          ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1)) := by ring
-      _ ≤ L / 2 * (2 * (M ^ 2 + (2 * c) ^ 2 + Real.log 3) / √((k : ℝ) + 1)) :=
-          mul_le_mul_of_nonneg_left h3 (by positivity)
-      _ = _ := by ring
-  have h4 := le_add_norm_mul_infeasibility (g := g) hμ hμc (hμp _ hy)
-  have h5 := mul_nonneg hc0 (infeasibility_nonneg g y)
-  exact ⟨by linarith, by linarith⟩
+        (2 * ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1)) := by gcongr
+    _ = L / 2 * ((M ^ 2 + (2 * c) ^ 2 +
+      ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), (1 / √((n : ℝ) + 1)) ^ 2) /
+        ∑ n ∈ Finset.Ico ((k + 1) / 2) (k + 1), 1 / √((n : ℝ) + 1)) := by ring
+    _ ≤ L / 2 * (2 * (M ^ 2 + (2 * c) ^ 2 + Real.log 3) / √((k : ℝ) + 1)) :=
+        mul_le_mul_of_nonneg_left h3 (by positivity)
+    _ = _ := by ring
 
-/-- **The number of iterations for an accuracy `ε`** [Beck, Corollary 8.49][Beck]: under the
-hypotheses of `ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater` with `c > 0`, if
-`k + 1 ≥ (L (M² + (2 c)² + log 3))² / (min c 1 * ε)²`, then `f x̄ - p ≤ ε` and `‖(g x̄)₊‖ ≤ ε`
-for the average `x̄` over the last half of the iterates. [Beck] has a larger number of
-iterations. -/
+/-- **The number of iterations for an accuracy `ε`**, sharper than [Beck, Corollary 8.49][Beck]:
+under the hypotheses of `ConvexAnalysis.IsDualSubgradientRun.partialAverage_le_of_slater` with
+`c > 0`, if `k + 1 ≥ (L (M² + (2 c)² + log 3))² / (min c 1 * ε)²`, then `|f x̄ - p| ≤ ε` and
+`‖(g x̄)₊‖ ≤ ε` for the average `x̄` over the last half of the iterates. [Beck] has a larger number
+of iterations. -/
 theorem partialAverage_le_of_le (h : IsDualSubgradientRun f g X t x l) (hf : ConvexOn ℝ X f)
     (hg : ∀ i, ConvexOn ℝ X (g i)) (ht : ∀ k, 0 ≤ t k) {L : ℝ}
     (hη₁ : ∀ n : ℕ, t n * ‖constraintVec g (x n)‖ ≤ 1 / √((n : ℝ) + 1))
@@ -553,7 +624,7 @@ theorem partialAverage_le_of_le (h : IsDualSubgradientRun f g X t x l) (hf : Con
     (hzg : ∀ i, g i z ≤ -β) {c M : ℝ} (hc : (f z - p) / β ≤ c) (hc0 : 0 < c)
     (hM : max ‖l 0‖ (c + L / (2 * β) + 1) + 2 * c ≤ M) {ε : ℝ} (hε : 0 < ε) {k : ℕ} (hk : 1 ≤ k)
     (hkε : (L * (M ^ 2 + (2 * c) ^ 2 + Real.log 3)) ^ 2 / (min c 1 * ε) ^ 2 ≤ k + 1) :
-    f ((Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x) - p ≤ ε ∧
+    |f ((Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x) - p| ≤ ε ∧
       infeasibility g ((Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t x) ≤ ε := by
   obtain ⟨h1, h2⟩ := h.partialAverage_le_of_slater hf hg ht hη₁ hη₂ hp hz hβ hzg hc hM hk
   have hm : 0 < min c 1 * ε := mul_pos (lt_min hc0 one_pos) hε
@@ -656,6 +727,18 @@ theorem isMinOn_dotProduct_probabilitySimplex {v : n → ℝ} {j : n} (hj : ∀ 
   rw [dotProduct_single, mul_one]
   calc v j = ∑ j', v j * y j' := by rw [← mul_sum, hy.2, mul_one]
     _ ≤ v ⬝ᵥ y := sum_le_sum fun j' _ ↦ mul_le_mul_of_nonneg_right (hj j') (hy.1 j')
+
+omit [DecidableEq n] in
+/-- Linear functions `y ↦ c ⬝ᵥ y` are convex on convex sets. -/
+theorem convexOn_dotProduct {X : Set (n → ℝ)} (hX : Convex ℝ X) (c : n → ℝ) :
+    ConvexOn ℝ X fun y ↦ c ⬝ᵥ y :=
+  ⟨hX, fun a _ b _ s r _ _ _ ↦ by simp [dotProduct_add]⟩
+
+omit [Fintype ι] [DecidableEq n] in
+/-- Linear constraint functions `y ↦ (A *ᵥ y) i - b i` are convex on convex sets. -/
+theorem convexOn_mulVec_sub {X : Set (n → ℝ)} (hX : Convex ℝ X) (A : Matrix ι n ℝ) (b : ι → ℝ)
+    (i : ι) : ConvexOn ℝ X fun y ↦ (A *ᵥ y) i - b i :=
+  (convexOn_dotProduct hX (A i)).sub (concaveOn_const (b i) hX)
 
 /-- **The dual subgradient method for a linear program over the simplex**
 [Beck, Example 8.50][Beck]: for `min c ⬝ᵥ y` subject to `A y ≤ b` on the probability simplex, let

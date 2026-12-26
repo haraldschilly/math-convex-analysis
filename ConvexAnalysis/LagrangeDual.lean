@@ -29,11 +29,12 @@ the violation from a bound on `f y - p + ρ ‖(g y)₊‖`.
   `-g x` is a subgradient of `-q` at `μ`.
 * `ConvexAnalysis.sum_le_div_of_le_dualFunction`, `ConvexAnalysis.norm_le_div_of_le_dualFunction`:
   **superlevel sets of the dual function are bounded** [Beck, Theorem 8.42][Beck];
-  `ConvexAnalysis.exists_multiplier_norm_le_of_slater`: there is a dual solution with this bound.
-* `ConvexAnalysis.sub_le_and_mul_infeasibility_le`: **bounds on the value and the violation**
+  `ConvexAnalysis.exists_multiplier_sum_le_of_slater`: there is a dual solution with this bound.
+* `ConvexAnalysis.abs_sub_le_and_mul_infeasibility_le`: **bounds on the value and the violation**
   [Beck, Theorem 3.60][Beck], from the scalar statement
-  `ConvexAnalysis.le_and_mul_le_two_mul_of_add_mul_le`; the lower bound for the value is
-  `ConvexAnalysis.le_add_norm_mul_infeasibility`.
+  `ConvexAnalysis.abs_le_and_mul_le_two_mul_of_add_mul_le`;
+  `ConvexAnalysis.abs_sub_le_and_mul_infeasibility_le_of_norm_le` is the form for the rates of dual
+  methods.
 * `ConvexAnalysis.isMinOn_of_isMinOn_lagrangian`: a minimizer of the Lagrangian with
   `0 ≤ ∑ μ i g i x` solves the program, if it is feasible.
 
@@ -139,34 +140,45 @@ theorem exists_norm_le_and_sum_mul_eq (g : ι → E → ℝ) (y : E) {ρ : ℝ} 
 /-- **From a penalized bound to separate bounds**, the scalar form of [Beck, Theorem 3.60][Beck]:
 let `s₁, s₂ ≥ 0` measure the violation of two groups of constraints, `b₁, b₂` be the norms of
 multipliers, so that `0 ≤ a + b₁ s₁ + b₂ s₂` for the error `a` of the value, and `2 b₁ ≤ ρ₁`,
-`2 b₂ ≤ ρ₂`. If `a + ρ₁ s₁ + ρ₂ s₂ ≤ δ`, then `a ≤ δ`, `ρ₁ s₁ ≤ 2 δ` and `ρ₂ s₂ ≤ 2 δ`. The norms
+`2 b₂ ≤ ρ₂`. If `a + ρ₁ s₁ + ρ₂ s₂ ≤ δ`, then `|a| ≤ δ`, `ρ₁ s₁ ≤ 2 δ` and `ρ₂ s₂ ≤ 2 δ`. The norms
 can be any pair of a norm and its dual; the case of one group is `s₂ = 0`. -/
-theorem le_and_mul_le_two_mul_of_add_mul_le {a b₁ b₂ s₁ s₂ ρ₁ ρ₂ δ : ℝ} (hs₁ : 0 ≤ s₁)
+theorem abs_le_and_mul_le_two_mul_of_add_mul_le {a b₁ b₂ s₁ s₂ ρ₁ ρ₂ δ : ℝ} (hs₁ : 0 ≤ s₁)
     (hs₂ : 0 ≤ s₂) (hb₁ : 0 ≤ b₁) (hb₂ : 0 ≤ b₂) (h : 0 ≤ a + b₁ * s₁ + b₂ * s₂)
     (hρ₁ : 2 * b₁ ≤ ρ₁) (hρ₂ : 2 * b₂ ≤ ρ₂) (hδ : a + ρ₁ * s₁ + ρ₂ * s₂ ≤ δ) :
-    a ≤ δ ∧ ρ₁ * s₁ ≤ 2 * δ ∧ ρ₂ * s₂ ≤ 2 * δ := by
+    |a| ≤ δ ∧ ρ₁ * s₁ ≤ 2 * δ ∧ ρ₂ * s₂ ≤ 2 * δ := by
   have h1 := mul_le_mul_of_nonneg_right hρ₁ hs₁
   have h2 := mul_le_mul_of_nonneg_right hρ₂ hs₂
   have h3 := mul_nonneg hb₁ hs₁
   have h4 := mul_nonneg hb₂ hs₂
-  exact ⟨by linarith, by linarith, by linarith⟩
+  exact ⟨abs_le.2 ⟨by linarith, by linarith⟩, by linarith, by linarith⟩
 
 /-- **Bounds on the value and the violation**, more general than [Beck, Theorem 3.60][Beck]: let
 `μ ≥ 0` and `ν` be multipliers at `y` for the value `p`, that is
 `p ≤ f y + ∑ μ i g i y + ⟪r, ν⟫` with the residual `r` of the equality constraints. If
-`f y - p + ρ₁ ‖(g y)₊‖ + ρ₂ ‖r‖ ≤ δ` with `ρ₁ ≥ 2 ‖μ‖` and `ρ₂ ≥ 2 ‖ν‖`, then `f y - p ≤ δ`,
+`f y - p + ρ₁ ‖(g y)₊‖ + ρ₂ ‖r‖ ≤ δ` with `ρ₁ ≥ 2 ‖μ‖` and `ρ₂ ≥ 2 ‖ν‖`, then `|f y - p| ≤ δ`,
 `ρ₁ ‖(g y)₊‖ ≤ 2 δ` and `ρ₂ ‖r‖ ≤ 2 δ`. [Beck] has convex functions, affine equality constraints,
-the optimal value `p`, a dual solution `(μ, ν)`, and divides by `ρ₁` and `ρ₂`, which must therefore
-be positive. -/
-theorem sub_le_and_mul_infeasibility_le {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
-    {p ρ₁ ρ₂ δ : ℝ} {μ : EuclideanSpace ℝ ι} {r ν : K} (hμ : ∀ i, 0 ≤ μ i)
+the optimal value `p`, a dual solution `(μ, ν)`, only the upper bound for `f y - p`, and divides by
+`ρ₁` and `ρ₂`, which must therefore be positive. -/
+theorem abs_sub_le_and_mul_infeasibility_le {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℝ K] {p ρ₁ ρ₂ δ : ℝ} {μ : EuclideanSpace ℝ ι} {r ν : K} (hμ : ∀ i, 0 ≤ μ i)
     (hp : p ≤ f y + ∑ i, μ i * g i y + ⟪r, ν⟫_ℝ) (hρ₁ : 2 * ‖μ‖ ≤ ρ₁) (hρ₂ : 2 * ‖ν‖ ≤ ρ₂)
     (hδ : f y - p + ρ₁ * infeasibility g y + ρ₂ * ‖r‖ ≤ δ) :
-    f y - p ≤ δ ∧ ρ₁ * infeasibility g y ≤ 2 * δ ∧ ρ₂ * ‖r‖ ≤ 2 * δ := by
-  refine le_and_mul_le_two_mul_of_add_mul_le (infeasibility_nonneg g y) (norm_nonneg r)
+    |f y - p| ≤ δ ∧ ρ₁ * infeasibility g y ≤ 2 * δ ∧ ρ₂ * ‖r‖ ≤ 2 * δ := by
+  refine abs_le_and_mul_le_two_mul_of_add_mul_le (infeasibility_nonneg g y) (norm_nonneg r)
     (norm_nonneg μ) (norm_nonneg ν) ?_ hρ₁ hρ₂ hδ
   linarith [sum_mul_le_norm_mul_infeasibility (g := g) hμ y, real_inner_le_norm r ν,
     mul_comm ‖r‖ ‖ν‖]
+
+/-- **From a penalized bound to separate bounds**: let `μ ≥ 0` be a multiplier at `y` for the value
+`p`, that is `p ≤ f y + ∑ μ i g i y`, and `‖μ‖ ≤ c`. If `f y - p + 2 c ‖(g y)₊‖ ≤ B`, then
+`|f y - p| ≤ B` and `c ‖(g y)₊‖ ≤ B`. -/
+theorem abs_sub_le_and_mul_infeasibility_le_of_norm_le {p c B : ℝ} {μ : EuclideanSpace ℝ ι}
+    (hμ : ∀ i, 0 ≤ μ i) (hp : p ≤ f y + ∑ i, μ i * g i y) (hc : ‖μ‖ ≤ c)
+    (hB : f y - p + 2 * c * infeasibility g y ≤ B) :
+    |f y - p| ≤ B ∧ c * infeasibility g y ≤ B := by
+  obtain ⟨h1, h2, -⟩ := abs_sub_le_and_mul_infeasibility_le (r := (0 : ℝ)) (ν := 0) (ρ₂ := 0) hμ
+    (by simpa using hp) (mul_le_mul_of_nonneg_left hc zero_le_two) (by simp) (by simpa using hB)
+  exact ⟨h1, by linarith⟩
 
 /-- **The value of an infeasible point is not much too small**: if `p ≤ f y + ∑ μ i g i y` with
 `μ ≥ 0` and `‖μ‖ ≤ c`, then `p ≤ f y + c ‖(g y)₊‖`. -/
@@ -277,17 +289,28 @@ theorem norm_le_div_of_le_dualFunction {β p : ℝ} (hz : z ∈ X) (hβ : 0 < β
 
 /-- **A bounded dual solution under Slater's condition**, from strong duality and
 [Beck, Corollary 8.43][Beck]: for convex `f`, `g i` on `X`, a lower bound `p` of `f` on the feasible
-set and `z ∈ X` with `g i z ≤ -β < 0`, there is `μ ≥ 0` with `‖μ‖ ≤ (f z - p) / β` and
-`p ≤ f y + ∑ μ i g i y` for all `y ∈ X`. -/
+set and `z ∈ X` with `g i z ≤ -β < 0`, there is `μ ≥ 0` with `∑ μ i ≤ (f z - p) / β` and
+`p ≤ f y + ∑ μ i g i y` for all `y ∈ X`. The Euclidean norm of `μ` has the same bound
+(`ConvexAnalysis.exists_multiplier_norm_le_of_slater`). -/
+theorem exists_multiplier_sum_le_of_slater [AddCommGroup E] [Module ℝ E] {β p : ℝ}
+    (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) (hz : z ∈ X) (hβ : 0 < β)
+    (hzg : ∀ i, g i z ≤ -β) (hp : ∀ y ∈ X, (∀ i, g i y ≤ 0) → p ≤ f y) :
+    ∃ μ : EuclideanSpace ℝ ι, (∀ i, 0 ≤ μ i) ∧ ∑ i, μ i ≤ (f z - p) / β ∧
+      ∀ y ∈ X, p ≤ f y + ∑ i, μ i * g i y := by
+  obtain ⟨μ, hμ, h⟩ := exists_lagrangeMultipliers_of_le hf hg
+    ⟨z, hz, fun i ↦ (hzg i).trans_lt (neg_lt_zero.2 hβ)⟩ hp
+  exact ⟨WithLp.toLp 2 μ, hμ, sum_le_div_of_le_dualFunction hz hβ hzg hμ
+    (coe_le_dualFunction_iff.2 h), h⟩
+
+/-- `ConvexAnalysis.exists_multiplier_sum_le_of_slater` with the Euclidean norm of the multiplier.
+-/
 theorem exists_multiplier_norm_le_of_slater [AddCommGroup E] [Module ℝ E] {β p : ℝ}
     (hf : ConvexOn ℝ X f) (hg : ∀ i, ConvexOn ℝ X (g i)) (hz : z ∈ X) (hβ : 0 < β)
     (hzg : ∀ i, g i z ≤ -β) (hp : ∀ y ∈ X, (∀ i, g i y ≤ 0) → p ≤ f y) :
     ∃ μ : EuclideanSpace ℝ ι, (∀ i, 0 ≤ μ i) ∧ ‖μ‖ ≤ (f z - p) / β ∧
-      ∀ y ∈ X, p ≤ f y + ∑ i, μ i * g i y := by
-  obtain ⟨μ, hμ, h⟩ := exists_lagrangeMultipliers_of_le hf hg
-    ⟨z, hz, fun i ↦ (hzg i).trans_lt (neg_lt_zero.2 hβ)⟩ hp
-  exact ⟨WithLp.toLp 2 μ, hμ, norm_le_div_of_le_dualFunction (g := g) (f := f) hz hβ hzg
-    (μ := WithLp.toLp 2 μ) hμ (coe_le_dualFunction_iff.2 h), h⟩
+      ∀ y ∈ X, p ≤ f y + ∑ i, μ i * g i y :=
+  let ⟨μ, hμ, h1, h2⟩ := exists_multiplier_sum_le_of_slater hf hg hz hβ hzg hp
+  ⟨μ, hμ, (norm_le_sum_of_nonneg hμ).trans h1, h2⟩
 
 /-- **Minimizers of the Lagrangian that solve the program**, more general than
 [Beck, Lemma 8.44][Beck]: if `x` minimizes `f + ∑ μ i g i` on `X` for some `μ ≥ 0` and

@@ -17547,7 +17547,8 @@ private theorem lipschitzWith_incF (i : Fin 2) : LipschitzWith 1 (incF i) :=
     exact (abs_abs_sub_abs_le_abs_sub _ _).trans_eq (by rw [sub_sub_sub_cancel_right])
 
 private theorem nonempty_subdifferential_incF (i : Fin 2) (y : ℝ) :
-    (subdifferential (fun w ↦ (incF i w : EReal)) y).Nonempty := by
+    (subdifferential ((fun w ↦ (incF i w : EReal)) + convexIndicator univ) y).Nonempty := by
+  rw [convexIndicator_univ, add_zero]
   rcases le_total (![1, -1] i) y with h | h
   · refine ⟨1, hasSubgradientAt_coe_iff.2 fun w ↦ ?_⟩
     rw [incF, incF, abs_of_nonneg (sub_nonneg.2 h), RCLike.inner_apply, conj_trivial]
@@ -17559,20 +17560,23 @@ private theorem nonempty_subdifferential_incF (i : Fin 2) (y : ℝ) :
 /-- Runs of the incremental method for `|y - 1| + |y + 1|` on `[-2, 2]` from `2`, with an order of
 the components that alternates between the cycles: `exists_isIncrementalSubgradientRun`,
 `IsIncrementalSubgradientRun.norm_le_of_lipschitzWith` and the rate
-`IsIncrementalSubgradientRun.bestValue_sub_le_of_bounded` with `Θ = 8` and `Λ = 2`. -/
+`IsIncrementalSubgradientRun.bestValue_sub_le_of_bounded` with `Θ = 2` (for the midpoint `y = 0`)
+and `Λ = 2`. -/
 example : ∃ x : ℕ → ℝ, x 0 = 2 ∧ ∀ k : ℕ, 1 ≤ k →
-    bestValue (fun w ↦ ∑ i, incF i w) x k - 2 ≤ 2 * √8 * (2 + Real.log 3) / √((k : ℝ) + 1) := by
+    bestValue (fun w ↦ ∑ i, incF i w) x k - 2 ≤ 2 * √2 * (2 + Real.log 3) / √((k : ℝ) + 1) := by
   obtain ⟨x, z, u, h, hx0, hu⟩ := exists_isIncrementalSubgradientRun (f := incF)
     (C := Icc (-2 : ℝ) 2) (convex_Icc _ _) isClosed_Icc
-    (fun i y _ ↦ nonempty_subdifferential_incF i y)
+    (D := fun _ ↦ univ) (fun _ ↦ subset_univ _) (fun i y _ ↦ nonempty_subdifferential_incF i y)
     (x₀ := 2) (by norm_num) (fun k ↦ if Even k then Equiv.refl _ else Equiv.swap 0 1)
-    fun n ↦ √8 / (2 * √((n : ℝ) + 1))
-  obtain ⟨h1, h2⟩ := h.norm_le_of_lipschitzWith (K := fun _ ↦ 1) lipschitzWith_incF hu
+    fun n ↦ √2 / (2 * √((n : ℝ) + 1))
+  obtain ⟨h1, h2⟩ := h.norm_le_of_lipschitzWith (K := fun _ ↦ 1) lipschitzWith_incF fun k i ↦
+    hasSubgradientAt_coe_add_convexIndicator_univ_iff.1 (hu k i)
   refine ⟨x, hx0, fun k hk ↦ ?_⟩
-  have h3 := h.bestValue_sub_le_of_bounded (convex_Icc _ _) h1 h2 (Θ := 8) (y := 0)
-    (fun a ha b hb ↦ by
-      rw [Real.norm_eq_abs, sq_abs]
-      nlinarith [ha.1, ha.2, hb.1, hb.2]) (by simp) (fun n ↦ by simp) (by norm_num) hk
+  have h3 := h.bestValue_sub_le_of_bounded (L := fun _ ↦ ((1 : NNReal) : ℝ)) (convex_Icc _ _) h1 h2
+    (Θ := 2) (y := 0)
+    (fun a ha ↦ by
+      rw [sub_zero, Real.norm_eq_abs, sq_abs]
+      nlinarith [ha.1, ha.2]) (by simp) (fun n ↦ by simp) (by norm_num) hk
   simpa [incF, one_add_one_eq_two] using h3
 
 /-- The best value of the same method converges for the steps `1 / (n + 1)`
@@ -17581,11 +17585,13 @@ example : ∃ x : ℕ → ℝ, x 0 = 2 ∧
     Tendsto (bestValue (fun w ↦ ∑ i, incF i w) x) atTop (nhds 2) := by
   obtain ⟨x, z, u, h, hx0, hu⟩ := exists_isIncrementalSubgradientRun (f := incF)
     (C := univ) convex_univ isClosed_univ
-    (fun i y _ ↦ nonempty_subdifferential_incF i y)
+    (D := fun _ ↦ univ) (fun _ ↦ subset_univ _) (fun i y _ ↦ nonempty_subdifferential_incF i y)
     (x₀ := 2) trivial (fun _ ↦ Equiv.refl _) fun n ↦ 1 / ((n : ℝ) + 1)
-  obtain ⟨h1, h2⟩ := h.norm_le_of_lipschitzWith (K := fun _ ↦ 1) lipschitzWith_incF hu
+  obtain ⟨h1, h2⟩ := h.norm_le_of_lipschitzWith (K := fun _ ↦ 1) lipschitzWith_incF fun k i ↦
+    hasSubgradientAt_coe_add_convexIndicator_univ_iff.1 (hu k i)
   have ht : ∀ n : ℕ, (0 : ℝ) ≤ 1 / ((n : ℝ) + 1) := fun n ↦ by positivity
-  refine ⟨x, hx0, h.tendsto_bestValue convex_univ h1 h2 ht ?_ ⟨0, by norm_num⟩
+  refine ⟨x, hx0, h.tendsto_bestValue (L := fun _ ↦ ((1 : NNReal) : ℝ)) convex_univ h1 h2
+    ht ?_ ⟨0, by norm_num⟩
     (tendsto_sum_sq_div_sum_of_tendsto_zero ht tendsto_one_div_add_atTop_nhds_zero_nat
       Real.tendsto_sum_range_one_div_nat_succ_atTop)⟩
   refine IsLeast.isGLB ⟨⟨0, trivial, by simp [incF, one_add_one_eq_two]⟩, ?_⟩
@@ -17593,6 +17599,55 @@ example : ∃ x : ℕ → ℝ, x 0 = 2 ∧
   have h3 := abs_sub_abs_le_abs_sub (y + 1) (y - 1)
   simp only [incF, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, sub_neg_eq_add]
   linarith [neg_abs_le (y - 1), le_abs_self (y + 1)]
+
+/-- `|w|` on `(-2, 2)`, extended by `0`: a function with domain `(-2, 2)` in the sense of the
+incremental method, without a subgradient on the whole space at `1`. -/
+private noncomputable def domF (_ : Fin 1) (w : ℝ) : ℝ := if w ∈ Ioo (-2 : ℝ) 2 then |w| else 0
+
+private theorem domF_of_mem {i : Fin 1} {w : ℝ} (hw : w ∈ Ioo (-2 : ℝ) 2) : domF i w = |w| :=
+  ite_eq_left hw
+
+example : ¬(subdifferential (fun w ↦ (domF 0 w : EReal)) 1).Nonempty := by
+  rintro ⟨v, hv⟩
+  have h1 := hasSubgradientAt_coe_iff.1 hv 3
+  have h2 := hasSubgradientAt_coe_iff.1 hv (-3)
+  rw [domF_of_mem (by norm_num), domF, ite_eq_right (by norm_num)] at h1 h2
+  simp only [RCLike.inner_apply, conj_trivial, abs_one] at h1 h2
+  linarith
+
+/-- An incremental run for this function on `[-1, 1]`: the subgradients are those of `f + ι_D` for
+the domain `D = (-2, 2)`, and both bounds come from
+`IsIncrementalSubgradientRun.norm_le_of_forall_norm_le`, Beck's Assumption 8.38. -/
+example : ∃ x : ℕ → ℝ, x 0 = 1 ∧ ∀ k : ℕ, 1 ≤ k → bestValue (fun w ↦ ∑ i, domF i w) x k - 0 ≤
+    1 * √(1 / 2) * (2 + Real.log 3) / √((k : ℝ) + 1) := by
+  have hCD : Icc (-1 : ℝ) 1 ⊆ Ioo (-2) 2 := fun w hw ↦
+    ⟨by linarith [hw.1], by linarith [hw.2]⟩
+  have hne : ∀ i : Fin 1, ∀ y ∈ Icc (-1 : ℝ) 1, (subdifferential
+      ((fun w ↦ (domF i w : EReal)) + convexIndicator (Ioo (-2) 2)) y).Nonempty := fun i y hy ↦ by
+    rcases le_total 0 y with h | h
+    · refine ⟨1, hasSubgradientAt_coe_add_convexIndicator_iff_forall.2 ⟨hCD hy, fun w hw ↦ ?_⟩⟩
+      rw [domF_of_mem (hCD hy), domF_of_mem hw, abs_of_nonneg h, RCLike.inner_apply, conj_trivial]
+      linarith [le_abs_self w]
+    · refine ⟨-1, hasSubgradientAt_coe_add_convexIndicator_iff_forall.2 ⟨hCD hy, fun w hw ↦ ?_⟩⟩
+      rw [domF_of_mem (hCD hy), domF_of_mem hw, abs_of_nonpos h, RCLike.inner_apply, conj_trivial]
+      linarith [neg_abs_le w]
+  have hK : ∀ i, LipschitzOnWith 1 (domF i) (Ioo (-2) 2) := fun i ↦
+    LipschitzOnWith.of_dist_le_mul fun a ha b hb ↦ by
+      rw [domF_of_mem ha, domF_of_mem hb, NNReal.coe_one, one_mul]
+      exact abs_abs_sub_abs_le_abs_sub a b
+  obtain ⟨x, z, u, h, hx0, hu⟩ := exists_isIncrementalSubgradientRun (convex_Icc (-1 : ℝ) 1)
+    isClosed_Icc (fun _ ↦ hCD) hne (x₀ := 1) (by norm_num) (fun _ ↦ Equiv.refl _)
+    fun n ↦ √(1 / 2) / (1 * √((n : ℝ) + 1))
+  obtain ⟨h1, h2⟩ := h.norm_le_of_forall_norm_le (L := fun _ ↦ 1) (fun _ ↦ hCD) hne
+    (fun i y hy v hv ↦ LipschitzOnWith.norm_le_of_hasSubgradientAt_add_convexIndicator
+      (isOpen_Ioo.mem_nhds (hCD hy)) (hK i) hv) hu
+  refine ⟨x, hx0, fun k hk ↦ ?_⟩
+  have h3 := h.bestValue_sub_le_of_bounded (L := fun _ ↦ 1) (convex_Icc _ _) h1 h2
+    (Θ := 1 / 2) (y := 0)
+    (fun a ha ↦ by
+      rw [sub_zero, Real.norm_eq_abs, sq_abs]
+      nlinarith [ha.1, ha.2]) (by simp) (fun n ↦ by simp) (by norm_num) hk
+  simpa [domF] using h3
 
 /-- The rate of the projected subgradient method on a bounded set
 (`projectedSubgradient_bestValue_sub_le_of_bounded`, with `Θ = 2` and `G = 1`) for `|y - 1|` on
@@ -17612,7 +17667,7 @@ example : ∃ x : ℕ → ℝ, x 0 = -1 ∧ ∀ k : ℕ, 1 ≤ k →
   have h := projectedSubgradient_bestValue_sub_le_of_bounded (f := incF 0) (x := x)
     (u := fun _ ↦ -1) (t := t) (G := 1) (Θ := 2) (y := 1) (convex_Icc (-1 : ℝ) 1)
     (fun k ↦ hasSubgradientAt_coe_add_convexIndicator_iff_forall.2 ⟨hxC k, fun w hw ↦ ?_⟩)
-    (fun k ↦ hprox _) (fun k ↦ by positivity) zero_le_one (fun a ha b hb ↦ ?_) hk
+    (fun k ↦ hprox _) (fun k ↦ by positivity) zero_le_one (fun a ha ↦ ?_) hk
     (fun n _ ↦ by simp [t]) (fun n _ ↦ by simp [t]) (by norm_num)
   · simpa [incF] using h
   · have h1 := (hxC k).2
@@ -17620,15 +17675,15 @@ example : ∃ x : ℕ → ℝ, x 0 = -1 ∧ ∀ k : ℕ, 1 ≤ k →
     rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith [hw.2])]
     linarith
   · rw [Real.norm_eq_abs, sq_abs]
-    nlinarith [ha.1, ha.2, hb.1, hb.2]
+    nlinarith [ha.1, ha.2]
 
-/-- `sub_le_and_mul_infeasibility_le` for `min y` subject to `-y ≤ 0`, with the multiplier `1` and
-the weight `ρ₁ = 2`, at the infeasible point `-1`: the second bound is an equality. -/
-example : (-1 : ℝ) - 0 ≤ 1 ∧ 2 * infeasibility (fun (_ : Fin 1) (y : ℝ) ↦ -y) (-1) ≤ 2 * 1 ∧
+/-- `abs_sub_le_and_mul_infeasibility_le` for `min y` subject to `-y ≤ 0`, with the multiplier `1`
+and the weight `ρ₁ = 2`, at the infeasible point `-1`: the first two bounds are equalities. -/
+example : |(-1 : ℝ) - 0| ≤ 1 ∧ 2 * infeasibility (fun (_ : Fin 1) (y : ℝ) ↦ -y) (-1) ≤ 2 * 1 ∧
     (0 : ℝ) * ‖(0 : ℝ)‖ ≤ 2 * 1 := by
   have h1 : infeasibility (fun (_ : Fin 1) (y : ℝ) ↦ -y) (-1) = 1 :=
     (sq_eq_sq₀ (infeasibility_nonneg _ _) zero_le_one).1 (by rw [infeasibility_sq]; norm_num)
-  refine sub_le_and_mul_infeasibility_le (f := fun y : ℝ ↦ y) (p := 0) (y := -1)
+  refine abs_sub_le_and_mul_infeasibility_le (f := fun y : ℝ ↦ y) (p := 0) (y := -1)
     (μ := WithLp.toLp 2 fun _ ↦ 1) (r := (0 : ℝ)) (ν := 0) (fun _ ↦ zero_le_one) (by simp) ?_
     (by simp) (by rw [h1]; norm_num)
   simp [EuclideanSpace.norm_eq]
@@ -17670,6 +17725,21 @@ private theorem ds_isGLB : IsGLB ((fun y ↦ ![1, 3, 2] ⬝ᵥ y) ''
     norm_num
     linarith [hy0 0, hy0 1, hy0 2]
 
+private theorem ds_norm_le (j : Fin 3) : ‖constraintVec dsG (Pi.single j (1 : ℝ))‖ ≤ 5 := by
+  refine le_of_sq_le_sq ?_ (by norm_num)
+  rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, constraintVec_apply, constraintVec_apply,
+    dsG_zero, dsG_one]
+  fin_cases j <;> norm_num [Pi.single_apply]
+
+private theorem ds_slater (i : Fin 2) : dsG i (Pi.single 2 1) ≤ -2 := by
+  fin_cases i
+  · show dsG 0 _ ≤ _
+    rw [dsG_zero]
+    norm_num [Pi.single_apply]
+  · show dsG 1 _ ≤ _
+    rw [dsG_one]
+    norm_num [Pi.single_apply]
+
 /-- **The dual subgradient method for the linear program (8.90) of Beck**, with optimal value
 `3 / 2`, from `λ = 0`: with the Slater point `e₂` (`β = 2`, `c = 1 / 4`) and `L = 5`, the averages
 over the last half of the iterates satisfy the bounds of
@@ -17678,47 +17748,45 @@ bounds of `IsDualSubgradientRun.average_le_of_slater`. The run comes from
 `exists_isDualSubgradientRun_simplexLP` with normalized steps. -/
 example : ∃ (j : ℕ → Fin 3) (t : ℕ → ℝ), ∀ k : ℕ, 1 ≤ k →
     (let y := (Finset.Ico ((k + 1) / 2) (k + 1)).centerMass t fun n ↦ Pi.single (j n) (1 : ℝ);
-      ![1, 3, 2] ⬝ᵥ y - 3 / 2 ≤ 5 * (3 ^ 2 + (2 * (1 / 4)) ^ 2 + Real.log 3) / √((k : ℝ) + 1) ∧
+      |![1, 3, 2] ⬝ᵥ y - 3 / 2| ≤ 5 * (3 ^ 2 + (2 * (1 / 4)) ^ 2 + Real.log 3) / √((k : ℝ) + 1) ∧
       1 / 4 * infeasibility dsG y ≤
         5 * (3 ^ 2 + (2 * (1 / 4)) ^ 2 + Real.log 3) / √((k : ℝ) + 1)) ∧
     (let y := (Finset.range k).centerMass t fun n ↦ Pi.single (j n) (1 : ℝ);
-      ![1, 3, 2] ⬝ᵥ y - 3 / 2 ≤ 5 * ((2 * (1 / 4)) ^ 2 + 1 + Real.log k) / (2 * √k)) := by
+      |![1, 3, 2] ⬝ᵥ y - 3 / 2| ≤ 5 * ((2 * (1 / 4)) ^ 2 + 1 + Real.log k) / (2 * √k)) := by
   obtain ⟨j, l, hl0, h⟩ := exists_isDualSubgradientRun_simplexLP ![1, 3, 2] dsA ![1, 2]
     (l₀ := 0) (fun _ ↦ le_rfl) fun k j ↦
       normalizedDualStep 5 (1 / √((k : ℝ) + 1)) ‖constraintVec dsG (Pi.single j (1 : ℝ))‖
   change IsDualSubgradientRun _ dsG _ _ _ _ at h
-  have hn : ∀ j : Fin 3, ‖constraintVec dsG (Pi.single j (1 : ℝ))‖ ≤ 5 := fun j ↦ by
-    refine le_of_sq_le_sq ?_ (by norm_num)
-    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two, constraintVec_apply, constraintVec_apply,
-      dsG_zero, dsG_one]
-    fin_cases j <;> norm_num [Pi.single_apply]
   have hst := fun k : ℕ ↦ normalizedDualStep_mul_le_and_le (L := 5) (a := 1 / √((k : ℝ) + 1))
-    (by norm_num) (by positivity) (norm_nonneg _) (hn (j k))
-  have hf : ConvexOn ℝ (probabilitySimplex (Fin 3)) fun y ↦ ![1, 3, 2] ⬝ᵥ y :=
-    ⟨convex_probabilitySimplex, fun a _ b _ s r _ _ _ ↦ by simp [dotProduct_add]⟩
-  have hg : ∀ i, ConvexOn ℝ (probabilitySimplex (Fin 3)) (dsG i) := fun i ↦
-    ⟨convex_probabilitySimplex, fun a _ b _ s r _ _ hsr ↦ le_of_eq (by
-      simp only [dsG, mulVec_add, mulVec_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      linear_combination ![1, 2] i * hsr)⟩
-  have hz : ∀ i, dsG i (Pi.single 2 1) ≤ -2 := fun i ↦ by
-    fin_cases i
-    · show dsG 0 _ ≤ _
-      rw [dsG_zero]
-      norm_num [Pi.single_apply]
-    · show dsG 1 _ ≤ _
-      rw [dsG_one]
-      norm_num [Pi.single_apply]
+    (by norm_num) (by positivity) (norm_nonneg _) (ds_norm_le (j k))
+  have hf := convexOn_dotProduct (convex_probabilitySimplex (ι := Fin 3)) ![1, 3, 2]
+  have hg := convexOn_mulVec_sub (convex_probabilitySimplex (ι := Fin 3)) dsA ![1, 2]
   have hc : (![1, 3, 2] ⬝ᵥ (Pi.single 2 1 : Fin 3 → ℝ) - 3 / 2) / 2 ≤ 1 / 4 := by
     rw [dotProduct_single]
     norm_num
   refine ⟨j, fun k ↦ normalizedDualStep 5 (1 / √((k : ℝ) + 1))
     ‖constraintVec dsG (Pi.single (j k) (1 : ℝ))‖, fun k hk ↦ ⟨?_, ?_⟩⟩
   · exact h.partialAverage_le_of_slater hf hg (fun k ↦ (hst k).1) (fun k ↦ (hst k).2.1)
-      (fun k ↦ (hst k).2.2) ds_isGLB (single_mem_probabilitySimplex 2) two_pos hz hc
+      (fun k ↦ (hst k).2.2) ds_isGLB (single_mem_probabilitySimplex 2) two_pos ds_slater hc
       (by rw [hl0, norm_zero]; norm_num) hk
   · have h1 := (h.average_le_of_slater hf hg (fun k ↦ (hst k).1) (fun k ↦ (hst k).2.1)
-      (fun k ↦ (hst k).2.2) ds_isGLB (single_mem_probabilitySimplex 2) two_pos hz hc hk).1
+      (fun k ↦ (hst k).2.2) ds_isGLB (single_mem_probabilitySimplex 2) two_pos ds_slater hc hk).1
     rwa [hl0, norm_zero, zero_pow two_ne_zero, zero_add] at h1
+
+/-- The same program with the constant steps `1 / 10`
+(`IsDualSubgradientRun.average_le_of_slater_of_const`). -/
+example : ∃ j : ℕ → Fin 3, ∀ N : ℕ, 0 < N →
+    let y := (Finset.range N).centerMass (fun _ ↦ (1 / 10 : ℝ)) fun n ↦ Pi.single (j n) (1 : ℝ);
+      |![1, 3, 2] ⬝ᵥ y - 3 / 2| ≤
+        (2 * (1 / 4)) ^ 2 / (2 * (1 / 10) * (N : ℝ)) + 5 ^ 2 * (1 / 10) / 2 := by
+  obtain ⟨j, l, hl0, h⟩ := exists_isDualSubgradientRun_simplexLP ![1, 3, 2] dsA ![1, 2]
+    (l₀ := 0) (fun _ ↦ le_rfl) fun _ _ ↦ 1 / 10
+  refine ⟨j, fun N hN ↦ ?_⟩
+  have h1 := (h.average_le_of_slater_of_const (convexOn_dotProduct convex_probabilitySimplex _)
+    (convexOn_mulVec_sub convex_probabilitySimplex _ _) (by norm_num) (fun _ ↦ rfl) ds_isGLB
+    (single_mem_probabilitySimplex 2) two_pos ds_slater (c := 1 / 4)
+    (by rw [dotProduct_single]; norm_num) hN fun n _ ↦ ds_norm_le (j n)).1
+  rwa [hl0, norm_zero, zero_pow two_ne_zero, zero_add] at h1
 
 /-- Prices of one link of capacity `1 / 2`, for one source with the utility `ξ` and the rates
 `[0, 1]`, with steps `1`. -/
@@ -17750,9 +17818,7 @@ example {N : ℕ} (hN : 0 < N) : infeasibility
     · rw [one_mulVec]
       exact nuL_succ k
   refine h.infeasibility_centerMass_le (fun i ↦ ?_) (fun _ ↦ zero_le_one) ?_
-  · refine ⟨convex_pi fun _ _ ↦ convex_Icc 0 1, fun a _ b _ r q _ _ hrq ↦ le_of_eq ?_⟩
-    simp only [one_mulVec, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-    linear_combination (1 / 2 : ℝ) * hrq
+  · exact convexOn_mulVec_sub (convex_pi fun _ _ ↦ convex_Icc 0 1) 1 (fun _ ↦ 1 / 2) i
   · simpa using hN
 
 end IncrementalAndDualSubgradient

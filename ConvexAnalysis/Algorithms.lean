@@ -1263,23 +1263,33 @@ section Lipschitz
 
 open scoped NNReal
 
+/-- If `f` is `K`-Lipschitz on a neighbourhood `U` of `x₀`, every subgradient of `f + ι_U` at `x₀`
+has norm at most `K`. The values of `f` outside `U` do not matter. -/
+theorem LipschitzOnWith.norm_le_of_hasSubgradientAt_add_convexIndicator {K : ℝ≥0} {U : Set H}
+    {x₀ u₀ : H} (hU : U ∈ 𝓝 x₀) (hf : LipschitzOnWith K f U)
+    (hu : HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator U) u₀ x₀) : ‖u₀‖ ≤ K := by
+  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hU
+  have hval : ∀ y ∈ U, ((fun y ↦ (f y : EReal)) + convexIndicator U) y = f y := fun y hy ↦ by
+    rw [Pi.add_apply, convexIndicator_of_mem hy, add_zero]
+  have hx := mem_of_mem_nhds hU
+  have h := norm_le_of_mem_subdifferential (M := ((f x₀ + K * δ : ℝ))) hδ (fun y hy ↦ by
+    rw [hval y (hball hy), EReal.coe_le_coe_iff]
+    have h1 := hf.dist_le_mul y (hball hy) x₀ hx
+    have h2 : K * dist y x₀ ≤ K * δ := mul_le_mul_of_nonneg_left (Metric.mem_ball.1 hy).le K.2
+    rw [Real.dist_eq] at h1
+    linarith [le_abs_self (f y - f x₀)]) hu
+  rwa [hval x₀ hx, EReal.toReal_coe, add_sub_cancel_left, mul_div_assoc, div_self hδ.ne',
+    mul_one] at h
+
 /-- **Lipschitz functions have bounded subgradients** [Beck, Theorem 3.61][Beck] (b), (i) ⇒ (ii):
 if `f` is `K`-Lipschitz on a neighbourhood `U` of `x`, every subgradient of `f` at `x` has norm at
 most `K`. No convexity is needed. -/
 theorem LipschitzOnWith.norm_le_of_hasSubgradientAt {K : ℝ≥0} {U : Set H} {x₀ u₀ : H}
     (hU : U ∈ 𝓝 x₀) (hf : LipschitzOnWith K f U)
-    (hu : HasSubgradientAt (fun y ↦ (f y : EReal)) u₀ x₀) : ‖u₀‖ ≤ K := by
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1 hU
-  have hM : ∀ y ∈ Metric.ball x₀ δ, (f y : EReal) ≤ ((f x₀ + K * δ : ℝ) : EReal) := by
-    intro y hy
-    rw [EReal.coe_le_coe_iff]
-    have h1 := hf.dist_le_mul y (hball hy) x₀ (hball (Metric.mem_ball_self hδ))
-    rw [Real.dist_eq] at h1
-    have h2 : K * dist y x₀ ≤ K * δ :=
-      mul_le_mul_of_nonneg_left (Metric.mem_ball.1 hy).le K.2
-    linarith [le_abs_self (f y - f x₀)]
-  have h := norm_le_of_mem_subdifferential hδ hM hu
-  rwa [EReal.toReal_coe, add_sub_cancel_left, mul_div_assoc, div_self hδ.ne', mul_one] at h
+    (hu : HasSubgradientAt (fun y ↦ (f y : EReal)) u₀ x₀) : ‖u₀‖ ≤ K :=
+  LipschitzOnWith.norm_le_of_hasSubgradientAt_add_convexIndicator hU hf
+    (hasSubgradientAt_coe_add_convexIndicator_iff_forall.2
+      ⟨mem_of_mem_nhds hU, fun y _ ↦ hasSubgradientAt_coe_iff.1 hu y⟩)
 
 /-- **Bounded subgradients give a Lipschitz function** [Beck, Theorem 3.61][Beck] (a): if `f` has
 a subgradient of norm at most `K` at every point of `U`, then `f` is `K`-Lipschitz on `U`. No
