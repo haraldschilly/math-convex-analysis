@@ -564,7 +564,7 @@ private theorem not_exists_isEQPSolution_zero_one {κ : Type*} (a : κ → ℝ) 
   norm_num at this
 
 /-- **For positive semidefinite `G` the subproblem (16.39) can be unbounded below** although `q` is
-bounded below on the feasible set, and Algorithm 16.3 of [NW, Section 16.5][NW] is then not
+bounded below on the feasible set, and [NW, Algorithm 16.3, Section 16.5][NW] is then not
 defined: for `min x` subject to `x ≥ 0` on `ℝ` (`G = 0`) from `x₀ = 1`, the working set must be
 empty, and (16.39) is `min p` over `ℝ`. The step relation `ConvexAnalysis.IsActiveSetStep`
 admits no step at `(1, ∅)`, and `1` is not a solution. [NW] treat positive semidefinite `G`

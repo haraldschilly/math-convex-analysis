@@ -54,7 +54,7 @@ for `τ σ ‖L‖² < 1`, as the proximal point method for the primal–dual op
 ## Implementation notes
 
 The library updates `x` first and then `y`, with the extrapolation `2 x (k + 1) - x k` in the
-dual step. This is Algorithm 1 of [Chambolle–Pock][ChambollePock2011] (which updates `y` first)
+dual step. This is [Chambolle–Pock, Algorithm 1][ChambollePock2011] (which updates `y` first)
 up to an index shift: the library's `(x k, y k)` is their `(x^k, y^{k+1})`. The library's order
 is that of [He–Yuan][HeYuan2012] and of [Condat][Condat2013] and [Vũ][Vu2013], whose methods add a
 smooth term.

@@ -956,8 +956,8 @@ end Existence
 
 section Counterexample
 
-/-- **With the backtracking rule printed in [NW, Algorithm 18.3][NW] the conclusion of
-[NW, Theorem 18.3][NW] fails**: the rule resets `α` to `τ_α α` for some `τ_α ∈ (0, τ]`, without the
+/-- **A counterexample to [NW, Theorem 18.3][NW] with the backtracking rule printed in [NW,
+Algorithm 18.3][NW]**: the rule resets `α` to `τ_α α` for some `τ_α ∈ (0, τ]`, without the
 lower bound on the factors that NW require in Section 3.1. For every `η, τ ∈ (0, 1)`: the
 problem `min y² / 2` subject to `y + 7 ≥ 0` on `ℝ`, `B k = 1/4`, `μ = 1`, and iterates
 `x k = 1 + τ / 2 ^ k`. The steps are `p k = -4 x k` with multiplier `0`, so `μ ≥ ‖λ k‖∞ + 1`;

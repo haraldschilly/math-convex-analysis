@@ -659,8 +659,8 @@ theorem IsInversePositive.isMMatrix_matMul_inv_snd (h : IsInversePositive M) :
   obtain ⟨⟨hL, hL0⟩, ⟨hU, hU0⟩⟩ := isInversePositive_iff.1 h
   exact isMMatrix_matMul_inv_of_le hU hU0 (fun _ _ ↦ le_rfl) hL hL0
 
-/-- **Inverse positive matrices are strongly regular** ([Neumaier, Corollary 4.1.6 (i)]
-[Neumaier1990]). -/
+/-- **Inverse positive matrices are strongly regular** ([Neumaier, Corollary 4.1.6
+(i)][Neumaier1990]). -/
 theorem IsInversePositive.isStronglyRegular (h : IsInversePositive M) : IsStronglyRegular M := by
   refine IsHMatrix.isStronglyRegular_of_matMul_matMul (C := (M.map (·.snd))⁻¹) (C' := 1) ?_
   rw [matMul_map_pure_one]

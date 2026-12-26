@@ -56,8 +56,8 @@ mean value form (order `2`, isotone) are instances.
   inclusion function with a modulus `ω → 0` of a continuous `f` are consistent lower bounds, and
   they are a box relaxation in the sense of `ConvexAnalysis.BranchAndBound.IsBoxRelaxation`.
 * `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_inclusion`: **the Moore–Skelboe
-  algorithm with an inclusion function with a modulus `ω → 0`** (best-first, Algorithm 6.1 of
-  [Moore–Kearfott–Cloud, Section 6.4][MooreKearfottCloud2009]): the lower endpoints of the leading
+  algorithm with an inclusion function with a modulus `ω → 0`** (best-first, [Moore–Kearfott–Cloud,
+  Algorithm 6.1, Section 6.4][MooreKearfottCloud2009]): the lower endpoints of the leading
   boxes, their upper endpoints and the least upper endpoint so far all tend to the minimum, which
   they enclose; `ConvexAnalysis.BranchAndBound.eventually_forall_infDist_lt_inclusion`: **the
   leading boxes converge to the set of global minimizers**.
@@ -74,13 +74,12 @@ mean value form (order `2`, isotone) are instances.
   deleted.
 * `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_inclusionCutoffList`,
   `ConvexAnalysis.BranchAndBound.exists_isMinOn_and_tendsto_intervalCutoffList`: **convergence of
-  the breadth-first list with the cut-off test** (Algorithm 11.1 of
-  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]; the idea is from
-  [Ichida–Fujii][IchidaFujii1979]): no global minimizer is lost, the upper bounds decrease to the
-  minimum, the boxes of generation `k` have diameter at most `‖b - a‖ / 2 ^ ⌊k / n⌋`, and the union
-  of the listed boxes, all of which have a feasible point, tends to the set of global minimizers in
-  the Hausdorff distance. The theorems of `ConvexAnalysis.BranchAndBound.IsCutoffList` cover the
-  other forms of the list.
+  the breadth-first list with the cut-off test** ([Moore–Kearfott–Cloud, Algorithm 11.1, Section
+  11.2.1][MooreKearfottCloud2009]; the idea is from [Ichida–Fujii][IchidaFujii1979]): no global
+  minimizer is lost, the upper bounds decrease to the minimum, the boxes of generation `k` have
+  diameter at most `‖b - a‖ / 2 ^ ⌊k / n⌋`, and the union of the listed boxes, all of which have a
+  feasible point, tends to the set of global minimizers in the Hausdorff distance. The theorems of
+  `ConvexAnalysis.BranchAndBound.IsCutoffList` cover the other forms of the list.
 * `ConvexAnalysis.BranchAndBound.isInclusionFunction_naturalInclusion`,
   `ConvexAnalysis.BranchAndBound.isInclusionIsotone_naturalInclusion`,
   `ConvexAnalysis.BranchAndBound.exists_hasWidthModulus_naturalInclusion`,
@@ -437,8 +436,8 @@ theorem relaxationBoxBound_const (g : (ι → ℝ) × (ι → ℝ) → ℝ) {B :
 variable [Nonempty ι] [DecidableEq ι] {P : ℕ → Finset (List Bool)} {sel : ℕ → List Bool}
   {x : ℕ → ι → ℝ}
 
-/-- **The Moore–Skelboe algorithm with an inclusion function** (best-first, Algorithm 6.1 of
-[Moore–Kearfott–Cloud, Section 6.4][MooreKearfottCloud2009]; [Skelboe1974]): for a run on the
+/-- **The Moore–Skelboe algorithm with an inclusion function** (best-first, [Moore–Kearfott–Cloud,
+Algorithm 6.1, Section 6.4][MooreKearfottCloud2009]; [Skelboe1974]): for a run on the
 bisection tree of `Icc a b` with the lower endpoints of an inclusion function with a modulus
 `ω → 0` as bounds, a closed feasible set `D ⊆ Icc a b` and `f` continuous on the box, `f` has a
 minimizer `z` on `D`, the lower endpoints of the leading boxes and the least upper endpoint so far
@@ -587,17 +586,17 @@ noncomputable def inclusionCutoffUpper (F : (ι → ℝ) × (ι → ℝ) → Non
     (D : Set (ι → ℝ)) (a b : ι → ℝ) : ℕ → ℝ :=
   cutoffUpper D (bisectionSet a b) (inclusionBound F a b) (inclusionUpperBound F a b)
 
-/-- The **breadth-first method with the cut-off test for an inclusion function** (Algorithm 11.1
-of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], with the upper bound updated
-once per generation): the lists `ConvexAnalysis.BranchAndBound.cutoffNodes` on the bisection tree,
-with the lower endpoints as bounds and the upper bounds
+/-- The **breadth-first method with the cut-off test for an inclusion function**
+([Moore–Kearfott–Cloud, Algorithm 11.1, Section 11.2.1][MooreKearfottCloud2009], with the upper
+bound updated once per generation): the lists `ConvexAnalysis.BranchAndBound.cutoffNodes` on the
+bisection tree, with the lower endpoints as bounds and the upper bounds
 `ConvexAnalysis.BranchAndBound.inclusionCutoffUpper`. -/
 noncomputable def inclusionCutoffList (F : (ι → ℝ) × (ι → ℝ) → NonemptyInterval ℝ)
     (D : Set (ι → ℝ)) (a b : ι → ℝ) : ℕ → Finset (List Bool) :=
   cutoffNodes D (bisectionSet a b) (inclusionBound F a b) (inclusionUpperBound F a b)
 
-/-- **Convergence of the breadth-first method with the cut-off test** (Algorithm 11.1 of
-[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]; the cut-off idea is from
+/-- **Convergence of the breadth-first method with the cut-off test** ([Moore–Kearfott–Cloud,
+Algorithm 11.1, Section 11.2.1][MooreKearfottCloud2009]; the cut-off idea is from
 [Ichida–Fujii][IchidaFujii1979]): for an inclusion function with a modulus `ω → 0` of `f`
 continuous on the box and a closed nonempty feasible set `D ⊆ Icc a b`, `f` has a minimizer `z`
 on `D`, the upper bounds decrease, are at least `f z` and tend to it, the feasible parts of the

@@ -841,9 +841,9 @@ private theorem mapClusterPt_of_isMinOn_of_lt {K : ℝ≥0} (hf : LipschitzOnWit
   rw [Metric.mem_ball, Real.dist_eq, abs_lt]
   constructor <;> linarith [hn.1, hn.2]
 
-/-- **With `L > K`, every global minimizer is a cluster point of Piyavskii's points.** Horst and
-Tuy ([HT, Section XI.2.1][HT], after Proposition XI.2) use `L > K` only to derive
-[HT, Proposition XI.2][HT] from exhaustiveness; this converse is not stated there. It fails for
+/-- **With `L > K`, every global minimizer is a cluster point of Piyavskii's points**, the converse
+of [HT, Proposition XI.2][HT], not stated there. Horst and Tuy ([HT, Section XI.2.1][HT], after the
+proposition) use `L > K` only to derive it from exhaustiveness. The converse fails for
 `L = K` (`ConvexAnalysis.exists_isPiyavskiiRun_not_mapClusterPt`). -/
 theorem mapClusterPt_of_isMinOn {K : ℝ≥0} (hf : LipschitzOnWith K f (Icc a b))
     (hKL : (K : ℝ) < L) {z : ℝ} (hz : z ∈ Icc a b) (hmin : IsMinOn f (Icc a b) z) :
@@ -1138,10 +1138,10 @@ theorem IsPiyavskiiRun.exists_error_le (h : IsPiyavskiiRun f L a b x) (hL : (0 :
 
 end OneStep
 
-/-- **[HT, Proposition XI.1][HT] fails at the third point of [HT, Algorithm XI.3][HT].** Take
-the `1`-Lipschitz function `f t = |t - 1/2|` on `[0, 1]`, `L = 1`, and the first two points
-`x 0 = 1/2` (the midpoint) and `x 1 = 0` (a minimizer of the first cover) of the algorithm. The
-second cover `max (-|t - 1/2|, 1/2 - |t|)` has the unique minimizer `1` on `[0, 1]`, so
+/-- **[HT, Proposition XI.1][HT] is false as stated**: it fails at the third point of [HT, Algorithm
+XI.3][HT]. Take the `1`-Lipschitz function `f t = |t - 1/2|` on `[0, 1]`, `L = 1`, and the first two
+points `x 0 = 1/2` (the midpoint) and `x 1 = 0` (a minimizer of the first cover) of the algorithm.
+The second cover `max (-|t - 1/2|, 1/2 - |t|)` has the unique minimizer `1` on `[0, 1]`, so
 Piyavskii's third point is `b = 1`. With it, the function `φ t = max (1/2 - t, t - 1)` of the
 class `Φ` causes the error `1/4`, while after an evaluation at `5/6` every function of `Φ` causes
 an error of at most `1/6`. So `Δ (1) = 1/4 > 1/6 ≥ Δ (5/6)` for the worst-case errors (17), (18):

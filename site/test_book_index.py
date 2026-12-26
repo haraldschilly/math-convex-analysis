@@ -39,14 +39,25 @@ LOCATORS = [
 # docstring, the citations read from it as (kind, number, in the first sentence, tags)
 DOCSTRINGS = [
     ("**Name** [BC, Theorem 5.5][BC]: `a. b` holds. Compare [R, Theorem 1.1][R].",
-     [("Theorem", "5.5", True, []), ("Theorem", "1.1", False, ["compare"])]),
+     [("Theorem", "5.5", True, []), ("Theorem", "1.1", False, ["for comparison"])]),
     ("**A heading.** The limit exists [BC, Theorem 5.5][BC].", [("Theorem", "5.5", True, [])]),
-    ("**[NW, Theorem 6.1][NW] is false as stated**: for `x` it fails.", [("Theorem", "6.1", True, ["caveat"])]),
-    ("The bound (from the proof of [NW, Theorem 6.1][NW]).", [("Theorem", "6.1", True, ["proof"])]),
-    ("The bound [NW, proof of Theorem 6.1][NW].", [("Theorem", "6.1", True, ["proof"])]),
+    ("**[NW, Theorem 6.1][NW] is false as stated**: for `x` it fails.", [("Theorem", "6.1", True, ["counterexample"])]),
+    ("The bound (from the proof of [NW, Theorem 6.1][NW]).", [("Theorem", "6.1", True, ["used in its proof"])]),
+    ("The bound [NW, proof of Theorem 6.1][NW].", [("Theorem", "6.1", True, ["used in its proof"])]),
     ("A special case of [BC, Theorem 1.1][BC] and [R, Theorem 1.2][R].",
      [("Theorem", "1.1", True, ["special case"]), ("Theorem", "1.2", True, ["special case"])]),
-    ("A run in the sense of [NW, Algorithm 9.2][NW] can fail.", [("Algorithm", "9.2", True, ["setting"])]),
+    ("A run in the sense of [NW, Algorithm 9.2][NW] can fail.", [("Algorithm", "9.2", True, ["hypotheses or notation"])]),
+    # that something fails says nothing about the result, and a counterexample elsewhere is not this declaration
+    ("If the box is empty, some equation fails [NW, Theorem 6.1][NW].", [("Theorem", "6.1", True, [])]),
+    ("The limit exists. See `foo` for a counterexample to [NW, Theorem 6.1][NW].", [("Theorem", "6.1", False, [])]),
+    ("**A counterexample to [NW, Theorem 6.1][NW]**: it fails.", [("Theorem", "6.1", True, ["counterexample"])]),
+    ("**[NW, Theorem 6.1][NW], corrected**: it holds.", [("Theorem", "6.1", True, ["corrected"])]),
+    ("The **corrected [NW, Theorem 6.1][NW]**.", [("Theorem", "6.1", True, ["corrected"])]),
+    ("The display after [NW, Theorem 6.1][NW] is false as stated.",
+     [("Theorem", "6.1", True, ["nearby remark", "counterexample"])]),
+    ("The case `L = c • id` of [BC, Theorem 1.1][BC].", [("Theorem", "1.1", True, ["special case"])]),
+    ("**The converse of [BC, Theorem 1.1][BC]**.", [("Theorem", "1.1", True, ["converse"])]),
+    ("**The identity behind [BC, Theorem 1.1][BC]**.", [("Theorem", "1.1", True, ["step"])]),
 ]
 
 # work, kind, number, declaration, in the first sentence, tag that must be there ("" if there must be none)
@@ -63,20 +74,52 @@ PAIRS = [
     ("NW", "Theorem", "14.3", "IsQPLongStep.dualityMeasure_le", True, "variant"),
     ("NW", "Theorem", "6.1", "sr1_quadratic_termination", True, "corrected"),
     ("NW", "Theorem", "18.4", "sqp_quadratic", True, ""),
-    ("HT", "Theorem", "I.1", "exists_concaveOn_closedBall_forall_not_isMinOn", True, "caveat"),
-    ("HT", "Proposition", "IV.3", "BranchAndBound.isConsistent_lipschitzBound", False, "compare"),
+    ("HT", "Theorem", "I.1", "exists_concaveOn_closedBall_forall_not_isMinOn", True, "counterexample"),
+    ("HT", "Proposition", "IV.3", "BranchAndBound.isConsistent_lipschitzBound", False, "for comparison"),
     ("Nesterov", "Theorem", "2.1.7", "LowerBound.exists_le_sub_of_forall_mem_span", True, ""),
-    ("Nesterov", "Theorem", "1.3.4", "not_tendsto_iInf_nesterovBarrier", True, "caveat"),
-    ("Beck", "Theorem", "10.34", "fista_rate", True, "proof"),
+    ("Nesterov", "Theorem", "1.3.4", "not_tendsto_iInf_nesterovBarrier", True, "counterexample"),
+    ("Beck", "Theorem", "10.34", "fista_rate", True, "used in its proof"),
     ("Beck", "Theorem", "8.31", "projectedSubgradient_best_le_of_strongConvexOn", True, ""),
-    ("Neumaier1990", "Theorem", "4.5.12", "IntervalArith.not_forall_rad_gaussInv_le", True, "caveat"),
+    ("Neumaier1990", "Theorem", "4.5.12", "IntervalArith.not_forall_rad_gaussInv_le", True, "counterexample"),
     ("Neumaier1990", "Theorem", "4.4.1", "IntervalArith.IsHMatrix.fixedPointInv_le", True, ""),
     ("R", "Theorem", "28.3", "isMinOn_of_kkt", True, ""),
     ("R", "Theorem", "23.4", "ConvexFun.nonempty_subdifferential_of_mem_interior", True, "special case"),
     ("RW", "Theorem", "8.49", "limitingSubdifferential_coe_subset_clarkeSubdifferential", True, ""),
     ("GranasDugundji2003", "Theorem", "(5.8.2)", "IsKKMMap.iInter_nonempty_of_isCompact", True, ""),
     ("OrtegaRheinboldt1970", "Number", "9.3.1", "ConvergesQLinearly.convergesRLinearly", True, ""),
-    ("BoltePauwels2021", "Theorem", "9", "not_theorem9", True, "caveat"),
+    ("BoltePauwels2021", "Theorem", "9", "not_theorem9", True, "counterexample"),
+    # until the review of the index these had a line break between the brackets of the citation
+    ("BoltePauwels2021", "Definition", "1", "IsCirculationConservative", True, ""),
+    ("Neumaier1990", "Theorem", "4.5.1", "IntervalArith.HasTriangularDecomp.isRegular", True, ""),
+    # tags that were wrong or missing before the review
+    ("Neumaier1990", "Corollary", "5.4.3", "RatArithExpr.exists_ne_zero_of_hansenSenguptaBox_eq_none", True, ""),
+    ("Neumaier1990", "Theorem", "4.5.12", "IntervalArith.rad_gaussInv_le_of_mid_eq_zero", True, "corrected"),
+    ("HT", "Proposition", "VII.11", "Simplicial.IsTestIndex.le_and_zeroCount_lt", True, "corrected"),
+    ("HT", "Corollary", "VII.1", "BranchAndBound.IsConsistentOnPaths.isNormal", False, ""),
+    ("HT", "Proposition", "XI.2", "IsPiyavskiiRun.mapClusterPt_of_isMinOn", True, "converse"),
+    ("Nesterov", "Lemma", "5.3.1", "IsSelfConcordantBarrier.of_concaveOn_exp_neg_div", True, "converse"),
+    ("Nesterov", "Theorem", "3.2.11", "EllipsoidMethodCounterexample.exists_lt_sub", True, "counterexample"),
+    ("NW", "Theorem", "17.3", "isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty", True, "counterexample"),
+    ("NW", "Theorem", "17.1", "isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty", True, "counterexample"),
+    ("BC", "Proposition", "13.23", "fenchelConjugate_comp_smul", True, "special case"),
+    # smaller works
+    ("BolteSabachTeboulle2014", "Theorem", "3.1", "palm_exists_tendsto_of_isKLFunction", True, ""),
+    ("AttouchBolteSvaiter2013", "Theorem", "2.9", "HasKLPropertyAt.tendsto_of_descent", True, ""),
+    ("GonzagaKarasVanti2004", "Theorem", "2.7", "IsFilterRun.exists_mapClusterPt_mem", True, ""),
+    ("NP03", "Theorem", "1", "cubicNewton_rate", True, ""),
+    ("WinstonKolter2020", "Theorem", "2", "IsFirmlyNonexpansive.isUnit_id_sub_comp", True, ""),
+    ("WinstonKolter2020", "Algorithm", "2", "exists_isFixedPt_layer_peacemanRachford_prox_tendsto", True, ""),
+    ("CombettesPesquet2020a", "Theorem", "4.7", "layer_iterate_exists_tendsto_toWeakSpace", True, ""),
+    ("CombettesPesquet2020b", "Theorem", "4.2", "norm_apply_layeredNetwork_sub_le", True, ""),
+    ("BottouCurtisNocedal2018", "Theorem", "4.7", "IsSGDSeq.integral_sub_le_div_of_strongConvexOn", True, ""),
+    ("BernerElbrachterGrohsJentzen2019", "Theorem", "III.1", "ae_forall_hasFDerivAt_layeredNetwork_relu", True, ""),
+    ("LiuNocedal1989", "Theorem", "6.1", "IsLBFGSRun.convergesRLinearly", True, ""),
+    ("MooreKearfottCloud2009", "Theorem", "8.2", "exists_eq_zero_of_krawczyk_subset", True, ""),
+    ("ChambollePock2011", "Theorem", "1", "chambollePock_exists_tendsto", True, ""),
+    ("DLM2007", "Theorem", "2.1", "existsUnique_eq_zero_of_radii_polynomial", True, ""),
+    ("TW", "Theorem", "2.1", "newtonSeq_convergesQQuadratically_of_mem_closedBall", True, ""),
+    ("BM", "Theorem", "6.1", "fista_exists_tendsto_toWeakSpace", True, ""),
+    ("Clarke", "Theorem", "2.5.1", "clarkeSubdifferential_eq_convexHull_limits_of_hasGradientAt", True, ""),
 ]
 
 
@@ -106,11 +149,20 @@ def main() -> None:
         if not any(mark[3] in label for label, _ in marks.get(mark[:3], [])):
             bad.append(f"no mark {mark[3]!r} from FINDINGS.md on {mark[:3]}")
     # citations with a title or names in place of a number: a longer list means that the form of citations changed
+    rows = sum(map(len, index.values()))
+    if rows < ROWS or len(index) < WORKS:
+        bad.append(f"the index has {rows} rows from {len(index)} works, expected at least {ROWS} and {WORKS}")
+    kinds = [index["NW"][("Algorithm", "14.2", "")], index["BC"][("Theorem", "5.5", "")]]
+    if not any(u.definition for u in kinds[0]) or any(u.definition for u in kinds[1]):
+        bad.append("definitions are not told from theorems")
+    unplaced = bi.unplaced_findings((bi.ROOT / "FINDINGS.md").read_text(encoding="utf-8"), index)
+    bad += [f"FINDINGS.md: no row of the index shows {u}" for u in unplaced if u not in UNPLACED]
+    bad += [f"FINDINGS.md: {u} is on the list UNPLACED, but not missing" for u in UNPLACED if u not in unplaced]
     if len(unread) > 10:
         bad.append(f"{len(unread)} citations not understood: {unread}")
     if bad:
         sys.exit("\n".join(bad))
-    print(f"OK: index of cited results ({len(PAIRS)} known pairs, {sum(map(len, index.values()))} rows)")
+    print(f"OK: index of cited results ({len(PAIRS)} known pairs, {len(index)} works, {rows} rows)")
 
 
 # results that must carry a mark from FINDINGS.md
@@ -122,7 +174,24 @@ MARKS = [
     ("Nesterov", "Theorem", "5.3.8", "weaker hypotheses here"),
     ("Beck", "Theorem", "9.24", "false as stated"),
     ("GonzagaKarasVanti2004", "Lemma", "4.6", "false as stated"),
+    ("GonzagaKarasVanti2004", "Theorem", "4.5", "weaker hypotheses here"),
+    ("LiuNocedal1989", "Theorem", "6.1", "weaker hypotheses here"),
 ]
+
+# a much smaller index means that docstrings or citations are not read any more; raise these with the library
+ROWS, WORKS = 1300, 36
+
+# entries of FINDINGS.md, or results named in them, that no row shows, with the reason
+UNPLACED = {
+    "Nocedal–Wright, Theorem 18.6: Theorem 18.6": "a misprint, the theorem is not formalized",
+    "Nocedal–Wright, Theorems 11.6 and 11.7: Theorem 11.7": "follows from Theorems 4.5 and 4.6, no declaration of its own",
+    "Nocedal–Wright, Example 13.1: Example 13.1": "checked in verify/NonVacuity.lean, not in the library",
+    "Exhaustive simplicial subdivisions: Lemma VII.5": "a private lemma",
+    "Criticality of DCA cluster points": "names no result of a work",
+    "KKM and Ky Fan's minimax inequality": "names no result of a work",
+    "Coercive variational inequalities": "names no result of a work",
+    "Cyclic monotonicity of linear maps": "names no result of a work",
+}
 
 if __name__ == "__main__":
     main()

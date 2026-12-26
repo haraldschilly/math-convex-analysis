@@ -34,9 +34,9 @@ CI runs all of them on every push.
   `linarith`, `constructor`, `cases`, `aesop`), to derive `False` from the hypotheses of every theorem, and to prove or
   refute every `Prop`-valued definition for all arguments. On 2026-12-26 it scanned 7,748 theorems, 191 predicates and 88
   set-valued definitions without a hit. This is a heuristic: automation cannot prove that hypotheses are consistent.
-- **Concrete data.** `verify/NonVacuity.lean` does that for at least one main theorem of each file (652 examples): it
-  applies them to concrete data (`x²` with step sizes at the edge of the allowed range, the projection onto `[0, 1]`, a
-  ReLU network with given weights, a monotone equilibrium network), so the kernel checks that their hypotheses can hold;
+- **Concrete data.** `verify/NonVacuity.lean` shows for at least one main theorem of each file that its hypotheses can
+  hold (652 examples): it applies the theorems to concrete data (`x²` with step sizes at the edge of the allowed range, the projection onto `[0, 1]`, a
+  ReLU network with given weights, a monotone equilibrium network), so the kernel checks the hypotheses;
   for the files on verified computation the concrete theorems of the library play this role.
 
 None of this checks that a statement says what its docstring claims, or that it matches the cited source. That is the
@@ -68,5 +68,6 @@ the root, run `MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4` in `docbuild`.
 in `docs/references.bib`; a citation `[BC, Theorem 5.5][BC]` (or a bare `[BC]`) links to it on the references page.
 
 `site/book_index.py` makes the index from the citations in the docstrings; its header says how it reads them, and
-`site/test_book_index.py` checks it on known pairs. `site/check_links.py` checks the relative links and anchors of the
+`site/test_book_index.py` checks it on known pairs, requires a minimum size, and fails if an entry of `FINDINGS.md` has no
+row in the index and is not on its list of exceptions. `site/check_links.py` checks the relative links and anchors of the
 Markdown files and of the built site.

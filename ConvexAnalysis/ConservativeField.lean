@@ -692,8 +692,8 @@ theorem IsConservativeField.ae_hasGradientAt (h : IsConservativeField f D) :
   filter_upwards [(isConservativeField_iff_isConservativeMap.1 h).ae_hasFDerivAt μ] with x hx v hv
   exact hasGradientAt_iff_hasFDerivAt.2 (hx _ ⟨v, hv, rfl⟩)
 
-/-- **A conservative field is `{∇f}` almost everywhere** [BoltePauwels2021, Theorem 1]
-[BoltePauwels2021]. -/
+/-- **A conservative field is `{∇f}` almost everywhere** [BoltePauwels2021, Theorem
+1][BoltePauwels2021]. -/
 theorem IsConservativeField.ae_eq_singleton_gradient (h : IsConservativeField f D) :
     ∀ᵐ x ∂μ, D x = {∇ f x} := by
   filter_upwards [h.ae_hasGradientAt μ] with x hx
@@ -712,8 +712,8 @@ section ExamplesMap
 variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup G] [NormedSpace ℝ G] {F : E → G}
 
-/-- **The derivative of a `C¹` map is a conservative mapping**. [BoltePauwels2021, Remark 3 (b)]
-[BoltePauwels2021] says this for differentiable functions; continuity of the derivative is
+/-- **The derivative of a `C¹` map is a conservative mapping**. [BoltePauwels2021, Remark 3
+(b)][BoltePauwels2021] says this for differentiable functions; continuity of the derivative is
 needed here for the closed graph. -/
 theorem isConservativeMap_fderiv (hF : ContDiff ℝ 1 F) :
     IsConservativeMap F (fun x ↦ {fderiv ℝ F x}) where
@@ -798,8 +798,8 @@ theorem isConservativeField_subdifferential_of_convexOn (hf : ConvexOn ℝ univ 
     (clarkeRegularAt_of_convexOn_of_finiteDimensional hf)).congr
     (clarkeSubdifferential_eq_subdifferential_coe_of_finiteDimensional hf)
 
-/-- **The gradient of a `C¹` function is a conservative field**. [BoltePauwels2021, Remark 3 (b)]
-[BoltePauwels2021] says this for differentiable functions; continuity of the gradient is needed
+/-- **The gradient of a `C¹` function is a conservative field**. [BoltePauwels2021, Remark 3
+(b)][BoltePauwels2021] says this for differentiable functions; continuity of the gradient is needed
 here for the closed graph. -/
 theorem isConservativeField_gradient (hf : ContDiff ℝ 1 f) :
     IsConservativeField f (fun x ↦ {∇ f x}) :=
@@ -1266,8 +1266,8 @@ theorem PathDifferentiable.of_clarkeRegularAt (hf : LocallyLipschitz f)
     (hr : ∀ x, ClarkeRegularAt f x) : PathDifferentiable f :=
   ⟨_, isConservativeField_clarkeSubdifferential_of_clarkeRegularAt hf hr⟩
 
-/-- A convex function is path differentiable [BoltePauwels2021, Proposition 2 (i)]
-[BoltePauwels2021]. -/
+/-- A convex function is path differentiable [BoltePauwels2021, Proposition 2
+(i)][BoltePauwels2021]. -/
 theorem PathDifferentiable.of_convexOn (hf : ConvexOn ℝ univ f) : PathDifferentiable f :=
   ⟨_, isConservativeField_subdifferential_of_convexOn hf⟩
 
@@ -1278,8 +1278,8 @@ theorem PathDifferentiable.of_contDiff (hf : ContDiff ℝ 1 f) : PathDifferentia
 /-- The negative of a path differentiable function is path differentiable; with
 `ConvexAnalysis.PathDifferentiable.of_convexOn` and
 `ConvexAnalysis.PathDifferentiable.of_clarkeRegularAt` this covers concave functions and
-functions whose negative is regular [BoltePauwels2021, Proposition 2 (i), (ii)]
-[BoltePauwels2021]. -/
+functions whose negative is regular [BoltePauwels2021, Proposition 2 (i),
+(ii)][BoltePauwels2021]. -/
 theorem PathDifferentiable.neg (hf : PathDifferentiable f) : PathDifferentiable (-f) :=
   let ⟨_, h⟩ := hf
   ⟨_, h.neg⟩
@@ -1415,10 +1415,10 @@ theorem isConservativeMap_backpropJacobians {n : ℕ}
 /-- **Backpropagation Jacobians are the derivative almost everywhere**: if `D k i` is a
 conservative field of the activation `σ k i`, then for almost every input `x` every
 backpropagation Jacobian at `x` is the derivative of the network, with one exceptional set for
-all choices. This is Theorem 1 applied to Theorem 8 of [BoltePauwels2021][BoltePauwels2021]
-(`ConvexAnalysis.isConservativeMap_backpropJacobians`), which needs no definability; under
-definability [BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021] describe the exceptional set
-as a finite union of manifolds of dimension `< d`. -/
+all choices. This is [BoltePauwels2021, Theorem 1][BoltePauwels2021] applied to [BoltePauwels2021,
+Theorem 8][BoltePauwels2021] (`ConvexAnalysis.isConservativeMap_backpropJacobians`), which needs no
+definability; under definability [BoltePauwels2021, Corollaries 5, 6][BoltePauwels2021] describe the
+exceptional set as a finite union of manifolds of dimension `< d`. -/
 theorem ae_forall_hasFDerivAt_backpropJacobians (μ : Measure (EuclideanSpace ℝ (ι 0)))
     [μ.IsAddHaarMeasure] {n : ℕ} (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) :
     ∀ᵐ x ∂μ, ∀ A ∈ backpropJacobians W b σ D n x,

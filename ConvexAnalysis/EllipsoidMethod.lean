@@ -886,9 +886,9 @@ theorem exists_sub_le_of_two_mul_le_one (h : IsEllipsoidRun f Q y g H)
   exact ⟨j, hj, hjQ, hle.trans (by
     rw [mul_assoc M (2 * R)]; exact mul_le_mul_of_nonneg_left h4 hM0)⟩
 
-/-- **[Nesterov, Theorem 3.2.11][Nesterov] as printed, for large `k`**: with the Lipschitz condition
-on `B(c, R)` and the constant `M R`, the bound holds if `k` satisfies the condition of
-`exists_sub_le_of_two_pow_mul_le` and the right-hand side is at most `M R`, that is,
+/-- **A special case of [Nesterov, Theorem 3.2.11][Nesterov] as printed, for large `k`**: with the
+Lipschitz condition on `B(c, R)` and the constant `M R`, the bound holds if `k` satisfies the
+condition of `exists_sub_le_of_two_pow_mul_le` and the right-hand side is at most `M R`, that is,
 `(1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n) ≤ 1`. -/
 theorem exists_sub_le_of_two_pow_mul_le_of_le_one (h : IsEllipsoidRun f Q y g H)
     (hd : 2 ≤ Module.finrank ℝ E) (hR : 0 < R) (hH : H 0 = R ^ 2 • 1)

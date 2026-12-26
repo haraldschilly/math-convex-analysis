@@ -9,6 +9,7 @@ real Hilbert spaces, finite-dimensional only where the proof needs it, and about
 plan follows Bauschke–Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert Spaces* (2nd ed., 2017), and
 adds topics from further textbooks on optimization.
 
+<!-- website: omit -->
 | To … | see |
 |---|---|
 | use the library in your project | [Getting started](GETTING_STARTED.md): dependency, setting, a table of goals and theorems |
@@ -19,6 +20,7 @@ adds topics from further textbooks on optimization.
 | see what a theorem uses and what uses it | [Declaration map](https://dev.harald.schil.ly/math-convex-analysis/leanviz/) |
 
 The [website](https://dev.harald.schil.ly/math-convex-analysis/) has all of these in one place.
+<!-- website: end -->
 
 ## Example
 
@@ -59,15 +61,15 @@ The first column links to the list of files, the last one to a few main theorems
 
 | Topic | Includes | Main theorems, for example |
 |---|---|---|
-| [Convex functions and subdifferentials](CONTENTS.md#convex-functions-and-subdifferentials) | subgradients of `f : H → EReal`, Fermat's rule, sum and chain rules, the max rule, ε-subdifferentials | [`IsProper.zero_mem_subdifferential_iff`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsProper.zero_mem_subdifferential_iff), [`subdifferential_add`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.subdifferential_add), [`subdifferential_add_comp_continuousLinearMap`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.subdifferential_add_comp_continuousLinearMap) |
-| [Conjugation, duality, optimality conditions](CONTENTS.md#conjugation-duality-and-optimality-conditions) | Fenchel–Moreau and Fenchel–Rockafellar, Lagrangian duality and KKT, linear and quadratic programs, nonlinear programs with penalty, SQP, filter and interior-point methods | [`ConvexFun.fenchelConjugate_fenchelConjugate_eq`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.ConvexFun.fenchelConjugate_fenchelConjugate_eq), [`exists_kkt_of_isMinOn`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_kkt_of_isMinOn), [`exists_lp_strong_duality`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_lp_strong_duality), [`IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt), [`sqp_quadratic`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.sqp_quadratic) |
-| [Proximal and monotone operators](CONTENTS.md#proximal-and-monotone-operators) | proximal maps, Moreau envelopes, resolvents, Minty's theorem, sums of maximal monotone operators, variational inequalities | [`ConvexFun.isProxAt_prox`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.ConvexFun.isProxAt_prox), [`IsMonotoneOp.isMaximalMonotone_iff_forall_resolvent_nonempty`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsMonotoneOp.isMaximalMonotone_iff_forall_resolvent_nonempty), [`ConvexFun.isMaximalMonotone_subdifferential`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.ConvexFun.isMaximalMonotone_subdifferential) |
-| [Algorithms and their convergence](CONTENTS.md#algorithms-and-their-convergence) | gradient, subgradient and proximal methods, FISTA, operator splitting, ADMM, line search, trust regions, BFGS, conjugate gradients, derivative-free and stochastic methods | [`gradientDescent_rate`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.gradientDescent_rate), [`fista_rate`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.fista_rate), [`IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace), [`admm_exists_tendsto_toWeakSpace`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.admm_exists_tendsto_toWeakSpace), [`bfgs_tendsto`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.bfgs_tendsto) |
+| [Convex functions and subdifferentials](CONTENTS.md#convex-functions-and-subdifferentials) | subgradients of `f : H → EReal`, Fermat's rule, sum and chain rules, the max rule, ε-subdifferentials | [`IsProper.zero_mem_subdifferential_iff`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsProper.zero_mem_subdifferential_iff), [`subdifferential_add`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.subdifferential_add) |
+| [Conjugation, duality, optimality conditions](CONTENTS.md#conjugation-duality-and-optimality-conditions) | Fenchel–Moreau and Fenchel–Rockafellar, Lagrangian duality and KKT, linear and quadratic programs, nonlinear programs with penalty, SQP, filter and interior-point methods | [`ConvexFun.fenchelConjugate_fenchelConjugate_eq`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.ConvexFun.fenchelConjugate_fenchelConjugate_eq), [`IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt) |
+| [Proximal and monotone operators](CONTENTS.md#proximal-and-monotone-operators) | proximal maps, Moreau envelopes, resolvents, Minty's theorem, sums of maximal monotone operators, variational inequalities | [`IsMonotoneOp.isMaximalMonotone_iff_forall_resolvent_nonempty`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsMonotoneOp.isMaximalMonotone_iff_forall_resolvent_nonempty), [`ConvexFun.isMaximalMonotone_subdifferential`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.ConvexFun.isMaximalMonotone_subdifferential) |
+| [Algorithms and their convergence](CONTENTS.md#algorithms-and-their-convergence) | gradient, subgradient and proximal methods, FISTA, operator splitting, ADMM, line search, trust regions, BFGS, conjugate gradients, derivative-free and stochastic methods | [`fista_rate`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.fista_rate), [`IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace) |
 | [Nonsmooth analysis](CONTENTS.md#nonsmooth-analysis) | Ekeland's principle, Clarke's generalized gradient and its calculus | [`exists_forall_lt_add_mul_dist`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_forall_lt_add_mul_dist), [`clarkeSubdifferential_eq_convexHull_gradientLimits`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.clarkeSubdifferential_eq_convexHull_gradientLimits) |
 | [Nonconvex analysis](CONTENTS.md#nonconvex-analysis) | Fréchet and limiting subdifferentials, the Kurdyka–Łojasiewicz property, PALM | [`palm_exists_tendsto_of_isKLFunction`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.palm_exists_tendsto_of_isKLFunction) |
-| [Fixed points and games](CONTENTS.md#fixed-points-and-games) | from Brouwer and Schauder to Kakutani–Fan–Glicksberg, Ky Fan's inequality, Nash equilibria | [`exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_isFixedPt_of_isCompact_of_convex_of_finiteDimensional), [`exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_locallyConvexSpace), [`exists_isNashEquilibrium`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_isNashEquilibrium) |
+| [Fixed points and games](CONTENTS.md#fixed-points-and-games) | from Brouwer and Schauder to Kakutani–Fan–Glicksberg, Ky Fan's inequality, Nash equilibria | [`exists_mem_self_of_isClosed_graph_of_locallyConvexSpace`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_mem_self_of_isClosed_graph_of_locallyConvexSpace), [`exists_isNashEquilibrium`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.exists_isNashEquilibrium) |
 | [Neural networks](CONTENTS.md#neural-networks) | activations as proximal maps, equilibrium networks, backpropagation at kinks, robustness certificates | [`existsUnique_isFixedPt_layer`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.existsUnique_isFixedPt_layer), [`ae_forall_hasFDerivAt_layeredNetwork`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.ae_forall_hasFDerivAt_layeredNetwork) |
-| [Newton-type and interval methods, global optimization](CONTENTS.md#newton-type-methods-interval-methods-and-global-optimization) | Newton–Kantorovich, interval Newton, verified computation, complexity bounds, cutting planes, mirror descent, branch and bound, concave and d.c. programs | [`newton_kantorovich`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.newton_kantorovich), [`existsUnique_eq_zero_of_intervalNewton_subset`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.existsUnique_eq_zero_of_intervalNewton_subset), [`BranchAndBound.IsRun.isMinOn_of_mapClusterPt`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt), [`IsPiyavskiiRun.exists_isMinOn_and_tendsto`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.IsPiyavskiiRun.exists_isMinOn_and_tendsto) |
+| [Newton-type and interval methods, global optimization](CONTENTS.md#newton-type-methods-interval-methods-and-global-optimization) | Newton–Kantorovich, interval Newton, verified computation, complexity bounds, cutting planes, mirror descent, branch and bound, concave and d.c. programs | [`newton_kantorovich`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.newton_kantorovich), [`BranchAndBound.IsRun.isMinOn_of_mapClusterPt`](https://dev.harald.schil.ly/math-convex-analysis/leanviz/#/d/ConvexAnalysis.BranchAndBound.IsRun.isMinOn_of_mapClusterPt) |
 
 [`FINDINGS.md`](FINDINGS.md) lists statements in the literature that the formalization showed to be false as stated, gaps
 in published proofs, and results proved here under weaker hypotheses than in their source. [`ROADMAP.md`](ROADMAP.md)
@@ -108,8 +110,8 @@ lake build ConvexAnalysis --wfail    # any warning, including `sorry`, fails the
 Toolchain and Mathlib follow Mathlib master; the exact commit is pinned in `lake-manifest.json`. CI checks on every push
 that no declaration uses an axiom beyond `propext`, `Classical.choice` and `Quot.sound`, searches for theorems whose
 hypotheses contradict each other, applies main theorems to concrete data, builds the examples, and re-checks the
-library with con-leche, an external checker, and Tenet, an independent kernel. [`CHECKS.md`](CHECKS.md) describes these checks, what they do not
-show, and how to build the website.
+library with con-leche, an external checker; the website build on `main` also uses Tenet, an independent kernel.
+[`CHECKS.md`](CHECKS.md) describes these checks, what they do not show, and how to build the website.
 
 ## Papers
 
@@ -136,10 +138,9 @@ and whether it matches the cited source, is checked by independent AI review age
 reading every statement; the author sets the goals and makes the decisions. Contributions to Mathlib,
 if any, follow Mathlib's own rules on AI use.
 
-In practice a lead agent plans the work from `ROADMAP.md`, helper agents draft independent files in parallel, and the
-lead integrates, builds and commits them. After each milestone, or a substantial part of one, an independent review
-agent checks the new statements against the literature, the hypotheses, the definitions and the API; `ROADMAP.md`
-records every review and what it changed.
+In practice a lead agent plans the work in `ROADMAP.md` as work packages. A helper agent does one package at a time, and
+an independent review agent then checks the new statements against the literature, the hypotheses, the definitions and the
+API; `ROADMAP.md` records every review and what it changed.
 
 ## License
 

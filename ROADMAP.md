@@ -4784,20 +4784,28 @@ numbers and the scopes there stay.
      - *Index of cited results* (`book-index.html` on the website): from results in books and papers to the Lean names
        whose docstrings cite them, made in the website build by `site/book_index.py` from the docstrings of the compiled
        library (`tools/Docstrings.lean`). It separates citations in the first sentence of a docstring from later ones,
-       tags a relation only where the words next to the citation state it (special case, proof, corrected, compare, a
-       statement that fails, ...), and links the entries of `FINDINGS.md` on the result. Without a tag it promises
+       tags a relation only where the words next to the citation state it (special case, step, corrected, counterexample,
+       for comparison, ...), and links the entries of `FINDINGS.md` on the result. Without a tag it promises
        nothing about how close the Lean statement is to the printed one, and the page says so. `site/test_book_index.py`
        checks known pairs.
-     - *README* of 144 lines; the file tables are in [`CONTENTS.md`](CONTENTS.md), the description of the checks and of
+     - *README* of 147 lines; the file tables are in [`CONTENTS.md`](CONTENTS.md), the description of the checks and of
        the website build in [`CHECKS.md`](CHECKS.md). A table of topics links main theorems in the declaration map.
-     - *Website*: navigation with Getting started, Contents and Index; Roadmap, Design and Build and checks are in the
+     - *Website*: navigation with Getting started, Examples, Contents and Book index; Roadmap, Design and Build and checks are in the
        footer. List items with several paragraphs are now rendered as on GitHub (two entries of `FINDINGS.md` had lost
        their place in the list).
      - *Links*: `site/check_links.py` checks the Markdown files and the built site, in CI through `verify/check_site.sh`
        (with stand-ins for the API documentation and the map) and in the website build with the real parts.
      - Left out: sections, chapters and pages are not in the index, since docstrings cite them only where no single result
-       fits; the stored reviews in `research/` are not checked for links, because they describe older versions; there is
-       no search field on the page of the index.
+       fits; the stored reviews in `research/` are not checked for links, because they describe older versions.
+     - *Review* (`research/usability/review-U2-claude.md`, 13 findings, all acted on). 41 citations in docstrings had a
+       space or a line break between their brackets and were read neither by the index nor by doc-gen4; they are joined,
+       and `verify/check_sources.sh` rejects new ones. The tag "caveat", which reacted to any "fails", is replaced by
+       "counterexample", set only by fixed phrases next to the citation (listed in `AGENTS.md`); "converse" and "step" are
+       new, and about 60 passages were reworded to these phrases or cite the result itself (`[NW, Theorem 17.3][NW]`
+       and not "Theorem 17.3 of [NW]"). The index marks definitions, folds long rows, has an anchor for every row and a
+       filter box, and begins with what an entry does not promise. The test requires a minimum size and accounts for
+       every entry of `FINDINGS.md`; the links into the declaration map are checked against the data of the map. No tag
+       is required in docstrings: an entry without one still says nothing about its agreement with the book.
 3. **M21** (Bregman distances, Legendre functions, the rest of Beck; continues M19-F), **M27** (semialgebraic functions
    and the KL property), **M20** (polyhedral theory and relative interiors), **M26** (Clarke's calculus for sets and
    vector maps). After every milestone or two a docking pass and a paper update.

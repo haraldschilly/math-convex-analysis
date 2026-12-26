@@ -125,8 +125,8 @@ only at one cluster point, so the uniformized KL property is not needed for conv
 
 For the proximal point method the iterates are hypotheses `IsProxAt (γ k f) (x (k + 1)) (x k)`;
 they exist for lower semicontinuous `f` bounded below in finite dimension
-(`ConvexAnalysis.LowerSemicontinuous.exists_isProxAt_const_mul`). [ABS, Theorem 4.2]
-[AttouchBolteSvaiter2013] treats an inexact method and assumes `f` continuous on its domain; for
+(`ConvexAnalysis.LowerSemicontinuous.exists_isProxAt_const_mul`). [ABS, Theorem
+4.2][AttouchBolteSvaiter2013] treats an inexact method and assumes `f` continuous on its domain; for
 exact steps lower semicontinuity suffices, by the argument of
 [ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013], and `f` need not be bounded below: it is bounded
 below along the iterates because the values converge along a subsequence.

@@ -5,10 +5,10 @@
 # 2. The index of cited results: how citations are read, and known pairs (site/test_book_index.py).
 # 3. site/build.py builds the site from stand-ins for doc-gen4's output and for the map. The stand-ins have the
 #    pages and the anchors that doc-gen4 makes: a page per module at the path of the module, an anchor with the
-#    full name per declaration, `ref_KEY` for each entry of docs/references.bib.
+#    full name per declaration, `ref_KEY` for each entry of docs/references.bib. The map has the list of names.
 # 4. All links and anchors of the built pages (site/check_links.py --site).
 # The website build in .github/workflows/docs.yml repeats 2 to 4 with the real parts, so it finds a difference between
-# doc-gen4 and the stand-ins.
+# doc-gen4 or LeanViz and the stand-ins.
 # With an argument, the site is written to that directory and kept.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
@@ -19,7 +19,7 @@ python3 site/check_links.py
 lake env lean tools/Docstrings.lean > "$tmp/docstrings.json"
 python3 site/test_book_index.py "$tmp/docstrings.json"
 python3 - "$tmp" <<'PY'
-import collections, html, json, pathlib, re, sys
+import collections, gzip, html, json, pathlib, re, sys
 tmp = pathlib.Path(sys.argv[1])
 pages = collections.defaultdict(list)
 for m in re.findall(r"^public import (ConvexAnalysis[\w.]*)|^import (ConvexAnalysis[\w.]*)",
@@ -34,7 +34,11 @@ for module, ids in pages.items():
     path = tmp / "doc" / (module.replace(".", "/") + ".html")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(f'<div id="{html.escape(i)}"></div>\n' for i in ids), encoding="utf-8")
-(tmp / "leanviz").mkdir()
+names = [n for ids in pages.values() for n in ids]
+bundle = tmp / "leanviz" / "data" / "stand-in"
+bundle.mkdir(parents=True)
+(bundle.parent / "projects.json").write_text(json.dumps([{"slug": bundle.name}]), encoding="utf-8")
+(bundle / "names.txt.gz").write_bytes(gzip.compress("\n".join(names).encode()))
 (tmp / "leanviz" / "index.html").write_text("", encoding="utf-8")
 PY
 python3 site/build.py "$out" --docstrings "$tmp/docstrings.json" --api-docs "$tmp/doc" --leanviz "$tmp/leanviz"

@@ -785,8 +785,8 @@ theorem IsFilterRun.mem_of_mapClusterPt (hα0 : 0 < α) (hα1 : α < 1) (h0 : �
   linarith
 
 omit hr in
-/-- The margin `θ t = min (t ^ 2) ε` of the modified algorithm [GKV, Section 4.2]
-[GonzagaKarasVanti2004], `ε > 0`, satisfies the hypotheses on `θ`. -/
+/-- The margin `θ t = min (t ^ 2) ε` of the modified algorithm [GKV, Section
+4.2][GonzagaKarasVanti2004], `ε > 0`, satisfies the hypotheses on `θ`. -/
 theorem min_sq_margin {ε : ℝ} (hε : 0 < ε) :
     (∀ t : ℝ, 0 ≤ t → 0 ≤ min (t ^ 2) ε) ∧
       (∀ η > 0, ∃ δ > 0, ∀ t : ℝ, 0 ≤ t → t < δ → min (t ^ 2) ε ≤ η * √t) ∧

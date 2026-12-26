@@ -1124,8 +1124,8 @@ theorem isNormal_partialFalkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f 
   rw [hbd]
   linarith
 
-/-- **Algorithm VIII.2 of [HT] has a run**: the best-first run on the boxes cut by the ω-subdivision
-that evaluates the points `pt`. -/
+/-- **[HT, Algorithm VIII.2][HT] has a run**: the best-first run on the boxes cut by the
+ω-subdivision that evaluates the points `pt`. -/
 theorem isRun_partialFalkSoland (hab : a ≤ b) (hfc : ∀ j, ConcaveOn ℝ (Icc (a j) (b j)) (f j))
     (hf : ∀ j, ContinuousOn (f j) (Icc (a j) (b j))) (hΩ : ∀ z ∈ Ω, z.1 ∈ Icc a b)
     (hne : Ω.Nonempty) (hg : BddBelow ((fun z ↦ g z.2) '' Ω))

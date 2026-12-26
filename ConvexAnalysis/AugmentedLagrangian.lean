@@ -366,9 +366,9 @@ theorem IsKKTPoint.eventually_augmentedLagrangian_lt
   have : 0 < ‖y - x‖ := norm_pos_iff.2 (sub_ne_zero.2 hy')
   nlinarith [mul_pos hσ (pow_pos this 2)]
 
-/-- The multiplier matters in [NW, Theorem 17.5][NW]: for `min -y²` subject to `y² = 0` on `ℝ`,
-`0` is a KKT point with every multiplier `λ` (LICQ fails) and the second-order sufficient
-conditions hold exactly for `λ < -1` (`L(y, λ) = -(1 + λ) y²`); with `λ = -2`,
+/-- **An exact multiplier is needed** (compare [NW, Theorem 17.5][NW]): for `min -y²` subject to
+`y² = 0` on `ℝ`, `0` is a KKT point with every multiplier `λ` (LICQ fails) and the second-order
+sufficient conditions hold exactly for `λ < -1` (`L(y, λ) = -(1 + λ) y²`); with `λ = -2`,
 `L_A(y, -2; μ) = y² + (μ / 2) y⁴`, but with `λ = 0` the augmented Lagrangian
 `L_A(y, 0; μ) = -y² + (μ / 2) y⁴` has no local minimum at `0` for any `μ`. -/
 theorem not_isLocalMin_augmentedLagrangian_neg_sq (μ : ℝ) :

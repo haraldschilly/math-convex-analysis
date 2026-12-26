@@ -225,7 +225,7 @@ theorem exists_noise_inner_forwardDiffGradient_eq (b : OrthonormalBasis ι ℝ H
   simp only [hne, ite_true, ite_false]
   norm_num
 
-/-- **The bound of [NW, Exercise 9.13][NW] is false**: in dimension at least `1`, for every point
+/-- **[NW, Exercise 9.13][NW] is false as stated**: in dimension at least `1`, for every point
 `x` and every increment `ε > 0`, it is not true that `|(∇_ε f x - ∇h x)ᵢ| ≤ L ε + η / ε` for all
 `f = h + φ` with an `L`-Lipschitz gradient of `h`, `|φ| ≤ η`, and all `i`. It fails for `h = 0`,
 `L = 0`, `η = 1` and the noise of `ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq`. Here

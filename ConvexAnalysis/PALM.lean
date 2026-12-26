@@ -435,8 +435,8 @@ theorem lowerSemicontinuousAt_prod_add {w : WithLp 2 (H × K)} (hf : LowerSemico
       (hg.comp (WithLp.continuous_snd 2 H K).continuousAt))
     (continuous_coe_real_ereal.continuousAt.comp hΦ).lowerSemicontinuousAt
 
-/-- **The steps of PALM tend to `0` near a cluster point** ([BST, Lemma 3.3 (ii)]
-[BolteSabachTeboulle2014] without a lower bound of `Ψ`): under the hypotheses of
+/-- **The steps of PALM tend to `0` near a cluster point** ([BST, Lemma 3.3
+(ii)][BolteSabachTeboulle2014] without a lower bound of `Ψ`): under the hypotheses of
 `ConvexAnalysis.palm_add_mul_norm_sub_sq_le`, with `f`, `g` finite somewhere, if `w` is a cluster
 point of the iterates, `f` and `g` are lower semicontinuous at `w.fst` and `w.snd` and
 `f w.fst, g w.snd > ⊥`, then `‖z (k + 1) - z k‖ → 0`, in any real Hilbert spaces. -/

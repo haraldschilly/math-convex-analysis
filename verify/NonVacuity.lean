@@ -13911,7 +13911,7 @@ section RectangularBranchAndBound
 
 open Topology BranchAndBound Box
 
-/-- The polytope of Example VII.2 of [HT, Section VII.4.4][HT] (from Kalantari and Rosen), with
+/-- The polytope of [HT, Example VII.2, Section VII.4.4][HT] (from Kalantari and Rosen), with
 the vertices `(0, 1)`, `(4, 0)`, `(8, 2)`, `(7, 3)`, `(2, 4)`. -/
 abbrev rbD : Set (Fin 2 → ℝ) :=
   {y | y 0 + y 1 ≤ 10} ∩ {y | y 0 + 5 * y 1 ≤ 22} ∩ {y | -3 * y 0 + 2 * y 1 ≤ 2} ∩
@@ -14026,8 +14026,8 @@ example := exists_isMinOn_and_tendsto_falkSoland (f := rbF) (D := rbD) (a := rbA
 abbrev rbKR : (Fin 2 → ℝ) × (Fin 2 → ℝ) → Fin 2 × ℝ :=
   midpointRule fun B j ↦ ![2, 8] j * (B.2 j - B.1 j) ^ 2 / 8
 
-/-- **The algorithm of Kalantari and Rosen on Example VII.2** (Algorithm VII.7 of
-[HT, Section VII.4.3][HT]): the best-first run with rule (ii) and the estimates (49) converges. -/
+/-- **The algorithm of Kalantari and Rosen on Example VII.2** ([HT, Algorithm VII.7, Section
+VII.4.3][HT]): the best-first run with rule (ii) and the estimates (49) converges. -/
 example :=
   have hc : (0 : Fin 2 → ℝ) ≤ ![2, 8] := fun j ↦ by fin_cases j <;> norm_num
   exists_isMinOn_and_tendsto_kalantariRosen (q := 0) (c := ![2, 8]) (D := rbD) (a := rbA)

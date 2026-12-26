@@ -73,11 +73,10 @@ The declarations are in the namespaces `ConvexAnalysis.BranchAndBound` and `Conv
 * `ConvexAnalysis.BranchAndBound.IsCutoffList D f S β U L`: `L` is a **breadth-first list with
   the cut-off test**, generation by generation: the nodes of the list `k + 1` are children of
   nodes of the list `k` with `β q ≤ U (k + 1)`, and every such child whose feasible part contains
-  a global minimizer is kept (the list of Algorithm 11.1 of
-  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]; the cut-off idea is from
-  [Ichida–Fujii][IchidaFujii1979]). Instances: `ConvexAnalysis.BranchAndBound.cutoffList β U`,
-  which keeps all children that pass the test, and the method
-  `ConvexAnalysis.BranchAndBound.cutoffNodes D S β u` with the upper bounds
+  a global minimizer is kept (the list of [Moore–Kearfott–Cloud, Algorithm 11.1, Section
+  11.2.1][MooreKearfottCloud2009]; the cut-off idea is from [Ichida–Fujii][IchidaFujii1979]).
+  Instances: `ConvexAnalysis.BranchAndBound.cutoffList β U`, which keeps all children that pass the
+  test, and the method `ConvexAnalysis.BranchAndBound.cutoffNodes D S β u` with the upper bounds
   `ConvexAnalysis.BranchAndBound.cutoffUpper D S β u`, the least of the upper bounds `u q` of the
   feasible nodes generated so far, which also deletes the children without a feasible point.
 * `ConvexAnalysis.BranchAndBound.lipschitzBound f K a b`,
@@ -171,7 +170,7 @@ infimum `m` of `f` on `D` (`IsGLB (f '' D) m`; no minimizer needs to exist):
 * `ConvexAnalysis.BranchAndBound.IsCutoffList.subset_iUnion`,
   `ConvexAnalysis.BranchAndBound.IsCutoffList.tendsto_hausdorffDist`: **the breadth-first list
   with the cut-off test**. If `U k` is at least the minimum, no global minimizer is lost (as
-  stated after Algorithm 11.1 of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]),
+  stated after [Moore–Kearfott–Cloud, Algorithm 11.1, Section 11.2.1][MooreKearfottCloud2009]),
   and if moreover `U k` tends to the minimum, the union of the feasible parts of the listed sets
   converges to the set of minimizers in the Hausdorff distance;
   `ConvexAnalysis.BranchAndBound.IsCutoffList.tendsto_hausdorffDist_of_nonempty`: so do the whole
@@ -321,14 +320,13 @@ For any bounds on the bisection tree of a box in `n` dimensions:
   local minimizer of the objective; it does not show that no point of the box beats the
   incumbent, which the deletion rule here needs, and it misses minimizers on the boundary of `D`,
   which need not be local minimizers. It is therefore not used.
-* Cut-off test. A queue processed first in, first out, as in Algorithm 11.1 of
-  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], handles the nodes of any tree
-  generation by generation; on the bisection tree all boxes of one depth have the same edge
-  lengths, so this is also the order of largest width first. For a fixed sequence `U` of upper
-  bounds, one per generation, the generations are exactly `cutoffList β U`
-  (`ConvexAnalysis.BranchAndBound.cutoffList`). Algorithm 11.1 updates its upper bound `UF*` box
-  by box, so that a child may be tested against an earlier, larger value; its lists are still
-  breadth-first lists with the cut-off test in the sense of
+* Cut-off test. A queue processed first in, first out, as in [Moore–Kearfott–Cloud, Algorithm 11.1,
+  Section 11.2.1][MooreKearfottCloud2009], handles the nodes of any tree generation by generation;
+  on the bisection tree all boxes of one depth have the same edge lengths, so this is also the order
+  of largest width first. For a fixed sequence `U` of upper bounds, one per generation, the
+  generations are exactly `cutoffList β U` (`ConvexAnalysis.BranchAndBound.cutoffList`). Algorithm
+  11.1 updates its upper bound `UF*` box by box, so that a child may be tested against an earlier,
+  larger value; its lists are still breadth-first lists with the cut-off test in the sense of
   `ConvexAnalysis.BranchAndBound.IsCutoffList`, with `U (k + 1)` the value of `UF*` before the
   boxes of generation `k` are processed (every value a child of generation `k + 1` is tested
   against is at most that, and at least the minimum), which only asks that no child that contains
@@ -1557,11 +1555,11 @@ theorem IsNormal.of_tendsto (h : ∀ p : ℕ → List ι, (∀ n, ∃ i, p (n + 
     IsNormal D f S β pt := fun p hp hne _ hε ↦
   ((h p hp hne).eventually (gt_mem_nhds hε)).frequently
 
-/-- **Exhaustive subdivisions are normal** ([HT, Corollary VII.5 (1)][HT] for simplices; its
-conical analogue [HT, Corollary VII.1 (1)][HT] concerns cones, whose sets do not shrink, and is
-not covered here): on an exhaustive subdivision, bounds that are consistent along nested sequences
-are normal for every choice of feasible points `pt p ∈ S p ∩ D` of the nodes with a feasible
-point; the gap even tends to `0`. -/
+/-- **Exhaustive subdivisions are normal** ([HT, Corollary VII.5 (1)][HT] for simplices): on an
+exhaustive subdivision, bounds that are consistent along nested sequences are normal for every
+choice of feasible points `pt p ∈ S p ∩ D` of the nodes with a feasible point; the gap even tends to
+`0`. The conical analogue [HT, Corollary VII.1 (1)][HT] concerns cones, whose sets do not shrink,
+and is not covered here. -/
 theorem IsConsistentOnPaths.isNormal (hc : IsConsistentOnPaths D f S β) (hex : IsExhaustive S)
     (hpt : ∀ p, (S p ∩ D).Nonempty → pt p ∈ S p ∩ D) : IsNormal D f S β pt :=
   IsNormal.of_tendsto fun p hp hne ↦
@@ -1669,10 +1667,10 @@ bounds `U`: the list `0` is the root; the nodes of the list `k + 1` are children
 list `k` whose bound is at most `U (k + 1)`; and a child of a listed node whose feasible part
 contains a global minimizer of `f` on `D` is kept if its bound is at most `U (k + 1)`. Any other
 child may be deleted, for example a child without a feasible point or a child that another test
-shows to contain no global minimizer. The list of Algorithm 11.1 of
-[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], generation by generation, is an
-instance, with the upper bound `U (k + 1)` the value of their bound `UF*` when the last box of
-generation `k` was split; the theorems below hold for every such list. -/
+shows to contain no global minimizer. The list of [Moore–Kearfott–Cloud, Algorithm 11.1, Section
+11.2.1][MooreKearfottCloud2009], generation by generation, is an instance, with the upper bound
+`U (k + 1)` the value of their bound `UF*` when the last box of generation `k` was split; the
+theorems below hold for every such list. -/
 structure IsCutoffList {X : Type*} (D : Set X) (f : X → ℝ) (S : List ι → Set X)
     (β : List ι → ℝ) (U : ℕ → ℝ) (L : ℕ → Finset (List ι)) : Prop where
   /-- The first list is the root. -/
@@ -1687,8 +1685,8 @@ open scoped Classical in
 /-- The **breadth-first list with the cut-off test**, generation by generation: the list `k + 1`
 consists of the children of the nodes of the list `k` whose lower bound `β q` is at most the
 upper bound `U (k + 1)` of the minimum; the others are deleted. For a fixed sequence `U`, a
-queue processed first in, first out gives exactly these generations; Algorithm 11.1 of
-[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009] updates its upper bound box by
+queue processed first in, first out gives exactly these generations; [Moore–Kearfott–Cloud,
+Algorithm 11.1, Section 11.2.1][MooreKearfottCloud2009] updates its upper bound box by
 box, which `ConvexAnalysis.BranchAndBound.IsCutoffList` covers. The cut-off idea is from
 [Ichida and Fujii][IchidaFujii1979]. `ConvexAnalysis.BranchAndBound.cutoffNodes` also deletes
 the children without a feasible point and computes the upper bounds. -/
@@ -1818,7 +1816,7 @@ theorem IsCutoffList.tendsto_hausdorffDist (hL : IsCutoffList D f S β U L)
 omit [DecidableEq ι] in
 /-- **The whole sets of the list converge** to the set of global minimizers in the Hausdorff
 distance if the list contains only nodes with a feasible point, as when the test for
-infeasibility of Algorithm 11.1 of [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]
+infeasibility of [Moore–Kearfott–Cloud, Algorithm 11.1, Section 11.2.1][MooreKearfottCloud2009]
 is exact (`ConvexAnalysis.BranchAndBound.cutoffNodes`). Without it, sets without feasible points
 may stay in the list. -/
 theorem IsCutoffList.tendsto_hausdorffDist_of_nonempty (hL : IsCutoffList D f S β U L)
@@ -1861,14 +1859,14 @@ open scoped Classical in
 and the upper bound `U k`. The children of the list with a feasible point are generated; the
 upper bound of the next generation is the least of `U k` and their values `u q`; and those whose
 lower bound exceeds it are deleted. With `u q` the upper endpoint of an inclusion function on the
-box of `q`, this is the update of `UF*` in Algorithm 11.1 of
-[Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009], which asks for a feasible center
-of the box instead of a feasible point (either makes `u q` an upper bound of the minimum); with
-`u q = f (pt q)` at a feasible point `pt q`, it is the bound from point values of test 2 there.
-The deletion of children without a feasible point is their test 1 (b), here exact. Algorithm 11.1
-updates `UF*` box by box, so that a box may be tested against an earlier, larger value; here all
-children of a generation are tested against the same value. Both are breadth-first lists with the
-cut-off test (`ConvexAnalysis.BranchAndBound.IsCutoffList`). -/
+box of `q`, this is the update of `UF*` in [Moore–Kearfott–Cloud, Algorithm 11.1, Section
+11.2.1][MooreKearfottCloud2009], which asks for a feasible center of the box instead of a feasible
+point (either makes `u q` an upper bound of the minimum); with `u q = f (pt q)` at a feasible point
+`pt q`, it is the bound from point values of test 2 there. The deletion of children without a
+feasible point is their test 1 (b), here exact. Algorithm 11.1 updates `UF*` box by box, so that a
+box may be tested against an earlier, larger value; here all children of a generation are tested
+against the same value. Both are breadth-first lists with the cut-off test
+(`ConvexAnalysis.BranchAndBound.IsCutoffList`). -/
 noncomputable def cutoffState (D : Set X) (S : List ι → Set X) (β u : List ι → ℝ) :
     ℕ → Finset (List ι) × ℝ
   | 0 => ({[]}, u [])

@@ -122,13 +122,13 @@ section Pairing
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {D : E → Set E}
   {γ γ₁ γ₂ : ℝ → E} {a b c d t : ℝ}
 
-/-- The integrand `t ↦ max_{v ∈ D (γ t)} ⟪v, γ' t⟫` of [BoltePauwels2021, Definition 1]
-[BoltePauwels2021], written `sSup`; for nonempty compact values it is a maximum. -/
+/-- The integrand `t ↦ max_{v ∈ D (γ t)} ⟪v, γ' t⟫` of [BoltePauwels2021, Definition
+1][BoltePauwels2021], written `sSup`; for nonempty compact values it is a maximum. -/
 noncomputable def maxPairing (D : E → Set E) (γ : ℝ → E) (t : ℝ) : ℝ :=
   sSup ((fun v ↦ ⟪v, deriv γ t⟫_ℝ) '' D (γ t))
 
-/-- The integrand `t ↦ min_{v ∈ D (γ t)} ⟪v, γ' t⟫` of [BoltePauwels2021, Definition 1]
-[BoltePauwels2021], written `sInf`; for nonempty compact values it is a minimum. -/
+/-- The integrand `t ↦ min_{v ∈ D (γ t)} ⟪v, γ' t⟫` of [BoltePauwels2021, Definition
+1][BoltePauwels2021], written `sInf`; for nonempty compact values it is a minimum. -/
 noncomputable def minPairing (D : E → Set E) (γ : ℝ → E) (t : ℝ) : ℝ :=
   sInf ((fun v ↦ ⟪v, deriv γ t⟫_ℝ) '' D (γ t))
 
@@ -414,8 +414,8 @@ section Circulation
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {D : E → Set E}
   {f g : E → ℝ} {γ γ₁ γ₂ : ℝ → E} {a b : ℝ}
 
-/-- A **conservative field in the sense of circulations** [BoltePauwels2021, Definition 1]
-[BoltePauwels2021]: `D` has a closed graph and nonempty compact values, and along every absolutely
+/-- A **conservative field in the sense of circulations** [BoltePauwels2021, Definition
+1][BoltePauwels2021]: `D` has a closed graph and nonempty compact values, and along every absolutely
 continuous loop `γ : [0, 1] → E` the circulation `∫₀¹ max_{v ∈ D (γ t)} ⟪v, γ' t⟫ dt` is a Lebesgue
 integral equal to `0`. Integrability is a separate field: Lean's integral of a non-integrable
 function is `0`. Local boundedness is not assumed; `ConvexAnalysis.IsConservativeField` adds it
@@ -529,8 +529,8 @@ theorem ae_maxPairing_eq_minPairing (h : IsCirculationConservative D)
   filter_upwards [this] with t ht hmem
   exact sub_eq_zero.1 (ht hmem)
 
-/-- **The circulation depends only on the endpoints** [BoltePauwels2021, Remark 3 (a)]
-[BoltePauwels2021]. -/
+/-- **The circulation depends only on the endpoints** [BoltePauwels2021, Remark 3
+(a)][BoltePauwels2021]. -/
 theorem integral_maxPairing_eq (h : IsCirculationConservative D)
     (h₁ : AbsolutelyContinuousOnInterval γ₁ 0 1) (h₂ : AbsolutelyContinuousOnInterval γ₂ 0 1)
     (h0 : γ₁ 0 = γ₂ 0) (h1 : γ₁ 1 = γ₂ 1) :
@@ -577,9 +577,9 @@ private theorem sub_eq_integral_unit (hD : IsCirculationConservative D)
   rw [h1, h2]
   ring
 
-/-- **The potential along every curve** [BoltePauwels2021, Definition 2, Remark 3 (a)]
-[BoltePauwels2021]: `f (γ b) - f (γ a) = ∫_a^b max_{v ∈ D (γ t)} ⟪v, γ' t⟫ dt` for every absolutely
-continuous `γ` on `[a, b]`. -/
+/-- **The potential along every curve** [BoltePauwels2021, Definition 2, Remark 3
+(a)][BoltePauwels2021]: `f (γ b) - f (γ a) = ∫_a^b max_{v ∈ D (γ t)} ⟪v, γ' t⟫ dt` for every
+absolutely continuous `γ` on `[a, b]`. -/
 theorem sub_eq_integral (hD : IsCirculationConservative D) (hf : IsCirculationPotential D f)
     (hγ : AbsolutelyContinuousOnInterval γ a b) :
     f (γ b) - f (γ a) = ∫ t in a..b, maxPairing D γ t := by
@@ -599,8 +599,8 @@ theorem sub_eq_integral (hD : IsCirculationConservative D) (hf : IsCirculationPo
   rw [emax, integral_mul_comp_mul_add hc0, e] at h
   simpa [e] using h
 
-/-- **The potential is unique up to a constant** [BoltePauwels2021, Definition 2]
-[BoltePauwels2021]. -/
+/-- **The potential is unique up to a constant** [BoltePauwels2021, Definition
+2][BoltePauwels2021]. -/
 theorem sub_eq_sub (hD : IsCirculationConservative D) (hf : IsCirculationPotential D f)
     (hg : IsCirculationPotential D g) (x y : E) : f y - g y = f x - g x := by
   have hγ := absolutelyContinuousOnInterval_add_smul x (y - x) 0 1

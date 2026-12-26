@@ -12,13 +12,16 @@ declaration, which only the website resolves; here the last part of the name mus
 reviews in `research/` are left out: they describe older versions of the files.
 
 On the website every link of the pages in the top directory is checked, with its anchor, also the links into the API
-documentation. A link `leanviz/#/d/NAME` to the declaration map must name a declaration that the API documentation has.
-The pages of doc-gen4 and the map itself are not searched for links. A link to the public address of the website that is
+documentation. A link `leanviz/#/d/NAME` to the declaration map must name a declaration in the data of the map: LeanViz
+lists its bundles in `leanviz/data/projects.json` and the names of each, one per line, in `data/SLUG/names.txt.gz` (or
+`names.txt`). The pages of doc-gen4 and the map itself are not searched for links. A link to the public address of the website that is
 left in a page means that the part it points to was not built; these links are counted and reported.
 """
 
 import argparse
+import gzip
 import html
+import json
 import re
 import subprocess
 import sys
@@ -116,14 +119,22 @@ def read_page(path: Path) -> Page:
     return page
 
 
+def map_names(leanviz: Path) -> set[str]:
+    """The declarations of the map, from its data."""
+    names: set[str] = set()
+    for project in json.loads((leanviz / "data" / "projects.json").read_text(encoding="utf-8")):
+        packed = leanviz / "data" / project["slug"] / "names.txt.gz"
+        data = gzip.decompress(packed.read_bytes()) if packed.exists() else packed.with_suffix("").read_bytes()
+        names.update(data.decode("utf-8").split("\n"))
+    return names - {""}
+
+
 def check_site(site: Path) -> tuple[int, list[str], Counter]:
     site = site.resolve()
     pages = sorted(site.glob("*.html"))
     if not pages:
         return 0, [f"{site}: no pages"], Counter()
-    names: set[str] = set()
-    for f in (site / "docs").glob("ConvexAnalysis/**/*.html"):
-        names.update(read_page(f).ids)
+    names = map_names(site / "leanviz") if (site / "leanviz").exists() else set()
     count, bad, absent = 0, [], Counter()
     for file in pages:
         page = read_page(file)
@@ -143,7 +154,7 @@ def check_site(site: Path) -> tuple[int, list[str], Counter]:
                 bad.append(f"{file.name}: {href}: no such page")
             elif anchor.startswith("/d/") and target.parent.name == "leanviz":
                 if unquote(anchor[3:]) not in names:
-                    bad.append(f"{file.name}: {href}: no such declaration in the API documentation")
+                    bad.append(f"{file.name}: {href}: no such declaration in the map")
             elif anchor and target.suffix == ".html" and unquote(anchor) not in read_page(target).ids:
                 bad.append(f"{file.name}: {href}: no such anchor")
     return count, bad, absent

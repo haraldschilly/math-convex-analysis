@@ -70,8 +70,8 @@ have it.
 * `ConvexAnalysis.hasFDerivAt_layeredNetwork_backprop`: backpropagation is the Fréchet derivative
   where every activation is differentiable at its pre-activation.
 * `ConvexAnalysis.ae_hasFDerivAt_layeredNetwork_backprop`: **backpropagation returns the
-  derivative almost everywhere** [BernerElbrachterGrohsJentzen2019, Theorem III.1, Section IV]
-  [BernerElbrachterGrohsJentzen2019], for locally Lipschitz activations differentiable outside a
+  derivative almost everywhere** [BernerElbrachterGrohsJentzen2019, Theorem III.1, Section
+  IV][BernerElbrachterGrohsJentzen2019], for locally Lipschitz activations differentiable outside a
   countable set and any choice of derivative at the kinks;
   `ConvexAnalysis.ae_forall_hasFDerivAt_layeredNetwork`: with an exceptional set independent of
   the choice, for activations Lipschitz near the points of countable sets `K k i` and choices that
@@ -120,9 +120,9 @@ pass serves the next steps: a conservative Jacobian collects `jacobianProduct W 
 values `d k i` (`ConvexAnalysis.backpropJacobians` in `ConservativeField.lean`), and a bound on
 the backward pass by interval arithmetic bounds the same product factor by factor. Taking
 `d k i ∈ ∂_C (σ k i) (y_k i)` gives a conservative field only for activations that are path
-differentiable [BoltePauwels2021, Corollary 2, Proposition 2]
-[BoltePauwels2021] (for example convex, Clarke regular or definable ones); for a general Lipschitz
-activation, such as a Volterra-type function, it need not.
+differentiable [BoltePauwels2021, Corollary 2, Proposition 2][BoltePauwels2021] (for example convex,
+Clarke regular or definable ones); for a general Lipschitz activation, such as a Volterra-type
+function, it need not.
 
 The almost-everywhere theorems are proved once, for a parameter `p` in a finite-dimensional space
 (`ConvexAnalysis.ae_forall_hasFDerivAt_paramNetwork`); the derivative in the input is the case
@@ -142,9 +142,9 @@ Lipschitz activations the derivative of `G · i` vanishes almost everywhere on t
 null set (by the coarea formula, or the chain rule of Ambrosio and Dal Maso), which would give
 the theorem for arbitrary locally Lipschitz activations. That is not formalized.
 
-Relation to the literature. [BernerElbrachterGrohsJentzen2019, Theorem III.1]
-[BernerElbrachterGrohsJentzen2019] proves the almost-everywhere statement for ReLU networks in the
-input, for any value of `relu' 0`, by the same induction over the layers with the level-set
+Relation to the literature. [BernerElbrachterGrohsJentzen2019, Theorem
+III.1][BernerElbrachterGrohsJentzen2019] proves the almost-everywhere statement for ReLU networks in
+the input, for any value of `relu' 0`, by the same induction over the layers with the level-set
 lemma; their Section IV extends it to locally Lipschitz activations with countably many points of
 non-differentiability. This file formalizes that result and adds a separate activation and an
 arbitrary choice for each neuron, an exceptional set independent of the choice, the derivative in
@@ -671,8 +671,8 @@ theorem paramBackprop_eq_backprop (n : ℕ) (p : EuclideanSpace ℝ (ι 0)) :
 kinks**: let each activation `σ k i` be Lipschitz near every point of a countable set `K k i`.
 Then for almost every input `x`, for every `σ'` that is the derivative of `σ k i` outside
 `K k i`, `backprop W b σ σ' n x` is the derivative of the network at `x`; the exceptional set does
-not depend on `σ'`. [BernerElbrachterGrohsJentzen2019, Theorem III.1, Section IV]
-[BernerElbrachterGrohsJentzen2019] for one choice of `σ'`. -/
+not depend on `σ'`. [BernerElbrachterGrohsJentzen2019, Theorem III.1, Section
+IV][BernerElbrachterGrohsJentzen2019] for one choice of `σ'`. -/
 theorem ae_forall_hasFDerivAt_layeredNetwork (μ : Measure (EuclideanSpace ℝ (ι 0)))
     [μ.IsAddHaarMeasure] {n : ℕ} {K : ∀ k, ι (k + 1) → Set ℝ}
     (hK : ∀ k < n, ∀ i, (K k i).Countable)
@@ -689,8 +689,8 @@ theorem ae_forall_hasFDerivAt_layeredNetwork (μ : Measure (EuclideanSpace ℝ (
   exact h
 
 /-- **Backpropagation returns the derivative almost everywhere, for every choice of derivative
-at the kinks** [BernerElbrachterGrohsJentzen2019, Theorem III.1, Section IV]
-[BernerElbrachterGrohsJentzen2019]. Let the scalar activations `σ k i` of the first `n` layers be
+at the kinks** [BernerElbrachterGrohsJentzen2019, Theorem III.1, Section
+IV][BernerElbrachterGrohsJentzen2019]. Let the scalar activations `σ k i` of the first `n` layers be
 locally Lipschitz and differentiable outside a countable set, and let `σ' k i t` be the derivative
 of `σ k i` at every `t` where it exists, with arbitrary values at the other points. Then for almost
 every input `x` (for any Haar measure, e.g. Lebesgue measure), `backprop W b σ σ' n x` is the
@@ -836,8 +836,8 @@ variable {ι : ℕ → Type u} [∀ n, Fintype (ι n)] [∀ n, DecidableEq (ι n
   {b : ∀ n, EuclideanSpace ℝ (ι (n + 1))}
 
 /-- **Backpropagation through a ReLU network returns the derivative almost everywhere, for every
-choice of `relu' 0`** [BernerElbrachterGrohsJentzen2019, Theorem III.1]
-[BernerElbrachterGrohsJentzen2019]: at almost every input, for all values `s k i` of `relu' 0`
+choice of `relu' 0`** [BernerElbrachterGrohsJentzen2019, Theorem
+III.1][BernerElbrachterGrohsJentzen2019]: at almost every input, for all values `s k i` of `relu' 0`
 (one for each neuron, also outside the subgradient interval `[0, 1]`) at once. -/
 theorem ae_forall_hasFDerivAt_layeredNetwork_relu (μ : Measure (EuclideanSpace ℝ (ι 0)))
     [μ.IsAddHaarMeasure] (n : ℕ) :

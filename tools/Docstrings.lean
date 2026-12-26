@@ -3,10 +3,12 @@ import ConvexAnalysis
 /-!
 # Docstrings of the library as JSON
 
-Prints a JSON array with one object `{"name", "module", "doc"}` for every public declaration of the
-`ConvexAnalysis` modules that has a docstring, including the fields of structures, in the order of
-the names. Deprecated declarations are left out. `site/book_index.py` builds the index of cited
-results from it; the workflow of the website runs
+Prints a JSON array with one object `{"name", "module", "kind", "doc"}` for every public declaration
+of the `ConvexAnalysis` modules that has a docstring, including the fields of structures, in the
+order of the names. The kind is `theorem` for a proof of a proposition (also an instance or a field)
+and `def` for everything else: definitions, structures and data. Deprecated declarations are left
+out. `site/book_index.py` builds the index of cited results from it; the workflow of the website
+runs
 
     lake env lean tools/Docstrings.lean > docstrings.json
 
@@ -24,9 +26,11 @@ run_cmd do
     for c in data.constNames do
       if isPrivateName c || c.isInternalDetail || Linter.isDeprecated env c then continue
       let some doc ← findDocString? env c | continue
+      let some info := env.find? c | continue
+      let isProof ← liftTermElabM <| Meta.isProp info.type
       out := out.push (c.toString (escape := false), Json.mkObj
         [("name", .str (c.toString (escape := false))), ("module", .str mod.toString),
-          ("doc", .str doc)])
+          ("kind", .str (if isProof then "theorem" else "def")), ("doc", .str doc)])
   if out.isEmpty then
     throwError "no docstrings found in `ConvexAnalysis` modules"
   let sorted := out.qsort fun a b ↦ a.1 < b.1

@@ -120,8 +120,8 @@ theorem isCirculationPotential_spikeField : IsCirculationPotential spikeField fu
   isCirculationConservative_and_isCirculationPotential_spikeField.2
 
 /-- **Conservative fields in the sense of [BoltePauwels2021, Definition 1][BoltePauwels2021] need
-not be locally bounded**, contrary to [BoltePauwels2021, Remark 3 (d)][BoltePauwels2021]: the spike
-field is not locally bounded at `0`. -/
+not be locally bounded** (a counterexample to [BoltePauwels2021, Remark 3 (d)][BoltePauwels2021]):
+the spike field is not locally bounded at `0`. -/
 theorem not_forall_locallyBounded_of_isCirculationConservative :
     ¬∀ D : ℝ → Set ℝ, IsCirculationConservative D →
       ∀ x, ∃ U ∈ 𝓝 x, Bornology.IsBounded (⋃ y ∈ U, D y) :=
@@ -142,8 +142,8 @@ theorem not_forall_locallyBounded_of_hasDerivAt_comp : ¬∀ (f : ℝ → ℝ) (
       (fun _ hγ ↦ ae_hasDerivAt_comp_spikeField hγ) 0)
 
 /-- **The convex hull of the spike field has no closed graph**, so it is not conservative in the
-sense of [BoltePauwels2021, Definition 1][BoltePauwels2021], contrary to the second sentence of
-[BoltePauwels2021, Remark 3 (e)][BoltePauwels2021]: `1 ∈ [0, n + 1] = conv (D (1 / (n + 1)))` and
+sense of [BoltePauwels2021, Definition 1][BoltePauwels2021], a counterexample to [BoltePauwels2021,
+Remark 3 (e)][BoltePauwels2021], second sentence: `1 ∈ [0, n + 1] = conv (D (1 / (n + 1)))` and
 `1 / (n + 1) → 0`, but `conv (D 0) = {0}`. -/
 theorem not_isClosed_graph_convexHull_spikeField :
     ¬IsClosed {p : ℝ × ℝ | p.2 ∈ convexHull ℝ (spikeField p.1)} := by

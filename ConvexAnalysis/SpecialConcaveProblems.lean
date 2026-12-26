@@ -225,9 +225,9 @@ theorem forall_le_add_smul_iff {J : Type*} {r : J → E →ₗ[ℝ] ℝ} {s : J 
     simp only [map_add, map_smul, smul_eq_mul]
     linarith
 
-/-- **Without a finite value at `x₀`, [HT, Proposition IX.4][HT] fails**, also for the bilinear
-program `min x y - y` for `x, y ≥ 0`: with `r y = y`, `s y = -y` over `y ≥ 0`, all slopes in the
-direction `u = 1` are nonnegative, but the infimum is `-∞` at `x₀ = 0`. -/
+/-- **A counterexample to [HT, Proposition IX.4][HT] without a finite value at `x₀`**, also for the
+bilinear program `min x y - y` for `x, y ≥ 0`: with `r y = y`, `s y = -y` over `y ≥ 0`, all slopes
+in the direction `u = 1` are nonnegative, but the infimum is `-∞` at `x₀ = 0`. -/
 theorem not_bddBelow_and_forall_nonneg :
     (∀ y : NNReal, 0 ≤ ((y : ℝ) • LinearMap.id : ℝ →ₗ[ℝ] ℝ) 1) ∧
       ¬ ∃ m, ∀ θ : ℝ, 0 ≤ θ → ∀ y : NNReal,

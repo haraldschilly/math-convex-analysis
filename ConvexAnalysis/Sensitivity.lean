@@ -65,7 +65,7 @@ the sensitivity theory of nonconvex programs (without the ball the perturbed pro
 better solutions far from `x`). If the perturbed feasible set within the ball is empty its value is
 `0`; this does not happen for small perturbations under the hypotheses of the theorem.
 
-Theorems 12.12–12.14 of [NW] assume that `x̄` is a solution satisfying LICQ (Theorems 12.13 and
+[NW, Theorems 12.12–12.14][NW] assume that `x̄` is a solution satisfying LICQ (Theorems 12.13 and
 12.14) and that `f` and `-c i` are convex and continuously differentiable. Two hypotheses are
 replaced here: a KKT point instead of a solution with LICQ (LICQ only serves to produce the
 multipliers, and a KKT point of a convex problem is a solution), and convexity of the Lagrangian

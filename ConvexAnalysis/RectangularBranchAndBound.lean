@@ -105,7 +105,7 @@ of `ConvexAnalysis.BranchAndBound` apply.
 
 ## Implementation notes
 
-* Hypotheses. Theorem VII.11 and Corollary VII.9 of [HT] are stated for a polytope `D` and basic
+* Hypotheses. [HT, Theorem VII.11 and Corollary VII.9][HT] are stated for a polytope `D` and basic
   optimal solutions of the linear programs `LP(M, D)`. Here `D` is any closed subset of the box and
   `ω(M)` any feasible minimizer of the relaxation, which exists by compactness
   (`ConvexAnalysis.BranchAndBound.isFalkSolandPoint_falkSolandPoint`); for a polytope the relaxation
@@ -979,7 +979,7 @@ theorem isNormal_falkSoland (hab : a ≤ b) (hf : ∀ j, ContinuousOn (f j) (Icc
   rwa [sum_falkSolandGap,
     ← falkSolandBound_eq_of_isMinOn (hr.mem _ (hne n)) (hr.isMinOn _ (hne n))] at hn
 
-/-- The run of the **normal rectangular algorithm** (Algorithm VII.6 of [HT, Section VII.4.1][HT];
+/-- The run of the **normal rectangular algorithm** ([HT, Algorithm VII.6, Section VII.4.1][HT];
 with rule (i) of [HT, Proposition VII.17][HT], the method of Falk and Soland): the best-first run
 that deletes by bound and by infeasibility on the tree of boxes cut by any rule, evaluating `f` at
 the minimizers `pt` of the relaxation, is a branch and bound run, for a nonempty `D` in the box
@@ -1522,7 +1522,7 @@ theorem falkSolandGap_quadratic_le {B : (ι → ℝ) × (ι → ℝ)} {j : ι} (
 
 omit [DecidableEq ι] in
 /-- **The rule of Kalantari and Rosen**: rule (ii) with the estimates `c j (s j - r j)² / 8` of
-[HT, (49)][HT], Algorithm VII.7 of [HT, Section VII.4.3][HT] in the coordinates `y`, is
+[HT, (49)][HT], [HT, Algorithm VII.7, Section VII.4.3][HT] in the coordinates `y`, is
 `ConvexAnalysis.BranchAndBound.midpointRule` of these estimates. -/
 theorem isMidpointRule_quadratic [Nonempty ι] (hc : 0 ≤ c)
     (hpt : IsFalkSolandPoint D (fun j t ↦ q j * t - c j / 2 * t ^ 2) pt) :
@@ -1551,8 +1551,8 @@ theorem tendsto_kalantariRosen (c : ι → ℝ) (i : ι) {ε : ℝ} (hε : 0 < �
       _ ≤ |c i| * (B.2 i - B.1 i) := mul_le_mul_of_nonneg_left (by nlinarith) (abs_nonneg _)
   nlinarith [abs_nonneg (c i)]
 
-/-- **Convergence of the algorithm of Kalantari and Rosen** (Algorithm VII.7 of
-[HT, Section VII.4.3][HT] in the coordinates `y`, rule (ii) with the estimates (49)): for the
+/-- **Convergence of the algorithm of Kalantari and Rosen** ([HT, Algorithm VII.7, Section
+VII.4.3][HT] in the coordinates `y`, rule (ii) with the estimates (49)): for the
 separable concave quadratic `∑ j, (q j y j - c j / 2 · y j²)`, `c ≥ 0`, on a closed `D` in
 `Icc a b`, every rule (ii) with these estimates (with any choice among edges of equal estimate,
 for example `ConvexAnalysis.BranchAndBound.midpointRule`, see

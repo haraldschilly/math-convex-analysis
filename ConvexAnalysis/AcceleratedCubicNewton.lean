@@ -776,8 +776,9 @@ theorem forall_cubicWeight_condition_iff {K C : ℝ} (hK : 0 ≤ K) :
           nlinarith [(Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
       _ ≤ _ := by gcongr
 
-/-- **The parameters of [Nesterov, (4.2.45)][Nesterov] do not satisfy the condition (4.2.43)** from
-which the book derives them: with `M = 2 L`, `C = 6 L`, `L > 0`, it fails for `k = 3`. -/
+/-- **A counterexample to [Nesterov, (4.2.45)][Nesterov]**: these parameters do not satisfy the
+condition (4.2.43), from which the book derives them; with `M = 2 L`, `C = 6 L`, `L > 0`, the
+condition fails for `k = 3`. -/
 theorem not_cubicWeight_condition {L : ℝ} (hL : 0 < L) :
     ¬ 8 * (L + 2 * L) * (cubicWeight (3 + 1) - cubicWeight 3) ^ 3 ≤
       9 * (6 * L) * cubicWeight (3 + 1) ^ 2 := by

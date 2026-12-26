@@ -513,12 +513,13 @@ theorem not_exists_abs_l1Infeasibility_sub_le_mul_add :
     show -(-t + t) - -(-t) = -t by ring, abs_neg, abs_of_pos ht0] at h1
   linarith
 
-/-- For a measure of infeasibility `h = N(v)` with an *arbitrary* norm `N` of the vector `v` of
-violations, as GKV allow, even the upper bound of [GKV, Lemma 3.3][GonzagaKarasVanti2004] fails.
-On `ℝ²` with the constraints `y₀ ≥ 0`, `y₁ ≥ 0` take the norm `N (a, b) = |a| + 2 |a - b|` (a
-seminorm that vanishes only at `0`) and `z = (-1, -1)`: the steps `(t, 0)`, `t ∈ [0, 1]`, lie in the
-linearized set and increase `N` from `1` to `1 + t`, so there is no bound with `K ‖d‖²` even for
-small `d`. For a monotone norm, as the `ℓ₁` norm, this cannot happen. -/
+/-- **A counterexample to [GKV, Lemma 3.3][GonzagaKarasVanti2004] for an arbitrary norm**: for a
+measure of infeasibility `h = N(v)` with an *arbitrary* norm `N` of the vector `v` of violations, as
+GKV allow, even the upper bound fails. On `ℝ²` with the constraints `y₀ ≥ 0`, `y₁ ≥ 0` take the norm
+`N (a, b) = |a| + 2 |a - b|` (a seminorm that vanishes only at `0`) and `z = (-1, -1)`: the steps
+`(t, 0)`, `t ∈ [0, 1]`, lie in the linearized set and increase `N` from `1` to `1 + t`, so there is
+no bound with `K ‖d‖²` even for small `d`. For a monotone norm, as the `ℓ₁` norm, this cannot
+happen. -/
 theorem exists_norm_not_violation_le_add_sq :
     ∃ N : Seminorm ℝ (Fin 2 → ℝ), (∀ v, N v = 0 → v = 0) ∧
       let c : Fin 2 → EuclideanSpace ℝ (Fin 2) → ℝ := fun i y ↦ y i

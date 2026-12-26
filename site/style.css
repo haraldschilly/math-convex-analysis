@@ -85,12 +85,21 @@ table { border-collapse: collapse; width: 100%; font-size: 0.93rem; }
 th, td { text-align: left; vertical-align: top; padding: 0.45rem 0.6rem; border-bottom: 1px solid var(--rule); }
 th { border-bottom: 2px solid var(--rule); }
 td:first-child code, table.index td:first-child { white-space: nowrap; }
+tr[hidden], section[hidden] { display: none; }
 
 /* the index of cited results */
-table.index { margin: 1rem 0; }
 table.index td:last-child { min-width: 9rem; }
 table.index i { color: var(--muted); font-size: 0.93em; }
-table.index i.caveat { color: #b3261e; }
+table.index i.counterexample { color: #b3261e; }
+table.index tr:target { background: var(--code-bg); }
+table.index .row-link { color: var(--muted); text-decoration: none; opacity: 0.5; }
+table.index .row-link:hover, table.index .row-link:focus { opacity: 1; }
+table.index details.fold { font-size: 0.93rem; }
+.filter { position: sticky; top: 0; background: var(--bg); padding: 0.5rem 0; margin: 1rem 0; }
+.filter input { font: inherit; width: min(22rem, 70vw); padding: 0.2rem 0.5rem; color: var(--fg); background: var(--bg);
+  border: 1px solid var(--muted); border-radius: 4px; }
+#filter-count { color: var(--muted); }
+section.work [id], section.work > h2 { scroll-margin-top: 4rem; }
 table.index .mentioned { color: var(--muted); font-size: 0.93em; margin-top: 0.2rem; }
 details > summary { color: var(--accent); }
 
@@ -128,6 +137,8 @@ details > summary::-webkit-details-marker { display: none; }
 details > summary h2 { display: inline-block; }
 details > summary h2::after { content: " ▸"; color: var(--muted); font-size: 0.9em; }
 details[open] > summary h2::after { content: " ▾"; }
+details.fold > summary::before { content: "▸ "; }
+details.fold[open] > summary::before { content: "▾ "; }
 
 /* the ways into the library, at the top of the overview */
 .entry { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: 1.2rem 0 1.8rem; }
@@ -138,4 +149,4 @@ details[open] > summary h2::after { content: " ▾"; }
 .entry-card:hover { border-color: var(--accent); }
 .entry-card:hover b { text-decoration: underline; }
 
-@media (prefers-color-scheme: dark) { table.index i.caveat { color: #f2b8b5; } }
+@media (prefers-color-scheme: dark) { table.index i.counterexample { color: #f2b8b5; } }

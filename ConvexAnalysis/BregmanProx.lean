@@ -182,11 +182,11 @@ theorem isMirrorStep_iff_isMinOn (hh : ConvexOn ℝ C h) (hw : ConvexOn ℝ C w)
   simp only [sub_apply, add_apply, smul_apply, smul_eq_mul, map_sub]
   constructor <;> intro h1 <;> linarith
 
-/-- **Existence and uniqueness of the mirror step** ([Beck, Theorem 9.8][Beck] without the claim on
-`dom ∂ω`, which is false in general; Theorem 9.24 for closed `dom g`): on a nonempty closed set `C`
-of a Banach space, `t (g y + h y) + B(y, x)` has exactly one minimizer over `y ∈ C`, if `w` is
-`σ`-strongly convex on `C` with `σ > 0`, `h` is convex on `C`, both are lower semicontinuous on `C`
-and `t ≥ 0`. Here `x` is any point and `w'` any map. -/
+/-- **Existence and uniqueness of the mirror step** (the part of [Beck, Theorem 9.8][Beck] without
+the claim on `dom ∂ω`, which is false in general; Theorem 9.24 for closed `dom g`): on a nonempty
+closed set `C` of a Banach space, `t (g y + h y) + B(y, x)` has exactly one minimizer over `y ∈ C`,
+if `w` is `σ`-strongly convex on `C` with `σ > 0`, `h` is convex on `C`, both are lower
+semicontinuous on `C` and `t ≥ 0`. Here `x` is any point and `w'` any map. -/
 theorem existsUnique_isMinOn_mirrorStep [CompleteSpace E] (hC : IsClosed C) (hne : C.Nonempty)
     (hw : StrongConvexOn C σ w) (hσ : 0 < σ) (hwl : LowerSemicontinuousOn w C)
     (hh : ConvexOn ℝ C h) (hhl : LowerSemicontinuousOn h C) (ht : 0 ≤ t) (w' : E → StrongDual ℝ E)
@@ -321,8 +321,8 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {ω g : E → ER
   {w' : E → StrongDual ℝ E} {σ t : ℝ}
 
 /-- **Existence and uniqueness of the mirror step for an extended valued `g`**
-([Beck, Theorem 9.24][Beck] without the claim on `dom ∂ω`, which is false in general): let `g` and
-`ω` be lower semicontinuous functions on a Banach space, `g` proper and convex, `ω > ⊥`,
+(the part of [Beck, Theorem 9.24][Beck] without the claim on `dom ∂ω`, which is false in general):
+let `g` and `ω` be lower semicontinuous functions on a Banach space, `g` proper and convex, `ω > ⊥`,
 `dom g ⊆ dom ω` and `ω` `σ`-strongly convex on `dom g`, `σ > 0`. Then `t (a y + g y) + B(y, x)` has
 exactly one minimizer over `dom g` for `t > 0`. The set `dom g` need not be closed. Here `B` is the
 Bregman distance of the real values of `ω`, `x` is any point and `w'` any map. -/

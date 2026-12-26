@@ -38,8 +38,8 @@ weights, weighted by the averagedness constants, and lies between `‖W_{m-1} �
 
 ## Main statements
 
-* `ConvexAnalysis.norm_layeredNetwork_sub_le`: **[CombettesPesquet2020b, Theorem 4.2]
-  [CombettesPesquet2020b]**, if `R k` is `α k`-averaged (`ConvexAnalysis.IsNormAveraged`) for
+* `ConvexAnalysis.norm_layeredNetwork_sub_le`: **[CombettesPesquet2020b, Theorem
+  4.2][CombettesPesquet2020b]**, if `R k` is `α k`-averaged (`ConvexAnalysis.IsNormAveraged`) for
   `k < n` and `R n` is nonexpansive, then the network of `n + 1` layers is Lipschitz with
   constant `θ_{n+1} = networkLipschitzBound W α n (W n)`, which depends only on `α k`, `k < n`.
   The induction proves more: `L ∘ layeredNetwork W b R n` is Lipschitz with constant
@@ -56,8 +56,8 @@ weights, weighted by the averagedness constants, and lies between `‖W_{m-1} �
   and on the right for `α ≡ 1` (`ConvexAnalysis.networkLipschitzBound_of_forall_eq_one`); for
   firmly nonexpansive activations `θ (n, L) = 2⁻ⁿ ∑_J σ_J`
   (`ConvexAnalysis.networkLipschitzBound_half`).
-* `ConvexAnalysis.networkLipschitzBound_mono`: [CombettesPesquet2020b, Proposition 4.5]
-  [CombettesPesquet2020b], `θ` is increasing in each averagedness constant;
+* `ConvexAnalysis.networkLipschitzBound_mono`: [CombettesPesquet2020b, Proposition
+  4.5][CombettesPesquet2020b], `θ` is increasing in each averagedness constant;
   `ConvexAnalysis.networkLipschitzBound_congr`: it depends only on `α k` for `k < n`.
 * `ConvexAnalysis.networkLipschitzBound_lt_norm_mul_norm`,
   `ConvexAnalysis.exists_networkLipschitzBound_eq_half`: the bound is strictly smaller than
@@ -434,8 +434,8 @@ theorem networkLipschitzBound_of_forall_eq_one :
       networkLipschitzBound_of_forall_eq_one n (W n) hα', Finset.prod_range_succ]
     ring
 
-/-- **Monotonicity in the averagedness constants** [CombettesPesquet2020b, Proposition 4.5]
-[CombettesPesquet2020b]: if `α k ≤ α' k` for `k < n`, then `θ_α (n, L) ≤ θ_{α'} (n, L)`. -/
+/-- **Monotonicity in the averagedness constants** [CombettesPesquet2020b, Proposition
+4.5][CombettesPesquet2020b]: if `α k ≤ α' k` for `k < n`, then `θ_α (n, L) ≤ θ_{α'} (n, L)`. -/
 theorem networkLipschitzBound_mono {α' : ℕ → ℝ} :
     ∀ (n : ℕ) {K : Type u} [NormedAddCommGroup K] [NormedSpace ℝ K] (L : H n →L[ℝ] K),
       (∀ k < n, α k ∈ Icc 0 1) → (∀ k < n, α' k ∈ Icc 0 1) → (∀ k < n, α k ≤ α' k) →
@@ -483,8 +483,8 @@ theorem blockNormProd_insert_of_le :
     simp only [blockNormProd, Finset.mem_insert, hnm, false_or,
       blockNormProd_insert_of_le n _ J (show n ≤ m by omega)]
 
-/-- **The closed form of the Lipschitz bound** [CombettesPesquet2020b, (4.4)]
-[CombettesPesquet2020b]: `θ (n, L) = ∑_{J ⊆ {0, …, n - 1}} β_J σ_J`. -/
+/-- **The closed form of the Lipschitz bound** [CombettesPesquet2020b,
+(4.4)][CombettesPesquet2020b]: `θ (n, L) = ∑_{J ⊆ {0, …, n - 1}} β_J σ_J`. -/
 theorem networkLipschitzBound_eq_sum :
     ∀ (n : ℕ) {K : Type u} [NormedAddCommGroup K] [NormedSpace ℝ K] (L : H n →L[ℝ] K),
       networkLipschitzBound W α n L =
@@ -566,8 +566,8 @@ section Separable
 
 variable {ι : Type*} [Fintype ι] {φ : ι → ℝ → ℝ} {a : ℝ}
 
-/-- **Separable averaged activation operators** [CombettesPesquet2020b, Example 3.4]
-[CombettesPesquet2020b]: `a`-averaged functions `φ i` on `ℝ` applied coordinatewise give an
+/-- **Separable averaged activation operators** [CombettesPesquet2020b, Example
+3.4][CombettesPesquet2020b]: `a`-averaged functions `φ i` on `ℝ` applied coordinatewise give an
 `a`-averaged map on `EuclideanSpace ℝ ι` (in [CombettesPesquet2020b] for an orthonormal basis of
 a separable Hilbert space, with `φ i 0 = 0`, which is not needed in finite dimension). -/
 theorem isNormAveraged_euclideanSpace (ha : a ∈ Icc 0 1) (hφ : ∀ i, IsNormAveraged a (φ i)) :

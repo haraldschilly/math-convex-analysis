@@ -959,8 +959,8 @@ theorem comparison_eq_iff (M : Matrix n n (NonemptyInterval ℝ)) :
       ring
 
 omit [Fintype n] [DecidableEq n] in
-/-- The equality condition of [Neumaier, Proposition 3.1.11][Neumaier1990], (31) there, read
-literally, fails: for `M = ([0, 2])`, `⟨M⟩ = ⟨M̌⟩ - rad M` although `0 ∈ M₀₀`. -/
+/-- **A counterexample to [Neumaier, Proposition 3.1.11][Neumaier1990] read literally** (the
+equality condition of (31) there): for `M = ([0, 2])`, `⟨M⟩ = ⟨M̌⟩ - rad M` although `0 ∈ M₀₀`. -/
 theorem comparison_eq_mid_sub_rad_zero_two :
     let M : Matrix (Fin 1) (Fin 1) (NonemptyInterval ℝ) := fun _ _ ↦ ⟨(0, 2), by norm_num⟩
     comparison M = comparison ((M.map mid).map .pure) - M.map rad ∧ (0 : ℝ) ∈ M 0 0 := by
@@ -1346,8 +1346,8 @@ theorem IsHMatrix.abs_inv_le (h : IsHMatrix M) (hA : A ∈ matrixBox M) (i k : n
   rw [hs] at this
   simpa [mulVec_single_one] using this
 
-/-- **Equality in Ostrowski's inequality for M-matrices** ([Neumaier, Theorem 3.7.5 (iii)]
-[Neumaier1990]): for an interval M-matrix, `|A⁻¹| = ⟨M⟩⁻¹` for `A = inf M ∈ M`. -/
+/-- **Equality in Ostrowski's inequality for M-matrices** ([Neumaier, Theorem 3.7.5
+(iii)][Neumaier1990]): for an interval M-matrix, `|A⁻¹| = ⟨M⟩⁻¹` for `A = inf M ∈ M`. -/
 theorem IsMMatrix.abs_inv_eq (h : IsMMatrix M) (i k : n) :
     |(M.map (·.fst))⁻¹ i k| = (comparison M)⁻¹ i k := by
   rw [h.comparison_eq, abs_of_nonneg (h.1.inv_nonneg i k)]
@@ -1636,10 +1636,11 @@ theorem not_isMMatrix_butterfly :
 
 end IntervalArith
 
-/-- [Neumaier, Example 3.6.2][Neumaier1990] for `n = 3`: for `A = tridiag(-1, 2, -1)` the vector
-`uᵢ = (i + 1)(n + 1 - i) = (6, 6, 4)` gives `A u = (6, 2, 2)`, not `(n + 3, 2, n + 3) = (6, 2, 6)`
-as stated there; `uᵢ = i (n + 1 - i) + n + 1 = (7, 8, 7)` gives `(6, 2, 6)`. For `n ≥ 2` the first
-vector gives `A u = (n + 3, 2, …, 2)` (for `n = 1`, `A u = (4)`). -/
+/-- [Neumaier, Example 3.6.2][Neumaier1990], corrected, for `n = 3`: for `A = tridiag(-1, 2, -1)`
+the vector `uᵢ = (i + 1)(n + 1 - i) = (6, 6, 4)` gives `A u = (6, 2, 2)`, not
+`(n + 3, 2, n + 3) = (6, 2, 6)` as stated there; `uᵢ = i (n + 1 - i) + n + 1 = (7, 8, 7)` gives
+`(6, 2, 6)`. For `n ≥ 2` the first vector gives `A u = (n + 3, 2, …, 2)` (for `n = 1`, `A u =
+(4)`). -/
 theorem tridiagonal_mulVec_three :
     (!![2, -1, 0; -1, 2, -1; 0, -1, 2] : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ![6, 6, 4] = ![6, 2, 2] ∧
       (!![2, -1, 0; -1, 2, -1; 0, -1, 2] : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ ![7, 8, 7] =

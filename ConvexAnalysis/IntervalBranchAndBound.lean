@@ -105,15 +105,14 @@ has no zero in a box.
   of a near-miss system (`ConvexAnalysis.not_exists_sq_add_sq_eq_one_and_mul_eq`), each in `1`–`3.5`
   seconds of kernel time.
 * Relation to `ConvexAnalysis.BranchAndBound`. The minimum test is the bound part of a branch
-  and bound run (compare the breadth-first list of Algorithm 11.1 of
-  [Moore–Kearfott–Cloud, Section 11.2.1][MooreKearfottCloud2009]: bisection in a direction of
-  maximum width, deletion of boxes whose lower bound exceeds an upper bound from a point
-  evaluation; the best-first method of Moore and Skelboe is Algorithm 6.1 of
-  [Moore–Kearfott–Cloud, Section 6.4][MooreKearfottCloud2009]), processed depth-first: every
-  piece is deleted, here by its bound `L`, and the incumbent is the upper bound `U` at the point
-  `p`, which is found outside Lean. Why the test
-  succeeds for every `L` below the minimum at a large enough depth, up to the rounding at the
-  precision `2⁻ᵖʳᵉᶜ`, is the uniform convergence of the enclosures on small boxes:
+  and bound run (compare the breadth-first list of [Moore–Kearfott–Cloud, Algorithm 11.1, Section
+  11.2.1][MooreKearfottCloud2009]: bisection in a direction of maximum width, deletion of boxes
+  whose lower bound exceeds an upper bound from a point evaluation; the best-first method of Moore
+  and Skelboe is [Moore–Kearfott–Cloud, Algorithm 6.1, Section 6.4][MooreKearfottCloud2009]),
+  processed depth-first: every piece is deleted, here by its bound `L`, and the incumbent is the
+  upper bound `U` at the point `p`, which is found outside Lean. Why the test succeeds for every `L`
+  below the minimum at a large enough depth, up to the rounding at the precision `2⁻ᵖʳᵉᶜ`, is the
+  uniform convergence of the enclosures on small boxes:
   `ConvexAnalysis.ArithExpr.exists_length_intervalEval_le` for the natural extension (defined on
   the whole box, square roots of arguments away from `0`) and
   `ConvexAnalysis.ArithExpr.exists_meanValueForm_pderiv_approx` for the mean value form; the

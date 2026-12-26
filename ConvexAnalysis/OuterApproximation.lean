@@ -199,10 +199,10 @@ theorem mem_of_tendsto_of_cuts (hlsc : ∀ k, LowerSemicontinuous (l k))
   dsimp only
   linarith
 
-/-- **Convergence principle of outer approximation** with the hypotheses of
-[HT, Theorem II.1][HT]: (i) the cuts are lower semicontinuous; (ii) every convergent subsequence
-`x (φ r) → xc` has a further subsequence along which `lᵣ (xʳ)` and `lᵣ (xc)` tend to the same limit
-`c`; (iii) `c = 0` implies `xc ∈ D`. -/
+/-- **Convergence principle of outer approximation** [HT, Theorem II.1][HT]: the limit `xc` of a
+subsequence `x (φ r)` lies in `D` if the cut `l k` is positive at `x k` and at most `0` at all later
+points, and (i) the cuts are lower semicontinuous; (ii) the subsequence has a further subsequence
+along which `lᵣ (xʳ)` and `lᵣ (xc)` tend to the same limit `c`; (iii) `c = 0` implies `xc ∈ D`. -/
 theorem mem_of_tendsto_of_tendsto_cuts (hlsc : ∀ k, LowerSemicontinuous (l k))
     (hcut : ∀ k j, k < j → l k (x j) ≤ 0) (hpos : ∀ k, 0 < l k (x k)) (hφ : StrictMono φ)
     (hx : Tendsto (x ∘ φ) atTop (𝓝 xc))

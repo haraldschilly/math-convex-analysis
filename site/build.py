@@ -45,6 +45,9 @@ PAGES = [
     ("DESIGN.md", "design.html", "Design", "footer"),
     ("CHECKS.md", "checks.html", "Build and checks", "footer"),
 ]
+EXAMPLES = f"{REPO}/tree/main/Examples"
+# a part of a Markdown file that the website leaves out, because it has the same links elsewhere
+OMITTED = re.compile(r"^<!-- website: omit -->\n.*?^<!-- website: end -->\n", re.S | re.M)
 TOC_PAGES = ("getting-started.html", "contents.html", "roadmap.html", "design.html", "findings.html")
 
 
@@ -175,7 +178,7 @@ def collapse_sections(body: str) -> str:
 
 def render(source: Path, parts: Parts, toc: bool = False) -> tuple[str, str]:
     """Convert a Markdown file to HTML; return the title and the body."""
-    text = indent_lists(separate_lists(source.read_text(encoding="utf-8")))
+    text = indent_lists(separate_lists(OMITTED.sub("", source.read_text(encoding="utf-8"))))
     md = markdown.Markdown(extensions=["tables", "fenced_code", "toc", "sane_lists"],
                            extension_configs={"toc": {"toc_depth": "2-2", "slugify": slugify}})
     body = mark_tasks(md.convert(text))
@@ -221,8 +224,10 @@ def page(title: str, body: str, current: str, parts: Parts) -> str:
     links = {"nav": [], "footer": []}
     for _, output, label, place in PAGES:
         links[place].append((output, label))
+        if output == "getting-started.html":
+            links[place].append((EXAMPLES, "Examples"))
         if output == "contents.html" and parts.index:
-            links[place].append((INDEX, "Index"))
+            links[place].append((INDEX, "Book index"))
     links["nav"] += [(href, label) for href, label, built in [
         ("docs/index.html", "API", parts.docs), ("leanviz/", "Declaration map", parts.leanviz),
         (PAPER, "Paper", parts.paper), (REPO, "GitHub", True)] if built]

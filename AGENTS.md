@@ -48,9 +48,12 @@ doc-gen4 builds the API documentation from them.
   `## References` section of a module, link each entry to its key:
   `* [H. H. Bauschke, P. L. Combettes, *Convex Analysis …*][BC], 2nd ed., Springer, 2017, Chapter 5.`
 - The index of cited results on the website (`site/book_index.py`) reads these citations. Cite the result that a
-  declaration states in the first sentence of its docstring; put comparisons and results used in the proof later. Words such
-  as "special case of", "the proof of", "corrected form of", "variant of", "compare" directly before the citation become a
-  tag in the index.
+  declaration states in the first sentence of its docstring; put comparisons, side remarks and results used in the proof later.
+  A phrase next to the citation becomes a tag; use one of these. Directly before it: "special case of", "part of", "variant
+  of", "sharper than", "more general than", "converse of", "identity (key step, ...) behind", "corrected form of",
+  "counterexample to", "the proof of", "the hypotheses of", "in the sense of", "the remark after", "compare". Directly
+  after it: "is false as stated" (or "as printed") and ", corrected". Never split `[BC, Theorem 5.5][BC]` between the
+  brackets.
 - Module docstrings start with `# Title` and a summary, followed by the sections in Mathlib's order:
   `## Main definitions`, `## Main statements`, `## Notation` (if any), `## Implementation notes`, `## References`,
   `## Tags` (a comma-separated keyword line). Name main results in bold and write Lean names in backticks, fully

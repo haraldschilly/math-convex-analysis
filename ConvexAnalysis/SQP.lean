@@ -235,8 +235,8 @@ theorem norm_kktMatrix_le : ‖kktMatrix B a‖ ≤ ‖B‖ + ∑ i, ‖a i‖ :
           exact le_add_of_nonneg_left (norm_nonneg _)
 
 /-- **The KKT matrix is injective** under LICQ (linearly independent `a i`) and positive
-definiteness of `B` on the null space `{w | ⟪a i, w⟫ = 0 for all i}` (Assumptions 18.1 of
-[NW][NW]). -/
+definiteness of `B` on the null space `{w | ⟪a i, w⟫ = 0 for all i}` ([NW, Assumptions
+18.1][NW]). -/
 theorem kktMatrix_injective (ha : LinearIndependent ℝ a)
     (hB : ∀ w, (∀ i, ⟪a i, w⟫_ℝ = 0) → w ≠ 0 → 0 < ⟪B w, w⟫_ℝ) :
     Function.Injective (kktMatrix B a) := by
@@ -473,7 +473,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteS
 omit [CompleteSpace H] in
 /-- **The Jacobian of the KKT map is Lipschitz** near `(x⋆, λ⋆)` if the Hessians `Hf`, `Hc i` are
 `L`-Lipschitz on `closedBall x⋆ r` and the `Hc i` are the derivatives of the `c' i` there
-(Assumption 18.2 (a) of [NW][NW]). -/
+([NW, Assumption 18.2 (a)][NW]). -/
 theorem exists_lipschitz_kktJacobian
     (hc' : ∀ i, ∀ x ∈ closedBall xs r, HasFDerivAt (c' i) (Hc i x) x)
     (hLf : ∀ x ∈ closedBall xs r, ∀ y ∈ closedBall xs r, ‖Hf x - Hf y‖ ≤ L * ‖x - y‖)
@@ -1082,7 +1082,7 @@ theorem sqp_reflHessian {e : H} (he : ‖e‖ = 1) :
     rw [abs_of_nonneg (by linarith), abs_one]
     ring
 
-/-- **The remark after [NW, Theorem 18.2][NW] is false as literally stated**: NW write that
+/-- **The remark after [NW, Theorem 18.2][NW] is false as stated**: NW write that
 `p k` is a descent direction for `φ₁` if `p k ≠ 0`, `∇²ₓₓL k` is positive definite and
 `μ > ‖λ_{k+1}‖∞` (18.32), and, in parentheses, that "this assumption on `∇²ₓₓL k` can be relaxed;
 we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". With (18.32) this

@@ -11,6 +11,8 @@
 # 5. Every Lean block of GETTING_STARTED.md and README.md is a part of a file in Examples/, which CI compiles. Lean blocks
 #    are fenced as ```lean; other fences than ```toml and ```sh are rejected, so that no Lean code is missed.
 #    The Lean names in the text of GETTING_STARTED.md are checked by verify/examples.sh.
+# 6. No citation is split between its brackets, as in `[BC, Theorem 5.5] [BC]` or with a line break there: neither
+#    doc-gen4 nor the index of cited results reads it as a link.
 set -euo pipefail
 fail=0
 while IFS= read -r f; do
@@ -75,6 +77,24 @@ for name in ("GETTING_STARTED.md", "README.md"):
 sys.exit(bad)
 PY
 then
+  fail=1
+fi
+if ! python3 - <<'PY'
+import pathlib, re, sys
+keys = re.findall(r"^@\w+\{([^,\s]+),", pathlib.Path("docs/references.bib").read_text(encoding="utf-8"), re.M)
+split = re.compile(r"\[[^\[\]]+\]\s+\[(?:" + "|".join(map(re.escape, keys)) + r")\]")
+files = [pathlib.Path("ConvexAnalysis.lean")] + [
+    p for d in ("ConvexAnalysis", "Examples", "verify", "tools") for p in sorted(pathlib.Path(d).glob("**/*.lean"))]
+bad = not keys
+for p in files:
+    text = p.read_text(encoding="utf-8")
+    for m in split.finditer(text):
+        print(f"{p}:{text.count(chr(10), 0, m.start()) + 1}: {' '.join(m.group().split())}")
+        bad = True
+sys.exit(bad)
+PY
+then
+  echo "citation split between its brackets (see above): write [BC, Theorem 5.5][BC]"
   fail=1
 fi
 [ "$fail" = 0 ] && echo "OK: sources"

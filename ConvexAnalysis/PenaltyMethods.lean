@@ -402,9 +402,9 @@ theorem isMinOn_of_mapClusterPt_quadraticPenalty {μ : ℕ → ℝ}
   rw [add_zero]
   rwa [quadraticPenalty_eq_of_mem_feasibleSet hy] at this
 
-/-- Theorem 17.1 of [NW][NW] needs a feasible point: for `min 0` subject to `x² + 1 = 0` on `ℝ`,
-`0` minimizes `Q(·; μ) = (μ / 2) (x² + 1)²` for every `μ ≥ 0`, so it is the limit of global
-minimizers with `μ k → ∞`, but the feasible set is empty. -/
+/-- **A counterexample to [NW, Theorem 17.1][NW] without a feasible point**: for `min 0` subject to
+`x² + 1 = 0` on `ℝ`, `0` minimizes `Q(·; μ) = (μ / 2) (x² + 1)²` for every `μ ≥ 0`, so it is the
+limit of global minimizers with `μ k → ∞`, but the feasible set is empty. -/
 theorem isMinOn_quadraticPenalty_zero_and_feasibleSet_eq_empty :
     (∀ μ : ℝ, 0 ≤ μ → IsMinOn (quadraticPenalty (univ : Set Unit) (fun _ : ℝ ↦ 0)
       (fun _ x ↦ x ^ 2 + 1) μ) univ 0) ∧
@@ -811,11 +811,11 @@ theorem nlpLagrangian_add_sum_le_l1Penalty {lam : ι → ℝ} (hlam : ∀ i ∉ 
     ← Finset.mul_sum]
   linarith
 
-/-- Theorem 17.3 of [NW][NW] fails without a constraint qualification (if "first-order necessary
-conditions" means the KKT conditions): for `min -x²` subject to `x³ = 0` on `ℝ`, `0` is the only
-feasible point, hence a strict local solution, and a KKT point with every multiplier `λ`
-(`∇c 0 = 0`); but `φ₁(x; μ) = -x² + μ |x|³ < 0` for `0 < |x| < 1 / μ`, so `0` is not a local
-minimizer of `φ₁(·; μ)` for any `μ`. With LICQ the statement holds:
+/-- **A counterexample to [NW, Theorem 17.3][NW] without a constraint qualification** (if
+"first-order necessary conditions" means the KKT conditions): for `min -x²` subject to `x³ = 0` on
+`ℝ`, `0` is the only feasible point, hence a strict local solution, and a KKT point with every
+multiplier `λ` (`∇c 0 = 0`); but `φ₁(x; μ) = -x² + μ |x|³ < 0` for `0 < |x| < 1 / μ`, so `0` is not
+a local minimizer of `φ₁(·; μ)` for any `μ`. With LICQ the statement holds:
 `ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty`. -/
 theorem isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty :
     feasibleSet (univ : Set Unit) (fun _ (x : ℝ) ↦ x ^ 3) = {0} ∧

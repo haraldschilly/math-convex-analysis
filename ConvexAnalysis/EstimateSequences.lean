@@ -347,7 +347,7 @@ theorem isEstimatingSequence_estimateSeq (hf : StrongConvexOn univ μ f)
 
 end Gradient
 
-/-- **The one-step identity** behind [Nesterov, Lemma 2.2.3][Nesterov]: for
+/-- **The one-step identity behind [Nesterov, Lemma 2.2.3][Nesterov]**: for
 `γ' = (1 - a) γ + a μ ≠ 0` and `γ' v' = (1 - a) γ v + a μ y - a g`, the combination
 `(1 - a) (c + γ / 2 ‖z - v‖²) + a (b + ⟪g, z - y⟫ + μ / 2 ‖z - y‖²)` of a quadratic and a lower
 model is the quadratic `c' + γ' / 2 ‖z - v'‖²` with
@@ -878,10 +878,10 @@ theorem sub_le_div_sinh_sq (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGrad
   field_simp
   ring
 
-/-- **The corrected display** after [Nesterov, Theorem 2.2.2][Nesterov]: with
-`E = e^{(k + 1) √q}`, `q = μ / L`, (2.2.13) gives `f (x k) - f x⋆ ≤ 10 μ R² E / (3 (E - 1)²)`,
-`R = ‖x 0 - x⋆‖`. Nesterov's display `10 μ R² / (3 (E - 1))` drops the factor `E / (E - 1)` and
-is false for small `k` (`ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic`). -/
+/-- **The display after [Nesterov, Theorem 2.2.2][Nesterov], corrected**: with `E = e^{(k + 1) √q}`,
+`q = μ / L`, (2.2.13) gives `f (x k) - f x⋆ ≤ 10 μ R² E / (3 (E - 1)²)`, `R = ‖x 0 - x⋆‖`.
+Nesterov's display `10 μ R² / (3 (E - 1))` drops the factor `E / (E - 1)` and is false for small `k`
+(`ConvexAnalysis.not_sub_le_ten_mul_div_of_quadratic`). -/
 theorem sub_le_mul_exp_div (hf : StrongConvexOn univ μ f) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hLip : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hμ : 0 < μ) (hL : 0 < L)
     (hγ0 : γ 0 = 3 * L + μ) {xs : H} (hxs : IsMinOn f univ xs) (k : ℕ) :
@@ -1187,9 +1187,9 @@ end ConstantStep
 
 /-! ### A slip in the optimality discussion after Theorem 2.2.2 -/
 
-/-- The displayed inequality `f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))`, `q = μ / L`,
-which [Nesterov, Section 2.2.1][Nesterov] derives from (2.2.13) after Theorem 2.2.2, is false for
-`k = 0`: `f x = L / 2 x²` on `ℝ` is `μ`-strongly convex for `μ = L / 100` with the
+/-- **The display after [Nesterov, Theorem 2.2.2][Nesterov] is false as stated** for `k = 0`. It is
+`f (x k) - f* ≤ 10 μ R² / (3 (e^{(k + 1) √q} - 1))`, `q = μ / L`, derived from (2.2.13). The
+function `f x = L / 2 x²` on `ℝ` is `μ`-strongly convex for `μ = L / 100` with the
 `L`-Lipschitz gradient `L x` and the minimizer `0`, and from `x 0 = R ≠ 0`,
 `f (x 0) - f 0 = L R² / 2 > 10 μ R² / (3 (e^{√q} - 1))`, since `e^{1/10} - 1 ≥ 1/10`. The display
 drops the factor `E / (E - 1)`, `E = e^{(k + 1) √q}`, of (2.2.13); the corrected display is

@@ -735,7 +735,7 @@ theorem peacemanRachford_tendsto_of_isFixedPt_layer (hT : IsMonotoneOp T)
       hu k).2) ?_)
   simpa using hq.mul_const ‖u 0 - (zs + α • (W zs + c - zs))‖
 
-/-- **Algorithm 2 of [WinstonKolter2020][WinstonKolter2020]** (Peaceman–Rachford for a proximity
+/-- **[WinstonKolter2020, Algorithm 2][WinstonKolter2020]** (Peaceman–Rachford for a proximity
 operator): in a Hilbert space, for a proper lower semicontinuous convex `f`, `I - W` `m`-strongly
 monotone with `m > 0`, `α > 0`, `V = (I + α (I - W))⁻¹`, and
 `u (k + 1) = 2 V (u' + α c) - u'` with `u' = 2 prox_{α f} (u k) - u k`, the outputs
@@ -1475,9 +1475,9 @@ theorem norm_apply_sub_smul_add_norm_apply_le
 
 /-- **A layer with a firmly nonexpansive activation is averaged**
 [CombettesPesquet2020a, Theorem 3.8][CombettesPesquet2020a] for one layer: if `P` is firmly
-nonexpansive, `α ∈ [0, 1]` and `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖` for all `v` (Condition 3.1
-of [CombettesPesquet2020a] for a single weight, that is with its index `m = 0`), then
-`x ↦ P (W x + b)` is `α`-averaged (in norm form). The condition follows from
+nonexpansive, `α ∈ [0, 1]` and `‖W v - 2 (1 - α) v‖ + ‖W v‖ ≤ 2 α ‖v‖` for all `v`
+([CombettesPesquet2020a, Condition 3.1][CombettesPesquet2020a] for a single weight, that is with its
+index `m = 0`), then `x ↦ P (W x + b)` is `α`-averaged (in norm form). The condition follows from
 `‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α` (`ConvexAnalysis.norm_apply_sub_smul_add_norm_apply_le`,
 [CombettesPesquet2020a, Proposition 3.6 (iii)][CombettesPesquet2020a]), and it forces
 `α ≥ 1 / 2` unless `H = 0` [CombettesPesquet2020a, Remark 3.2][CombettesPesquet2020a].

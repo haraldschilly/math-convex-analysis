@@ -750,12 +750,12 @@ theorem exists_forall_le : ∃ (Q : Set ℝ²) (xs : ℝ²), Convex ℝ Q ∧ Is
     · exact hle lt_inner_point_two
     · exact hle lt_inner_point_seven
 
-/-- **The constant `M R` is too small for the best of the test points computed so far**, even for a
-linear `f` (which is Lipschitz everywhere) on a ball: in dimension `n ≥ 2`, for `Q = B(0, R)`,
-`f x = M ⟪e, x⟫` with a unit vector `e` and the minimizer `x* = -R e`, the first test point
-`y 0 = 0` has `f (y 0) - f x* = M R`, which exceeds the right-hand side
-`M R (1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)` of [Nesterov, Theorem 3.2.11][Nesterov]
-for `k = 1`. -/
+/-- **The constant `M R` is too small for the best of the test points computed so far** (a
+counterexample to [Nesterov, Theorem 3.2.11][Nesterov] as printed), even for a linear `f` (which is
+Lipschitz everywhere) on a ball: in dimension `n ≥ 2`, for `Q = B(0, R)`, `f x = M ⟪e, x⟫` with a
+unit vector `e` and the minimizer `x* = -R e`, the first test point `y 0 = 0` has
+`f (y 0) - f x* = M R`, which exceeds the right-hand side
+`M R (1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)` of the theorem for `k = 1`. -/
 theorem exists_lt_sub {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] (μ : Measure E)
     [μ.IsAddHaarMeasure] (hd : 2 ≤ Module.finrank ℝ E) {M : NNReal} (hM : 0 < M) {R : ℝ}

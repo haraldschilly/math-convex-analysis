@@ -959,8 +959,8 @@ end LowerBound
 
 /-! ### FISTA is optimal up to a constant -/
 
-/-- **Accelerated gradient methods satisfy Assumption 2.1.4** of
-[Nesterov, Section 2.1.2][Nesterov]: for `y 0 = x 0`, `x (k + 1) = y k - c k f' (y k)` and
+/-- **Accelerated gradient methods satisfy [Nesterov, Assumption 2.1.4, Section 2.1.2][Nesterov]**:
+for `y 0 = x 0`, `x (k + 1) = y k - c k f' (y k)` and
 `y (k + 1) = x (k + 1) + β k (x (k + 1) - x k)` with any steps `c k` (constant, from a line
 search or from backtracking) and momentum `β k`, both `x k` and `y k` lie in
 `x 0 + span {f' (y 0), …, f' (y (k - 1))}`. This covers FISTA with `g = 0` and gradient descent

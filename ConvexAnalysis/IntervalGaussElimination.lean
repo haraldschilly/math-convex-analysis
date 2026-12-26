@@ -55,8 +55,8 @@ M-matrix `Aᴴ b ⊆ Aᴳ b ⊆ A⁻¹ b`, with equality in the sign cases `b �
   ([Neumaier, Lemma 4.5.6 (i), (iii), (iv)][Neumaier1990]).
 * `ConvexAnalysis.IntervalArith.comparison_schur_eq_iff`,
   `ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq`,
-  `ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two`: [Neumaier, Lemma 4.5.6 (ii)]
-  [Neumaier1990] corrected. If `0 ∉ A₀₀` and `⟨A⟩ = inf A`, then `⟨Σ(A)⟩ = Σ(inf A)` iff the
+  `ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two`: [Neumaier, Lemma 4.5.6
+  (ii)][Neumaier1990] corrected. If `0 ∉ A₀₀` and `⟨A⟩ = inf A`, then `⟨Σ(A)⟩ = Σ(inf A)` iff the
   diagonal of `Σ(inf A)` is nonnegative, as it is for H-matrices; as stated by Neumaier, without
   this condition, (ii) is false (a thin `2 × 2` counterexample).
 * `ConvexAnalysis.IntervalArith.IsHMatrix.hasTriangularDecomp`,
@@ -150,8 +150,8 @@ theorem schur_mulVec_tail (A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) (hA : A 0
   field_simp
   ring
 
-/-- **The Schur complement of an M-matrix is an M-matrix** ([Neumaier, Lemma 4.5.6 (iii)]
-[Neumaier1990], the thin case): if `A u > 0` for `u > 0`, then `Σ(A) u' > 0` for the tail `u'`
+/-- **The Schur complement of an M-matrix is an M-matrix** ([Neumaier, Lemma 4.5.6
+(iii)][Neumaier1990], the thin case): if `A u > 0` for `u > 0`, then `Σ(A) u' > 0` for the tail `u'`
 of `u`. -/
 theorem IsMMatrix.schur {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} (h : IsMMatrix A) :
     IsMMatrix (ConvexAnalysis.schur A) := by
@@ -239,8 +239,8 @@ theorem gaussInv_succ_zero (A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInte
       div (b 0 - ∑ k, mul (A 0 k.succ) (gaussInv (schur A) (schurRhs A b) k)) (A 0 0) := by
   simp [gaussInv]
 
-/-- **Interval Gauss elimination encloses the solution set** ([Neumaier, Theorem 4.5.1 (ii)]
-[Neumaier1990]): if `A` has a triangular decomposition, `Σ(A, b) ⊆ Aᴳ b`. -/
+/-- **Interval Gauss elimination encloses the solution set** ([Neumaier, Theorem 4.5.1
+(ii)][Neumaier1990]): if `A` has a triangular decomposition, `Σ(A, b) ⊆ Aᴳ b`. -/
 theorem HasTriangularDecomp.solutionSet_subset :
     ∀ {n : ℕ} {A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)} (_ : HasTriangularDecomp A)
       (b : Fin n → NonemptyInterval ℝ), solutionSet A b ⊆ box (gaussInv A b)
@@ -271,8 +271,8 @@ theorem HasTriangularDecomp.solutionSet_subset :
     · rw [gaussInv_succ_tail]
       exact mem_box.1 ih i
 
-/-- **Interval Gauss elimination proves regularity** ([Neumaier, Theorem 4.5.1 (ii)]
-[Neumaier1990]): an interval matrix with a triangular decomposition is regular. -/
+/-- **Interval Gauss elimination proves regularity** ([Neumaier, Theorem 4.5.1 (ii)][Neumaier1990]):
+an interval matrix with a triangular decomposition is regular. -/
 theorem HasTriangularDecomp.isRegular {A : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)}
     (hA : HasTriangularDecomp A) : IntervalArith.IsRegular A := by
   intro B hB y hy
@@ -308,8 +308,8 @@ theorem schurRhs_mono {A A' : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterv
     (h : ∀ i k, A' i k ≤ A i k) (hb : b' ≤ b) : schurRhs A' b' ≤ schurRhs A b := fun _ ↦
   sub_mono (hb _) (mul_mono (div_mono h0 (h _ _) (h _ _)) (hb _))
 
-/-- **Inclusion isotonicity of interval Gauss elimination** ([Neumaier, Theorem 4.5.1 (i)]
-[Neumaier1990]): if `A` has a triangular decomposition and `A' ⊆ A`, then `A'` has one, and
+/-- **Inclusion isotonicity of interval Gauss elimination** ([Neumaier, Theorem 4.5.1
+(i)][Neumaier1990]): if `A` has a triangular decomposition and `A' ⊆ A`, then `A'` has one, and
 `A' ⊆ A`, `b' ⊆ b` imply `A'ᴳ b' ⊆ Aᴳ b`. -/
 theorem HasTriangularDecomp.mono :
     ∀ {n : ℕ} {A A' : Matrix (Fin n) (Fin n) (NonemptyInterval ℝ)} (_ : HasTriangularDecomp A)
@@ -425,8 +425,8 @@ theorem schur_comparison_le {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInt
     change -mag (A i.succ k.succ) - _ ≤ -mag (A i.succ k.succ - _)
     linarith
 
-/-- **The Schur complement of an H-matrix is an H-matrix** ([Neumaier, Lemma 4.5.6 (iv)]
-[Neumaier1990]). -/
+/-- **The Schur complement of an H-matrix is an H-matrix** ([Neumaier, Lemma 4.5.6
+(iv)][Neumaier1990]). -/
 theorem IsHMatrix.schur {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
     (h : IsHMatrix A) : IsHMatrix (schur A) := by
   obtain ⟨-, u, hu, hSu⟩ := h.isMMatrix_comparison.schur
@@ -470,8 +470,8 @@ theorem snd_mul_div_eq_of_fst_eq_neg_mag {X α Z : NonemptyInterval ℝ} (hX : X
   exact ⟨le_antisymm (hsm.trans hup) hmem.2, le_antisymm hup (hmem.2.trans hsm)⟩
 
 /-- **The lower endpoints of the Schur complement when `⟨A⟩ = inf A`**: if `0 ∉ A₀₀` and
-`⟨A⟩ = inf A`, then `inf Σ(A) = Σ(inf A)` (the setting of [Neumaier, Lemma 4.5.6 (ii)]
-[Neumaier1990]). -/
+`⟨A⟩ = inf A`, then `inf Σ(A) = Σ(inf A)` (the setting of [Neumaier, Lemma 4.5.6
+(ii)][Neumaier1990]). -/
 theorem schur_map_fst_of_comparison_eq
     {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)} (h0 : (0 : ℝ) ∉ A 0 0)
     (hA : comparison A = A.map (·.fst)) :
@@ -670,8 +670,8 @@ theorem IsMMatrix.schur_signs {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyI
   rw [snd_div_of_nonpos_of_pos ha' hα]
   exact div_nonpos_of_nonpos_of_nonneg ha' (hα.le.trans (A 0 0).fst_le_snd)
 
-/-- **The Schur complement of an interval M-matrix** ([Neumaier, Lemma 4.5.6 (iii)]
-[Neumaier1990]): its lower endpoint matrix is the Schur complement of `inf A`. -/
+/-- **The Schur complement of an interval M-matrix** ([Neumaier, Lemma 4.5.6 (iii)][Neumaier1990]):
+its lower endpoint matrix is the Schur complement of `inf A`. -/
 theorem IsMMatrix.schur_map_fst {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
     (h : IsMMatrix A) :
     (schur A).map (·.fst) = ConvexAnalysis.schur (A.map (·.fst)) := by
@@ -681,8 +681,8 @@ theorem IsMMatrix.schur_map_fst {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (Nonempt
     NonemptyInterval.fst_sub, snd_mul_of_nonpos_of_nonpos hd ha,
     fst_div_of_nonpos_of_pos ha' hα]
 
-/-- **The Schur complement of an interval M-matrix** ([Neumaier, Lemma 4.5.6 (iii)]
-[Neumaier1990]): its upper endpoint matrix is the Schur complement of `sup A`. -/
+/-- **The Schur complement of an interval M-matrix** ([Neumaier, Lemma 4.5.6 (iii)][Neumaier1990]):
+its upper endpoint matrix is the Schur complement of `sup A`. -/
 theorem IsMMatrix.schur_map_snd {A : Matrix (Fin (n + 1)) (Fin (n + 1)) (NonemptyInterval ℝ)}
     (h : IsMMatrix A) :
     (schur A).map (·.snd) = ConvexAnalysis.schur (A.map (·.snd)) := by
@@ -898,8 +898,8 @@ theorem IsMMatrix.hull_eq_gaussInv_of_isLeast_isGreatest (h : IsMMatrix A)
         (mem_box.1 (solutionSet_subset_box_hull h.isRegular hg.1) i).2⟩
   exact ⟨le_antisymm h1 (h2.trans h3), le_antisymm h2 (h3.trans h1)⟩
 
-/-- **Equality in the Barth–Nuding theorem for `b ≥ 0`** ([Neumaier, Theorem 4.5.8]
-[Neumaier1990]): `Aᴴ b = Aᴳ b = A⁻¹ b`. -/
+/-- **Equality in the Barth–Nuding theorem for `b ≥ 0`** ([Neumaier, Theorem 4.5.8][Neumaier1990]):
+`Aᴴ b = Aᴳ b = A⁻¹ b`. -/
 theorem IsMMatrix.hull_eq_gaussInv_of_nonneg (h : IsMMatrix A) {b : Fin n → NonemptyInterval ℝ}
     (hb : ∀ i, 0 ≤ (b i).fst) :
     hull A b h.isRegular = gaussInv A b ∧
@@ -918,8 +918,8 @@ theorem IsMMatrix.hull_eq_gaussInv_of_nonneg (h : IsMMatrix A) {b : Fin n → No
       (by linarith [hb' k]), mulVec_zero, sub_zero]
     exact congrArg _ (funext fun k ↦ max_eq_left (hb' k))
 
-/-- **Equality in the Barth–Nuding theorem for `0 ∈ b`** ([Neumaier, Theorem 4.5.8]
-[Neumaier1990]): `Aᴴ b = Aᴳ b = A⁻¹ b`. -/
+/-- **Equality in the Barth–Nuding theorem for `0 ∈ b`** ([Neumaier, Theorem 4.5.8][Neumaier1990]):
+`Aᴴ b = Aᴳ b = A⁻¹ b`. -/
 theorem IsMMatrix.hull_eq_gaussInv_of_zero_mem (h : IsMMatrix A)
     {b : Fin n → NonemptyInterval ℝ} (hb : ∀ i, (0 : ℝ) ∈ b i) :
     hull A b h.isRegular = gaussInv A b ∧
@@ -938,8 +938,8 @@ theorem IsMMatrix.hull_eq_gaussInv_of_zero_mem (h : IsMMatrix A)
       (by linarith [(hb k).2]), mulVec_zero, sub_zero]
     exact congrArg _ (funext fun k ↦ max_eq_left (hb k).2)
 
-/-- **Equality in the Barth–Nuding theorem for `b ≤ 0`** ([Neumaier, Theorem 4.5.8]
-[Neumaier1990]): `Aᴴ b = Aᴳ b = A⁻¹ b`. -/
+/-- **Equality in the Barth–Nuding theorem for `b ≤ 0`** ([Neumaier, Theorem 4.5.8][Neumaier1990]):
+`Aᴴ b = Aᴳ b = A⁻¹ b`. -/
 theorem IsMMatrix.hull_eq_gaussInv_of_nonpos (h : IsMMatrix A) {b : Fin n → NonemptyInterval ℝ}
     (hb : ∀ i, (b i).snd ≤ 0) :
     hull A b h.isRegular = gaussInv A b ∧

@@ -708,8 +708,8 @@ private theorem eventually_steihaug (h : IsLocalTrustRegionRun f f' B η x p Δ)
     · rw [h8, norm_zero]; positivity
     · exact h8.le.trans h5
 
-/-- **Local superlinear convergence of the trust-region Newton–CG method** (the remark on
-Algorithm 7.2 in [NW, Section 7.1][NW], with [NW, Theorem 4.9][NW]) for local runs: let `f` have the
+/-- **Local superlinear convergence of the trust-region Newton–CG method** (the remark on [NW,
+Algorithm 7.2, Section 7.1][NW], with [NW, Theorem 4.9][NW]) for local runs: let `f` have the
 gradient `f'` and the Hessian `H y` near `x⋆`, `H` continuous at `x⋆`, `f' x⋆ = 0` and `H x⋆`
 coercive. If a run of the trust-region method with `η < 1`, `B k = H (x k)` and CG–Steihaug steps
 converges to `x⋆` and the tolerances are `ε k ≤ ηk k ‖∇f (x k)‖` with `0 ≤ ηk k → 0`, for all large

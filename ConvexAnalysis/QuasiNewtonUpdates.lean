@@ -822,8 +822,8 @@ theorem sr1_quadratic_termination_of_inner_ne_zero [FiniteDimensional ℝ E]
     rw [show H k (f' (x (k + 1)) - f' (x k)) = x (k + 1) - x k from h, sub_self,
       inner_zero_left])
 
-/-- **SR1 on a quadratic in dimension `1` needs two steps**, against the bound `n` of
-[NW, Theorem 6.1][NW]: for `f (x) = x² / 2` on `ℝ` (`A = 1`, `f' = id`) from `x 0 = 1` with
+/-- **SR1 on a quadratic in dimension `1` needs two steps** (a counterexample to [NW, Theorem
+6.1][NW], whose bound is `n`): for `f (x) = x² / 2` on `ℝ` (`A = 1`, `f' = id`) from `x 0 = 1` with
 `H 0 = 1/2`, the SR1 method (6.25), (6.28) gives `x 1 = 1/2`, which is not the minimizer, with
 the SR1 denominator `⟪s 0 - H 0 y 0, y 0⟫ = 1/8 ≠ 0` (so NW's condition holds for the update that
 is used), and then `x 2 = 0`. -/

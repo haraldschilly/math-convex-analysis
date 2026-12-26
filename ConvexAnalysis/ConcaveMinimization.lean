@@ -212,7 +212,7 @@ theorem concaveOn_ite_mem_interior {E : Type*} [NormedAddCommGroup E] [NormedSpa
     simp only [smul_eq_mul]
     nlinarith [key x hx, key y hy]
 
-/-- **[HT, Theorem I.1][HT] fails as literally stated**, for a concave function on a compact convex
+/-- **[HT, Theorem I.1][HT] fails as stated**, for a concave function on a compact convex
 set without any semicontinuity: on the closed unit disk, the function that is `0` in the open disk
 and at `1`, and `-(re z + 1)` at the other points of the circle, is concave, but its infimum `-2` is
 not attained. -/

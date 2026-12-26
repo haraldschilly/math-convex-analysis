@@ -518,11 +518,12 @@ theorem quasiFejerMonotone_neg_one_pow_smul {e : ℕ → H} (he : Orthonormal �
   quasiFejerMonotone_neg_one_pow_smul_of_forall_inner he (mem_insert_self _ _)
     (fun j ↦ mem_insert_of_mem _ ⟨j, rfl⟩) fun _ hz ↦ (isClosed_convex_setOf_inner he).2.2 hz
 
-/-- **[BC, Theorem 5.33 (iii)][BC] fails for closed convex sets**: for an orthonormal sequence
-`e`, `x k = (-1)ᵏ e k` is quasi-Fejér monotone in the sense of [BC, Definition 5.32][BC] with
-respect to the closed convex hull `C` of `{0} ∪ {e j | j ∈ ℕ}`, but `d_C (x k)` is `0` for even and
-`1` for odd `k`, so it does not converge. The proof of [BC, Theorem 5.33 (iii)][BC] needs errors
-independent of the point of `C` (`ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`). -/
+/-- **[BC, Theorem 5.33 (iii)][BC] is false as stated**, even for closed convex sets: for an
+orthonormal sequence `e`, `x k = (-1)ᵏ e k` is quasi-Fejér monotone in the sense of [BC, Definition
+5.32][BC] with respect to the closed convex hull `C` of `{0} ∪ {e j | j ∈ ℕ}`, but `d_C (x k)` is
+`0` for even and `1` for odd `k`, so it does not converge. The proof of [BC, Theorem 5.33 (iii)][BC]
+needs errors independent of the point of `C`
+(`ConvexAnalysis.tendsto_infDist_of_norm_sub_sq_le`). -/
 theorem quasiFejerMonotone_neg_one_pow_smul_closure_convexHull {e : ℕ → H}
     (he : Orthonormal ℝ e) :
     QuasiFejerMonotone (fun k ↦ (-1 : ℝ) ^ k • e k) (closure (convexHull ℝ (insert 0 (range e)))) ∧

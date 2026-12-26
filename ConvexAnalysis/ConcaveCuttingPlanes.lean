@@ -188,9 +188,10 @@ theorem mem_cutSet_of_lt (hv : ∀ i < k, IsValidCut (γ i) f (cutSet D x π i)
       linarith
 
 /-- **Correctness of the stopping test of the cutting algorithm** [HT, Algorithm V.1, Step 2][HT]:
-if every point of `D k` better than the incumbent satisfies the current cut strictly (for concavity
-cuts by `ConvexAnalysis.one_lt_apply_sub_of_lt`, the first part of [HT, Theorem V.1][HT]), and
-`π k (y - x k) ≤ 1` on `D k`, then the incumbent value `γ k` is a lower bound of `f` on `D`. -/
+if every point of `D k` better than the incumbent satisfies the current cut strictly and
+`π k (y - x k) ≤ 1` on `D k`, then the incumbent value `γ k` is a lower bound of `f` on `D`. For
+concavity cuts the first hypothesis holds by `ConvexAnalysis.one_lt_apply_sub_of_lt`, the first part
+of [HT, Theorem V.1][HT]. -/
 theorem le_of_forall_cutSet_apply_le_one (hv : ∀ i < k, IsValidCut (γ i) f (cutSet D x π i)
     fun y ↦ π i (y - x i) - 1) (hγ : ∀ i < k, γ k ≤ γ i)
     (hk : ∀ y ∈ cutSet D x π k, f y < γ k → 1 < π k (y - x k))

@@ -704,7 +704,7 @@ theorem not_isNCyclicallyMonotone_three_rightAngleRotation :
   nlinarith
 
 /-- The rotation by `π / 2` in an oriented plane is not paramonotone, although it is maximally
-monotone: so the `3`-cyclic monotonicity in `ConvexAnalysis.IsMaximalMonotone.isParamonotone`
+monotone. So the `3`-cyclic monotonicity in `ConvexAnalysis.IsMaximalMonotone.isParamonotone`
 ([BC, Proposition 22.17][BC]) cannot be dropped. -/
 theorem not_isParamonotone_rightAngleRotation :
     ¬ IsParamonotone fun x ↦ {o.rightAngleRotation x} := by

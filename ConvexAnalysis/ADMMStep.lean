@@ -189,8 +189,8 @@ private theorem admm_lyapunov_aux {ρ τ : ℝ} (hρ : 0 < ρ) (hτ : 0 < τ) (e
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {x : ℕ → H} {z : ℕ → G}
   {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ τ : ℝ}
 
-/-- **The Lyapunov inequality of ADMM with dual step `τ ρ`** ([FPST, Theorem B.1, (B.13)]
-[FazelPongSunTseng2013] with `S = T = 0` and `Σ_f = Σ_g = 0`): for iterates
+/-- **The Lyapunov inequality of ADMM with dual step `τ ρ`** ([FPST, Theorem B.1,
+(B.13)][FazelPongSunTseng2013] with `S = T = 0` and `Σ_f = Σ_g = 0`): for iterates
 `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · + B z k - c + y k / ρ‖²`,
 `z (k + 1) ∈ argmin g + (ρ / 2) ‖A x (k + 1) + B · - c + y k / ρ‖²`,
 `y (k + 1) = y k + τ ρ (A x (k + 1) + B z (k + 1) - c)` and a Kuhn–Tucker point `(x⋆, z⋆, y⋆)`,
@@ -424,9 +424,9 @@ section Convergence
 variable [CompleteSpace H] [CompleteSpace G] [CompleteSpace K] {x : ℕ → H} {z : ℕ → G}
   {y : ℕ → K} {A : H →L[ℝ] K} {B : G →L[ℝ] K} {c : K} {ρ τ : ℝ}
 
-/-- **Convergence of ADMM with dual step `τ ρ`** (cf. [FPST, Theorem B.1 (c) and (B.14)]
-[FazelPongSunTseng2013] with `S = T = 0`) for `min f x + g z` subject to `A x + B z = c`, with
-convex `f : H → EReal`, `g : G → EReal`, bounded linear `A`, `B` between real Hilbert spaces,
+/-- **Convergence of ADMM with dual step `τ ρ`** (cf. [FPST, Theorem B.1 (c) and
+(B.14)][FazelPongSunTseng2013] with `S = T = 0`) for `min f x + g z` subject to `A x + B z = c`,
+with convex `f : H → EReal`, `g : G → EReal`, bounded linear `A`, `B` between real Hilbert spaces,
 `ρ > 0` and `0 < τ < (1 + √5) / 2` (the golden ratio, Mathlib's `Real.goldenRatio`): if the
 iterates satisfy
 `x (k + 1) ∈ argmin f + (ρ / 2) ‖A · + B z k - c + y k / ρ‖²`,
