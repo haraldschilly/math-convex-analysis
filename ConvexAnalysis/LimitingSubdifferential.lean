@@ -93,6 +93,9 @@ Kurdyka–Łojasiewicz analysis and of the PALM method
   `γ f` at `x` form a nonempty compact set [RW, Theorem 1.25][RW],
   [BST, Proposition 2.2][BolteSabachTeboulle2014].
 
+The rules for finite minima, separable sums over several blocks and compositions are in
+`LimitingCalculus.lean`.
+
 ## Implementation notes
 
 The definition of Fréchet subgradients is the `ε`-form of the `o(‖y - x‖)` inequality, which needs
@@ -313,7 +316,7 @@ theorem IsLocalMin.hasFrechetSubgradientAt_zero (h : IsLocalMin f x)
   positivity
 
 /-- If `⟪y - x, w⟫ ≤ ε ‖y - x‖` near `x` for every `ε > 0`, then `w = 0`. -/
-private theorem eq_zero_of_forall_eventually_inner_le {w : H}
+theorem eq_zero_of_forall_eventually_inner_le {w : H}
     (h : ∀ ε > 0, ∀ᶠ y in 𝓝 x, ⟪y - x, w⟫_ℝ ≤ ε * ‖y - x‖) : w = 0 := by
   by_contra hw
   have hpos : 0 < ‖w‖ := norm_pos_iff.2 hw
@@ -898,12 +901,12 @@ instance instProperSpaceWithLpProd {E F : Type*} [NormedAddCommGroup E] [NormedS
   exact FiniteDimensional.proper ℝ _
 
 /-- A sum of two values in `EReal` is finite only if both are. -/
-private theorem finite_of_add_finite {a b : EReal} (h1 : a + b < ⊤) (h2 : ⊥ < a + b) :
+theorem finite_of_add_finite {a b : EReal} (h1 : a + b < ⊤) (h2 : ⊥ < a + b) :
     (a < ⊤ ∧ ⊥ < a) ∧ (b < ⊤ ∧ ⊥ < b) := by
   induction a using EReal.rec <;> induction b using EReal.rec <;> simp_all
 
 /-- If `a` and `b` are bounded below in the limit and `a + b → A + B`, then `a → A`. -/
-private theorem tendsto_of_tendsto_add {ι : Type*} {l : Filter ι} {a b : ι → ℝ} {A B : ℝ}
+theorem tendsto_of_tendsto_add {ι : Type*} {l : Filter ι} {a b : ι → ℝ} {A B : ℝ}
     (ha : ∀ a' < A, ∀ᶠ i in l, a' < a i) (hb : ∀ b' < B, ∀ᶠ i in l, b' < b i)
     (hab : Tendsto (fun i ↦ a i + b i) l (𝓝 (A + B))) : Tendsto a l (𝓝 A) := by
   refine tendsto_order.2 ⟨ha, fun a' ha' ↦ ?_⟩

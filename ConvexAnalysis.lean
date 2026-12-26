@@ -103,10 +103,12 @@ import ConvexAnalysis.SubdifferentialCalculus
 import ConvexAnalysis.SmoothConvex
 import ConvexAnalysis.ConjugateCalculus
 import ConvexAnalysis.InfimalConvolution
+import ConvexAnalysis.LimitingCalculus
 import ConvexAnalysis.LimitingSubdifferential
 import ConvexAnalysis.KurdykaLojasiewicz
 import ConvexAnalysis.ClusterPoints
 import ConvexAnalysis.PALM
+import ConvexAnalysis.KLCalculus
 import ConvexAnalysis.KLExponent
 import ConvexAnalysis.KLRates
 import ConvexAnalysis.NonlinearProgramming

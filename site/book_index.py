@@ -242,7 +242,9 @@ def build_index(entries: list[dict]) -> tuple[dict, list[str]]:
 AUTHORS = {"Bolte–Pauwels 2021": "BoltePauwels2021", "Bolte–Pauwels": "BoltePauwels2021",
            "Bauschke–Combettes": "BC", "Nocedal–Wright": "NW", "Horst–Tuy": "HT", "Nesterov": "Nesterov",
            "Neumaier": "Neumaier1990", "Beck": "Beck", "Gonzaga–Karas–Vanti": "GonzagaKarasVanti2004",
-           "Granas–Dugundji": "GranasDugundji2003", "Liu–Nocedal": "LiuNocedal1989", "Rockafellar": "R"}
+           "Granas–Dugundji": "GranasDugundji2003", "Liu–Nocedal": "LiuNocedal1989", "Rockafellar": "R",
+           "Bolte–Nguyen–Peypouquet–Suter 2017": "BolteNguyenPeypouquetSuter2017",
+           "Li–Pong 2018": "LiPong2018"}
 SECTIONS = {"Statements that are false as stated": "false as stated",
             "Statements that need their context": "needs its context",
             "Gaps and slips in proofs": "gap or slip",

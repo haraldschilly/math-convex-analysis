@@ -35,6 +35,8 @@ ways to find one.
   property**; `ConvexAnalysis.hasKLPropertyAt_of_rpow_le` is the same with the inequality spelled
   out.
 * `ConvexAnalysis.HasKLExponentAt.mono`: an exponent can be enlarged.
+* `ConvexAnalysis.hasKLExponentAtWith_iff_frechet`: the inequality has to be checked only for
+  Fréchet subgradients.
 * `ConvexAnalysis.hasKLExponentAt_of_not_isCriticalPoint`: **every `θ ≥ 0` is an exponent at a
   noncritical point** [Li–Pong, Lemma 2.1][LiPong2018], so only critical points matter
   (`ConvexAnalysis.hasKLExponent_iff`).
@@ -43,6 +45,10 @@ ways to find one.
   the exponent `1 / 2` is the **Polyak–Łojasiewicz inequality**.
 * `ConvexAnalysis.StrongConvexFun.hasKLExponentAtWith`: a **strongly convex** function with modulus
   `μ` has the exponent `1 / 2` with the constant `1 / √(2 μ)`.
+* `ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_errorBound`: a convex `f` with the **error
+  bound** `dist (x, [f ≤ f z]) ≤ c (f x - f z) ^ (1 - θ)` near `z` has the exponent `θ` at `z` with
+  the constant `c`, a special case of
+  [Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017].
 * `ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_growth`: a convex `f` with
   `f x ≥ f x₀ + c ‖x - x₀‖ ^ p` near `x₀`, `p > 0`, has the exponent `1 - 1 / p` at `x₀`.
 * `ConvexAnalysis.hasKLExponent_const_mul_norm_rpow`: `c ‖x‖ ^ p` has the exponent `1 - 1 / p`, for
@@ -58,13 +64,13 @@ constant is a parameter of `ConvexAnalysis.HasKLExponentAtWith` because the rate
 treats proper lower semicontinuous functions on `ℝⁿ`; neither is needed here. Some references, for
 example [FrankelGarrigosPeypouquet2015], call `1 - θ` the exponent.
 
-Not formalized: the calculus rules of [LiPong2018] (exponents of minima, compositions, block
-separable sums and Moreau envelopes).
+The calculus rules of [LiPong2018] for minima, compositions and block separable sums are in
+`KLCalculus.lean`.
 
 Other work: PaperLib (`google-deepmind/formal-papers`, Lean 4) has the exponent of extended real
 valued functions with limiting subgradients, for `θ ∈ (0, 1)` (`LojasiewiczExponent.lean`), with
-monotonicity, noncritical points and the implication to the KL property. It also has calculus rules
-and classes that are missing here: finite minima and the quadratic coupling of [LiPong2018]
+monotonicity, noncritical points and the implication to the KL property. It also has the exponent of
+finite minima, and classes and rules that are missing here: the quadratic coupling of [LiPong2018]
 (`PointwiseMinKL.lean`), Moreau envelopes (`MoreauKL.lean`), quadratic functions on polyhedra
 (`PolyhedralQuadraticKL.lean`) and real analytic functions (`AnalyticKL.lean`). Here the constant is
 a parameter of the notion and `θ = 0` is allowed. Nothing is adapted from it. optlib
@@ -84,6 +90,10 @@ pull request proposes one (searched for "Lojasiewicz", "Łojasiewicz" and "Kurdy
 * [P. Frankel, G. Garrigos, J. Peypouquet, *Splitting methods with variable metric for
   Kurdyka–Łojasiewicz functions and general convergence rates*][FrankelGarrigosPeypouquet2015],
   J. Optim. Theory Appl. 165 (2015), 874–900.
+
+* [J. Bolte, T. P. Nguyen, J. Peypouquet, B. W. Suter, *From error bounds to the complexity of
+  first-order descent methods for convex functions*][BolteNguyenPeypouquetSuter2017], Math. Program.
+  165 (2017), 471–507; results are cited with the numbers of arXiv:1510.08234v3.
 
 ## Tags
 
@@ -266,6 +276,36 @@ theorem hasKLExponent_iff (hθ : 0 ≤ θ) :
     · exact h x hc
     · exact hasKLExponentAt_of_not_isCriticalPoint hx hc hθ⟩
 
+/-- **The Łojasiewicz inequality has to be checked only for Fréchet subgradients**: limiting
+subgradients at `x` are limits of Fréchet subgradients at nearby points with nearby values, and the
+inequality is closed, since `f x > f z`. This is the form in which the calculus rules of
+`KLCalculus.lean` are proved. -/
+theorem hasKLExponentAtWith_iff_frechet :
+    HasKLExponentAtWith c f z θ ↔ (limitingSubdifferential f z).Nonempty ∧ 0 < c ∧ ∃ η > 0,
+      ∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) → ∀ u, HasFrechetSubgradientAt f u x →
+        ((f x).toReal - (f z).toReal) ^ θ ≤ c * ‖u‖ := by
+  constructor
+  · rintro ⟨hz, hc, η, hη, h⟩
+    exact ⟨hz, hc, η, hη, h.mono fun x hx h1 h2 u hu ↦ hx h1 h2 u hu.mem_limitingSubdifferential⟩
+  · rintro ⟨hz, hc, η, hη, h⟩
+    refine ⟨hz, hc, η, hη, ?_⟩
+    filter_upwards [h.eventually_nhds] with x hx h1 h2 u hu
+    obtain ⟨t, ht⟩ := exists_coe_of_mem_limitingSubdifferential hu
+    obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
+    obtain ⟨-, -, xs, us, hxs, hfx, hus, hlim⟩ := hu
+    have h3 : ∀ᶠ k in atTop, ((f (xs k)).toReal - (f z).toReal) ^ θ ≤ c * ‖us k‖ := by
+      filter_upwards [hxs.eventually hx, hfx.eventually (lt_mem_nhds h1),
+        hfx.eventually (gt_mem_nhds h2)] with k h4 h5 h6
+      exact h4 h5 h6 _ (hus k)
+    have h4 : Tendsto (fun k ↦ (f (xs k)).toReal - (f z).toReal) atTop
+        (𝓝 ((f x).toReal - (f z).toReal)) :=
+      ((EReal.tendsto_toReal (by simp [ht]) (by simp [ht])).comp hfx).sub_const _
+    have h5 : (f x).toReal - (f z).toReal ≠ 0 := by
+      rw [ht, hr, EReal.coe_lt_coe_iff] at h1
+      rw [ht, hr, EReal.toReal_coe, EReal.toReal_coe]
+      linarith
+    exact le_of_tendsto_of_tendsto (h4.rpow_const (.inl h5)) (hlim.norm.const_mul c) h3
+
 /-! ### Smooth functions -/
 
 /-- **The Łojasiewicz gradient inequality**: for a real valued `f` that is `C¹` near `z`, the
@@ -335,7 +375,58 @@ theorem StrongConvexFun.hasKLExponentAtWith {μ : ℝ} (hf : StrongConvexFun μ 
   have h5 := neg_le_of_abs_le (abs_real_inner_le_norm (z - x) u)
   nlinarith [sq_nonneg (μ * ‖z - x‖ - ‖u‖)]
 
-/-! ### Convex functions with power growth -/
+/-! ### Convex functions with error bounds or power growth -/
+
+/-- A subgradient `u` of `f` at `x` is large if `f x` is large compared with the distance from `x`
+to a set `S` on which `f ≤ m`: `f x - m ≤ dist (x, S) ‖u‖`. This is the estimate behind
+[Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017]. -/
+theorem HasSubgradientAt.sub_le_infDist_mul_norm {S : Set H} {m : ℝ} {x u : H}
+    (hu : HasSubgradientAt f u x) (hS : S.Nonempty) (hm : ∀ y ∈ S, f y ≤ m) :
+    (f x).toReal - m ≤ infDist x S * ‖u‖ := by
+  obtain ⟨t, ht⟩ := hu.exists_coe
+  have h1 : ∀ y ∈ S, t - m ≤ dist x y * ‖u‖ := fun y hy ↦ by
+    have h := ((hasSubgradientAt_iff_of_eq_coe ht).1 hu y).trans (hm y hy)
+    rw [EReal.coe_le_coe_iff] at h
+    have h2 := neg_le_of_abs_le (abs_real_inner_le_norm (y - x) u)
+    rw [dist_eq_norm, norm_sub_rev]
+    linarith
+  rw [ht, EReal.toReal_coe]
+  rcases (norm_nonneg u).eq_or_lt with h0 | h0
+  · obtain ⟨y, hy⟩ := hS
+    simpa [← h0] using h1 y hy
+  · rw [← div_le_iff₀ h0]
+    exact (le_infDist hS).2 fun _ hy ↦ (div_le_iff₀ h0).2 (h1 _ hy)
+
+/-- **An error bound gives a Kurdyka–Łojasiewicz exponent for convex functions**: if `f` is convex
+and `dist (x, [f ≤ f z]) ≤ c (f x - f z) ^ (1 - θ)` near `z` where `f z < f x < f z + η`, then `f`
+has the exponent `θ` at `z` with the constant `c`. It is the case `φ s = c s ^ (1 - θ)` of
+[Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017] (there at a minimizer, for lower
+semicontinuous `f`), with a better constant; for general `φ` see
+`ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound`. If `z` is a minimizer, the sublevel set
+`[f ≤ f z]` is the set of minimizers. -/
+theorem ConvexFun.hasKLExponentAtWith_of_errorBound (hf : ConvexFun f)
+    (hz : (limitingSubdifferential f z).Nonempty) (hc : 0 < c) {η : ℝ} (hη : 0 < η)
+    (h : ∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) →
+      infDist x {y | f y ≤ f z} ≤ c * ((f x).toReal - (f z).toReal) ^ (1 - θ)) :
+    HasKLExponentAtWith c f z θ := by
+  refine ⟨hz, hc, η, hη, ?_⟩
+  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
+  filter_upwards [h] with x hx h1 h2 u hu
+  have hx := hx h1 h2
+  rw [hf.limitingSubdifferential_eq, mem_subdifferential] at hu
+  have h3 := hu.sub_le_infDist_mul_norm (S := {y | f y ≤ (r : EReal)}) (m := r) ⟨z, hr.le⟩
+    fun y hy ↦ hy
+  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt (hr ▸ h1) (by rw [hr] at h2; exact_mod_cast h2)
+  rw [ht, hr, EReal.toReal_coe, EReal.toReal_coe] at hx ⊢
+  rw [ht, EReal.toReal_coe] at h3
+  have hs : 0 < t - r := by linarith
+  have hsp : 0 < (t - r) ^ (1 - θ) := Real.rpow_pos_of_pos hs _
+  refine le_of_mul_le_mul_left ?_ hsp
+  calc (t - r) ^ (1 - θ) * (t - r) ^ θ = t - r := by
+        rw [← Real.rpow_add hs, sub_add_cancel, Real.rpow_one]
+    _ ≤ c * (t - r) ^ (1 - θ) * ‖u‖ := h3.trans
+        (mul_le_mul_of_nonneg_right hx (norm_nonneg u))
+    _ = _ := by ring
 
 /-- **Growth gives a Kurdyka–Łojasiewicz exponent for convex functions** (an elementary
 argument): if `f` is convex, `f x₀ = r` and `f x ≥ r + c ‖x - x₀‖ ^ p` near `x₀` with `c > 0`,
@@ -356,40 +447,22 @@ theorem ConvexFun.hasKLExponentAtWith_of_growth {x₀ : H} (hf : ConvexFun f) {r
     rw [mem_effectiveDomain, hr]
     exact EReal.coe_lt_top r
   have hcrit := IsLocalMin.isCriticalPoint hmin hdom (by rw [hr]; exact EReal.bot_lt_coe r)
-  refine ⟨⟨0, hcrit⟩, inv_pos.2 (Real.rpow_pos_of_pos hc _), 1, one_pos, ?_⟩
-  filter_upwards [h] with x hx h1 h2 u hu
-  rw [hf.limitingSubdifferential_eq, mem_subdifferential] at hu
-  rw [hr] at h1 h2 ⊢
+  refine hf.hasKLExponentAtWith_of_errorBound ⟨0, hcrit⟩ (inv_pos.2 (Real.rpow_pos_of_pos hc _))
+    one_pos ?_
+  filter_upwards [h] with x hx h1 h2
+  rw [hr] at h1 h2
   obtain ⟨t, ht, hrt, -⟩ := exists_coe_of_lt_of_lt h1 (by exact_mod_cast h2)
-  rw [ht, EReal.toReal_coe, EReal.toReal_coe]
   rw [ht, EReal.coe_le_coe_iff] at hx
-  have hsub := hu.le x₀
-  rw [ht, hr, ← EReal.coe_add, EReal.coe_le_coe_iff] at hsub
-  set s := t - r with hs_def
-  have hs : 0 < s := by linarith
-  set n := ‖x - x₀‖
-  have hinner : s ≤ n * ‖u‖ := by
-    have := real_inner_le_norm (x - x₀) u
-    rw [show x₀ - x = -(x - x₀) by abel, inner_neg_left] at hsub
-    linarith
-  have hn : n ≤ (s / c) ^ (1 / p) := by
-    have h1 : n ^ p ≤ s / c := by
-      rw [le_div_iff₀ hc]
-      linarith
-    calc n = (n ^ p) ^ (1 / p) := by
-            rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]
-      _ ≤ (s / c) ^ (1 / p) :=
-            Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) p) h1 (by positivity)
-  have hs1 : s = s ^ (1 / p) * s ^ (1 - 1 / p) := by
-    rw [← Real.rpow_add hs, add_sub_cancel, Real.rpow_one]
-  have hsp : 0 < s ^ (1 / p) := Real.rpow_pos_of_pos hs _
-  rw [Real.div_rpow hs.le hc.le] at hn
-  have key : s ^ (1 / p) * s ^ (1 - 1 / p) ≤ s ^ (1 / p) * ((c ^ (1 / p))⁻¹ * ‖u‖) := by
-    rw [← hs1]
-    calc s ≤ n * ‖u‖ := hinner
-      _ ≤ s ^ (1 / p) / c ^ (1 / p) * ‖u‖ := mul_le_mul_of_nonneg_right hn (norm_nonneg u)
-      _ = s ^ (1 / p) * ((c ^ (1 / p))⁻¹ * ‖u‖) := by ring
-  exact le_of_mul_le_mul_left key hsp
+  rw [ht, hr, EReal.toReal_coe, EReal.toReal_coe, sub_sub_cancel, inv_mul_eq_div,
+    ← Real.div_rpow (by linarith) hc.le]
+  calc infDist x {y | f y ≤ r} ≤ ‖x - x₀‖ :=
+        (infDist_le_dist_of_mem (show f x₀ ≤ r from hr.le)).trans_eq (dist_eq_norm x x₀)
+    _ = (‖x - x₀‖ ^ p) ^ (1 / p) := by
+        rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]
+    _ ≤ ((t - r) / c) ^ (1 / p) := by
+        refine Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) p) ?_ (by positivity)
+        rw [le_div_iff₀ hc]
+        linarith
 
 /-- **Growth implies the KL property for convex functions**: if `f` is convex, `f x₀ = r` and
 `f x ≥ r + c ‖x - x₀‖ ^ p` near `x₀` with `c > 0`, `p > 0`, then `f` has the

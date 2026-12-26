@@ -294,6 +294,10 @@ is a concrete theorem with an isotone inclusion function of order `1`), `Iterate
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`),
+`KLCalculus` and `LimitingCalculus` (`HasKLExponent.iInf` and `HasKLExponent.comp` for
+`min (x² / 2) ((x - 2)² / 2)`, `HasKLExponentAtWith.sum_piLp_of_le_half` for the `ℓ¹` norm on `ℝ³`,
+`HasKLExponentAt.comp` for `(x + y + x y)² / 2`, `ConvexFun.hasKLPropertyAt_of_errorBound` for
+`max (|x| - 1) 0`, which has no growth at the minimizer `1`),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
 `|x| ^ (3/2)` with superlinearly convergent values and iterates:
@@ -4595,6 +4599,88 @@ example : ∃ q ∈ Ioo (0 : ℝ) 1, (fun k ↦ ‖zq k - toLp 2 (-1 / 3, -1 / 3
   exact ⟨q, hq, h⟩
 
 end KLRates
+
+/-! ### `KLCalculus` and `LimitingCalculus` -/
+
+section KLCalculus
+
+open WithLp
+
+/-- **The minimum of two functions** (`HasKLExponent.iInf`): the nonconvex function
+`min (x² / 2) ((x - 2)² / 2)` with the two minimizers `0`, `2` and a kink at `1` has the exponent
+`1 / 2` everywhere. The second branch is a composition with a translation
+(`HasKLExponent.comp`). -/
+example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
+    ((‖x - (![0, 2] : Fin 2 → ℝ) i‖ ^ 2 / 2 : ℝ) : EReal)) (1 / 2) := by
+  have hd : ∀ a : ℝ, ContDiff ℝ 1 fun x : ℝ ↦ ‖x - a‖ ^ 2 / 2 := fun a ↦
+    ((contDiff_id.sub contDiff_const).norm_sq ℝ).div_const 2
+  refine .iInf (fun i ↦ ((continuous_coe_real_ereal.comp (hd _).continuous)).lowerSemicontinuous)
+    (fun i x _ _ ↦ ?_) fun i ↦ ?_
+  · rw [limitingSubdifferential_coe_of_contDiffAt (hd _).contDiffAt]
+    exact singleton_nonempty _
+  · refine HasKLExponent.comp (F := fun x : ℝ ↦ x - (![0, 2] : Fin 2 → ℝ) i)
+      hasKLExponent_norm_sq (contDiff_id.sub contDiff_const) fun x ↦ ?_
+    rw [fderiv_sub_const, fderiv_fun_id]
+    exact fun y ↦ ⟨y, rfl⟩
+
+/-- **A separable sum** (`HasKLExponentAtWith.sum_piLp_of_le_half`): the `ℓ¹` norm on `ℝ³` has the
+exponent `0` at `0` with the constant `1` of `|·|`, since a sign vector has norm at least `1`. -/
+example : HasKLExponentAtWith 1
+    (fun x : EuclideanSpace ℝ (Fin 3) ↦ ∑ i, ((|x i| : ℝ) : EReal)) 0 0 := by
+  refine .sum_piLp_of_le_half (f := fun _ x ↦ ((|x| : ℝ) : EReal))
+    (fun i ↦ ((continuous_coe_real_ereal.comp continuous_abs)).lowerSemicontinuous _) one_pos
+    le_rfl (by norm_num) fun i ↦ ?_
+  have h : ConvexFun fun x : ℝ ↦ ((|x| : ℝ) : EReal) :=
+    convexFun_coe_iff.2 ((convexOn_norm convex_univ).congr fun x _ ↦ Real.norm_eq_abs x)
+  have := h.hasKLExponentAtWith_of_growth (x₀ := 0) (r := 0) (c := 1) (p := 1) (by simp) one_pos
+    one_pos (Eventually.of_forall fun x ↦ by simp)
+  simpa using this
+
+/-- **A composition with a nonlinear map** (`HasKLExponentAt.comp`): `(x + y + x y)² / 2` has the
+exponent `1 / 2` at its critical point `0`, which is not an isolated minimizer. -/
+example : HasKLExponentAt (fun p : WithLp 2 (ℝ × ℝ) ↦
+    ((‖p.fst + p.snd + p.fst * p.snd‖ ^ 2 / 2 : ℝ) : EReal)) 0 (1 / 2) := by
+  have h1 : ContDiff ℝ 1 fun p : WithLp 2 (ℝ × ℝ) ↦ p.fst + p.snd + p.fst * p.snd := by
+    have hf := (WithLp.fstL 2 ℝ ℝ ℝ).contDiff (n := 1)
+    have hs := (WithLp.sndL 2 ℝ ℝ ℝ).contDiff (n := 1)
+    exact (hf.add hs).add (hf.mul hs)
+  refine HasKLExponentAt.comp (F := fun p : WithLp 2 (ℝ × ℝ) ↦ p.fst + p.snd + p.fst * p.snd)
+    (g := fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) (hasKLExponent_norm_sq _ ?_) h1.contDiffAt ?_
+  · rw [limitingSubdifferential_coe_of_contDiffAt ((contDiff_norm_sq ℝ).div_const 2).contDiffAt]
+    exact singleton_nonempty _
+  · -- the derivative at `0` maps `(t, 0)` to `t`
+    have h2 : HasDerivAt (fun t : ℝ ↦ (fun p : WithLp 2 (ℝ × ℝ) ↦
+        p.fst + p.snd + p.fst * p.snd) (0 + t • toLp 2 ((1 : ℝ), (0 : ℝ)))) 1 0 := by
+      simpa using hasDerivAt_id' (0 : ℝ)
+    have h3 := ((h1.differentiable one_ne_zero) 0).hasFDerivAt.hasLineDerivAt
+      (toLp 2 ((1 : ℝ), (0 : ℝ)))
+    have h4 := h3.unique h2
+    exact fun y ↦ ⟨y • toLp 2 ((1 : ℝ), (0 : ℝ)), by rw [map_smul, h4, smul_eq_mul, mul_one]⟩
+
+/-- **An error bound gives the KL property** (`ConvexFun.hasKLPropertyAt_of_errorBound`): for
+`max (|x| - 1) 0` the distance to the set `[-1, 1]` of minimizers is at most the value, so `φ s = s`
+works at the minimizer `1`, where there is no growth. -/
+example : HasKLPropertyAt (fun x : ℝ ↦ ((max (|x| - 1) 0 : ℝ) : EReal)) 1 := by
+  have hc : ConvexFun fun x : ℝ ↦ ((max (|x| - 1) 0 : ℝ) : EReal) := by
+    have h : ConvexOn ℝ univ fun x : ℝ ↦ |x| :=
+      (convexOn_norm convex_univ).congr fun x _ ↦ Real.norm_eq_abs x
+    exact convexFun_coe_iff.2 ((h.add_const (-1)).sup (convexOn_const 0 convex_univ))
+  refine hc.hasKLPropertyAt_of_errorBound (η := 1) (φ := fun s ↦ 1 * s) (c := 1)
+    ⟨0, IsLocalMin.isCriticalPoint (Eventually.of_forall fun y ↦ by simp) (EReal.coe_lt_top _)
+      (EReal.bot_lt_coe _)⟩ one_pos (isDesingularizing_const_mul one_pos 1) one_pos
+    (fun s _ ↦ by simp) (Eventually.of_forall fun x h1 _ ↦ ?_)
+  have h2 : 1 < |x| := by simpa using h1
+  have h3 : x / |x| ∈ {y : ℝ | ((max (|y| - 1) 0 : ℝ) : EReal) ≤
+      ((max (|1| - 1) 0 : ℝ) : EReal)} := by
+    simp [abs_div, div_self (by linarith : |x| ≠ 0)]
+  refine (Metric.infDist_le_dist_of_mem h3).trans (le_of_eq ?_)
+  have h4 : x - x / |x| = x / |x| * (|x| - 1) := by field_simp
+  rw [Real.dist_eq, h4, abs_mul, abs_div, abs_abs, div_self (by linarith : |x| ≠ 0),
+    abs_of_pos (by linarith : 0 < |x| - 1)]
+  simp only [EReal.toReal_coe]
+  simp [h2.le]
+
+end KLCalculus
 
 /-! ### `PoincareMiranda` -/
 

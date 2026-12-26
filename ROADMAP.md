@@ -5182,6 +5182,20 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   global Lipschitz constant of the gradient, as in the sources.
 - [ ] B. Calculus of exponents (minimum, separable sum, composition), Hoffman's error bound, exponent 1/2 for convex quadratic
   plus polyhedral functions, local linear convergence for the lasso.
+  **B1, calculus, done** (2026-12-27), two files. `LimitingCalculus.lean`: Fréchet and limiting subdifferentials of a finite
+  minimum, of separable sums over finitely many blocks (`PiLp 2 E`), and the chain rule `∂(g ∘ F) x = F' x† ∂g (F x)` for `C¹`
+  maps between Hilbert spaces with a surjective derivative. `KLCalculus.lean`: exponents of minima, separable sums and
+  compositions (Li–Pong, Theorems 3.1–3.3, Corollary 3.1), with constants; lower semicontinuity at the point suffices where the
+  paper asks for continuity on `dom ∂f` (for minima PaperLib had this already, without the constant in the statement); an error
+  bound with a moderate desingularizing function gives the KL property of a convex function (Bolte–Nguyen–Peypouquet–Suter,
+  Theorem 5 (ii)). `KLExponent.lean` has the version for exponents, from which the growth criterion now follows, and the
+  reduction to Fréchet subgradients (`hasKLExponentAtWith_iff_frechet`), which is useful for package E. The suspicion about
+  Corollary 6 (ii) was checked: the corollary does not introduce the number `r₀` in its condition on `φ`. With moderate behaviour on
+  `(0, ∞)`, as the paper defines it, the corollary holds; with a fixed `r₀` it fails
+  (`exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt`). It is recorded as a gap, not as a false statement
+  (`FINDINGS.md`). **Left out**: Moreau envelopes and the potential functions of Li–Pong (PaperLib has them), the converse
+  from the KL property to an error bound (it needs the subgradient flow). Mathlib has neither KL inequalities nor subdifferentials of
+  nonconvex functions, in the pinned version or in open pull requests.
 - [ ] C. Semialgebraic sets and the Tarski–Seidenberg theorem; the first step decides whether the port is feasible.
 - [ ] D. Semialgebraic functions of one variable, semialgebraic choice.
 - [ ] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM.

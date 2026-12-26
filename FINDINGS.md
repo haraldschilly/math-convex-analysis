@@ -900,6 +900,17 @@ counterexample to the first reading and the statement under the contextual one.
   side `1`. Theorem 7.14 itself asks for this and is correct, so nothing else in the chapter is affected.
   Lean: [`trace_mul_eq_sum_eigenvalues_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.trace_mul_eq_sum_eigenvalues_iff),
   [`trace_mul_lt_sum_eigenvalues_diagonal`](ConvexAnalysis/SpectralFunctionExamples.lean#ConvexAnalysis.trace_mul_lt_sum_eigenvalues_diagonal).
+- **Bolte–Nguyen–Peypouquet–Suter 2017, Corollary 6 (ii)** (a global error bound `dist (x, argmin f) ≤ φ (f x)` for a
+  convex `f` with minimum `0` gives the global inequality `φ' (f x) ‖u‖ ≥ c` for subgradients `u`; read in the public
+  version, arXiv:1510.08234v3, the published version was not compared): the condition of moderate behaviour,
+  `s φ' s ≥ c φ s`, is required for `s` in `(0, r₀)`, and `r₀` is not introduced in the corollary. The paper defines moderate
+  behaviour on the whole interval on which `φ` is given, here `(0, ∞)`, and with this reading the corollary is
+  correct. For a fixed `r₀ > 0`, as in the local Theorem 5, the condition is too weak: for
+  `f x = max (10 |x|) (100 |x| - 90)`, `φ s = s / 100 + 2 (1 - exp (-s))`, `c = 1/2` and `r₀ = 1` the conclusion fails at
+  `x = 9/10`. The values of `f` that occur are what matters. Theorem 5 is not affected.
+  Lean: [`exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt),
+  [`HasSubgradientAt.le_mul_norm_of_infDist_le`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasSubgradientAt.le_mul_norm_of_infDist_le),
+  [`ConvexFun.hasKLPropertyAt_of_errorBound`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound).
 
 ## Weaker hypotheses than in the source
 
@@ -1317,3 +1328,14 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.isProxAt_comp_singularValueVector_iff_exists),
   [`IsAbsPermSymmetric.prox_comp_singularValueVector`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.prox_comp_singularValueVector),
   [`fenchelConjugate_apply_linearIsometryEquiv`](ConvexAnalysis/NormalDecomposition.lean#ConvexAnalysis.fenchelConjugate_apply_linearIsometryEquiv).
+- **Li–Pong 2018, Theorems 3.1 and 3.3 and Corollary 3.1** (the Kurdyka–Łojasiewicz exponent of a minimum of finitely
+  many functions and of a block separable sum): lower semicontinuity, for the exponent at a point only there, is enough.
+  The paper assumes also that the minimum, or every term of the sum, is continuous on the domain of its limiting
+  subdifferential. The exponent `0` is allowed for sums as well, all rules hold in infinite-dimensional spaces, and they
+  come with constants. For minima, PaperLib
+  ([formal-papers](https://github.com/google-deepmind/formal-papers), `PolyhedralQuadraticKL.lean`) had already proved the rule with
+  lower semicontinuity alone.
+  Lean: [`HasKLExponentAtWith.iInf`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAtWith.iInf),
+  [`HasKLExponent.iInf`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponent.iInf),
+  [`HasKLExponentAtWith.sum_piLp_of_le_half`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half),
+  [`HasKLExponentAt.sum_piLp`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAt.sum_piLp).
