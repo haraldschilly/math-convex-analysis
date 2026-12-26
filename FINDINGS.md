@@ -893,6 +893,14 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsProjectedGradientStep.exists_forall_acceptable`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.IsProjectedGradientStep.exists_forall_acceptable),
   [`not_mul_predictedReduction_lt_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_mul_predictedReduction_lt_of_mem_linearizedSet).
 
+- **Beck, the remark before Theorem 7.14** (*First-Order Methods in Optimization*, p. 183; Fan's inequality
+  `trace (X Y) ≤ ∑ᵢ λᵢ(X) λᵢ(Y)` for symmetric matrices with eigenvalues in decreasing order): the sentence says that
+  equality holds if and only if `X` and `Y` are simultaneously orthogonally diagonalizable. The diagonalization must
+  also put both lists of eigenvalues in the same order: for `diag(1, 0)` and `diag(0, 1)` the left side is `0` and the right
+  side `1`. Theorem 7.14 itself asks for this and is correct, so nothing else in the chapter is affected.
+  Lean: [`trace_mul_eq_sum_eigenvalues_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.trace_mul_eq_sum_eigenvalues_iff),
+  [`trace_mul_lt_sum_eigenvalues_diagonal`](ConvexAnalysis/SpectralFunctionExamples.lean#ConvexAnalysis.trace_mul_lt_sum_eigenvalues_diagonal).
+
 ## Weaker hypotheses than in the source
 
 - **Nesterov, Theorems 5.1.13, 5.1.16, 5.2.1 and 5.2.2** (self-concordant functions: existence of the minimizer, local
@@ -1272,3 +1280,12 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAltMinRun.apply_le_add_max`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_le_add_max),
   [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
   [`le_max_of_sq_succ_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_max_of_sq_succ_le_mul_sub).
+- **Spectral functions** (Beck, Theorems 7.15, 7.17 and 7.18). For a permutation symmetric `f`, the conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without
+  closedness (this is Davis' theorem of 1957), and lower semicontinuous iff `f` is, without convexity. The formula for
+  proximal points holds for every proximal point of a nonconvex `f` and for every diagonalization, with the
+  eigenvalues in any order. None of this is new; for proximal points of nonconvex functions see Drusvyatskiy and Paquette
+  (2018), who also treat other normal decompositions.
+  Lean: [`IsPermSymmetric.fenchelConjugate_comp_eigenvalueVector`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.fenchelConjugate_comp_eigenvalueVector),
+  [`IsPermSymmetric.convexFun_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.convexFun_comp_eigenvalueVector_iff),
+  [`IsPermSymmetric.lowerSemicontinuous_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.lowerSemicontinuous_comp_eigenvalueVector_iff),
+  [`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff`](ConvexAnalysis/SpectralFunction.lean#ConvexAnalysis.IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff).

@@ -256,6 +256,18 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   on the plain product; where the inner product matters, `f` lives on `PiLp 2 E` and is composed with `toLp 2`. Two blocks
   are a pair, `IsAltMinPairRun F u v`. The convergence theorem takes `HasBlockDecreaseAt F i w` for the
   points `w` with `F w ≤ F (x 0)` as hypothesis, which follows from continuity within a product domain at these points.
+- The space of `m × n` matrices is `Matrix m n ℝ` itself, with Mathlib's Frobenius norm (scope `Matrix.Norms.Frobenius`)
+  and, in the same scope, our inner product `trace (Xᵀ * Y)`. Nothing is a global instance, since Mathlib leaves the norm of
+  a matrix open. The space of symmetric matrices is the subspace `symmetricMatrices n`, whose elements are `⟨X, hX⟩` with
+  `hX : X.IsHermitian`. Not `EuclideanSpace ℝ (m × n)` or operators: a user has a `Matrix`, and `prox` and
+  `fenchelConjugate` apply to functions of it without a conversion. Results on proximal points are equations
+  between matrices.
+- Spectral functions are written `fun X ↦ f (eigenvalueVector X)` with `f : EuclideanSpace ℝ n → EReal` and
+  `IsPermSymmetric f`; there is no predicate for them. Theorems take any diagonalization, `U ∈ orthogonalGroup n ℝ` and
+  `X = U * diagonal v * Uᵀ`, with `v` in any order; the order of Mathlib's eigenvalues never enters a statement.
+  The proofs are done once, for a map `γ : V → E` with `IsNormalDecomposition γ 𝒟 G K` (after Lewis 1996):
+  a set `𝒟` of isometries `E → V` with `D (γ X) = X` for some `D ∈ 𝒟`, a trace inequality on `K`, and a group `G` of
+  symmetries of `E`.
 - Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
   `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of
@@ -311,6 +323,6 @@ Open Mathlib pull requests the library follows:
 | #47157 | the supporting hyperplane theorem | compare with the normal cone results and with `Convex.exists_ne_zero_forall_inner_sub_nonpos` (`EssentiallySmooth.lean`) |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
-| #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it |
+| #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`) |
 | #44928 | the Brunn–Minkowski inequality | Grünbaum's theorem, which gives `θ = 1 - 1/e` in `CuttingPlaneSchemes.lean` |
 | #46264 | extreme subsets, the prolongation criterion for `intrinsicInterior` | replace ours in `RelativeInterior.lean` |

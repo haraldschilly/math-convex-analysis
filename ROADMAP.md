@@ -5019,6 +5019,28 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     scalar block over a parameter in `E₁`; for two scalar blocks it holds, and the docstring of the examples has the argument.
 - [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
   operators of spectral functions of symmetric matrices, then of singular values.
+  - [x] symmetric matrices. Done (2026-12-26), three files; the choice of the matrix space is in `DESIGN.md`, section 5.
+    `NormalDecomposition.lean`: the structure `IsNormalDecomposition` (after Lewis 1996), from which all results on `f ∘ γ`
+    follow, and **Theorem 7.9** (conjugates under isometries).
+    `SpectralFunction.lean`: **Theorem 7.14** (Fan's inequality with equality iff), Schur's theorem, the
+    Hoffman–Wielandt inequality for symmetric matrices, **Theorem 7.15** (conjugate), **Theorem 7.17** (convex, lower
+    semicontinuous and proper, each iff), subgradients, **Theorem 7.18** (proximal operator) for every diagonalization, also
+    for proximal points of nonconvex functions, projections onto spectral sets.
+    `SpectralFunctionExamples.lean`: the separable case, `-log det`, negative entropy, largest eigenvalue, trace norm, the
+    projections onto the positive semidefinite cone and the spectahedron.
+    Witnesses in `verify/NonVacuity.lean` with a non-diagonal orthogonal matrix, one for a nonconvex set.
+    Left out: complex Hermitian matrices (the abstract part would apply; the library works over `ℝ`); differentiability of
+    spectral functions; other entries of Beck's tables, which follow from the separable case or from
+    `prox_convexIndicator_setOf_eigenvalueVector_mem` and a result on vectors.
+    The chapter is correct as printed as far as formalized; one imprecise sentence before Theorem 7.14 is in `FINDINGS.md`. A letter is
+    missing or wrong in Definition 7.12 (`f` for `g`) and in the proof of Theorem 7.26 (`*`).
+    Mathlib has the spectral theorem, Birkhoff's theorem and the rearrangement inequality, all used here, and the Frobenius norm
+    without inner product; no trace inequality. Open PRs (searched 2026-12-26 for trace inequality, von Neumann, Schatten,
+    nuclear norm, singular value, majorization, Hilbert-Schmidt): #41477 (Hilbert–Schmidt inner product), #33406
+    (majorization), #32126 (singular values), #44525 (Schatten classes); none has Fan's or von Neumann's inequality. optlib has
+    nothing on spectral functions. ReasBook (branch `v4.30.0`) has the chapter: Fan's and von Neumann's inequalities,
+    conjugates, convexity, proximal operators for closed convex functions with ordered eigenvalues, and projections. We read
+    its statements and not all proofs. Nothing adapted.
 - [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
 - [ ] the docking pass and, if the order of the plan asks for it, the paper.
 

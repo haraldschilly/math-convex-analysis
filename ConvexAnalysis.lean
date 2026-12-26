@@ -206,3 +206,6 @@ import ConvexAnalysis.AlternatingMinimizationExamples
 import ConvexAnalysis.BregmanProxGradient
 import ConvexAnalysis.BregmanProxGradientExamples
 import ConvexAnalysis.StronglyConvexFista
+import ConvexAnalysis.NormalDecomposition
+import ConvexAnalysis.SpectralFunction
+import ConvexAnalysis.SpectralFunctionExamples

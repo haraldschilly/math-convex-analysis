@@ -678,7 +678,13 @@ non-self map `2 - x` on `[0, 1]`; `surjective_of_monotone_of_coercive` for `x + 
 `existsUnique_le_of_isCoercive` for `a x y = 2 x y` on `[1, 2]` with `l x = 3 x` (interior
 solution) and `l x = 5 x` (boundary solution)),
 `WeakConvergence` (`ConvexFun.isMinOn_of_tendsto_toWeakSpace`), `Yosida`
-(`IsMaximalMonotone.lipschitzWith_yosidaApprox`).
+(`IsMaximalMonotone.lipschitzWith_yosidaApprox`), `NormalDecomposition`, `SpectralFunction` and
+`SpectralFunctionExamples` (with a non-diagonal orthogonal matrix `U` and the eigenvalues `25, -25`,
+`3, 0` and `50, 25`: `prox_convexIndicator_posSemidef`, `prox_convexIndicator_spectahedron`,
+`prox_const_mul_logDetBarrier`, `prox_const_mul_iSup_eigenvalueVector`,
+`prox_const_mul_sum_abs_eigenvalueVector`, `fenchelConjugate_logDetBarrier_of_posDef`, and
+`IsPermSymmetric.isProxAt_comp_eigenvalueVector_iff` for the nonconvex set of singular matrices;
+these apply `isNormalDecomposition_eigenvalueVector`).
 
 Not covered: the other main statements of the module docstrings. Most of them share their hypotheses
 with a covered theorem of the same file (corollaries, the `_toWeakSpace` and norm forms, special
@@ -18423,5 +18429,158 @@ example (k : ℕ) : (1 : ℝ) / (k + 1) ≤ 2 * 1 / (k + 2) := by
   linarith
 
 end AlternatingMinimization
+
+/-! ### Spectral functions of symmetric matrices -/
+
+section SpectralFunctions
+
+open Matrix WithLp
+open scoped Matrix.Norms.Frobenius
+
+/-- An orthogonal matrix that is not diagonal: a reflection with rational entries. -/
+def reflU : Matrix (Fin 2) (Fin 2) ℝ := !![3 / 5, 4 / 5; 4 / 5, -3 / 5]
+
+/-- `reflU` is orthogonal. -/
+theorem reflU_mem : reflU ∈ orthogonalGroup (Fin 2) ℝ := by
+  rw [mem_orthogonalGroup_iff]
+  ext i j
+  fin_cases i <;> fin_cases j <;> norm_num [reflU, Matrix.mul_apply, Fin.sum_univ_two]
+
+/-- The symmetric matrix with entries `a`, `b`, `c`. -/
+def symm2 (a b c : ℝ) : symmetricMatrices (Fin 2) :=
+  ⟨!![a, b; b, c], by
+    change star _ = _
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [star_apply]⟩
+
+/-- Diagonalizations by `reflU`. -/
+theorem symm2_eq {a b c x y : ℝ} (ha : a = (9 * x + 16 * y) / 25) (hb : b = 12 * (x - y) / 25)
+    (hc : c = (16 * x + 9 * y) / 25) :
+    (symm2 a b c : Matrix (Fin 2) (Fin 2) ℝ) = reflU * diagonal ![x, y] * reflUᵀ := by
+  subst ha hb hc
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [symm2, reflU, Matrix.mul_apply, Matrix.vecMul_diagonal, Fin.sum_univ_two] <;> ring
+
+/-- Two symmetric matrices are equal if they have the same diagonalization. -/
+theorem eq_symm2 {P : symmetricMatrices (Fin 2)} {a b c x y : ℝ} {w : Fin 2 → ℝ}
+    (hP : (P : Matrix (Fin 2) (Fin 2) ℝ) = reflU * diagonal w * reflUᵀ) (h0 : w 0 = x)
+    (h1 : w 1 = y) (ha : a = (9 * x + 16 * y) / 25) (hb : b = 12 * (x - y) / 25)
+    (hc : c = (16 * x + 9 * y) / 25) : P = symm2 a b c := by
+  refine Subtype.ext (hP.trans ?_)
+  rw [symm2_eq ha hb hc]
+  congr 3
+  ext i
+  fin_cases i
+  · exact h0
+  · exact h1
+
+/-- **The projection onto the positive semidefinite matrices** (`prox_convexIndicator_posSemidef`,
+which applies `prox_comp_eigenvalueVector`) of a matrix with the eigenvalues `25` and `-25` that is
+not diagonal. -/
+example : prox (convexIndicator {Z : symmetricMatrices (Fin 2) |
+    (Z : Matrix (Fin 2) (Fin 2) ℝ).PosSemidef}) (symm2 (-7) 24 7) = symm2 9 12 16 :=
+  eq_symm2 (prox_convexIndicator_posSemidef reflU_mem
+    (symm2_eq (x := 25) (y := -25) (by norm_num) (by norm_num) (by norm_num)))
+    (x := 25) (y := 0) (by simp) (by simp) (by norm_num) (by norm_num) (by norm_num)
+
+/-- **The projection onto the spectahedron** (`prox_convexIndicator_spectahedron`), with the level
+`μ = 24`. -/
+example : prox (convexIndicator (spectahedron (Fin 2))) (symm2 (-7) 24 7) =
+    symm2 (9 / 25) (12 / 25) (16 / 25) :=
+  eq_symm2 (prox_convexIndicator_spectahedron reflU_mem
+    (symm2_eq (x := 25) (y := -25) (by norm_num) (by norm_num) (by norm_num)) (μ := 24)
+      (by norm_num [Fin.sum_univ_two]))
+    (x := 1) (y := 0) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+/-- **The proximal operator of `-4 log det`** (`prox_const_mul_logDetBarrier`) at a singular matrix:
+the eigenvalues `3`, `0` become `4`, `2`. -/
+example : prox (fun Z : symmetricMatrices (Fin 2) ↦ ((4 : ℝ) : EReal) * logDetBarrier Z)
+    (symm2 (27 / 25) (36 / 25) (48 / 25)) = symm2 (68 / 25) (24 / 25) (82 / 25) := by
+  refine eq_symm2 (prox_const_mul_logDetBarrier (by norm_num) reflU_mem
+    (symm2_eq (x := 3) (y := 0) (by norm_num) (by norm_num) (by norm_num)))
+    (x := 4) (y := 2) ?_ ?_ (by norm_num) (by norm_num) (by norm_num)
+  · have : √((3 : ℝ) ^ 2 + 4 * 4) = 5 := by
+      rw [show (3 : ℝ) ^ 2 + 4 * 4 = 5 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    change (3 + √((3 : ℝ) ^ 2 + 4 * 4)) / 2 = 4
+    rw [this]
+    norm_num
+  · have : √((0 : ℝ) ^ 2 + 4 * 4) = 4 := by
+      rw [show (0 : ℝ) ^ 2 + 4 * 4 = 4 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
+    change (0 + √((0 : ℝ) ^ 2 + 4 * 4)) / 2 = 2
+    rw [this]
+    norm_num
+
+/-- **The proximal operator of 25 times the largest eigenvalue**
+(`prox_const_mul_iSup_eigenvalueVector`), with the level `μ = 0`. -/
+example : prox (fun Z : symmetricMatrices (Fin 2) ↦
+    ((25 : ℝ) : EReal) * ((⨆ i, eigenvalueVector Z i : ℝ) : EReal)) (symm2 (-7) 24 7) =
+      symm2 (-16) 12 (-9) :=
+  eq_symm2 (prox_const_mul_iSup_eigenvalueVector (μ := 0) (by norm_num) reflU_mem
+    (symm2_eq (x := 25) (y := -25) (by norm_num) (by norm_num) (by norm_num))
+      (by norm_num [Fin.sum_univ_two]))
+    (x := 0) (y := -25) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+
+/-- **The proximal operator of the trace norm** (`prox_const_mul_sum_abs_eigenvalueVector`) with
+`τ = 5`. -/
+example : prox (fun Z : symmetricMatrices (Fin 2) ↦
+    ((5 * ∑ i, |eigenvalueVector Z i| : ℝ) : EReal)) (symm2 (-7) 24 7) =
+      symm2 (-28 / 5) (96 / 5) (28 / 5) :=
+  eq_symm2 (prox_const_mul_sum_abs_eigenvalueVector (by norm_num) reflU_mem
+    (symm2_eq (x := 25) (y := -25) (by norm_num) (by norm_num) (by norm_num)))
+    (x := 20) (y := -20) (by norm_num [softThreshold]) (by norm_num [softThreshold])
+    (by norm_num) (by norm_num) (by norm_num)
+
+/-- **The conjugate formula** (`fenchelConjugate_comp_eigenvalueVector` through
+`fenchelConjugate_logDetBarrier_of_posDef`) at a matrix with the eigenvalues `-1`, `-3`. -/
+example : fenchelConjugate logDetBarrier (symm2 (-2) 1 (-2)) = ((-2 - Real.log 3 : ℝ) : EReal) := by
+  have hpos : (-(symm2 (-2) 1 (-2) : Matrix (Fin 2) (Fin 2) ℝ)).PosDef := by
+    refine PosDef.of_dotProduct_mulVec_pos (-symm2 (-2) 1 (-2)).2 fun x hx ↦ ?_
+    have e : star x ⬝ᵥ (-(symm2 (-2) 1 (-2) : Matrix (Fin 2) (Fin 2) ℝ)) *ᵥ x =
+        x 0 ^ 2 + x 1 ^ 2 + (x 0 - x 1) ^ 2 := by
+      simp [symm2, dotProduct, Matrix.mulVec, Fin.sum_univ_two]
+      ring
+    rw [e]
+    by_contra! h
+    have h0 : x 0 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 0 - x 1)]
+    have h1 : x 1 = 0 := by nlinarith [sq_nonneg (x 0), sq_nonneg (x 1), sq_nonneg (x 0 - x 1)]
+    refine hx (funext fun i ↦ ?_)
+    fin_cases i
+    · exact h0
+    · exact h1
+  rw [fenchelConjugate_logDetBarrier_of_posDef hpos, det_neg]
+  norm_num [symm2, det_fin_two]
+
+/-- **Proximal points of a nonconvex spectral function** (`isProxAt_comp_eigenvalueVector_iff`): the
+nearest singular matrix to the matrix with the eigenvalues `50`, `25`. -/
+example : IsProxAt (fun Z : symmetricMatrices (Fin 2) ↦
+    convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0} (eigenvalueVector Z))
+      (symm2 18 24 32) (symm2 34 12 41) := by
+  have hs : IsPermSymmetric
+      (convexIndicator {x : EuclideanSpace ℝ (Fin 2) | x 0 = 0 ∨ x 1 = 0}) := by
+    refine isPermSymmetric_convexIndicator fun σ x hx ↦ ?_
+    change x (σ 0) = 0 ∨ x (σ 1) = 0
+    have h01 : σ 0 ≠ σ 1 := σ.injective.ne (by decide)
+    have hx' : x 0 = 0 ∨ x 1 = 0 := hx
+    generalize σ 0 = i at *
+    generalize σ 1 = j at *
+    fin_cases i <;> fin_cases j <;> simp_all [or_comm]
+  refine (hs.isProxAt_comp_eigenvalueVector_iff reflU_mem
+    (symm2_eq (x := 50) (y := 25) (by norm_num) (by norm_num) (by norm_num))
+    (symm2_eq (x := 50) (y := 0) (by norm_num) (by norm_num) (by norm_num))).2 ?_
+  rw [isProxAt_convexIndicator_iff ⟨0, Or.inl rfl⟩]
+  refine ⟨Or.inr (by simp), fun y hy ↦ ?_⟩
+  refine le_of_sq_le_sq ?_ (norm_nonneg _)
+  rw [EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two,
+    Fin.sum_univ_two]
+  have hy' : y 0 = 0 ∨ y 1 = 0 := hy
+  simp only [PiLp.sub_apply, cons_val_zero, cons_val_one]
+  rcases hy' with h | h
+  · rw [h]
+    nlinarith [sq_nonneg (y 1 - 25)]
+  · rw [h]
+    nlinarith [sq_nonneg (y 0 - 50)]
+
+end SpectralFunctions
 
 end NonVacuity
