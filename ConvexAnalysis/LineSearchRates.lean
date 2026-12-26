@@ -47,10 +47,9 @@ them.
 * `ConvexAnalysis.summable_inner_sq_div_norm_sq_of_goldsteinConditions`,
   `ConvexAnalysis.tendsto_gradient_of_goldsteinConditions`: **Zoutendijk's theorem for Goldstein
   steps** (NW's remark after Theorem 3.2).
-* `ConvexAnalysis.abs_sub_sub_inner_sub_le`: a second-order Taylor bound
-  `|f y - f x - ⟪f' x, y - x⟫ - ⟪A (y - x), y - x⟫ / 2| ≤ ε / 2 ‖y - x‖²` from a uniform
-  linearization of the gradient at the base point `x`, which a derivative of `f'` at `x` gives near
-  `x` (`ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasFDerivAt`);
+* `ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasFDerivAt`: a derivative of `f'` at `x` gives
+  the linearization of the gradient that the second-order Taylor bound
+  `ConvexAnalysis.abs_sub_sub_inner_sub_le` (`Algorithms.lean`) needs;
   `ConvexAnalysis.hasGradientAt_quadratic`: the gradient `Q x - b` of a quadratic.
 
 ## Implementation notes
@@ -628,7 +627,7 @@ theorem GoldsteinConditions.mul_inner_sq_div_le {s : Set H} (hs : Convex ℝ s)
     rintro rfl
     simp [g] at hp
   have hP : 0 < ‖p‖ ^ 2 := by positivity
-  have hd := Convex.descent_lemma hs hf' hL hx hxp
+  have hd := Convex.descent_lemma hs hf' (fun z hz ↦ hL z hz x hx) hx hxp
   rw [add_sub_cancel_left, inner_smul_right, norm_smul, Real.norm_of_nonneg hα.le] at hd
   have hlow := hG.1
   have harm := hG.2
@@ -745,52 +744,6 @@ theorem exists_forall_norm_sub_sub_le_of_hasFDerivAt {E F : Type*} [NormedAddCom
     ∃ δ > 0, ∀ z ∈ Metric.ball xs δ, ‖G z - G xs - A (z - xs)‖ ≤ ε * ‖z - xs‖ :=
   Metric.eventually_nhds_iff_ball.1 (hG.isLittleO.def hε)
 
-/-- **Second-order Taylor bound** from a linearization of the gradient at a base point: if `f`
-has the gradient `f'` at every point of a convex set `s` containing `x` and
-`‖f' z - f' x - A (z - x)‖ ≤ ε ‖z - x‖` for `z ∈ s`, then for `y ∈ s`
-`|f y - f x - ⟪f' x, y - x⟫ - ⟪A (y - x), y - x⟫ / 2| ≤ ε / 2 ‖y - x‖²`. With
-`ConvexAnalysis.exists_forall_norm_sub_sub_le_of_hasFDerivAt` this holds near a point `x` where
-`f'` has the derivative `A`, for every `ε > 0`. `A` need not be symmetric. -/
-theorem abs_sub_sub_inner_sub_le {s : Set H} (hs : Convex ℝ s)
-    (hf : ∀ y ∈ s, HasGradientAt f (f' y) y) {A : H →L[ℝ] H} {ε : ℝ} {x y : H} (hx : x ∈ s)
-    (hA : ∀ z ∈ s, ‖f' z - f' x - A (z - x)‖ ≤ ε * ‖z - x‖) (hy : y ∈ s) :
-    |f y - f x - ⟪f' x, y - x⟫_ℝ - ⟪A (y - x), y - x⟫_ℝ / 2| ≤ ε / 2 * ‖y - x‖ ^ 2 := by
-  set d := y - x
-  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • d ∈ s := fun t ht ↦ hs.add_smul_sub_mem hx hy ht
-  set φ : ℝ → ℝ := fun t ↦ f (x + t • d) - f x - t * ⟪f' x, d⟫_ℝ - t ^ 2 / 2 * ⟪A d, d⟫_ℝ
-  have hφ : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasDerivAt φ (⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ) t := fun t ht ↦ by
-    have h1 := HasGradientAt.hasDerivAt_apply_add_smul (hf _ (hmem t ht))
-    have h2 : HasDerivAt (fun t : ℝ ↦ t * ⟪f' x, d⟫_ℝ) ⟪f' x, d⟫_ℝ t := by
-      simpa using (hasDerivAt_id t).mul_const ⟪f' x, d⟫_ℝ
-    have h3 : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2 * ⟪A d, d⟫_ℝ) (t * ⟪A d, d⟫_ℝ) t := by
-      convert ((hasDerivAt_pow 2 t).div_const 2).mul_const ⟪A d, d⟫_ℝ using 1
-      push_cast
-      ring
-    convert ((h1.sub_const (f x)).sub h2).sub h3 using 1
-    rw [map_smul, inner_sub_left, inner_sub_left, inner_smul_left, RCLike.conj_to_real]
-  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := 1)
-    (f := φ) (f' := fun t ↦ ⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ)
-    (B := fun t ↦ ε / 2 * t ^ 2 * ‖d‖ ^ 2) (B' := fun t ↦ ε * t * ‖d‖ ^ 2)
-    (fun t ht ↦ (hφ t ht).continuousAt.continuousWithinAt)
-    (fun t ht ↦ (hφ t (Ico_subset_Icc_self ht)).hasDerivWithinAt)
-    (by simp [φ])
-    (fun t ↦ by
-      convert ((hasDerivAt_pow 2 t).const_mul (ε / 2)).mul_const (‖d‖ ^ 2) using 1
-      push_cast
-      ring)
-    (fun t ht ↦ by
-      have h := hA _ (hmem t (Ico_subset_Icc_self ht))
-      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h
-      calc ‖⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ‖
-          ≤ ‖f' (x + t • d) - f' x - A (t • d)‖ * ‖d‖ := norm_inner_le_norm _ _
-        _ ≤ ε * (t * ‖d‖) * ‖d‖ := mul_le_mul_of_nonneg_right h (norm_nonneg d)
-        _ = ε * t * ‖d‖ ^ 2 := by ring)
-    (right_mem_Icc.2 zero_le_one)
-  simp only [φ, one_smul, one_mul, one_pow, Real.norm_eq_abs] at key
-  rw [show x + d = y by simp [d]] at key
-  convert key using 2 <;> ring
-
 end Taylor
 
 /-! ### Steepest descent with exact line searches near a nondegenerate minimizer -/
@@ -858,7 +811,8 @@ theorem steepestDescent_exact_eventually_sub_le {A : H →L[ℝ] H} {xs : H} {x 
   have hs2 : Metric.ball xs δ ⊆ Metric.ball xs δ₂ := Metric.ball_subset_ball (min_le_right _ _)
   have hxs_mem : xs ∈ Metric.ball xs δ := Metric.mem_ball_self hδ
   have hT := fun {y : H} (hy : y ∈ Metric.ball xs δ) ↦
-    abs_sub_sub_inner_sub_le (convex_ball xs δ) (fun y hy ↦ h₁ y (hs1 hy)) hxs_mem
+    abs_sub_sub_inner_sub_le (convex_ball xs δ)
+      (fun y hy ↦ HasGradientAt.hasGradientWithinAt (h₁ y (hs1 hy))) hxs_mem
       (fun z hz ↦ h₂ z (hs2 hz)) hy
   filter_upwards [hlim (Metric.ball_mem_nhds xs (div_pos hδ (by linarith : (0 : ℝ) < R))), hx]
     with k hk hxt

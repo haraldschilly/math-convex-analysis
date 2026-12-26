@@ -298,14 +298,6 @@ theorem kkt_of_tendsto_sub_sum_smul [l.NeBot] {g : α → H} {ghat : H} {ν : α
     · rw [mul_comm]
       exact tendsto_nhds_unique ((hsl i hi).mul (tendsto_pi_nhds.1 hν i)) (hcompl i hi)
 
-omit [CompleteSpace H] in
-/-- A cluster point of `u` along `l` gives the nontrivial filter `l ⊓ comap u (𝓝 y)`, along which
-`u → y`. -/
-theorem MapClusterPt.neBot_inf_comap {β : Type*} [TopologicalSpace β] {u : α → β} {y : β}
-    (h : MapClusterPt y l u) : (l ⊓ comap u (𝓝 y)).NeBot := by
-  rw [Filter.neBot_inf_comap_iff_map, inf_comm]
-  exact h
-
 /-- **Cluster points of the multipliers are KKT multipliers** ([NW, Theorem 19.1][NW], second part,
 without a constraint qualification): if `s a i, λ a i ≥ 0` for the inequality constraints, the
 error functions `E(x a, s a, λ a; μ a)` are at most `ε a → 0`, `μ a → 0` and `x a → x̂`, then every

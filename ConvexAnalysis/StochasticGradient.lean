@@ -910,7 +910,7 @@ theorem integrable_comp_of_lipschitz [IsFiniteMeasure P] (hS : IsSGDSeq ℱ P α
     (hfc.comp_stronglyMeasurable (hS.stronglyMeasurable k)).aestronglyMeasurable
     (ae_of_all _ fun ω ↦ ?_)
   simp only [Pi.add_apply, Real.norm_eq_abs]
-  exact abs_le_of_lipschitz_gradient hf' hL (x k ω)
+  exact abs_le_of_lipschitz_gradient hf' (fun z ↦ by simpa using hL z 0) (x k ω)
 
 omit [CompleteSpace H] in
 /-- For an `L`-Lipschitz gradient `f'`, `f' (x k)` is square integrable. -/

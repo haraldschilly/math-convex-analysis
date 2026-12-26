@@ -136,7 +136,8 @@ greedy projection algorithm [Beck, Section 8.2.3][Beck], which need the subdiffe
 projected subgradient method, Polyak's step size or the projected gradient method (searched on
 2026-12-03 for subgradient method, projected subgradient, Polyak step, projected gradient,
 subgradient). optlib's `SubgradientMethod.lean` treats the unconstrained method only (covered
-here); ReasBook has none. No proof was adapted from either.
+here). ReasBook (branch `v4.30.0`) formalizes [Beck, Chapter 8][Beck] in finite dimension, with the
+projected subgradient method (found on 2026-12-26). No proof was adapted from either.
 
 ## References
 
@@ -166,30 +167,6 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 section Preliminaries
 
 variable {f : H → ℝ} {C : Set H} {u x y p z : H}
-
-/-- Subgradients of `f + ι_C` for a real valued `f`: `u ∈ ∂(f + ι_C) x` iff `x ∈ C` and
-`f x + ⟪y - x, u⟫ ≤ f y` for all `y ∈ C`. -/
-theorem hasSubgradientAt_coe_add_convexIndicator_iff_forall :
-    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x ↔
-      x ∈ C ∧ ∀ y ∈ C, f x + ⟪y - x, u⟫_ℝ ≤ f y := by
-  constructor
-  · intro h
-    have hxC : x ∈ C := by
-      by_contra hxC
-      have := h.mem_effectiveDomain
-      simp [mem_effectiveDomain, convexIndicator_of_notMem hxC] at this
-    refine ⟨hxC, fun y hy ↦ ?_⟩
-    have := h.le y
-    simpa only [Pi.add_apply, convexIndicator_of_mem hxC, convexIndicator_of_mem hy, add_zero,
-      ← EReal.coe_add, EReal.coe_le_coe_iff] using this
-  · rintro ⟨hxC, h⟩
-    have hr : ((fun y ↦ (f y : EReal)) + convexIndicator C) x = ((f x : ℝ) : EReal) := by
-      simp [convexIndicator_of_mem hxC]
-    refine (hasSubgradientAt_iff_of_eq_coe hr).2 fun y ↦ ?_
-    by_cases hy : y ∈ C
-    · simp only [Pi.add_apply, convexIndicator_of_mem hy, add_zero, EReal.coe_le_coe_iff]
-      exact h y hy
-    · simp [convexIndicator_of_notMem hy]
 
 /-- A subgradient of `f` at a point of `C` is a subgradient of `f + ι_C` there. [Beck] takes the
 subgradients of the projected subgradient method in `∂f (x k)`; the results below need only

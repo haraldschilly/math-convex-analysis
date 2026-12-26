@@ -97,8 +97,14 @@ subproblems converge to such a pair with strict complementarity and the steps te
 
 Mathlib search (December 2026): neither Mathlib nor its pull requests have results on active-set
 identification, strict complementarity, strongly regular KKT points or SQP methods (searched for
-Robinson, active set, strict complementarity, strong regularity, sequential quadratic). A code
-search of optlib and ReasBook (default branches) for active sets found nothing.
+Robinson, active set, strict complementarity, strong regularity, sequential quadratic). optlib has
+nothing on active sets. ReasBook (version branches, searched on 2026-12-26) has the projected
+Dennis–Moré characterization of superlinear SQP steps in its formalization of
+[Sun–Yuan][SunYuan2006] (Theorem 12.3.3, branch `book/optimization-lean432`), with the KKT equations
+of the subproblem on the active set at `x⋆` as an assumption, and in its formalization of a book by
+C. R. Vogel the identification of the active set by projected gradient steps under nonnegativity
+constraints (Theorem 9.17, branch `v4.32.0`). It has no Robinson theorem and no identification for
+SQP. Nothing is adapted.
 
 ## References
 

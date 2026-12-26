@@ -1275,6 +1275,13 @@ section SecondOrderSufficient
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [ProperSpace H] {ι : Type*}
   [Fintype ι] {E : Set ι} {c : ι → H → ℝ} {f : H → ℝ} {x : H} {lam : ι → ℝ}
 
+/-- A cluster point of `u` along `l` gives the nontrivial filter `l ⊓ comap u (𝓝 y)`, along which
+`u → y`. -/
+theorem MapClusterPt.neBot_inf_comap {α β : Type*} [TopologicalSpace β] {l : Filter α}
+    {u : α → β} {y : β} (h : MapClusterPt y l u) : (l ⊓ comap u (𝓝 y)).NeBot := by
+  rw [Filter.neBot_inf_comap_iff_map, inf_comm]
+  exact h
+
 /-- **Second-order sufficient conditions** [NW, Theorem 12.6][NW], with the quadratic growth that
 NW's proof gives: if `(x, λ)` is a KKT point and the Hessian of the Lagrangian is positive definite
 on the critical cone, `⟪w, ∇²ₓₓL(x, λ) w⟫ > 0` for `w ∈ C(x, λ)`, `w ≠ 0`, then
@@ -1327,7 +1334,7 @@ theorem IsKKTPoint.exists_forall_add_sq_le (hKKT : IsKKTPoint E f c x lam)
     simp [u, norm_smul, this]
   obtain ⟨d, hd1, hdc⟩ := (isCompact_sphere (0 : H) 1).exists_clusterPt hus
   set l' := l ⊓ comap u (𝓝 d)
-  have hl' : l'.NeBot := neBot_inf_comap_iff_map.2 (by rw [inf_comm]; exact hdc)
+  have hl' : l'.NeBot := MapClusterPt.neBot_inf_comap hdc
   have hu : Tendsto u l' (𝓝 d) := tendsto_comap.mono_left inf_le_right
   have hl'x : ∀ᶠ y in l', y ∈ feasibleSet E c ∧ y ≠ x ∧ f y < f x + σ / 4 * ‖y - x‖ ^ 2 :=
     hlx.filter_mono inf_le_left

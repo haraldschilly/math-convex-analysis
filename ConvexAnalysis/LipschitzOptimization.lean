@@ -501,28 +501,12 @@ variable {f : ℝ → ℝ} {L a b : ℝ} {x : ℕ → ℝ} {k : ℕ}
 `x₀ ∈ [a, b]` there is a run, since the saw-tooth covers are continuous. -/
 theorem exists_isPiyavskiiRun (f : ℝ → ℝ) (L : ℝ) {x₀ : ℝ} (hx₀ : x₀ ∈ Icc a b) :
     ∃ x : ℕ → ℝ, x 0 = x₀ ∧ IsPiyavskiiRun f L a b x := by
-  have hab : a ≤ b := hx₀.1.trans hx₀.2
-  have hex : ∀ (g : ℕ → ℝ) (k : ℕ), ∃ p ∈ Icc a b, IsMinOn (sawtooth f L g k) (Icc a b) p :=
-    fun g k ↦ isCompact_Icc.exists_isMinOn (nonempty_Icc.2 hab) continuous_sawtooth.continuousOn
-  choose next hnext_mem hnext using hex
-  let seq : ℕ → ℕ → ℝ := fun n ↦
-    Nat.rec (fun _ ↦ x₀) (fun k g ↦ Function.update g (k + 1) (next g k)) n
-  have hseq : ∀ k, seq (k + 1) = Function.update (seq k) (k + 1) (next (seq k) k) := fun _ ↦ rfl
-  have hstable : ∀ k m, k ≤ m → seq m k = seq k k := by
-    intro k m hkm
-    induction m, hkm using Nat.le_induction with
-    | base => rfl
-    | succ m hkm ih => rw [hseq, Function.update_of_ne (by omega), ih]
-  have hsaw : ∀ k, sawtooth f L (fun n ↦ seq n n) k = sawtooth f L (seq k) k := fun k ↦
-    sawtooth_congr (fun j hj ↦ (hstable j k hj).symm) fun j hj ↦ by rw [hstable j k hj]
-  have hsucc : ∀ k, seq (k + 1) (k + 1) = next (seq k) k := fun k ↦ by
-    rw [hseq, Function.update_self]
-  refine ⟨fun n ↦ seq n n, rfl, ⟨fun k ↦ ?_, fun k ↦ ?_⟩⟩
-  · cases k with
-    | zero => exact hx₀
-    | succ k => exact (hsucc k).symm ▸ hnext_mem _ _
-  · simp only [hsaw k, hsucc k]
-    exact hnext _ _
+  obtain ⟨x, h0, hx, hmin⟩ := exists_seq_of_forall_exists_of_congr
+    (R := fun k x p ↦ IsMinOn (sawtooth f L x k) (Icc a b) p)
+    (fun k x y p h hp ↦ by
+      rwa [← sawtooth_congr h fun i hi ↦ congrArg f (h i hi)])
+    (fun k x _ ↦ isCompact_Icc.exists_isMinOn ⟨x₀, hx₀⟩ continuous_sawtooth.continuousOn) hx₀
+  exact ⟨x, h0, hx, hmin⟩
 
 namespace IsPiyavskiiRun
 

@@ -89,7 +89,9 @@ inequality has an additional term.
 strongly convex objectives; stochastic subgradients.
 
 **Mathlib** has no mirror descent, and no pull request proposes it (searched on 2026-12-26 for
-mirror descent, Bregman, multiplicative weights).
+mirror descent, Bregman, multiplicative weights). **ReasBook** (branch `v4.30.0`) proves
+[Beck, Lemmas 9.13–9.15 and 9.25, Theorems 9.16, 9.18, 9.26 and 9.27][Beck] for the best value, for
+minimizers as comparison points and in Beck's finite-dimensional setting. Nothing is adapted.
 
 ## References
 

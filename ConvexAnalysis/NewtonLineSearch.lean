@@ -375,7 +375,8 @@ theorem eventually_unitStep_estimates {ε : ℝ} (hε : 0 < ε) : ∀ᶠ k in at
   have hs2 : ball xs δ ⊆ ball xs δ₂ := ball_subset_ball (min_le_right _ _)
   have hxs_mem : xs ∈ ball xs δ := mem_ball_self hδ
   have hT := fun {y : H} (hy : y ∈ ball xs δ) ↦
-    abs_sub_sub_inner_sub_le (convex_ball xs δ) (fun y hy ↦ h₁ y (hs1 hy)) hxs_mem
+    abs_sub_sub_inner_sub_le (convex_ball xs δ)
+      (fun y hy ↦ HasGradientAt.hasGradientWithinAt (h₁ y (hs1 hy))) hxs_mem
       (fun z hz ↦ h₂ z (hs2 hz)) hy
   have hp := tendsto_zero_of_isLittleO_add_apply hA.continuousAt hμ hAμ hxs hlim hres
   have hxp : Tendsto (fun k ↦ x k + p k) atTop (𝓝 xs) := by simpa using hlim.add hp

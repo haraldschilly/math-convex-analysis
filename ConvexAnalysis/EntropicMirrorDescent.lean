@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.MirrorDescent
+public import ConvexAnalysis.ProxActivation
 public import ConvexAnalysis.Simplex
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -25,6 +26,7 @@ uniform distribution on `n` points is at most `log n`; so the rate depends on `n
 * `ConvexAnalysis.relativeEntropy x y = ∑ i, x i * log (x i / y i)`: the relative entropy
   (Kullback–Leibler divergence) of two vectors.
 * `ConvexAnalysis.entropicStep x a`: the multiplicative update of `x` with exponents `-a i`.
+* `ConvexAnalysis.softmax`: the softmax operator, the multiplicative update of `(1, …, 1)`.
 * `ConvexAnalysis.orthantEntropy`: the negative entropy with the value `⊤` outside the closed
   orthant.
 
@@ -41,6 +43,11 @@ uniform distribution on `n` points is at most `log n`; so the rate depends on `n
   `Z = ∑ x j exp (-a j)`, for positive `x`; so the multiplicative update is the **unique minimizer**
   of the left side over the simplex (`ConvexAnalysis.isMinOn_iff_eq_entropicStep`), and a mirror
   step (`ConvexAnalysis.isMirrorStep_entropicStep`), [Beck, Example 9.10][Beck].
+* `ConvexAnalysis.prox_negEntropy_sub_half_norm_sq`: **softmax is a proximity operator**, of the
+  function `negEntropy y - ‖y‖² / 2` on the simplex; minus the uniform vector it is an activation
+  operator (`ConvexAnalysis.isProxActivation_softmax_sub`)
+  ([CombettesPesquet2020a, Example 2.23][CombettesPesquet2020a]). Both follow from the variational
+  identity and Pinsker's inequality (`ConvexAnalysis.negEntropy_softmax_add_le`).
 * `ConvexAnalysis.relativeEntropy_uniform_le`: the relative entropy to the uniform vector is at
   most `log n`.
 * `ConvexAnalysis.entropicDescent_bestValue_sub_le_of_const`: from the uniform vector, with
@@ -100,18 +107,21 @@ relative entropy, total variation, multiplicative weights). No code was taken fr
 ## References
 
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Examples 5.27, 9.10, 9.17.
+* [P. L. Combettes, J.-C. Pesquet, *Deep Neural Network Structures Solving Variational
+  Inequalities*][CombettesPesquet2020a], Set-Valued Var. Anal. 28 (2020), Example 2.23.
 * [A. B. Tsybakov, *Introduction to Nonparametric Estimation*][Tsybakov2009], Springer, 2009,
   Lemma 2.5.
 
 ## Tags
 
 entropy, Kullback–Leibler divergence, Pinsker's inequality, exponentiated gradient, multiplicative
-weights, mirror descent, probability simplex, regret
+weights, mirror descent, probability simplex, regret, softmax
 -/
 
 @[expose] public section
 
 open Set Filter Topology Finset
+open scoped InnerProductSpace
 
 namespace ConvexAnalysis
 
@@ -475,6 +485,98 @@ theorem isMirrorStep_entropicStep [Nonempty ι] (hx : ∀ i, 0 < x i) (a : ι �
   exact sum_congr rfl fun i _ ↦ by ring
 
 end Step
+
+section Softmax
+
+/-! ### Softmax as a proximity operator -/
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The **softmax** operator `x ↦ (exp (x i) / ∑ j, exp (x j))ᵢ` on the Euclidean space, the
+multiplicative update of the vector `(1, …, 1)` with exponents `x i`. -/
+noncomputable def softmax (x : EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι :=
+  WithLp.toLp 2 (entropicStep 1 (-x.ofLp))
+
+/-- The entries of softmax. -/
+theorem softmax_apply (x : EuclideanSpace ℝ ι) (i : ι) :
+    softmax x i = Real.exp (x i) / ∑ j, Real.exp (x j) := by
+  simp [softmax, entropicStep]
+
+/-- Softmax of `0` is the uniform vector. -/
+theorem softmax_zero_apply (i : ι) : softmax (0 : EuclideanSpace ℝ ι) i = 1 / Fintype.card ι := by
+  simp [softmax_apply]
+
+/-- Softmax has values in the probability simplex. -/
+theorem softmax_mem [Nonempty ι] (x : EuclideanSpace ℝ ι) :
+    (softmax x).ofLp ∈ probabilitySimplex ι :=
+  entropicStep_mem (fun _ ↦ one_pos) _
+
+/-- **The variational inequality of softmax**: `s = softmax x` maximizes `⟪y, x⟫ - negEntropy y`
+over the simplex, and every other `y` in the simplex falls short by at least `‖y - s‖² / 2`. -/
+theorem negEntropy_softmax_add_le [Nonempty ι] (x : EuclideanSpace ℝ ι) {y : EuclideanSpace ℝ ι}
+    (hy : y.ofLp ∈ probabilitySimplex ι) :
+    negEntropy (softmax x).ofLp + ⟪y - softmax x, x⟫_ℝ + ‖y - softmax x‖ ^ 2 / 2 ≤
+      negEntropy y.ofLp := by
+  have h1 : ∀ i, 0 < (1 : ι → ℝ) i := fun _ ↦ one_pos
+  have hs := softmax_mem x
+  have h0 : ∀ z : ι → ℝ, ∀ i, (softmax x).ofLp i = 0 → z i = 0 := fun z i hi ↦
+    absurd hi (entropicStep_pos h1 _ i).ne'
+  have ey := sum_mul_add_relativeEntropy_eq h1 (-x.ofLp) hy.2
+  have es := sum_mul_add_relativeEntropy_eq h1 (-x.ofLp) hs.2
+  change _ = relativeEntropy _ (softmax x).ofLp - _ at ey es
+  rw [(relativeEntropy_eq_zero_iff hs hs (h0 _)).2 rfl] at es
+  have hp := half_sum_abs_sub_sq_le_relativeEntropy hy hs (h0 _)
+  have hn : ‖y - softmax x‖ ^ 2 ≤ (∑ i, |y i - softmax x i|) ^ 2 := by
+    rw [EuclideanSpace.norm_sq_eq]
+    simpa using sum_sq_le_sq_sum_of_nonneg (s := univ) (f := fun i ↦ |y i - softmax x i|)
+      fun i _ ↦ abs_nonneg _
+  have hi : ⟪y - softmax x, x⟫_ℝ = ∑ i, x i * y i - ∑ i, x i * softmax x i := by
+    simp [PiLp.inner_apply, mul_sub]
+  simp only [relativeEntropy, Pi.one_apply, div_one, Pi.neg_apply, neg_mul, sum_neg_distrib]
+    at ey es hp
+  simp only [negEntropy, hi]
+  linarith
+
+/-- **Softmax is a proximity operator**, of the function `negEntropy y - ‖y‖² / 2` on the simplex,
+`ψ` of [CombettesPesquet2020a, (2.19)][CombettesPesquet2020a]. -/
+theorem prox_negEntropy_sub_half_norm_sq [Nonempty ι] (x : EuclideanSpace ℝ ι) :
+    prox ((fun y : EuclideanSpace ℝ ι ↦ ((negEntropy y.ofLp - ‖y‖ ^ 2 / 2 : ℝ) : EReal)) +
+      convexIndicator {y | y.ofLp ∈ probabilitySimplex ι}) x = softmax x := by
+  refine HasSubgradientAt.prox_eq (hasSubgradientAt_coe_add_convexIndicator_iff_forall.2
+    ⟨softmax_mem x, fun y hy ↦ ?_⟩)
+  have h := negEntropy_softmax_add_le x hy
+  have e : ‖y‖ ^ 2 = ‖softmax x‖ ^ 2 + 2 * ⟪y - softmax x, softmax x⟫_ℝ + ‖y - softmax x‖ ^ 2 := by
+    rw [norm_sub_sq_real, inner_sub_left, real_inner_self_eq_norm_sq]
+    ring
+  rw [inner_sub_right]
+  linarith
+
+/-- Softmax minus a constant vector is the proximity operator of a proper lower semicontinuous
+convex function. The potential is the conjugate of the entropy, the log-sum-exp function, minus a
+linear function. -/
+theorem isProx_softmax_sub [Nonempty ι] (c : EuclideanSpace ℝ ι) :
+    IsProx fun x ↦ softmax x - c := by
+  refine isProx_of_le_of_le
+    (h := fun x ↦ ⟪softmax x, x⟫_ℝ - negEntropy (softmax x).ofLp - ⟪c, x⟫_ℝ)
+    (fun x z ↦ ?_) fun x z ↦ ?_
+  · have h := negEntropy_softmax_add_le z (softmax_mem x)
+    have := sq_nonneg ‖softmax x - softmax z‖
+    simp only [inner_sub_left, inner_sub_right] at h ⊢
+    linarith
+  · have h := negEntropy_softmax_add_le x (softmax_mem z)
+    have h2 := sq_nonneg ‖(softmax z - softmax x) - (z - x)‖
+    rw [norm_sub_sq_real] at h2
+    simp only [inner_sub_left, inner_sub_right] at h h2 ⊢
+    linarith
+
+/-- **Softmax, translated to vanish at `0`, is an activation operator**
+[CombettesPesquet2020a, Example 2.23][CombettesPesquet2020a]; `softmax 0` is the uniform vector
+(`ConvexAnalysis.softmax_zero_apply`). -/
+theorem isProxActivation_softmax_sub [Nonempty ι] :
+    IsProxActivation fun x : EuclideanSpace ℝ ι ↦ softmax x - softmax 0 :=
+  isProxActivation_iff.2 ⟨isProx_softmax_sub _, sub_self _⟩
+
+end Softmax
 
 section Orthant
 

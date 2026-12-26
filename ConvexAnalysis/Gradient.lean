@@ -149,6 +149,11 @@ section Rules
 
 variable {f₂ : H → ℝ} {g₂ : H}
 
+/-- A gradient is a gradient within every set. -/
+theorem HasGradientAt.hasGradientWithinAt (hg : HasGradientAt f g x) :
+    HasGradientWithinAt f g s x :=
+  hasGradientWithinAt_iff_hasFDerivWithinAt.2 (hasGradientAt_iff_hasFDerivAt.1 hg).hasFDerivWithinAt
+
 /-- The gradient of a sum is the sum of the gradients. -/
 theorem HasGradientAt.add (hf : HasGradientAt f g x) (hf₂ : HasGradientAt f₂ g₂ x) :
     HasGradientAt (fun y ↦ f y + f₂ y) (g + g₂) x := by

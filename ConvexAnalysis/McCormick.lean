@@ -165,9 +165,9 @@ of vertices.
   Krein–Milman theorem, in Hausdorff locally convex spaces), which gives the pair of vertices
   (`ConvexAnalysis.exists_mem_extremePoints_isMinOn_convexHull_prod`). [HT] states
   Proposition IX.1 for polyhedra with a finite optimal value; for unbounded ones it is
-  `ConvexAnalysis.exists_mem_extremePoints_isMinOn_polyhedron_prod`. For biconcave functions on a compact convex set that
-  need not be a product (jointly constrained problems), [HT, Proposition X.15][HT] gives only a
-  minimizer on the boundary.
+  `ConvexAnalysis.exists_mem_extremePoints_isMinOn_polyhedron_prod`. For biconcave functions on a
+  compact convex set that need not be a product (jointly constrained problems),
+  [HT, Proposition X.15][HT] gives only a minimizer on the boundary.
 * Mathlib (master, searched 2026-12-15 for "McCormick", "bilinear program", "convex envelope",
   "convex underestimator", "bilinear relaxation") has no McCormick relaxation and no convex
   envelope, and no open pull request covers them. optlib and ReasBook (default branches, code

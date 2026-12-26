@@ -68,7 +68,9 @@ less than the dimension [Nesterov, Theorem 3.2.1][Nesterov], and the analogous b
   as their test points stay in the span.
 * The smooth counterparts are in `ConvexAnalysis.SmoothLowerBound` and
   `ConvexAnalysis.StronglyConvexLowerBound`. Mathlib has no lower complexity bounds for optimization
-  methods (December 2026, including open pull requests).
+  methods (December 2026, including open pull requests). ReasBook (branch `v4.30.0`) proves
+  [Nesterov, Theorems 3.2.1 and 3.2.5][Nesterov] on `ℝⁿ` for oracles whose answers reveal at most
+  one new coordinate per step. Nothing is adapted.
 
 ## References
 

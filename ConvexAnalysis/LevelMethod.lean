@@ -95,7 +95,10 @@ is `ConvexAnalysis.CuttingPlaneModel.gap`.
   [Nesterov, Theorem 3.2.1][Nesterov] applies.
 * Constrained problems [Nesterov, Section 3.3.4][Nesterov] and bundle methods are not treated.
   **Mathlib** has no level method, nor has an open pull request (searched in December 2026 for
-  Kelley, cutting plane, level method, bundle method).
+  Kelley, cutting plane, level method, bundle method). ReasBook (branch `v4.30.0`) has
+  [Nesterov, Lemmas 3.3.1–3.3.3][Nesterov] and the iteration bound of
+  [Nesterov, Theorem 3.3.1][Nesterov] with the length of the blocks of iterations as a hypothesis,
+  and also lemmas on the constrained level method. Nothing is adapted.
 
 ## References
 

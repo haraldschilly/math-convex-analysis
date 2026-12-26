@@ -110,6 +110,13 @@ solution.
   searches of its pull requests for "merit function", "Maratos", "exact penalty",
   "second-order correction" and "augmented Lagrangian" found nothing related. Used from Mathlib:
   Gram matrices (`Matrix.det_gram_ne_zero_iff_linearIndependent`).
+* ReasBook's formalization of [Sun–Yuan][SunYuan2006] (branch `book/optimization-lean432`, searched
+  on 2026-12-26) proves the exactness of nonsmooth penalty functions for one threshold at one local
+  solution, under second-order sufficient conditions or LICQ (Theorems 10.6.1 and 10.6.7), the
+  Maratos effect for its example (Remark 12.4), the bound `O(‖d‖²)` for the second-order correction
+  (Lemma 12.6.3) with its acceptance in one example (Exercise 12.5), and, for a method with a smooth
+  exact penalty function, convergence and full steps near a solution (Section 12.7). A general
+  acceptance theorem for corrected steps was not found there. Nothing is adapted.
 
 ## References
 
@@ -444,14 +451,10 @@ theorem maratosObjective_add_maratosStep (he : ‖e‖ = 1) (hx : ‖x‖ = 1) :
 /-- `⟪e, x⟫² < 1` for unit vectors `x ≠ ±e`. -/
 theorem inner_sq_lt_one (he : ‖e‖ = 1) (hx : ‖x‖ = 1) (h1 : x ≠ e) (h2 : x ≠ -e) :
     ⟪e, x⟫_ℝ ^ 2 < 1 := by
-  have h3 : 0 < ‖x - e‖ ^ 2 := by
-    have := norm_pos_iff.2 (sub_ne_zero.2 h1)
-    positivity
-  have h4 : 0 < ‖x + e‖ ^ 2 := by
-    have := norm_pos_iff.2 (fun h ↦ h2 (eq_neg_of_add_eq_zero_left h) : x + e ≠ 0)
-    positivity
-  rw [norm_sub_sq_real, he, hx, real_inner_comm] at h3
-  rw [norm_add_sq_real, he, hx, real_inner_comm] at h4
+  have h3 := (inner_lt_one_iff_real_of_norm_eq_one he hx).2 h1.symm
+  have h4 := (inner_lt_one_iff_real_of_norm_eq_one he ((norm_neg x).trans hx)).2
+    fun h ↦ h2 (neg_eq_iff_eq_neg.1 h.symm)
+  rw [inner_neg_right] at h4
   nlinarith
 
 /-- **The Maratos effect** [NW, Example 15.4][NW]: from every feasible `x ≠ ±e`, also arbitrarily
@@ -987,7 +990,8 @@ private theorem eventually_l1Penalty_add_lt (hr : 0 < r)
     obtain ⟨δ, hδ, h1⟩ := exists_forall_norm_sub_sub_le_of_hasFDerivAt hGd hε
     filter_upwards [ball_mem_nhds xs (lt_min hr hδ)] with y hy
     have h2 := abs_sub_sub_inner_sub_le (s := ball xs (min r δ)) (convex_ball _ _)
-      (fun z hz ↦ hLg z (ball_subset_ball (min_le_left _ _) hz))
+      (fun z hz ↦ HasGradientAt.hasGradientWithinAt
+        (hLg z (ball_subset_ball (min_le_left _ _) hz)))
       (mem_ball_self (lt_min hr hδ))
       (fun z hz ↦ h1 z (ball_subset_ball (min_le_right _ _) hz)) hy
     rw [hGxs, inner_zero_left, sub_zero, hLxs] at h2

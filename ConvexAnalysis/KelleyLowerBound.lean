@@ -68,6 +68,9 @@ only once in `N` iterations. In dimension `n` there are at least `(2 / √3) ^ n
 * The space `ℝ × E` has the Euclidean norm, that is `WithLp 2 (ℝ × E)`, of dimension `n + 1`.
 * Mathlib has no result on the example or on the number of points of a sphere with large pairwise
   angles (December 2026, including open pull requests, searched for sphere packing and cap).
+  ReasBook (branch `v4.30.0`) has the function of the example, its minimizer and the comparison of a
+  cap with half of the sphere (its Propositions 3.48 and 3.49); its Theorem 3.56 gives the lower
+  bound for some sequence of test points, not for a run of Kelley's method.
 
 ## References
 

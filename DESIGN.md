@@ -246,8 +246,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 
 - No `sorry`, `axiom` or `native_decide`. CI builds with `--wfail`, so every warning fails.
 - `verify/Axioms.lean` checks every declaration for the axioms used (only `propext`, `Classical.choice` and
-  `Quot.sound`); `verify/check_sources.sh` checks that every file is part of the build and that no escape hatch
-  (`implemented_by`, `extern`, debug options) is used.
+  `Quot.sound`); `verify/check_sources.sh` checks that every file is part of the build, that no escape hatch
+  (`implemented_by`, `extern`, debug options) is used and that no line is longer than 100 characters.
 - Independent kernels: CI re-checks every declaration and its dependencies with con-leche (`verify/con-leche.sh`),
   an external checker with a proof of consistency, and the website build with Tenet.
 - Against vacuous statements: `verify/Vacuity.lean` tries, by bounded automation, to refute the hypotheses of every

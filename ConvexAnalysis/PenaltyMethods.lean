@@ -394,9 +394,7 @@ theorem isMinOn_of_mapClusterPt_quadraticPenalty {μ : ℕ → ℝ}
     (hx : MapClusterPt xstar atTop x) (hf : ContinuousAt f xstar)
     (hc : ∀ i, ContinuousAt (c i) xstar) :
     xstar ∈ feasibleSet E c ∧ IsMinOn f (feasibleSet E c) xstar := by
-  have : (atTop ⊓ comap x (𝓝 xstar)).NeBot := by
-    rw [← Filter.map_neBot_iff x, Filter.push_pull, inf_comm]
-    exact hx
+  have : (atTop ⊓ comap x (𝓝 xstar)).NeBot := MapClusterPt.neBot_inf_comap hx
   refine isMinOn_of_tendsto_quadraticPenalty (l := atTop ⊓ comap x (𝓝 xstar)) (μ := μ)
     (ε := fun _ ↦ 0) hne tendsto_const_nhds (.of_forall fun k y hy ↦ ?_)
     (hμ.mono_left inf_le_left) (tendsto_comap.mono_left inf_le_right) hf hc
@@ -938,7 +936,7 @@ theorem IsKKTPoint.exists_forall_add_sq_le_l1Penalty (hKKT : IsKKTPoint E f c x 
     simp [u, norm_smul, this]
   obtain ⟨d, hd1, hdc⟩ := (isCompact_sphere (0 : H) 1).exists_clusterPt hus
   set l' := l ⊓ comap u (𝓝 d)
-  have hl' : l'.NeBot := neBot_inf_comap_iff_map.2 (by rw [inf_comm]; exact hdc)
+  have hl' : l'.NeBot := MapClusterPt.neBot_inf_comap hdc
   have hu : Tendsto u l' (𝓝 d) := tendsto_comap.mono_left inf_le_right
   have hl'x : ∀ᶠ y in l', y ≠ x ∧ φ y < f x + σ / 4 * ‖y - x‖ ^ 2 := hlx.filter_mono inf_le_left
   have hyx' : Tendsto (fun y ↦ y) l' (𝓝 x) := inf_le_left.trans inf_le_left

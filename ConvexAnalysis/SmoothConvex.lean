@@ -100,11 +100,6 @@ namespace ConvexAnalysis
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {f : H → ℝ} {f' : H → H} {s C : Set H} {g u v x y : H} {m : ℝ}
 
-/-- A gradient is a gradient within every set. -/
-theorem HasGradientAt.hasGradientWithinAt (hg : HasGradientAt f g x) :
-    HasGradientWithinAt f g s x :=
-  hasGradientWithinAt_iff_hasFDerivWithinAt.2 (hasGradientAt_iff_hasFDerivAt.1 hg).hasFDerivWithinAt
-
 /-- **Monotonicity of the gradient**, [BC, Proposition 17.7][BC] (i)⇒(iii) with a Fréchet gradient
 within `s` in place of [BC]'s Gâteaux gradient on an open domain: for `f` convex on `s` with
 gradients `u` at `x ∈ s` and `v` at `y ∈ s` (within `s`), `0 ≤ ⟪x - y, u - v⟫`. -/

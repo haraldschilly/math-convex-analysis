@@ -77,7 +77,8 @@ projection, `lₖ x = ⟪xᵏ - π xᵏ, x - π xᵏ⟫`, satisfy it as well [HT
   vertices and extreme directions ([HT, Sections II.3, II.4][HT]).
 * Mathlib has no outer approximation or cutting plane methods, and no open Mathlib pull request
   covers them (searched on 2026-12-03 for "outer approximation", "cutting plane", "Kelley");
-  optlib and ReasBook have none.
+  optlib has none. ReasBook (branch `v4.30.0`) has the cutting plane schemes of
+  [Nesterov, Sections 3.2 and 3.3][Nesterov], which are another kind of method.
 
 ## References
 
@@ -261,13 +262,20 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {g : E →
 subgradient `p` of `g` at `y`. -/
 def linearizationCut (g : E → ℝ) (p y : E) (x : E) : ℝ := ⟪p, x - y⟫_ℝ + g y
 
-/-- The cut `⟪p, x - y⟫ + g y ≤ 0` is valid for `D = {g ≤ 0}` when `p ∈ ∂g(y)` ((3) in the proof of
-[HT, Theorem II.2][HT]): it lies below `g`. -/
-theorem linearizationCut_le {p y : E} (hp : HasSubgradientAt (fun z ↦ (g z : EReal)) p y) (z : E) :
+/-- The cut of a subgradient `p` of `g + ι_Q` at `y` is at most `g` on `Q`. -/
+theorem linearizationCut_le_of_mem {Q : Set E} {p y z : E}
+    (hp : HasSubgradientAt ((fun z ↦ (g z : EReal)) + convexIndicator Q) p y) (hz : z ∈ Q) :
     linearizationCut g p y z ≤ g z := by
-  have := hasSubgradientAt_coe_iff.1 hp z
+  have := (hasSubgradientAt_coe_add_convexIndicator_iff_forall.1 hp).2 z hz
   rw [linearizationCut, real_inner_comm]
   linarith
+
+/-- The cut `⟪p, x - y⟫ + g y ≤ 0` is valid for `D = {g ≤ 0}` when `p ∈ ∂g(y)` ((3) in the proof of
+[HT, Theorem II.2][HT]): it lies below `g`. This is the case `Q = univ` of
+`ConvexAnalysis.linearizationCut_le_of_mem`. -/
+theorem linearizationCut_le {p y : E} (hp : HasSubgradientAt (fun z ↦ (g z : EReal)) p y) (z : E) :
+    linearizationCut g p y z ≤ g z :=
+  linearizationCut_le_of_mem (Q := univ) (by simpa using hp) (mem_univ z)
 
 /-- The cut is continuous. -/
 theorem continuous_linearizationCut (g : E → ℝ) (p y : E) :

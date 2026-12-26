@@ -92,7 +92,10 @@ by strong convexity (`ConvexAnalysis.StrongConvexOn.existsUnique_isMinOn`), so c
 enough.
 
 **Mathlib** has neither Bregman distances nor proximal steps; no pull request proposes them
-(searched on 2026-12-26 for Bregman, mirror descent, proximal).
+(searched on 2026-12-26 for Bregman, mirror descent, proximal). **ReasBook** (branch `v4.30.0`)
+proves [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24][Beck] with the additional hypothesis that the
+relative interiors of the two domains have a common point, which its comments call needed for the
+sum rule in the proof; it has no counterexample and no converse. Nothing is adapted.
 
 ## References
 

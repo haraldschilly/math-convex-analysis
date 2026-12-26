@@ -83,7 +83,10 @@ polynomial in `n` and in the logarithms of the data.
   in the book), and the exercise on problems with functional constraints. The methods of inscribed
   ellipsoids and of analytic centers are not treated.
 * Mathlib and optlib have nothing on the ellipsoid method (December 2026, including open pull
-  requests of Mathlib).
+  requests of Mathlib). ReasBook (branch `v4.30.0`) proves [Nesterov, Lemma 3.2.7][Nesterov] and the
+  inclusion of the localization sets in the ellipsoids; its form of
+  [Nesterov, Theorem 3.2.11][Nesterov] has the distance bound for the selected test point as a
+  hypothesis. Nothing is adapted.
 
 ## References
 

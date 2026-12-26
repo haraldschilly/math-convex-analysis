@@ -65,7 +65,9 @@ minimization of `f` on a bounded convex set `Q ⊆ ℝⁿ` keep a set that conta
   assume that there is one (in `Q`).
 * Grünbaum's theorem [Nesterov, Lemma 3.2.6][Nesterov], which the book cites without proof, is left
   out: its proof uses the Brunn–Minkowski inequality, which Mathlib does not have yet (December
-  2026; open pull request #44928). The fraction `θ` is a parameter instead.
+  2026; open pull request #44928). The fraction `θ` is a parameter instead. ReasBook proves the
+  theorem (`centerOfGravityCut_volumeRatio_le_one_sub_inv_e`, branch `book/optimization-lean432`)
+  and with it the rate of the method of centers of gravity [Nesterov, Theorem 3.2.10][Nesterov].
 * Mathlib has nothing on cutting plane schemes, centers of gravity of convex bodies or localization
   sets, in master or in open pull requests (December 2026). The cuts of
   `ConvexAnalysis.ConcaveCuttingPlanes` are of another kind (concavity cuts for concave

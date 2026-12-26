@@ -110,9 +110,10 @@ The local convergence of the trust-region Newton method [NW, Theorem 4.9][NW], w
 exact steps, is in `TrustRegionLocal.lean`
 (`ConvexAnalysis.IsTrustRegionRun.convergesQSuperlinearly_of_hessian`). Left out: Theorem 4.8
 (convergence to second-order points, proved only by reference to Moré and Sorensen); the
-two-dimensional subspace minimization (Section 4.1); the iterative solution of the subproblem (Algorithm 4.3, the hard case); Lemma 4.7
-(ii); and the enhancements of Section 4.5 (scaling, other norms, Algorithm 4.4). Steihaug's
-conjugate gradient method [NW, Algorithm 7.2][NW] is in `NewtonCG.lean`.
+two-dimensional subspace minimization (Section 4.1); the iterative solution of the subproblem
+(Algorithm 4.3, the hard case); Lemma 4.7 (ii); and the enhancements of Section 4.5 (scaling, other
+norms, Algorithm 4.4). Steihaug's conjugate gradient method [NW, Algorithm 7.2][NW] is in
+`NewtonCG.lean`.
 
 Mathlib has no trust-region methods, and no open Mathlib PR proposes them (searched on
 2026-12-03 for trust region, trust-region, Cauchy point, dogleg, More Sorensen). optlib has none.
@@ -930,9 +931,9 @@ theorem abs_sub_quadraticModel_le [CompleteSpace E] {f : E → ℝ} {f' : E → 
     (hf : ∀ y ∈ s, HasGradientAt f (f' y) y) {x p : E} (hx : x ∈ s) (hxp : x + p ∈ s) {L β : ℝ}
     (hL : ∀ y ∈ s, ‖f' y - f' x‖ ≤ L * ‖y - x‖) {B : E →L[ℝ] E} (hB : ‖B‖ ≤ β) :
     |f (x + p) - quadraticModel (f x) (f' x) B p| ≤ (L + β) / 2 * ‖p‖ ^ 2 := by
-  have h1 := abs_sub_sub_inner_sub_le (A := 0) hs hf hx (fun z hz ↦ by simpa using hL z hz) hxp
-  simp only [add_sub_cancel_left, zero_apply, inner_zero_left, zero_div,
-    sub_zero] at h1
+  have h1 := abs_sub_sub_inner_le_of_lipschitz hs
+    (fun y hy ↦ HasGradientAt.hasGradientWithinAt (hf y hy)) hL hx hxp
+  rw [add_sub_cancel_left] at h1
   have h2 := abs_inner_apply_self_le_of_norm_le hB p
   have e : f (x + p) - quadraticModel (f x) (f' x) B p =
       (f (x + p) - f x - ⟪f' x, p⟫_ℝ) - ⟪B p, p⟫_ℝ / 2 := by

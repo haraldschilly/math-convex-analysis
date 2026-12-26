@@ -249,7 +249,8 @@ theorem quadratic_le_add_of_inner_eq_zero (hAs : (A : H →ₗ[ℝ] H).IsSymmetr
 conjugate direction method `x (k + 1) = x k + α k p k` with the exact steps
 `α k = -⟪A (x k) - b, p k⟫ / ⟪A (p k), p k⟫` ((5.6), (5.7)) and directions `p 0, …, p (k - 1)`
 conjugate with respect to `A` and with `⟪A (p i), p i⟫ > 0` for the nonzero `p i`, the residual
-`A (x k) - b` is orthogonal to `p 0, …, p (k - 1)`. Neither symmetry nor definiteness of `A` is needed. -/
+`A (x k) - b` is orthogonal to `p 0, …, p (k - 1)`. Neither symmetry nor definiteness of `A` is
+needed. -/
 theorem inner_conjugateDirection_eq_zero_of_pos {x p : ℕ → H} {k : ℕ}
     (hA : ∀ i < k, p i ≠ 0 → 0 < ⟪A (p i), p i⟫_ℝ)
     (hx : ∀ j < k, x (j + 1) = x j + (-⟪A (x j) - b, p j⟫_ℝ / ⟪A (p j), p j⟫_ℝ) • p j)

@@ -386,8 +386,8 @@ theorem IsUnsuccessfulPoll.norm_gradient_le {L : ℝ} (hu : IsUnsuccessfulPoll f
   have hmem : x + γ • p ∈ Metric.closedBall x (γ * βmax) := by
     rw [mem_closedBall_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hγ.le]
     exact mul_le_mul_of_nonneg_left hp.2.2 hγ.le
-  have h1 := Convex.descent_lemma (convex_closedBall x _) hf' hL
-    (Metric.mem_closedBall_self (by positivity)) hmem
+  have hx := Metric.mem_closedBall_self (x := x) (by positivity : 0 ≤ γ * βmax)
+  have h1 := Convex.descent_lemma (convex_closedBall x _) hf' (fun z hz ↦ hL z hz x hx) hx hmem
   rw [add_sub_cancel_left, real_inner_smul_right, norm_smul, Real.norm_of_nonneg hγ.le] at h1
   have h2 := hu p hp.1
   have h3 : -⟪f' x, p⟫_ℝ * γ ≤ (ρ γ / γ + L * γ * ‖p‖ ^ 2 / 2) * γ := by

@@ -30,6 +30,8 @@ record value for cutting plane methods, and proves its elementary properties.
 * `ConvexAnalysis.antitone_bestValue`, `ConvexAnalysis.bestValue_succ`: it decreases with `k`, and
   the next one is its minimum with the new value.
 * `ConvexAnalysis.bestValue_sub_le_div`: it is at most every weighted mean of the values.
+* `ConvexAnalysis.exists_seq_of_forall_exists_of_congr`: existence of runs of methods that choose
+  the next point from all previous ones (cutting plane, level and saw-tooth methods).
 
 ## Implementation notes
 
@@ -110,5 +112,39 @@ theorem bestValue_sub_le_div {t : ℕ → ℝ} {c R : ℝ} (ht : ∀ i ≤ k, 0 
 theorem le_bestValue {D : Set X} {m : ℝ} (hm : ∀ y ∈ D, m ≤ f y) (hx : ∀ k, x k ∈ D) (k : ℕ) :
     m ≤ bestValue f x k :=
   le_bestValue_iff.2 fun i _ ↦ hm _ (hx i)
+
+/-! ### Runs that depend on all previous points -/
+
+/-- A sequence whose terms are chosen depending on all previous terms: if for all `x 0, …, x k ∈ Q`
+there is a `p ∈ Q` with `R k x p`, where `R k x` depends on `x 0, …, x k` only, then there is a
+sequence in `Q` from every `x₀ ∈ Q` with `R k x (x (k + 1))` for all `k`. -/
+theorem exists_seq_of_forall_exists_of_congr {X : Type*} {Q : Set X} {R : ℕ → (ℕ → X) → X → Prop}
+    (hR : ∀ k x y p, (∀ i ≤ k, x i = y i) → R k x p → R k y p)
+    (hex : ∀ k x, (∀ i ≤ k, x i ∈ Q) → ∃ p ∈ Q, R k x p) {x₀ : X} (hx₀ : x₀ ∈ Q) :
+    ∃ x : ℕ → X, x 0 = x₀ ∧ (∀ k, x k ∈ Q) ∧ ∀ k, R k x (x (k + 1)) := by
+  have hex' : ∀ k x, ∃ p ∈ Q, (∀ i ≤ k, x i ∈ Q) → R k x p := fun k x ↦ by
+    by_cases h : ∀ i ≤ k, x i ∈ Q
+    · obtain ⟨p, hp, hp'⟩ := hex k x h
+      exact ⟨p, hp, fun _ ↦ hp'⟩
+    · exact ⟨x₀, hx₀, fun h' ↦ absurd h' h⟩
+  choose next hmem hnext using hex'
+  let seq : ℕ → ℕ → X := fun n ↦
+    Nat.rec (fun _ ↦ x₀) (fun k y ↦ Function.update y (k + 1) (next k y)) n
+  have hseq : ∀ k, seq (k + 1) = Function.update (seq k) (k + 1) (next k (seq k)) := fun _ ↦ rfl
+  have hstable : ∀ k m, k ≤ m → seq m k = seq k k := by
+    intro k m hkm
+    induction m, hkm using Nat.le_induction with
+    | base => rfl
+    | succ m hkm ih => rw [hseq, Function.update_of_ne (by omega), ih]
+  have hsucc : ∀ k, seq (k + 1) (k + 1) = next k (seq k) := fun k ↦ by
+    rw [hseq, Function.update_self]
+  have hQ : ∀ k, seq k k ∈ Q := by
+    rintro (_ | k)
+    · exact hx₀
+    · exact (hsucc k).symm ▸ hmem _ _
+  refine ⟨fun n ↦ seq n n, rfl, hQ, fun k ↦ ?_⟩
+  refine hR k (seq k) _ _ (fun i hi ↦ hstable i k hi) ?_
+  simp only [hsucc k]
+  exact hnext k _ fun i hi ↦ hstable i k hi ▸ hQ i
 
 end ConvexAnalysis

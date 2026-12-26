@@ -86,7 +86,9 @@ In the first four items the `g i` are subgradients of `f + ι_Q` at `x i` (so `x
   of affine functions that returns the active pieces does so, one that returns convex combinations
   of active pieces need not. `Q` need not be polyhedral.
 * **Mathlib** has no cutting plane model and no Kelley's method, nor has an open pull request
-  (searched in December 2026 for Kelley, cutting plane, level method, bundle method).
+  (searched in December 2026 for Kelley, cutting plane, level method, bundle method). ReasBook
+  (branch `v4.30.0`) defines the model and Kelley's method after [Nesterov, Section 3.3][Nesterov],
+  without a convergence theorem.
 
 ## References
 
@@ -106,38 +108,6 @@ open Set Filter Topology Metric Finset Bornology
 open scoped InnerProductSpace NNReal
 
 namespace ConvexAnalysis
-
-/-- A sequence whose terms are chosen depending on all previous terms: if for all `x 0, …, x k ∈ Q`
-there is a `p ∈ Q` with `R k x p`, where `R k x` depends on `x 0, …, x k` only, then there is a
-sequence in `Q` from every `x₀ ∈ Q` with `R k x (x (k + 1))` for all `k`. -/
-theorem exists_seq_of_forall_exists_of_congr {X : Type*} {Q : Set X} {R : ℕ → (ℕ → X) → X → Prop}
-    (hR : ∀ k x y p, (∀ i ≤ k, x i = y i) → R k x p → R k y p)
-    (hex : ∀ k x, (∀ i ≤ k, x i ∈ Q) → ∃ p ∈ Q, R k x p) {x₀ : X} (hx₀ : x₀ ∈ Q) :
-    ∃ x : ℕ → X, x 0 = x₀ ∧ (∀ k, x k ∈ Q) ∧ ∀ k, R k x (x (k + 1)) := by
-  have hex' : ∀ k x, ∃ p ∈ Q, (∀ i ≤ k, x i ∈ Q) → R k x p := fun k x ↦ by
-    by_cases h : ∀ i ≤ k, x i ∈ Q
-    · obtain ⟨p, hp, hp'⟩ := hex k x h
-      exact ⟨p, hp, fun _ ↦ hp'⟩
-    · exact ⟨x₀, hx₀, fun h' ↦ absurd h' h⟩
-  choose next hmem hnext using hex'
-  let seq : ℕ → ℕ → X := fun n ↦
-    Nat.rec (fun _ ↦ x₀) (fun k y ↦ Function.update y (k + 1) (next k y)) n
-  have hseq : ∀ k, seq (k + 1) = Function.update (seq k) (k + 1) (next k (seq k)) := fun _ ↦ rfl
-  have hstable : ∀ k m, k ≤ m → seq m k = seq k k := by
-    intro k m hkm
-    induction m, hkm using Nat.le_induction with
-    | base => rfl
-    | succ m hkm ih => rw [hseq, Function.update_of_ne (by omega), ih]
-  have hsucc : ∀ k, seq (k + 1) (k + 1) = next k (seq k) := fun k ↦ by
-    rw [hseq, Function.update_self]
-  have hQ : ∀ k, seq k k ∈ Q := by
-    rintro (_ | k)
-    · exact hx₀
-    · exact (hsucc k).symm ▸ hmem _ _
-  refine ⟨fun n ↦ seq n n, rfl, hQ, fun k ↦ ?_⟩
-  refine hR k (seq k) _ _ (fun i hi ↦ hstable i k hi) ?_
-  simp only [hsucc k]
-  exact hnext k _ fun i hi ↦ hstable i k hi ▸ hQ i
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
@@ -190,15 +160,6 @@ theorem model_congr {y h : ℕ → E} (hx : ∀ i ≤ k, x i = y i) (hg : ∀ i 
 /-- **The next model is better**: the model increases with the number of test points. -/
 theorem model_mono (hkl : k ≤ l) (z : E) : model f x g k z ≤ model f x g l z :=
   model_le_iff.2 fun _ hi ↦ linearizationCut_le_model (hi.trans hkl) z
-
-/-- The cut of a subgradient of `f + ι_Q` is at most `f` on `Q`. -/
-theorem linearizationCut_le_of_mem {u y : E}
-    (hu : HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator Q) u y) (hz : z ∈ Q) :
-    linearizationCut f u y z ≤ f z := by
-  have h := sub_le_inner_of_hasSubgradientAt_coe_add_convexIndicator hu hz
-  have h2 : ⟪u, z - y⟫_ℝ = -⟪u, y - z⟫_ℝ := by rw [← inner_neg_right, neg_sub]
-  rw [linearizationCut, h2]
-  linarith
 
 /-- **The model is a lower bound** of `f` on `Q`. -/
 theorem model_le

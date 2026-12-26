@@ -49,6 +49,8 @@ for which none of the first `N` queries lies in `S` [Nesterov, Theorem 3.2.7][Ne
 * The queries need not lie in the box. Randomized methods are not covered.
 * The lower bound `n ln (M R / (8 ε))` for minimization [Nesterov, Theorem 3.2.8][Nesterov], which
   the book states without proof, is left out.
+* ReasBook (branch `v4.30.0`) proves [Nesterov, Theorem 3.2.7][Nesterov] with the natural logarithm,
+  and Theorem 3.2.8 (complete on its branch `book/optimization-lean432`). Nothing is adapted.
 * Mathlib has nothing on this topic (December 2026, including open pull requests). The complexity of
   global optimization in `ConvexAnalysis.GlobalComplexity` is about function values instead of
   separators.

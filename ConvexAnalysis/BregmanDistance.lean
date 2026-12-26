@@ -53,8 +53,10 @@ The derivatives are taken within `C` (`HasFDerivWithinAt w (w' y) C y`), so `w` 
 differentiable on a neighbourhood of `y` in `E`, and its values outside `C` do not matter.
 
 **Mathlib.** There is no Bregman distance in Mathlib, and no pull request mentions one (searched on
-2026-12-26 for Bregman, mirror descent, Legendre function). A code search of optlib and ReasBook for
-Bregman distances and mirror descent found no Lean code.
+2026-12-26 for Bregman, mirror descent, Legendre function). optlib has none either.
+ReasBook formalizes [Beck, Chapter 9][Beck] (branch `v4.30.0`, on finite-dimensional spaces):
+Bregman distances, the three-points lemma and mirror descent with its rates; see `BregmanProx.lean`
+and `MirrorDescent.lean`. Nothing is adapted.
 
 ## References
 

@@ -437,6 +437,30 @@ theorem add_mem_normalCone (hu : u ∈ normalCone C x) (hv : v ∈ normalCone C 
   rw [inner_add_right]
   linarith [hu.2 y hy, hv.2 y hy]
 
+/-- Subgradients of `f + ι_C` for a real valued `f`: `u ∈ ∂(f + ι_C) x` iff `x ∈ C` and
+`f x + ⟪y - x, u⟫ ≤ f y` for all `y ∈ C`. -/
+theorem hasSubgradientAt_coe_add_convexIndicator_iff_forall {f : H → ℝ} {C : Set H} {x u : H} :
+    HasSubgradientAt ((fun y ↦ (f y : EReal)) + convexIndicator C) u x ↔
+      x ∈ C ∧ ∀ y ∈ C, f x + ⟪y - x, u⟫_ℝ ≤ f y := by
+  constructor
+  · intro h
+    have hxC : x ∈ C := by
+      by_contra hxC
+      have := h.mem_effectiveDomain
+      simp [mem_effectiveDomain, convexIndicator_of_notMem hxC] at this
+    refine ⟨hxC, fun y hy ↦ ?_⟩
+    have := h.le y
+    simpa only [Pi.add_apply, convexIndicator_of_mem hxC, convexIndicator_of_mem hy, add_zero,
+      ← EReal.coe_add, EReal.coe_le_coe_iff] using this
+  · rintro ⟨hxC, h⟩
+    have hr : ((fun y ↦ (f y : EReal)) + convexIndicator C) x = ((f x : ℝ) : EReal) := by
+      simp [convexIndicator_of_mem hxC]
+    refine (hasSubgradientAt_iff_of_eq_coe hr).2 fun y ↦ ?_
+    by_cases hy : y ∈ C
+    · simp only [Pi.add_apply, convexIndicator_of_mem hy, add_zero, EReal.coe_le_coe_iff]
+      exact h y hy
+    · simp [convexIndicator_of_notMem hy]
+
 /-- The subdifferential of the indicator function is the normal cone [BC, Example 16.13][BC]. -/
 theorem subdifferential_convexIndicator (C : Set H) (x : H) :
     subdifferential (convexIndicator C) x = normalCone C x := by

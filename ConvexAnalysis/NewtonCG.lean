@@ -35,8 +35,8 @@ The CG–Steihaug step:
   `ConvexAnalysis.IsSteihaugStep.exists_strictMonoOn_norm`.
 * `ConvexAnalysis.IsSteihaugStep.quadraticModel_le_cauchyPoint`: **the step is at least as good as
   the Cauchy point**; `ConvexAnalysis.IsSteihaugStep.decrease` is the decrease (4.20).
-* `ConvexAnalysis.IsSteihaugStep.apply_add_eq_zero_or_norm_lt`: for a positive semidefinite `B` whose
-  Newton step is inside the trust region, the step is an inexact Newton step.
+* `ConvexAnalysis.IsSteihaugStep.apply_add_eq_zero_or_norm_lt`: for a positive semidefinite `B`
+  whose Newton step is inside the trust region, the step is an inexact Newton step.
 * `ConvexAnalysis.exists_isSteihaugStep`: existence in finite dimension.
 
 The trust-region Newton–CG method:
@@ -106,7 +106,8 @@ norms, without the comparison with the Cauchy point and without convergence. Not
   SIAM J. Numer. Anal. 20 (1983), 626–637][Steihaug1983].
 * [R. S. Dembo, S. C. Eisenstat, T. Steihaug, *Inexact Newton methods*][DemboEisenstatSteihaug1982],
   SIAM J. Numer. Anal. 19 (1982), 400–408.
-* [W. Sun, Y.-X. Yuan, *Optimization Theory and Methods: Nonlinear Programming*][SunYuan2006], Springer, 2006.
+* [W. Sun, Y.-X. Yuan, *Optimization Theory and Methods: Nonlinear Programming*][SunYuan2006],
+  Springer, 2006.
 
 ## Tags
 
@@ -449,8 +450,8 @@ theorem IsSteihaugStep.apply_add_eq_zero_or_norm_lt (h : IsSteihaugStep B g Δ �
       linarith
   · rwa [hrun.r_eq_add] at h
 
-/-- **The chain of [NW, Theorem 7.3][NW]** for a step with `g ≠ 0`, `ε ≤ ‖g‖`, `Δ > 0` and a symmetric
-`B`: the step comes from a run of the conjugate gradient method and an index `j` with
+/-- **The chain of [NW, Theorem 7.3][NW]** for a step with `g ≠ 0`, `ε ≤ ‖g‖`, `Δ > 0` and a
+symmetric `B`: the step comes from a run of the conjugate gradient method and an index `j` with
 `0 = ‖z 0‖ < ‖z 1‖ < ⋯ < ‖z j‖ < ‖p‖ ≤ Δ`. Here `z j` is the last iterate before the step; at the
 exit through the residual test `p` is the next iterate `z (j + 1)`. -/
 theorem IsSteihaugStep.exists_strictMonoOn_norm (h : IsSteihaugStep B g Δ ε p) (hΔ : 0 < Δ)
@@ -601,9 +602,9 @@ section TrustRegionNewtonCG
 variable [CompleteSpace E] {f : E → ℝ} {f' : E → E} {B : ℕ → E →L[ℝ] E} {Δmax η : ℝ}
   {x p : ℕ → E} {Δ ε : ℕ → ℝ}
 
-/-- **Global convergence of the trust-region Newton–CG method, `η = 0`** [NW, Section 7.1][NW]: under
-the hypotheses of `ConvexAnalysis.IsTrustRegionRun.tendsto_gradient_of_isSteihaugStep`, but with
-`0 ≤ η < 1/4`, `liminf ‖∇f (x k)‖ = 0`. This is [NW, Theorem 4.5][NW],
+/-- **Global convergence of the trust-region Newton–CG method, `η = 0`** [NW, Section 7.1][NW]:
+under the hypotheses of `ConvexAnalysis.IsTrustRegionRun.tendsto_gradient_of_isSteihaugStep`, but
+with `0 ≤ η < 1/4`, `liminf ‖∇f (x k)‖ = 0`. This is [NW, Theorem 4.5][NW],
 `ConvexAnalysis.IsTrustRegionRun.frequently_norm_lt`, for these steps. -/
 theorem IsTrustRegionRun.frequently_norm_lt_of_isSteihaugStep
     (h : IsTrustRegionRun f f' B Δmax η x p Δ) (hη : 0 ≤ η) (hη' : η < 1 / 4) {β L R₀ : ℝ}
@@ -886,8 +887,8 @@ theorem IsNewtonCGDirection.angle (h : IsNewtonCGDirection B g ε p)
     _ ≤ M * s * s := mul_le_mul h1 h2 (by positivity) (by positivity)
     _ = _ := by ring
 
-/-- For `B` with `⟪B v, v⟫ > 0` for `v ≠ 0`, a Newton–CG direction passes the residual test: it is an
-inexact Newton step. -/
+/-- For `B` with `⟪B v, v⟫ > 0` for `v ≠ 0`, a Newton–CG direction passes the residual test: it is
+an inexact Newton step. -/
 theorem IsNewtonCGDirection.apply_add_eq_zero_or_norm_lt (h : IsNewtonCGDirection B g ε p)
     (hB0 : ∀ v ≠ 0, 0 < ⟪B v, v⟫_ℝ) : B p + g = 0 ∨ ‖B p + g‖ < ε := by
   rcases eq_or_ne g 0 with hg | hg
@@ -900,8 +901,8 @@ theorem IsNewtonCGDirection.apply_add_eq_zero_or_norm_lt (h : IsNewtonCGDirectio
     exact absurd (hB0 _ (hrun.p_ne_zero hB0 hrj)) (not_lt.2 hc)
   · rwa [hrun.r_eq_add] at h
 
-/-- For a symmetric positive semidefinite `B` and a solvable Newton equation `B pN = -g`, a Newton–CG
-direction passes the residual test: it is an inexact Newton step. -/
+/-- For a symmetric positive semidefinite `B` and a solvable Newton equation `B pN = -g`, a
+Newton–CG direction passes the residual test: it is an inexact Newton step. -/
 theorem IsNewtonCGDirection.apply_add_eq_zero_or_norm_lt_of_apply_eq
     (h : IsNewtonCGDirection B g ε p) (hB : (B : E →ₗ[ℝ] E).IsSymmetric)
     (hB0 : ∀ v, 0 ≤ ⟪B v, v⟫_ℝ) {pN : E} (hpN : B pN = -g) : B p + g = 0 ∨ ‖B p + g‖ < ε := by
@@ -1033,8 +1034,8 @@ theorem eventually_norm_apply_add_le_of_isNewtonCGDirection {f' : E → E} {H : 
 
 /-- **The line search eventually accepts the unit step for Newton–CG directions** (NW's remark on
 Algorithm 7.1, with [NW, Theorem 3.6 (i)][NW]): if the run converges to `x⋆` with `f' x⋆ = 0` and
-`H x⋆` coercive and the tolerances satisfy `ε k ≤ ηk k ‖f' (x k)‖` with `0 ≤ ηk k → 0`, then the step
-`1` satisfies the strong Wolfe conditions with `0 ≤ c₁ < 1/2` and `0 < c₂` for all large `k`. -/
+`H x⋆` coercive and the tolerances satisfy `ε k ≤ ηk k ‖f' (x k)‖` with `0 ≤ ηk k → 0`, then the
+step `1` satisfies the strong Wolfe conditions with `0 ≤ c₁ < 1/2` and `0 < c₂` for large `k`. -/
 theorem eventually_strongWolfeConditions_one_of_isNewtonCGDirection [CompleteSpace E] {f : E → ℝ}
     {f' : E → E} {H : E → E →L[ℝ] E} {xs : E} {μ c₁ c₂ : ℝ}
     (hf : ∀ᶠ y in 𝓝 xs, HasGradientAt f (f' y) y) (hH : HasFDerivAt f' (H xs) xs)
@@ -1073,12 +1074,13 @@ theorem eventually_strongWolfeConditions_one_of_isNewtonCGDirection [CompleteSpa
 
 /-- **Local superlinear convergence of the line search Newton–CG method** [NW, Section 7.1][NW]: if
 the unit step is taken for all large `k`, the run converges to `x⋆` with `f' x⋆ = 0` and `H x⋆`
-coercive, and the tolerances satisfy `ε k ≤ ηk k ‖f' (x k)‖` with `0 ≤ ηk k → 0`, then the convergence is
-Q-superlinear. The line search accepts the unit steps by
+coercive, and the tolerances satisfy `ε k ≤ ηk k ‖f' (x k)‖` with `0 ≤ ηk k → 0`, then the
+convergence is Q-superlinear. The line search accepts the unit steps by
 `ConvexAnalysis.eventually_strongWolfeConditions_one_of_isNewtonCGDirection`. -/
 theorem convergesQSuperlinearly_of_isNewtonCGDirection [CompleteSpace E] {f' : E → E}
-    {H : E → E →L[ℝ] E} {xs : E} {μ : ℝ} (hH : HasFDerivAt f' (H xs) xs) (hHc : ContinuousAt H xs) (hfs : f' xs = 0)
-    (hμ : 0 < μ) (hAμ : ∀ z, μ * ‖z‖ ^ 2 ≤ ⟪H xs z, z⟫_ℝ) {x p : ℕ → E} {ε ηk : ℕ → ℝ}
+    {H : E → E →L[ℝ] E} {xs : E} {μ : ℝ} (hH : HasFDerivAt f' (H xs) xs)
+    (hHc : ContinuousAt H xs) (hfs : f' xs = 0) (hμ : 0 < μ)
+    (hAμ : ∀ z, μ * ‖z‖ ^ 2 ≤ ⟪H xs z, z⟫_ℝ) {x p : ℕ → E} {ε ηk : ℕ → ℝ}
     (hx : ∀ᶠ k in atTop, x (k + 1) = x k + p k)
     (hp : ∀ᶠ k in atTop, IsNewtonCGDirection (H (x k)) (f' (x k)) (ε k) (p k))
     (hηk0 : ∀ᶠ k in atTop, 0 ≤ ηk k) (hε : ∀ᶠ k in atTop, ε k ≤ ηk k * ‖f' (x k)‖)
@@ -1087,10 +1089,11 @@ theorem convergesQSuperlinearly_of_isNewtonCGDirection [CompleteSpace E] {f' : E
   inexactNewton_gradient_convergesQSuperlinearly hH hHc hfs hμ hAμ hx
     (eventually_norm_apply_add_le_of_isNewtonCGDirection hHc hμ hAμ hp hηk0 hε hlim) hlim hη
 
-/-- **Local quadratic convergence of the line search Newton–CG method** with unit steps for all large
-`k`, if `‖H y - H x⋆‖ ≤ L ‖y - x⋆‖` near `x⋆` and `ε k ≤ C ‖f' (x k)‖²`. -/
+/-- **Local quadratic convergence of the line search Newton–CG method** with unit steps for all
+large `k`, if `‖H y - H x⋆‖ ≤ L ‖y - x⋆‖` near `x⋆` and `ε k ≤ C ‖f' (x k)‖²`. -/
 theorem convergesQQuadratically_of_isNewtonCGDirection [CompleteSpace E] {f' : E → E}
-    {H : E → E →L[ℝ] E} {xs : E} {μ ρ L C : ℝ} (hρ : 0 < ρ) (hH : ∀ y ∈ ball xs ρ, HasFDerivAt f' (H y) y)
+    {H : E → E →L[ℝ] E} {xs : E} {μ ρ L C : ℝ} (hρ : 0 < ρ)
+    (hH : ∀ y ∈ ball xs ρ, HasFDerivAt f' (H y) y)
     (hL : ∀ y ∈ ball xs ρ, ‖H y - H xs‖ ≤ L * ‖y - xs‖) (hfs : f' xs = 0) (hμ : 0 < μ)
     (hAμ : ∀ z, μ * ‖z‖ ^ 2 ≤ ⟪H xs z, z⟫_ℝ) {x p : ℕ → E} {ε : ℕ → ℝ}
     (hx : ∀ᶠ k in atTop, x (k + 1) = x k + p k)

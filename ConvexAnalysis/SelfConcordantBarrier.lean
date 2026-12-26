@@ -537,7 +537,8 @@ theorem localNorm_le_neg_inner (hF : IsSelfConcordantBarrier D ν F F' A T) (hx 
 
 /-- (5.3.14) for `y ∈ D`. -/
 private theorem apply_add_smul_le_of_mem (hF : IsSelfConcordantBarrier D ν F F' A T) (hx : x ∈ D)
-    (hy : y ∈ D) {α : ℝ} (h0 : 0 ≤ α) (h1 : α < 1) : F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := by
+    (hy : y ∈ D) {α : ℝ} (h0 : 0 ≤ α) (h1 : α < 1) :
+    F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := by
   -- for a positive parameter, by concavity of `exp (-F / ν)`
   have key : ∀ ν : ℝ, 0 < ν → IsSelfConcordantBarrier D ν F F' A T →
       F (x + α • (y - x)) ≤ F x - ν * log (1 - α) := fun ν hν hF ↦ by

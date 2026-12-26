@@ -90,7 +90,10 @@ global convergence theorem [NW, Theorem 18.3][NW], which NW state without proof 
   elastic mode), the watchdog strategy, and quasi-Newton updates of `B k` ([NW, Theorem 18.6][NW]).
 * Mathlib search (December 2026): no SQP methods, merit functions or line searches; searches of its
   pull requests for "sequential quadratic", "merit function" and "line search" found nothing
-  related.
+  related. ReasBook (branch `book/optimization-lean432`, searched on 2026-12-26) proves the global
+  convergence of the Wilson–Han–Powell method for equality constraints
+  ([Sun–Yuan, Theorem 12.2.3][SunYuan2006]) and has the watchdog technique with one example
+  (Exercise 12.6). Nothing is adapted.
 
 ## References
 

@@ -70,7 +70,8 @@ infeasibility to `0`. Convergence theorems for algorithms are in
   sequence of pairs of some points.
 * Mathlib search (December 2026): no filter methods or other nonlinear programming methods; searches
   of its pull requests for "filter method", "filter SQP", "feasibility restoration" and "Pareto
-  filter" found nothing related.
+  filter" found nothing related. optlib and ReasBook (all version branches, searched on 2026-12-26)
+  have no filter method.
 
 ## References
 

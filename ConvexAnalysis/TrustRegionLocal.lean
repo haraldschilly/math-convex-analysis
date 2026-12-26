@@ -305,7 +305,8 @@ theorem eventually_abs_sub_quadraticModel_le (hf : ∀ᶠ y in 𝓝 xs, HasGradi
     eventually_norm_sub_le hB hε] with k hk1 hk2 hk3
   have hk1 : x k ∈ ball xs δ := hk1
   have hk2 : x k + p k ∈ ball xs δ := hk2
-  have hT := abs_sub_sub_inner_sub_le (convex_ball xs δ) (fun y hy ↦ h₁ y (hs1 hy)) hk1
+  have hT := abs_sub_sub_inner_sub_le (convex_ball xs δ)
+    (fun y hy ↦ HasGradientAt.hasGradientWithinAt (h₁ y (hs1 hy))) hk1
     (fun z hz ↦ h₂ z (hs2 hz) (x k) (hs2 hk1)) hk2
   rw [add_sub_cancel_left] at hT
   have hBp : |⟪(B k - A) (p k), p k⟫_ℝ| ≤ ε * ‖p k‖ ^ 2 :=

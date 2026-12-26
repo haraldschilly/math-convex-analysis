@@ -37,11 +37,11 @@ git -C "$M" diff -U0 "$old" "$new" -- "${dirs[@]}" \
       /^\+\+\+ b\// { file = substr($0, 7); next }
       /^\+.*@[[]deprecated/ { print "  D " file ": " substr($0, 2); next }
       $0 ~ re { line = $0; sub(/^[+-][[:space:]]*/, "", line); print "  " substr($0, 1, 1) " " file ": " line }' \
-  | grep -v ' private ' | cut -c1-200
+  | sed '/ private /d' | cut -c1-200
 echo
 echo "== 3. Deprecated Mathlib names that ConvexAnalysis/ uses =="
 git -C "$M" diff -U0 "$old" "$new" -- Mathlib \
-  | grep -oE '^\+@\[deprecated[^]]*\][[:space:]]*(alias|theorem|lemma|def)?[[:space:]]*[A-Za-z0-9_.'"'"']+' \
+  | { grep -oE '^\+@\[deprecated[^]]*\][[:space:]]*(alias|theorem|lemma|def)?[[:space:]]*[A-Za-z0-9_.'"'"']+' || true; } \
   | awk '{print $NF}' | sort -u | while read -r n; do
       short=${n##*.}
       if grep -rqw -- "$short" ConvexAnalysis; then echo "  $n"; fi

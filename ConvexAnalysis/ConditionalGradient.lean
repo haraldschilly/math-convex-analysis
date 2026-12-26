@@ -315,7 +315,7 @@ theorem condGrad_add_le (hg : ConvexOn ℝ C g)
     f (x + t • (p - x)) + g (x + t • (p - x)) ≤
       f x + g x - t * condGradGap f' g C x + t ^ 2 * L / 2 * ‖p - x‖ ^ 2 := by
   have hz := hg.1.add_smul_sub_mem hx hpC ht
-  have h1 := Convex.descent_lemma hg.1 hf' hL hx hz
+  have h1 := Convex.descent_lemma hg.1 hf' (fun z hz ↦ hL z hz x hx) hx hz
   rw [add_sub_cancel_left, real_inner_smul_right, norm_smul, Real.norm_of_nonneg ht.1,
     mul_pow] at h1
   have h2 : g (x + t • (p - x)) ≤ (1 - t) * g x + t * g p := by
@@ -517,7 +517,7 @@ private theorem exists_forall_le_add (hg : ConvexOn ℝ C g)
   have hΩ0 : 0 ≤ Ω := (norm_nonneg _).trans (hΩ x₀ hx₀ x₀ hx₀)
   refine ⟨f x₀ - (‖f' x₀‖ + L * Ω) * Ω - L / 2 * Ω ^ 2 +
     (g p₀ + ⟪f' x₀, p₀ - x₀⟫_ℝ - ‖f' x₀‖ * Ω), fun y hy ↦ ?_⟩
-  have hd := Convex.descent_lemma hg.1 hf' hL hy hx₀
+  have hd := Convex.descent_lemma hg.1 hf' (fun z hz ↦ hL z hz y hy) hy hx₀
   have h1 : ‖x₀ - y‖ ≤ Ω := hΩ _ hx₀ _ hy
   have h1' : ‖y - x₀‖ ≤ Ω := hΩ _ hy _ hx₀
   have h2 : ‖f' y‖ ≤ ‖f' x₀‖ + L * Ω := by

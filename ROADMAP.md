@@ -762,8 +762,8 @@ of compiled code.
   separable activations on `EuclideanSpace ℝ ι` [Proposition 2.24] with the prox of a separable sum
   (`prox_sum_apply_euclideanSpace`, [Combettes–Wajs, Example 2.19] for the standard basis). In `Averaged.lean`:
   `IsAveraged.comp` [BC, Proposition 4.44] and the norm form `IsNormAveraged` (`α ∈ [0, 1]`, normed spaces). In
-  `FiniteSum.lean`: `lowerSemicontinuous_sum_ereal`. Not done: softmax [Example 2.23] (needs the conjugate of
-  the entropy on the simplex, log-sum-exp, and a Hoeffding-type bound `log ∑ sₖ exp dₖ ≤ ∑ sₖ dₖ + ‖d‖²/2`); the
+  `FiniteSum.lean`: `lowerSemicontinuous_sum_ereal`. Softmax [Example 2.23] followed after M19, in
+  `EntropicMirrorDescent.lean`, with Pinsker's inequality in place of a bound on log-sum-exp. Not done: the
   explicit potentials of `tanh`, sigmoid, arctan [Examples 2.11–2.13] (only their existence follows from the
   characterization); bent identity, ISRU, ISRLU, Elliot, logarithmic [Examples 2.8–2.10, 2.15, 2.17];
   [Proposition 2.18 (vi)]; [Proposition 2.21 (iv)] (bounded range iff bounded domain); [Proposition 2.22 (i), (ii),
@@ -3103,8 +3103,7 @@ Linear and quadratic programming (Nocedal–Wright):
     points unaffected); the two barrier conventions (NW's `μ`, Nesterov's `1 / t`); NW's "(19.8)" for the
     fraction-to-the-boundary rule in Example 19.2; the Mathlib search hits made consistent. Declined: the Hessian of
     the barrier (19.51) and weakening `ConvexOn ℝ univ` and global continuity to convex domains (to be decided with
-    the self-concordance package of M18); replacing the inline copies of `MapClusterPt.neBot_inf_comap` in
-    `NonlinearProgramming.lean` and `PenaltyMethods.lean` (docking pass); the other proof simplifications.
+    the self-concordance package of M18); the other proof simplifications.
     Review (Gemini, of the state before the Claude fixes): no wrong statement. Acted on: the inner-product form of the
     convex gap bound `add_inner_gradient_logBarrier_le` (for the local norms of M18), from which the norm form follows;
     the docstring on Framework 19.5 (NW state no theorem there; the library's hypotheses compared with Theorem 19.1);
@@ -4414,11 +4413,13 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   open), the choice of `μ` during the iteration (18.36),
   infeasible subproblems (elastic mode), quasi-Newton updates of `B k` (Theorem 18.6) and trust-region SQP; each
   needs an analysis of its own. **Mathlib** (merit function, Maratos, exact penalty, second-order correction,
-  sequential quadratic, augmented Lagrangian, line search): nothing in master or open PRs. A code search of optlib
-  and ReasBook (default branches; merit, Maratos, SQP) found no Lean file. **Reviewed** by Claude
-  (`research/m19/review-A-claude.md`) and by Gemini (`research/gemini-reviews/review-M19A.md`): no false or vacuous
-  Lean statement. Acted on: the entry on Theorem 18.3 corrected (NW do bound the backtracking factors, in Section
-  3.1; only the printed rule of Algorithm 18.3 lacks the bound) and the wording on Section 15.6 softened; the
+  sequential quadratic, augmented Lagrangian, line search): nothing in master or open PRs. optlib has
+  none. ReasBook's formalization of Sun–Yuan, on its version branches (searched on 2026-12-26; an earlier record that
+  it has none was wrong), has exact penalty functions (Section 10.6), the Maratos example, Lagrange–Newton,
+  Wilson–Han–Powell, second-order corrections and the watchdog technique (Chapter 12); nothing adapted. **Reviewed**
+  by Claude (`research/m19/review-A-claude.md`) and by Gemini (`research/gemini-reviews/review-M19A.md`): no false or
+  vacuous Lean statement. Acted on: the entry on Theorem 18.3 corrected (NW do bound the backtracking factors, in
+  Section 3.1; only the printed rule of Algorithm 18.3 lacks the bound) and the wording on Section 15.6 softened; the
   acceptance theorem generalized from (15.36) to all corrections of this kind, with the one of Section 18.3; the
   bridges, the infeasibility bound, the history-dependent runs and the comparison of the two acceptance tests added;
   weaker hypotheses for Fletcher's function (stationarity without second derivatives) and for exactness (smoothness
@@ -4504,13 +4505,15 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   there; differentiability of the minimizer in `(λ, μ)`, which Bertsekas also proves; the second-order correction with
   inequality constraints, which package A deferred to this one and which stays open. **Mathlib** (Robinson, active set,
   strict complementarity, strong regularity, sequential quadratic, augmented Lagrangian, method of multipliers):
-  nothing in master or in pull requests. A code search of optlib and ReasBook (default branches) found nothing on
-  these topics. **Reviewed** by Claude (`research/m19/review-C-claude.md`) and by Gemini
-  (`research/gemini-reviews/review-M19C.md`); no statement was false. Acted on: all findings of the first review; of
-  the second all except one: the strict local optimality of nondegenerate steps
-  (`IsNondegenerateSQPStep.eventually_lt`) is still stated in finite dimension. By an argument on paper it holds in
-  any real inner product space, but this needs a separate proof instead of the second-order sufficient conditions,
-  and all its uses are in finite dimension.
+  nothing in master or in pull requests. optlib has none. ReasBook's version branches (searched on 2026-12-26; an
+  earlier record that it has none was wrong) have the global convergence of the augmented Lagrangian method (Sun–Yuan,
+  Theorems 10.4.2, 10.4.3) and the identification of the active set by gradient projection on the orthant (Vogel,
+  Theorem 9.17), but no local theory of the method of multipliers was found; nothing adapted. **Reviewed** by Claude
+  (`research/m19/review-C-claude.md`) and by Gemini (`research/gemini-reviews/review-M19C.md`); no statement was
+  false. Acted on: all findings of the first review; of the second all except one: the strict local optimality of
+  nondegenerate steps (`IsNondegenerateSQPStep.eventually_lt`) is still stated in finite dimension. By an argument on
+  paper it holds in any real inner product space, but this needs a separate proof instead of the second-order
+  sufficient conditions, and all its uses are in finite dimension.
 - [x] D. lower complexity bounds for nonsmooth convex problems [Nesterov, Theorem 3.2.1], cutting planes and the
   ellipsoid method with its complexity ([Nesterov, Section 3.2]).
   Done in five files. `NonsmoothLowerBound.lean`: Nesterov's bad function for an orthonormal family of `k + 1` vectors
@@ -4537,13 +4540,16 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   for complete convex sets is in `Prox.lean` (`exists_ne_zero_forall_inner_sub_nonneg`). **Open**: whether the
   constant `M R` holds with the book's index (the next feasible point counted) for small `k`; for large `k` it
   does with `f` Lipschitz on `Q` (`k ≥ 10` in the plane, in Lean), and numerics suggest it for all `k` in the plane
-  with `f` Lipschitz on `B(x*, 2R)`. **Left out**: Grünbaum's theorem (Lemma 3.2.6, stated without proof in the book; it needs the Brunn–Minkowski inequality,
-  open Mathlib PR #44928), so the rate of the method of centers of gravity has `θ` as a hypothesis; Theorem 3.2.8 (no
-  proof in the book); that the next ellipsoid has the least volume; the exercise on functional constraints with a
+  with `f` Lipschitz on `B(x*, 2R)`. **Left out**: Grünbaum's theorem (Lemma 3.2.6, stated without proof in the book;
+  it needs the Brunn–Minkowski inequality, open Mathlib PR #44928; ReasBook has a complete proof on
+  `book/optimization-lean432`), so the rate of the method of centers of gravity has `θ` as a hypothesis; Theorem 3.2.8
+  (no proof in the book); that the next ellipsoid has the least volume; the exercise on functional constraints with a
   Slater point; Sections 3.2.4 and 3.2.5; inscribed ellipsoids and analytic centers. **Mathlib** (ellipsoid, cutting
   plane, Grünbaum, center of gravity, complexity lower bound, localization): nothing in master or in open pull
-  requests, except the Brunn–Minkowski inequality (#44928, open). A code search of optlib and ReasBook for the
-  ellipsoid method and cutting planes found nothing.
+  requests, except the Brunn–Minkowski inequality (#44928, open). optlib has none. ReasBook's formalization
+  of Nesterov, on its version branches (searched on 2026-12-26; an earlier record that it has none was wrong), has
+  Theorems 3.2.1, 3.2.5, 3.2.7 (with the natural logarithm), 3.2.8–3.2.10 and Lemmas 3.2.6 and 3.2.7, and Theorem
+  3.2.11 only with the distance bound as a hypothesis; nothing adapted.
   Reviewed by a Claude agent (`research/m19/review-D-claude.md`) and by Gemini
   (`research/gemini-reviews/review-M19D.md`); no statement was false. Acted on: all findings, among them the rate
   without a Lipschitz condition outside `Q` as the main theorem, the conditions under which the printed Theorem 3.2.11
@@ -4578,9 +4584,11 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   Slips in the proofs of the book are in FINDINGS.md; no statement is false. **Left out**: Section 3.3.4 (constrained
   level method), bundle and proximal bundle methods (not in the brief); a lower bound for Kelley's method that holds for
   every choice of the minimizers (the book has none). The helper for sequences that depend on all previous terms
-  (`exists_seq_of_forall_exists_of_congr`) could also replace the construction in `exists_isPiyavskiiRun` (docking).
+  (`exists_seq_of_forall_exists_of_congr`) also gives the runs in `exists_isPiyavskiiRun` (since the docking pass).
   **Mathlib** (Kelley, cutting plane, level method, bundle method, sphere packing, cap): nothing in master or in open
-  pull requests.
+  pull requests. optlib has none. ReasBook (version branches, searched on 2026-12-26) has the level method with
+  Lemmas 3.3.1–3.3.3 and Theorem 3.3.1 with the block estimate as a hypothesis, and Kelley's method as a definition with
+  the worst-case example for some sequence, not for a run of the method; nothing adapted.
   Reviewed by a Claude agent (`research/m19/review-E-claude.md`) and by Gemini
   (`research/gemini-reviews/review-M19E.md`); no statement was false or vacuous. Acted on: one definition of the best
   value found so far (`bestValue` in the new file `BestValue.lean`) in place of the `incumbent` of branch and bound, the
@@ -4590,9 +4598,9 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   `⌈B⌉ - 1`; runs of Kelley's method in Hilbert spaces; the bracket of `inf f` without a run; convergence of the
   values for the level method; a finite horizon in the finite termination; the sharper factor above; docstrings and
   FINDINGS.md. Not changed: `levelConstant_le` and `levelConstant_eq` keep their names without a definition
-  `levelConstant`, since the constant occurs only in this file. **For docking**: besides the construction in
-  `exists_isPiyavskiiRun`, `linearizationCut_le` of `OuterApproximation.lean` is the case `Q = univ` of
-  `CuttingPlaneModel.linearizationCut_le_of_mem`.
+  `levelConstant`, since the constant occurs only in this file. **Docking** (done): the construction in
+  `exists_isPiyavskiiRun`, and `linearizationCut_le` of `OuterApproximation.lean` as the case `Q = univ` of
+  `linearizationCut_le_of_mem`, which moved there.
 - [x] F. mirror descent ([Beck, Chapter 9]): Bregman distances, the three-point lemma, the `O(1 / √k)` rate, the
   entropic setup on the simplex with the `log n` factor.
 
@@ -4632,8 +4640,11 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   `existsUnique_isMirrorStep_mem_interior`). `ProjectedSubgradient.lean` is not derived from mirror descent:
   the proofs would not become shorter, and it covers strongly convex objectives.
   **Mathlib** (Bregman, mirror descent, proximal, Pinsker, relative entropy, total variation, multiplicative weights,
-  Legendre function): nothing in master; #36637 (Pinsker for finite distributions) was closed without a merge. A code
-  search of optlib and ReasBook for Bregman distances and mirror descent found no Lean code.
+  Legendre function): nothing in master; #36637 (Pinsker for finite distributions) was closed without a merge. optlib
+  has none. ReasBook's formalization of Beck (branch v4.30.0, Chapter 9, no `sorry`; searched on 2026-12-26, an earlier
+  record that it has none was wrong) has Bregman distances, Lemmas 9.13–9.15 and 9.25 and Theorems 9.16, 9.18, 9.26 and
+  9.27, and states Lemma 9.7 and Theorems 9.8, 9.12 and 9.24 with an added condition on relative interiors, but no
+  counterexample to the printed form was found there; nothing adapted.
   Reviewed by a Claude agent (`research/m19/review-F-claude.md`) and by Gemini
   (`research/gemini-reviews/review-M19F.md`); no statement was false or vacuous. Acted on: all findings. Theorem 9.24 was
   added to the false statements, with the converse of the corrected lemma; the steps that stay where `ω` is differentiable
@@ -4642,8 +4653,9 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   with constant steps, which are now called `average` in both files; three small facts on Bregman distances for M21; lighter
   imports; text corrections. Of the two later texts that the review names for the missing condition, only Vandenberghe's
   notes state it for the general step; the survey arXiv:2101.00935 refers to other literature there. The coverage percentage
-  of Beck is unchanged until the next survey. **For docking**: softmax as a proximity operator (`ProxActivation.lean`) from
-  `isMinOn_iff_eq_entropicStep`.
+  of Beck is unchanged until the next survey. **Docking** (done): softmax as a proximity operator, in
+  `EntropicMirrorDescent.lean` (`prox_negEntropy_sub_half_norm_sq`, `isProxActivation_softmax_sub`), from the
+  variational identity behind `isMinOn_iff_eq_entropicStep` and Pinsker's inequality.
 - [x] G. derivative-free methods ([NW, Chapter 9]): positive spanning sets, the convergence theory of pattern and
   coordinate search (`liminf ‖∇f (x k)‖ = 0`), the error of the simplex gradient.
 
@@ -4694,19 +4706,18 @@ The author's choice (2026-12-04); briefs in `research/m19/`. All packages, A to 
   (`research/gemini-reviews/review-M19G.md`); no statement was false or vacuous. Acted on: all findings except one: the
   instance `CompleteSpace H` stays in the theorems with a finite basis, because Mathlib's `HasGradientAt` needs it to state
   them. `abs_sub_sub_inner_le_of_lipschitz` moved to `Algorithms.lean`, with the Lipschitz condition only relative to `x`;
-  `Convex.descent_lemma` (unchanged statement) and `abs_le_of_lipschitz_gradient` follow from it.
-  **For docking**: the hypothesis of `Convex.descent_lemma` could be weakened in the same way (its callers pass a
-  Lipschitz condition on the whole set), and `abs_sub_sub_inner_sub_le` (`LineSearchRates.lean`) with `A = 0`, as used in
-  `TrustRegion.lean`, is a case of `abs_sub_sub_inner_le_of_lipschitz`.
+  `Convex.descent_lemma` and `abs_le_of_lipschitz_gradient` follow from it.
+  **Docking** (done): `Convex.descent_lemma` and `abs_le_of_lipschitz_gradient` also need the Lipschitz condition only
+  relative to one point, and `abs_sub_sub_inner_le_of_lipschitz` is the case `A = 0` of the second-order bound
+  `abs_sub_sub_inner_sub_le`, which moved from `LineSearchRates.lean` to `Algorithms.lean`.
 
 ## Plan after M19
 
 The author's decision (2026-12-25), in this order. It replaces the order of M20–M30 proposed in the plan after M17; the
 numbers and the scopes there stay.
 
-1. **Docking pass** after M19, then **paper v1.5** with M19 (tag and a new aiXiv version).
-   Small items for the pass: wrap the Lean lines over 100 characters (16 on 2026-12-26, most in `NewtonCG.lean`) and let
-   `verify/check_sources.sh` check the length.
+1. **Docking pass** after M19: done on 2026-12-26 (Reviews, fifth run), with the Lean lines over 100 characters wrapped
+   and their length checked by `verify/check_sources.sh`. Then **paper v1.5** with M19 (tag and a new aiXiv version).
 2. **A usability round**, so that others can start with the library. Proposed scope, written out as a brief when it is
    next: worked examples in a directory of their own, checked by CI (a small problem from the model through its KKT
    conditions to the convergence of a method, for a linear program, a lasso problem, a smooth nonlinear program and a
@@ -5854,3 +5865,30 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `closure_ofPred_forall_inner_lt`, which is dropped. No statement got weaker. 142751 → 142702 lines. Left:
   `concaveOn_generatingInf` as a case of `concaveOn_sInf_image` (a new import for four lines),
   `strongConvexOn_of_hessian` from the criterion of `AlphaBB.lean` (its proof is already short).
+- 2026-12-26, fifth run of the `mathlib-sync` skill, on M19 (the files written or changed since `4620347`): Mathlib
+  stays at `affbfc3`. Master was 16 commits ahead, without anything for this library, and all tracked PRs were open
+  and unchanged in state. Replaced or proved once: `exists_isPiyavskiiRun` uses `exists_seq_of_forall_exists_of_congr`
+  (moved to `BestValue.lean`); `linearizationCut_le` is a case of `linearizationCut_le_of_mem` (moved to
+  `OuterApproximation.lean`, out of the namespace `CuttingPlaneModel`); one proof of the second-order Taylor bound,
+  `abs_sub_sub_inner_sub_le`, with `abs_sub_sub_inner_le_of_lipschitz` as the case `A = 0` (both in
+  `Algorithms.lean`); `MapClusterPt.neBot_inf_comap`, moved to `NonlinearProgramming.lean`, replaces three inline
+  copies; `inner_sq_lt_one` uses Mathlib's `inner_lt_one_iff_real_of_norm_eq_one`. Moved to the file of their topic:
+  `HasGradientAt.hasGradientWithinAt` (`Gradient.lean`) and `hasSubgradientAt_coe_add_convexIndicator_iff_forall`
+  (`Subgradient.lean`). Weaker hypotheses: `abs_sub_sub_inner_sub_le` needs the gradient only within the set,
+  `Convex.descent_lemma` and `abs_le_of_lipschitz_gradient` the Lipschitz condition only relative to one point. New:
+  softmax as a proximity operator (`EntropicMirrorDescent.lean`; Combettes–Pesquet, Example 2.23). The new theorems
+  whose statements use only Mathlib's notions were compared with Mathlib by reading, `grep` and, for the general ones,
+  `exact?`: 18 statements, two of them stopped by the heartbeat limit; none is in Mathlib. The scan for identical
+  statements found only the pair in `NetworkVerification.lean` that is meant as a comparison. The unused-hypothesis
+  scan found one instance argument, `[BorelSpace E]` of `EllipsoidMethodCounterexample.exists_lt_sub`, which is
+  dropped. The Lean lines over 100 characters are wrapped, and `verify/check_sources.sh` checks the length.
+  `tools/mathlib_changes.sh` no longer stops when a section is empty. **ReasBook**: its default branch has only link
+  pages; its version branches were searched for the topics of M19 by text search and by reading statements, without
+  building them. The earlier records that it has nothing on Bregman distances and mirror descent, cutting planes and
+  the ellipsoid method, exact penalties and the Maratos effect were wrong; they are corrected in M19 and in the module
+  docstrings. Nothing on filter methods, pattern search, the cosine measure or the local theory of the method of
+  multipliers was found. No statement got weaker. 160479 → 160595 lines (the increase is the softmax section and the
+  records of the search). Left: `concaveOn_generatingInf` as before; the Lipschitz condition of `descent_lemma`,
+  `GoldsteinConditions.mul_inner_sq_div_le`, `IsUnsuccessfulPoll.norm_gradient_le` and `condGrad_add_le` relative to
+  one point; the gradient within the set in `abs_sub_quadraticModel_le`; the interval matrix products in
+  `HansenSengupta.lean`; the two forms of the KKT theorem for quadratic programs.

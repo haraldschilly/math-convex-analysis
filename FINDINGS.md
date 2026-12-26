@@ -322,7 +322,9 @@ numbers refer to the editions in `docs/references.bib`.
 
   Literature: a short web search found no erratum; the publisher's page was not checked. Vandenberghe's lecture notes
   (ECE236C, UCLA, Spring 2022, lecture 17 on generalized distances) use the step only if, for all data, it has a unique
-  minimizer in the interior of `dom ω`.
+  minimizer in the interior of `dom ω`. ReasBook's Lean formalization of the book (branch `v4.30.0`) states these four
+  results with the additional hypothesis that the relative interiors of the two domains meet, which its comments call
+  needed for the sum rule; it has no counterexample.
   Lean: [`exists_isMinOn_add_subdifferential_eq_empty`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_isMinOn_add_subdifferential_eq_empty),
   [`mem_interior_iff_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.mem_interior_iff_of_isMinOn_add),
   [`existsUnique_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.existsUnique_isMirrorStep_mem_interior),

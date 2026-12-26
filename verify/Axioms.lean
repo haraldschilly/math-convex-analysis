@@ -8,10 +8,10 @@ Every declaration of every `ConvexAnalysis` module, including private ones, may 
 `set_option warn.sorry false`, and an `axiom` declaration shows up as itself. CI runs this file:
 `lake env lean verify/Axioms.lean` fails on any other axiom.
 
-Since Lean 4.38 `Lean.collectAxioms` walks through the proofs of all imported modules again for every
-declaration. This file therefore walks once through everything that the declarations of the library
-use, directly or indirectly, and names for each forbidden axiom a declaration of the library that
-depends on it. A declaration whose proof is not loaded would count as an axiom, so it cannot be
+Since Lean 4.38 `Lean.collectAxioms` walks through the proofs of all imported modules again for
+every declaration. This file therefore walks once through everything that the declarations of the
+library use, directly or indirectly, and names for each forbidden axiom a declaration of the library
+that depends on it. A declaration whose proof is not loaded would count as an axiom, so it cannot be
 missed.
 -/
 

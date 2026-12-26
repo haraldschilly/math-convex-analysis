@@ -757,7 +757,7 @@ linear `f` (which is Lipschitz everywhere) on a ball: in dimension `n ≥ 2`, fo
 `M R (1 - 1 / (n + 1)²)^(k/2) (vol B(y 0, R) / vol Q)^(1/n)` of [Nesterov, Theorem 3.2.11][Nesterov]
 for `k = 1`. -/
 theorem exists_lt_sub {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+    [FiniteDimensional ℝ E] [MeasurableSpace E] (μ : Measure E)
     [μ.IsAddHaarMeasure] (hd : 2 ≤ Module.finrank ℝ E) {M : NNReal} (hM : 0 < M) {R : ℝ}
     (hR : 0 < R) : ∃ (f : E → ℝ) (xs : E) (y g : ℕ → E) (H : ℕ → E →L[ℝ] E),
       ConvexOn ℝ univ f ∧ LipschitzWith M f ∧ xs ∈ closedBall 0 R ∧

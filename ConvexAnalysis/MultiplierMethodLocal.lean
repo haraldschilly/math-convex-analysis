@@ -78,8 +78,10 @@ converge linearly, and for `μ k → ∞` superlinearly.
   inequality constraints of [NW, Section 17.4][NW] are not treated either.
 
 Mathlib search (December 2026): neither Mathlib nor its pull requests have an augmented Lagrangian
-or a method of multipliers (searched for both); optlib and ReasBook (code search, default branches)
-have no local theory of the method of multipliers.
+or a method of multipliers (searched for both), and optlib has no
+local theory of it. ReasBook (version branches, searched on 2026-12-26) has the global convergence
+of an augmented Lagrangian method in its formalization of [Sun–Yuan][SunYuan2006] (Theorems 10.4.2
+and 10.4.3) and the convex methods of [Beck, Chapter 15][Beck], but no local theory either.
 
 ## References
 
