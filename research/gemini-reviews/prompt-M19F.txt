@@ -1,0 +1,37 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M19-F: commit 059ac51 (`git show 059ac51`). New files in ConvexAnalysis/: BregmanDistance.lean,
+BregmanProx.lean, MirrorDescent.lean, EntropicMirrorDescent.lean (Beck, First-Order Methods in Optimization, 2017,
+Chapter 9). Also changed: BestValue.lean, UniformConvexFun.lean, Smoothing.lean, ProjectedSubgradient.lean,
+verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item M19-F), README.md, DESIGN.md, docs/references.bib. The brief is
+research/m19/package-F.md; what was left out is listed in ROADMAP.md and the module docstrings. The conventions are in
+AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Statements: is every theorem correct as a formalization of the result it cites, in the right generality, and
+   non-vacuous? In particular: bregmanDist with an explicit derivative w' (what happens where w' is not the derivative
+   of w?); IsMirrorStep as a variational inequality and its equivalence with the minimization; hypotheses on w' in the
+   rates; index shifts between Beck's N, k and the Lean statements; the constants in the fixed-horizon and dynamic
+   rates (recompute them); hypotheses that are redundant or stronger than needed; junk values (division by zero norms
+   or by L = 0, Real.log 0, relativeEntropy with zero components).
+2. The entropic part: Pinsker's inequality with constant 1/2 and its proof idea, strong convexity of the negative
+   entropy in the l1 norm, the closed form of the step, positivity of the iterates, the constants log n and the regret
+   bound of multiplicative weights.
+3. The claim in FINDINGS.md and the docstrings that Beck's Lemma 9.7 and Theorems 9.8 and 9.12 are false as stated.
+   Check the counterexample by hand against the hypotheses as quoted, judge whether the entry is fair and says exactly
+   what fails and what is unaffected, and whether the corrected version is right. Mark as "unverified" what needs the book.
+4. API: duplication with existing lemmas of the library (ProjectedSubgradient, ProxActivation, proximal gradient files,
+   ClarkeBanach) or Mathlib (klFun, negMulLog, InformationTheory); names; whether the definitions serve milestone M21
+   in ROADMAP.md (Legendre functions, non-Euclidean proximal gradient method).
+5. Documentation: docstrings that claim more than is proved, citations, ROADMAP and README text; passages that follow a
+   book too closely (see Copyright in AGENTS.md).
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
