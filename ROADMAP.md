@@ -697,10 +697,9 @@ added once checked against the book.
   `g`, where the `z`-step is a proximal step), `T = ∂φ` and `u = A x'`, `c - u = B z'` for a Kuhn–Tucker point
   `(x', z', y')`. Without solvability this fails even in finite dimension for lsc `f`, `g` (the example in the module
   docstring: `g` the indicator of a closed convex cone whose projection `B (dom g)` is not closed). The general
-  form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic `O(1/N)` rates of
-  Chambolle–Pock and of ADMM [Beck, Theorem 15.4]; relaxed, linearized and proximal ADMM (for these,
-  `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` could be generalized to `f + h` with `h` differentiable at the
-  minimizer). Convergence of the primal ADMM iterates (injective `A`, `B`, finite-dimensional `H`, `G`) and dual steps
+  form `A x + B z = c` costs nothing over `L x = z` on this route. Not done: the ergodic `O(1/N)` rate of
+  Chambolle–Pock; over-relaxed ADMM (proximal and linearized ADMM and the ergodic rate [Beck, Theorem 15.4] were done in
+  M21-G, `ADMMErgodic.lean`). Convergence of the primal ADMM iterates (injective `A`, `B`, finite-dimensional `H`, `G`) and dual steps
   `τ ρ`, `0 < τ < (1 + √5) / 2`, were done in M16 (`ADMMStep.lean`);
   Vũ–Condat with a smooth term; the composite sum `A + L* B L` [BC, Theorem 25.3, Corollary 25.6] (not needed: the
   primal–dual operator replaces it). optlib proves ADMM in finite dimension for real-valued `f`, `g` with dual step
@@ -1215,17 +1214,16 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   in `verify/NonVacuity.lean`: `f = (x - 1)² / 2`, `g = z² / 2` on `ℝ`, `A = id`, `B = -id`, `c = 0`, `ρ = 1`, with
   the recursively defined iterates from `(0, 0)` for every `τ` and the Kuhn–Tucker point `(1/2, 1/2, 1/2)`: `τ = 3/2`
   (`(x 1, z 1, y 1) = (1/2, 1/4, 3/8)`) for the norm and the primal theorem, `τ = 1` for
-  `admm_exists_tendsto_of_injective` (the branch `τ ≤ 1` of the constants). Left out: the semi-proximal terms `S`, `T`
-  and the moduli `Σ_f`, `Σ_g` of FPST (they need the optimality condition of the subproblems with an added `‖· - x
-  k‖²_S`, a generalization of `ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`); `τ ∈ (0, 2)` when one block is
+  `admm_exists_tendsto_of_injective` (the branch `τ ≤ 1` of the constants). Left out: convergence with the semi-proximal
+  terms `S`, `T` and the moduli `Σ_f`, `Σ_g` of FPST (the optimality conditions of such steps are in `ADMMErgodic.lean`
+  since M21-G); `τ ∈ (0, 2)` when one block is
   absent [FPST, Theorem B.1 (d)]; convergence of `A x k`, `B z k` for `τ ≠ 1` (for `τ = 1` weakly in `ADMM.lean`): the
   counterexample in the module docstring of `ADMM.lean` has `y k = 0` and zero residuals, so its iterates are `τ`-ADMM
   iterates for every `τ`, and there `B z k` does not converge into the closure of the set of `B z⋆` of solutions, so
   only an unidentified limit could be stated, which for `τ ≠ 1` has no Douglas–Rachford proof here; primal convergence
   in infinite-dimensional `H`, `G`; an example where `τ ≥ (1 + √5) / 2` fails (a numerical search over the scalar
   quadratic problems `f = a x² / 2`, `g = b z² / 2`, `A = 1`, `B = -1` found no divergence for `τ < 2`, so none is
-  claimed); the ergodic `O(1/N)` rate of [Beck, Theorem 15.4] (checked against the book: AD-PMM, rates (15.13),
-  (15.14) for the averages of `x k`, `z k`; it needs averaged iterates and Beck's Theorem 3.60, a separate item).
+  claimed). The ergodic `O(1/N)` rate of [Beck, Theorem 15.4] was done in M21-G (`ADMMErgodic.lean`).
   Glowinski's book, the classical source of the bound `(1 + √5) / 2`, is not cited (no result number checked); FPST
   base their proof on ideas of Fortin–Glowinski. optlib's `Optlib/Algorithm/ADMM` (finite dimension, real-valued lsc
   `f`, `g`, injective `A`, `B`, a minimizer assumed to exist and a Kuhn–Tucker point given; its uniqueness condition
@@ -3452,7 +3450,7 @@ Interval methods and qualification conditions:
     version of `subdifferential_add_convexIndicator`; left out above).
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1] (done in M19-D), V-FISTA
-[Beck, Theorem 10.42], the ergodic ADMM rate, KL rates under a Łojasiewicz exponent, Clarke's
+[Beck, Theorem 10.42], the ergodic ADMM rate (both done in M21), KL rates under a Łojasiewicz exponent, Clarke's
 normal cones with the multiplier rule, mirror descent (done in M19-F) and the other first-order methods of Beck, the rest of [RW],
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
 - [x] checked: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
@@ -5078,7 +5076,28 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
       real form, and `DESIGN.md` states the rule;
     - von Neumann's paper of 1937 is not cited (Gemini, 9): zbMATH has two records that differ in the last page, and we have
       not seen the paper.
-- [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
+- [x] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]). Done (2026-12-26), two files.
+    `ADMMErgodic.lean`: the proximal ADMM as the predicate `IsProxADMMRun` in Hilbert spaces for `EReal`-valued convex `f`,
+    `g`; one step and the averages against an arbitrary comparison point and multiplier; **Theorem 15.4** at a Kuhn–Tucker
+    point, with a lower bound for the value, and under Beck's assumptions; ADMM as the case `P = Q = 0`; a rate at feasible points
+    for `min f x + g (A x - c)` with a Lipschitz `g`; existence of runs (coercive quadratic parts); the linearized method with
+    its proximal steps, existence of runs and explicit constant; existence of a multiplier from a qualification condition
+    (`sri` in Hilbert spaces, relative interiors in finite dimension, [Beck, Theorem 15.3]); Fejér monotonicity.
+    `ADMMErgodicExamples.lean`: `min ‖T x - b‖² / 2 + τ ‖D x‖₁` without linear systems, and the low-rank plus sparse
+    decomposition of a matrix with the nuclear norm, both with explicit steps and rates.
+    `ADMM.lean`: Fermat's rule for a convex plus a differentiable function (`ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`), from
+    which the optimality condition of the ADMM steps now follows.
+    The source: Theorem 15.4 and both constants are correct as printed; the averages are over the iterates `1, …, N + 1`. Slips
+    without consequences: p. 431 writes `z ∈ dom h₁` for `z ∈ dom h₂`; the linearized method admits `α = 0` for `A = 0`; on
+    p. 436 the minimum for `x` is written over `ℝᵐ` in place of `ℝⁿ`.
+    Witnesses in `verify/NonVacuity.lean`, among them a run with `P = Q = id`.
+    Left out: convergence of the iterates of the proximal method (only Fejér monotonicity; the limit argument of `ADMMStep.lean`
+    would have to be redone in the seminorms of `P`, `Q`); dual steps `τ ρ` in the ergodic rate; over-relaxation; rates of the
+    last iterate; the remaining examples of Beck's Section 15.3, which are instances of the general steps.
+    Searches (2026-12-26): Mathlib has no ADMM, and no open PR matches ADMM, alternating direction, method of multipliers,
+    augmented Lagrangian or ergodic. optlib has convergence of ADMM and no rate file. ReasBook (branch `v4.30.0`) proves the upper
+    value bound and the residual bound in finite dimension and has the recursions of the examples. He–Yuan (2012) and
+    Gao–Zhang (2017), read as preprints, have ergodic bounds of other forms. Nothing adapted.
 - [ ] the docking pass and, if the order of the plan asks for it, the paper.
 
 ## Coverage of the reference texts
@@ -5090,7 +5109,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%; without M21, updated at its end) | block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%; without M21, updated at its end) | block proximal gradient and dual block methods (Chapter 11, Theorems 12.17, 12.18) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |

@@ -92,10 +92,14 @@ Without injectivity the primal iterates need not converge, and `B z k` need not 
 `ConvexAnalysis/ADMM.lean`). For `τ = 1` the module `ConvexAnalysis/ADMM.lean` proves more through
 the Douglas–Rachford method: `A x k` and `c - B z k` converge weakly.
 
-Not formalized: the semi-proximal terms `S`, `T` of FPST (they need the optimality condition of
-`f + (1 / 2) ‖· - x k‖²_S + (ρ / 2) ‖A · + w‖²`) and the moduli `Σ_f`, `Σ_g`; the range
-`τ ∈ (0, 2)` when one block is absent [FPST, Theorem B.1 (d)][FazelPongSunTseng2013]; the ergodic
-`O(1 / N)` rate of [Beck, Theorem 15.4][Beck]. That `τ ≥ (1 + √5) / 2` can fail is not shown here:
+The ergodic `O(1 / N)` rate of [Beck, Theorem 15.4][Beck], for `τ = 1` and with proximal terms, is
+in `ConvexAnalysis/ADMMErgodic.lean`.
+
+Not formalized: the convergence with the semi-proximal terms `S`, `T` of FPST (the optimality
+conditions of such steps are `ConvexAnalysis.IsProxADMMRun.hasSubgradientAt_fst` and
+`ConvexAnalysis.IsProxADMMRun.hasSubgradientAt_snd`, for `τ = 1`) and the moduli `Σ_f`, `Σ_g`; the
+range `τ ∈ (0, 2)` when one block is absent
+[FPST, Theorem B.1 (d)][FazelPongSunTseng2013]. That `τ ≥ (1 + √5) / 2` can fail is not shown here:
 a numerical search over scalar quadratic problems (`f = a x² / 2`, `g = b z² / 2`, `A = 1`,
 `B = -1`) found no divergence for `τ < 2`. FPST base their proof on ideas of Fortin and Glowinski
 for `B = id` (the remarks before their Theorem B.1).

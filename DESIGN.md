@@ -130,7 +130,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `fun x ↦ A x + B x`. Pairs of primal and dual variables live in Mathlib's Hilbert product `WithLp 2 (H × K)`.
 - Methods whose steps are minimizations without a closed form (ADMM) take the iterates as hypotheses
   `IsMinOn … univ (x (k + 1))`; the solvability of the subproblems for other data is not assumed
-  unless a result needs it. A run of the conditional gradient method is the predicate
+  unless a result needs it. With proximal terms the same steps are the predicate
+  `IsProxADMMRun f g A B c ρ P Q x z y`. A run of the conditional gradient method is the predicate
   `IsCondGradSeq f' g C x p t` (steps `p k ∈ C` minimizing `⟪f' (x k), ·⟫ + g` on `C`), with
   `g : H → ℝ` convex on `C` in place of an extended-valued `G` with domain `C` (which enters as
   `fun x ↦ (G x).toReal`); its step size rules are hypotheses on `t k`.

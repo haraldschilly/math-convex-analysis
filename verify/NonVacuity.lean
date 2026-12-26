@@ -55,6 +55,13 @@ Covered here, by file (main statements of the module docstrings): `ADMM` (`admm_
 `ADMMStep` (`admm_exists_tendsto_of_lt_goldenRatio`,
 `admm_exists_tendsto_of_injective_of_lt_goldenRatio`, `admm_exists_tendsto_of_injective`, with
 `τ = 3/2`, `τ = 1` and nontrivial iterates),
+`ADMMErgodic` (`exists_isProxADMMRun_linearizedProx` and
+`IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_linearizedProx` with `P = Q = id`,
+`admm_average_le_and_le_and_mul_norm_le`, `exists_isProxADMMRun_of_mul_norm_sq_le`,
+`isProxADMMRun_linearizedProx_iff`, `exists_kkt_of_intrinsicInterior`,
+`IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_intrinsicInterior`),
+`ADMMErgodicExamples` (`leastSquares_add_l1_average_sub_le_of_start`,
+`nuclearNorm_add_l1_average_sub_le`),
 `AbsoluteContinuity` (`LocallyLipschitz.comp_absolutelyContinuousOnInterval`,
 `eq_of_ae_hasFDerivAt_zero`), `AcceleratedVariants` (`ista_rate_backtrack`,
 `fista_rate_backtrack_beckTeboulle` with steps found by backtracking from `1 > 1 / L` with
@@ -1193,6 +1200,133 @@ example :=
     admmEx_kkt.1 admmEx_kkt.2 (by simp)
 
 end ADMMStep
+
+/-! ### `ADMMErgodic` and `ADMMErgodicExamples` -/
+
+section ADMMErgodic
+
+open Finset in
+/-- **A run with nonzero proximal terms**, and its rate: the linearized ADMM for
+`min (x - 1)² / 2 + z² / 2` subject to `x - z = 0` with `ρ = 1`, `α = β = 2`, so that `P = Q = id`,
+from `(0, 0, 0)`. With `γ = 1 = 2 |ys|` the constant is `δ = (7 / 4) / (2 (N + 1))`. -/
+example : linearizedProx (ContinuousLinearMap.id ℝ ℝ) 1 2 ≠ 0 ∧ ∃ x z y : ℕ → ℝ,
+    IsProxADMMRun (sqHalf 1) (sqHalf 0) (ContinuousLinearMap.id ℝ ℝ)
+      (-ContinuousLinearMap.id ℝ ℝ) 0 1 (linearizedProx (ContinuousLinearMap.id ℝ ℝ) 1 2)
+      (linearizedProx (-ContinuousLinearMap.id ℝ ℝ) 1 2) x z y ∧ ∀ N : ℕ,
+    let xa := (N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), x (k + 1)
+    let za := (N + 1 : ℝ)⁻¹ • ∑ k ∈ range (N + 1), z (k + 1)
+    sqHalf 1 xa + sqHalf 0 za ≤ sqHalf 1 (1 / 2) + sqHalf 0 (1 / 2) +
+      ((7 / 4 / (2 * (N + 1)) : ℝ) : EReal) ∧ |xa - za| ≤ 2 * (7 / 4 / (2 * (N + 1))) := by
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · have := congrArg (fun T : ℝ →L[ℝ] ℝ ↦ T 1) h
+    norm_num [linearizedProx] at this
+  obtain ⟨x, z, y, hx, hz, hy, h⟩ := exists_isProxADMMRun_linearizedProx
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) (isProper_coe _) (sqHalf_lsc 1)
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (isProper_coe _) (sqHalf_lsc 0)
+    (ContinuousLinearMap.id ℝ ℝ) (-ContinuousLinearMap.id ℝ ℝ) 1 two_pos two_pos 0 0 0 0
+  refine ⟨x, z, y, h, fun N ↦ ?_⟩
+  have h1 := h.average_le_and_le_and_mul_norm_le_of_linearizedProx
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0))
+    one_pos (by norm_num) (by norm_num) admmEx_kkt.1 admmEx_kkt.2 (by simp) (γ := 1)
+    (by norm_num) N
+  have e : (2 * ‖(1 / 2 : ℝ) - x 0‖ ^ 2 - 1 * ‖ContinuousLinearMap.id ℝ ℝ (1 / 2 - x 0)‖ ^ 2 +
+      2 * ‖(1 / 2 : ℝ) - z 0‖ ^ 2 + (1 : ℝ)⁻¹ * (1 + ‖y 0‖) ^ 2) = 7 / 4 := by
+    norm_num [hx, hz, hy]
+  rw [e] at h1
+  refine ⟨h1.1, ?_⟩
+  simpa [← sub_eq_add_neg] using h1.2.2
+
+/-- **The explicit steps of the linearized ADMM** (`isProxADMMRun_linearizedProx_iff`) for the same
+data: every run satisfies them. -/
+example {x z y : ℕ → ℝ} (h : IsProxADMMRun (sqHalf 1) (sqHalf 0) (ContinuousLinearMap.id ℝ ℝ)
+      (-ContinuousLinearMap.id ℝ ℝ) 0 1 (linearizedProx (ContinuousLinearMap.id ℝ ℝ) 1 2)
+      (linearizedProx (-ContinuousLinearMap.id ℝ ℝ) 1 2) x z y) :=
+  (isProxADMMRun_linearizedProx_iff (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
+    (isProper_coe _) (sqHalf_lsc 1) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (isProper_coe _)
+    (sqHalf_lsc 0) two_pos two_pos).1 h
+
+/-- **The rate of ADMM** (`admm_average_le_and_le_and_mul_norm_le`) for the iterates `admmX 1`,
+`admmZY 1`. -/
+example := admm_average_le_and_le_and_mul_norm_le (f := sqHalf 1) (g := sqHalf 0) (x := admmX 1)
+    (z := fun k ↦ (admmZY 1 k).1) (y := fun k ↦ (admmZY 1 k).2)
+    (A := ContinuousLinearMap.id ℝ ℝ) (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (ρ := 1)
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1)) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0))
+    one_pos (admmX_isMinOn _) (admmZY_isMinOn _) (fun k ↦ by rw [admmZY_snd 1 k, one_mul])
+    admmEx_kkt.1 admmEx_kkt.2 (by simp) (γ := 1) (by norm_num)
+
+/-- **Runs of ADMM without proximal terms exist** (`exists_isProxADMMRun_of_mul_norm_sq_le`), since
+`‖u‖² ≤ ‖A u‖²` for `A = id` and `B = -id`; here for `f = |·|`, `g = ι_[0,1]`. -/
+example : ∃ x z y : ℕ → ℝ, x 0 = 5 ∧ z 0 = 7 ∧ y 0 = -3 ∧
+    IsProxADMMRun (fun u : ℝ ↦ ((‖u‖ : ℝ) : EReal)) (convexIndicator (Icc (0 : ℝ) 1))
+      (ContinuousLinearMap.id ℝ ℝ) (-ContinuousLinearMap.id ℝ ℝ) 0 1 0 0 x z y :=
+  exists_isProxADMMRun_of_mul_norm_sq_le (convexFun_coe_iff.2 (convexOn_norm convex_univ))
+    (isProper_coe _) (Continuous.lowerSemicontinuous_coe continuous_norm)
+    (convexFun_convexIndicator_iff.2 (convex_Icc 0 1))
+    (isProper_convexIndicator_iff.2 ⟨0, by simp⟩)
+    (lowerSemicontinuous_convexIndicator_iff.2 isClosed_Icc)
+    ContinuousLinearMap.isPositive_zero.isSymmetric ContinuousLinearMap.isPositive_zero.isSymmetric
+    one_pos (fun u ↦ by simp) one_pos (fun v ↦ by simp) 0 5 7 (-3)
+
+/-- The domain of a real function has the interior point `1/2` relative to its affine hull. -/
+theorem half_mem_intrinsicInterior_sqHalf (a : ℝ) :
+    (1 / 2 : ℝ) ∈ intrinsicInterior ℝ (effectiveDomain (sqHalf a)) := by
+  refine interior_subset_intrinsicInterior ?_
+  rw [show effectiveDomain (sqHalf a) = univ from eq_univ_of_forall fun _ ↦ EReal.coe_lt_top _,
+    interior_univ]
+  exact mem_univ _
+
+/-- **A multiplier exists for the solution `(1/2, 1/2)`** (`exists_kkt_of_intrinsicInterior`). -/
+example := exists_kkt_of_intrinsicInterior (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
+    (isProper_coe _) (sqHalf_lsc 1) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (isProper_coe _)
+    (sqHalf_lsc 0) (half_mem_intrinsicInterior_sqHalf 1) (half_mem_intrinsicInterior_sqHalf 0)
+    (A := ContinuousLinearMap.id ℝ ℝ) (B := -ContinuousLinearMap.id ℝ ℝ) (c := 0) (by simp)
+    (by simp) (isMinOn_add_of_eq_of_kkt admmEx_kkt.1 admmEx_kkt.2 (by simp))
+
+/-- **The rate under Beck's assumptions**
+(`IsProxADMMRun.average_le_and_le_and_mul_norm_le_of_intrinsicInterior`) for the same ADMM run. -/
+example := (isProxADMMRun_zero_iff.2 ⟨admmX_isMinOn 1, admmZY_isMinOn 1,
+    fun k ↦ by rw [admmZY_snd 1 k, one_mul]⟩).average_le_and_le_and_mul_norm_le_of_intrinsicInterior
+    (convexFun_coe_iff.2 (convexOn_sq_sub_div 1))
+    (isProper_coe _) (sqHalf_lsc 1) (convexFun_coe_iff.2 (convexOn_sq_sub_div 0)) (isProper_coe _)
+    (sqHalf_lsc 0) one_pos ContinuousLinearMap.isPositive_zero ContinuousLinearMap.isPositive_zero
+    (half_mem_intrinsicInterior_sqHalf 1) (half_mem_intrinsicInterior_sqHalf 0) (by simp)
+    (by simp) (isMinOn_add_of_eq_of_kkt admmEx_kkt.1 admmEx_kkt.2 (by simp))
+    (isMaxOn_admmDual_of_kkt admmEx_kkt.1 admmEx_kkt.2 (by simp)).1 le_rfl
+
+/-- Sequences given by three steps, each of which uses the newest values, exist. -/
+theorem exists_alternating_iterates {α β γ : Type*} (X : α → β → γ → α) (Z : α → γ → β)
+    (Y : α → β → γ → γ) (a : α) (b : β) (c : γ) : ∃ (x : ℕ → α) (z : ℕ → β) (y : ℕ → γ),
+      x 0 = a ∧ z 0 = b ∧ y 0 = c ∧ (∀ k, x (k + 1) = X (x k) (z k) (y k)) ∧
+        (∀ k, z (k + 1) = Z (x (k + 1)) (y k)) ∧
+          ∀ k, y (k + 1) = Y (x (k + 1)) (z (k + 1)) (y k) := by
+  let S : α × β × γ → α × β × γ := fun s ↦ (X s.1 s.2.1 s.2.2, Z (X s.1 s.2.1 s.2.2) s.2.2,
+    Y (X s.1 s.2.1 s.2.2) (Z (X s.1 s.2.1 s.2.2) s.2.2) s.2.2)
+  have hs : ∀ k, S^[k + 1] (a, b, c) = S (S^[k] (a, b, c)) :=
+    fun k ↦ Function.iterate_succ_apply' S k _
+  exact ⟨fun k ↦ (S^[k] (a, b, c)).1, fun k ↦ (S^[k] (a, b, c)).2.1,
+    fun k ↦ (S^[k] (a, b, c)).2.2, rfl, rfl, rfl, fun k ↦ by simp only [hs, S],
+    fun k ↦ by simp only [hs, S], fun k ↦ by simp only [hs, S]⟩
+
+/-- **The rate for `min ‖T x - b‖² / 2 + ‖D x‖₁`** (`leastSquares_add_l1_average_sub_le_of_start`)
+for arbitrary `T`, `b`, `D`, with `ρ = 1`, `α = ‖T‖² + ‖D‖² + 1`, from `x 0 = 0`. -/
+example (T : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 4))
+    (b : EuclideanSpace ℝ (Fin 4))
+    (D : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2)) :
+    ∃ x : ℕ → EuclideanSpace ℝ (Fin 3), x 0 = 0 ∧
+      let F : EuclideanSpace ℝ (Fin 3) → ℝ := fun v ↦ ‖T v - b‖ ^ 2 / 2 + 1 * ∑ i, |D v i|
+      ∀ (u : EuclideanSpace ℝ (Fin 3)) (N : ℕ),
+        F ((N + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (N + 1), x (k + 1)) - F u ≤
+          ((‖T‖ ^ 2 + ‖D‖ ^ 2 + 1) * ‖u - x 0‖ ^ 2 + Fintype.card (Fin 2) * 1 ^ 2 / 1) /
+            (2 * (N + 1)) := by
+  obtain ⟨x, z, y, hx0, hz0, hy0, hx, hz, hy⟩ := exists_alternating_iterates
+    (fun (x : EuclideanSpace ℝ (Fin 3)) (z y : EuclideanSpace ℝ (Fin 2)) ↦
+      x - (‖T‖ ^ 2 + ‖D‖ ^ 2 + 1)⁻¹ • (T.adjoint (T x - b) + D.adjoint (y + (1 : ℝ) • (D x - z))))
+    (fun x y ↦ WithLp.toLp 2 fun i ↦ softThreshold (1 / 1) (D x i + y i / 1))
+    (fun x z y ↦ y + (1 : ℝ) • (D x - z)) 0 0 0
+  exact ⟨x, hx0, leastSquares_add_l1_average_sub_le_of_start zero_le_one one_pos (by positivity)
+    (by linarith) hx hz hy (by rw [hz0, hx0, map_zero]) hy0⟩
+
+end ADMMErgodic
 
 /-! ### `AbsoluteContinuity` -/
 
@@ -18765,6 +18899,24 @@ example (X : Matrix (Fin 2) (Fin 3) ℝ) :
   obtain ⟨U, V, hU, hV, hX⟩ := exists_eq_mul_diagonal_singularValueVector X
   exact ⟨_, rank_mul_diagonal_mul_transpose_le U V (singularValueVector X) 1, fun Y hY ↦
     norm_sub_mul_diagonal_mul_transpose_le_of_rank_le hY hU hV hX⟩
+
+/-- **The rate for the low-rank plus sparse decomposition** (`nuclearNorm_add_l1_average_sub_le`) of
+a `2 × 3` matrix, for the iterates from `0` with `ρ = τ = 1`. -/
+example : ∃ X Z Y : ℕ → Matrix (Fin 2) (Fin 3) ℝ, Z 0 = 0 ∧ Y 0 = 0 ∧
+    let M : Matrix (Fin 2) (Fin 3) ℝ := !![14, 16, 4; 2, 13, 22]
+    let F : Matrix (Fin 2) (Fin 3) ℝ → ℝ := fun V ↦
+      nuclearNorm V + 1 * ∑ p : Fin 2 × Fin 3, |V p.1 p.2 - M p.1 p.2|
+    ∀ (U : Matrix (Fin 2) (Fin 3) ℝ) (N : ℕ),
+      F ((N + 1 : ℝ)⁻¹ • ∑ k ∈ Finset.range (N + 1), X (k + 1)) - F U ≤
+        (1 * ‖U - M - Z 0‖ ^ 2 + (1 : ℝ)⁻¹ * (1 * √(Fintype.card (Fin 2 × Fin 3)) + ‖Y 0‖) ^ 2) /
+          (2 * (N + 1)) := by
+  obtain ⟨X, Z, Y, -, hZ0, hY0, hX, hZ, hY⟩ := exists_alternating_iterates
+    (fun (_ Z Y : Matrix (Fin 2) (Fin 3) ℝ) ↦ prox (fun U : Matrix (Fin 2) (Fin 3) ℝ ↦
+      (((1 : ℝ)⁻¹ * nuclearNorm U : ℝ) : EReal))
+        (Z + !![14, 16, 4; 2, 13, 22] - (1 : ℝ)⁻¹ • Y))
+    (fun X Y ↦ (X - !![14, 16, 4; 2, 13, 22] + (1 : ℝ)⁻¹ • Y).map (softThreshold (1 / 1)))
+    (fun X Z Y ↦ Y + (1 : ℝ) • (X - Z - !![14, 16, 4; 2, 13, 22])) 0 0 0
+  exact ⟨X, Z, Y, hZ0, hY0, nuclearNorm_add_l1_average_sub_le zero_le_one one_pos hX hZ hY⟩
 
 end SpectralFunctions
 

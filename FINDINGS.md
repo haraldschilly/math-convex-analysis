@@ -1280,6 +1280,16 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAltMinRun.apply_le_add_max`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_le_add_max),
   [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
   [`le_max_of_sq_succ_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_max_of_sq_succ_le_mul_sub).
+- **The ergodic rate of ADMM** (Beck, Theorem 15.4, for the method with proximal terms). The theorem is correct as printed,
+  with both constants. A Kuhn–Tucker point suffices, in Hilbert spaces: closedness of the functions and the condition on
+  relative interiors serve only to obtain a multiplier, and the solvability of the subproblems only to obtain a run. The
+  value is bounded from below with the same constant as from above. The bound with the residual as a penalty holds against
+  every feasible point, without a solution or a multiplier. We do not claim that this is new: bounds against arbitrary
+  points are in He and Yuan (2012), in the form of a variational inequality.
+  Lean: [`IsProxADMMRun.average_le_and_le_and_mul_norm_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_le_and_le_and_mul_norm_le),
+  [`IsProxADMMRun.average_add_inner_sub_inner_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_add_inner_sub_inner_le),
+  [`IsProxADMMRun.average_add_mul_norm_le`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.IsProxADMMRun.average_add_mul_norm_le),
+  [`exists_kkt_of_intrinsicInterior`](ConvexAnalysis/ADMMErgodic.lean#ConvexAnalysis.exists_kkt_of_intrinsicInterior).
 - **Spectral functions** (Beck, Theorems 7.15, 7.17, 7.18, 7.26, 7.28 and 7.29). For a permutation symmetric `f`, the
   conjugate formula needs no properness, `f ∘ λ` is convex iff `f` is, without closedness (this is Davis' theorem of
   1957), and lower semicontinuous iff `f` is, without convexity. The formula for the proximal operator needs no

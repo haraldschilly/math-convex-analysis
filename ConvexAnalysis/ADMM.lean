@@ -34,8 +34,9 @@ method applied to the dual problem `0 ∈ ∂φ_g y + ∂φ_f y`, with the conve
 
 ## Main statements
 
-* `ConvexAnalysis.ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq`: at a minimizer `p` of
-  `f + (ρ / 2) ‖A · + w‖²`, `-ρ A† (A p + w) ∈ ∂f p` (no sum rule needed).
+* `ConvexAnalysis.ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`: at a minimizer `p` of `f + h` for
+  a real `h` with a gradient at `p`, `-∇h p ∈ ∂f p` (no sum rule needed);
+  `ConvexAnalysis.ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq` for `h = (ρ / 2) ‖A · + w‖²`.
 * `ConvexAnalysis.IsProper.isMaximalMonotone_subdifferential_admmDualTerm`: `∂φ` is maximal
   monotone for a proper `f` if `φ` is finite somewhere, for example at a Lagrange multiplier.
   `ConvexAnalysis.ConvexFun.isMaximalMonotone_admmDualOp`: the dual operator itself is maximal
@@ -88,8 +89,9 @@ which is not `B z` for any `z` in the cone.
 The case `min f x + g (L x)` is `A = L`, `B = -id`, `c = 0`. The primal iterates need not converge
 without further assumptions; for injective `A` and `B` on finite-dimensional `H` and `G` they do
 (`ConvexAnalysis.admm_exists_tendsto_of_injective` in `ConvexAnalysis/ADMMStep.lean`, which also
-treats dual steps `τ ρ`, `0 < τ < (1 + √5) / 2`). Relaxed, linearized and proximal variants and the
-ergodic `O(1 / k)` rate of [Beck, Theorem 15.4][Beck] are not formalized. ADMM goes back to
+treats dual steps `τ ρ`, `0 < τ < (1 + √5) / 2`). The proximal and the linearized variants and the
+ergodic `O(1 / N)` rate of [Beck, Theorem 15.4][Beck] are in `ConvexAnalysis/ADMMErgodic.lean`;
+over-relaxed variants are not formalized. ADMM goes back to
 [Glowinski–Marrocco][GlowinskiMarrocco1975] and [Gabay–Mercier][GabayMercier1976] (see the notes to
 [Beck, Chapter 15][Beck]); its identification with the Douglas–Rachford method on the dual is due
 to [Gabay][Gabay1983] (see also [Eckstein–Bertsekas][EcksteinBertsekas1992], and
@@ -136,21 +138,19 @@ variable {H G K : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 section Subproblem
 
-/-- **Optimality condition of the ADMM subproblems**: at a minimizer `p` of
-`f + (ρ / 2) ‖A · + w‖²` for a proper convex `f`, `-ρ A† (A p + w) ∈ ∂f p`. No lower
-semicontinuity or sum rule is needed: the proof compares `p` with the points of the segment to
-any `y`, as for proximal points (`ConvexAnalysis.IsProxAt.hasSubgradientAt`). -/
-theorem ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq [CompleteSpace H] [CompleteSpace K]
-    (hf : ConvexFun f) (hp : IsProper f) (A : H →L[ℝ] K) {ρ : ℝ} {w : K} {p : H}
-    (h : IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal)) univ p) :
-    HasSubgradientAt f (-(ρ • (A†) (A p + w))) p := by
-  have hmin : ∀ u, f p + ((ρ / 2 * ‖A p + w‖ ^ 2 : ℝ) : EReal) ≤
-      f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal) := fun u ↦ h (mem_univ u)
+/-- **Fermat's rule for a convex plus a differentiable function**, necessary half: if `p` minimizes
+`f + h` for a proper convex `f` and a real function `h` with gradient `v` at `p`, then
+`-v ∈ ∂f p`. No convexity of `h`, no lower semicontinuity and no sum rule is needed: the proof
+compares `p` with the points of the segment to any `y`. -/
+theorem ConvexFun.hasSubgradientAt_neg_of_isMinOn_add [CompleteSpace H] (hf : ConvexFun f)
+    (hp : IsProper f) {h : H → ℝ} {v p : H} (hv : HasGradientAt h v p)
+    (hmin : IsMinOn (fun u ↦ f u + ((h u : ℝ) : EReal)) univ p) :
+    HasSubgradientAt f (-v) p := by
   have hlt : f p < ⊤ := by
     obtain ⟨u, hu⟩ := hp.nonempty_effectiveDomain
     by_contra hne
     rw [not_lt, top_le_iff] at hne
-    have := hmin u
+    have : f p + ((h p : ℝ) : EReal) ≤ f u + ((h u : ℝ) : EReal) := hmin (mem_univ u)
     rw [hne, EReal.top_add_coe, top_le_iff] at this
     exact (EReal.add_lt_top hu.ne (EReal.coe_ne_top _)).ne this
   obtain ⟨r, hr⟩ : ∃ r : ℝ, f p = r := ⟨_, (EReal.coe_toReal hlt.ne (hp.ne_bot p)).symm⟩
@@ -160,42 +160,47 @@ theorem ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq [CompleteSpace H] [Com
   · rw [hy]
     exact le_top
   obtain ⟨s, hs⟩ : ∃ s : ℝ, f y = s := ⟨_, (EReal.coe_toReal hy (hp.ne_bot y)).symm⟩
-  rw [hs, EReal.coe_le_coe_iff, inner_neg_right, real_inner_smul_right,
-    ContinuousLinearMap.adjoint_inner_right]
-  set D := A (y - p)
-  set v := A p + w
-  set a := (s - r) + ρ * ⟪D, v⟫_ℝ
-  set b := ρ / 2 * ‖D‖ ^ 2
-  -- comparison with `p + t (y - p)`
-  have key : ∀ t : ℝ, 0 < t → t ≤ 1 → 0 ≤ a + t * b := by
-    intro t ht0 ht1
-    have hconv := hf.apply_smul_add_smul_le (x := p) (y := y) hr.le hs.le (sub_nonneg.2 ht1)
-      ht0.le (sub_add_cancel 1 t)
-    have h1 := hmin ((1 - t) • p + t • y)
-    rw [hr] at h1
-    have h2 : ((r + ρ / 2 * ‖v‖ ^ 2 : ℝ) : EReal) ≤
-        (((1 - t) * r + t * s + ρ / 2 * ‖A ((1 - t) • p + t • y) + w‖ ^ 2 : ℝ) : EReal) := by
-      rw [EReal.coe_add, EReal.coe_add]
-      exact h1.trans (add_le_add hconv le_rfl)
-    rw [EReal.coe_le_coe_iff] at h2
-    have e : A ((1 - t) • p + t • y) + w = v + t • D := by
-      simp only [D, v, map_add, map_smul, map_sub]
-      module
-    rw [e, norm_add_sq_real v (t • D), real_inner_smul_right, norm_smul,
-      Real.norm_of_nonneg ht0.le, mul_pow] at h2
-    have h3 : 0 ≤ t * (a + t * b) := by
-      simp only [a, b]
-      rw [real_inner_comm] at h2
-      nlinarith
-    exact (mul_nonneg_iff_of_pos_left ht0).1 h3
-  -- let `t → 0`
-  have ha : 0 ≤ a := by
-    refine ge_of_tendsto (f := fun t : ℝ ↦ a + t * b) (x := 𝓝[>] 0) ?_ ?_
-    · have : Continuous (fun t : ℝ ↦ a + t * b) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    · filter_upwards [Ioc_mem_nhdsGT one_pos] with t ht using key t ht.1 ht.2
-  simp only [a] at ha
+  rw [hs, EReal.coe_le_coe_iff, inner_neg_right, real_inner_comm]
+  -- the difference quotients of `h` along the segment to `y` are at least `r - s`
+  have hd : HasDerivAt (fun t : ℝ ↦ h (p + t • (y - p))) ⟪v, y - p⟫_ℝ 0 := by
+    have h1 : HasDerivAt (fun t : ℝ ↦ p + t • (y - p)) (y - p) 0 := by
+      simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (y - p)).const_add p
+    have h2 : HasFDerivAt h (InnerProductSpace.toDual ℝ H v) (p + (0 : ℝ) • (y - p)) := by
+      simpa using hv.hasFDerivAt
+    have h3 := h2.comp_hasDerivAt (0 : ℝ) h1
+    rwa [InnerProductSpace.toDual_apply_apply] at h3
+  have hlim := hd.tendsto_slope_zero_right
+  suffices hle : r - s ≤ ⟪v, y - p⟫_ℝ by linarith
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [Ioc_mem_nhdsGT one_pos] with t ht
+  have hconv := hf.apply_smul_add_smul_le (x := p) (y := y) hr.le hs.le (sub_nonneg.2 ht.2)
+    ht.1.le (sub_add_cancel 1 t)
+  have e : (1 - t) • p + t • y = p + t • (y - p) := by module
+  rw [e] at hconv
+  have h1 : f p + ((h p : ℝ) : EReal) ≤ f (p + t • (y - p)) + ((h (p + t • (y - p)) : ℝ) : EReal) :=
+    hmin (mem_univ _)
+  rw [hr] at h1
+  have h2 := h1.trans (add_le_add hconv le_rfl)
+  rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff] at h2
+  simp only [zero_add, zero_smul, add_zero, smul_eq_mul]
+  rw [inv_mul_eq_div, le_div_iff₀ ht.1]
   linarith
+
+/-- **Optimality condition of the ADMM subproblems**: at a minimizer `p` of
+`f + (ρ / 2) ‖A · + w‖²` for a proper convex `f`, `-ρ A† (A p + w) ∈ ∂f p`. No lower
+semicontinuity or sum rule is needed
+(`ConvexAnalysis.ConvexFun.hasSubgradientAt_neg_of_isMinOn_add`). -/
+theorem ConvexFun.hasSubgradientAt_of_isMinOn_add_norm_sq [CompleteSpace H] [CompleteSpace K]
+    (hf : ConvexFun f) (hp : IsProper f) (A : H →L[ℝ] K) {ρ : ℝ} {w : K} {p : H}
+    (h : IsMinOn (fun u ↦ f u + ((ρ / 2 * ‖A u + w‖ ^ 2 : ℝ) : EReal)) univ p) :
+    HasSubgradientAt f (-(ρ • (A†) (A p + w))) p := by
+  refine hf.hasSubgradientAt_neg_of_isMinOn_add hp ?_ h
+  rw [hasGradientAt_iff_hasFDerivAt]
+  have h := (((A.hasFDerivAt (x := p)).add_const w).norm_sq).const_mul (ρ / 2)
+  convert h using 1
+  ext v
+  simp [ContinuousLinearMap.adjoint_inner_left]
+  ring
 
 /-- The ADMM subproblem `min f + (ρ / 2) ‖v - w‖²` is a proximal step: it has a solution, the
 proximal point `prox_{f / ρ} w`, for a lower semicontinuous convex `f` on a Hilbert space. -/

@@ -60,6 +60,8 @@ import ConvexAnalysis.UniformConvexity
 import ConvexAnalysis.TsengPeacemanRachford
 import ConvexAnalysis.PrimalDual
 import ConvexAnalysis.ADMM
+import ConvexAnalysis.ADMMErgodic
+import ConvexAnalysis.ADMMErgodicExamples
 import ConvexAnalysis.ADMMStep
 import ConvexAnalysis.HairyBall
 import ConvexAnalysis.KakutaniFanGlicksberg
