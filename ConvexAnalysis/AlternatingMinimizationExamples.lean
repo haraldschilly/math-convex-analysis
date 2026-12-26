@@ -10,14 +10,16 @@ public import ConvexAnalysis.AlternatingMinimization
 /-!
 # Alternating minimization: counterexamples
 
-Four functions that mark the limits of the convergence theorems for alternating minimization in
-`ConvexAnalysis.AlternatingMinimization`.
+Functions that mark the limits of the convergence theorems for alternating minimization in
+`ConvexAnalysis.AlternatingMinimization`, and alternating projections as an example of the rate.
 
 ## Main definitions
 
 * `ConvexAnalysis.coneAltMin`: `t + u + (v - s)²` for the blocks `(s, t)`, `(u, v)` with `t, u ≥ 0`,
   `v² ≤ t u`, and `⊤` elsewhere; a closed convex function.
-* `ConvexAnalysis.wedgeAltMin`: `a + b` on the union of a wedge and a segment in the plane.
+* `ConvexAnalysis.coneAltMinReal`: a real-valued function that agrees with it where it is at most
+  `3`.
+* `ConvexAnalysis.wedgeAltMin`: `a + b` on the union of a wedge and a segment in `ℝ × ℝ`.
 * `ConvexAnalysis.powellFun`, `ConvexAnalysis.powellSeq`: Powell's function and a run for it.
 * `ConvexAnalysis.absAltMin`: the convex function `|3 a + 4 b| + |a - 2 b|`.
 
@@ -27,13 +29,19 @@ Four functions that mark the limits of the convergence theorems for alternating 
   stated, also for convex functions**: all its hypotheses hold for `ConvexAnalysis.coneAltMin`, and
   a run converges to a point that is not a coordinate-wise minimum;
   `ConvexAnalysis.exists_altMin_real_tendsto_not_isCoordMin`: the same with two scalar blocks and a
-  nonconvex domain.
+  nonconvex domain. `ConvexAnalysis.isCoordMin_coneAltMin_iff`: the only coordinate-wise minimum of
+  the convex example is its minimizer `0`.
+* `ConvexAnalysis.exists_altMin_coe_tendsto_not_isCoordMin`: **for a real-valued function** on the
+  whole space, continuity of its restriction to the sublevel set of the start does not suffice.
 * `ConvexAnalysis.isAltMinRun_powellSeq`, `ConvexAnalysis.tendsto_powellSeq`,
   `ConvexAnalysis.hasDerivAt_powellFun`: **Powell's example** in closed form, a run for a
-  continuously differentiable function of three variables with two limit points, neither stationary.
+  continuously differentiable function of three variables (`ConvexAnalysis.contDiff_powellFun`) with
+  two limit points, neither of them stationary or a coordinate-wise minimum
+  (`ConvexAnalysis.not_isCoordMin_powellFun`).
 * `ConvexAnalysis.isCoordMin_absAltMin`, `ConvexAnalysis.IsAltMinRun.eq_of_absAltMin`: for a
   nonsmooth convex function a whole line consists of coordinate-wise minima, and every run stops on
   it after one step.
+* `ConvexAnalysis.alternatingProjections_half_norm_sq_le`: the rate of alternating projections.
 
 ## Implementation notes
 
@@ -43,10 +51,24 @@ with `u = v² > 0`, and the constraint `v² ≤ t u` forces `t ≥ 1`. So the sl
 the limit. The points within the cycles have the same limit as the iterates
 (`ConvexAnalysis.tendsto_altMinIter`), so no other choice of the subsequence helps.
 
+**No convex example with two scalar blocks.** Let `D ⊆ ℝ × ℝ` be convex, `(a, b) ∈ D`, and let `a'`
+be near `a` and in the projection of `D`. If `a' > a`, join `(a, b)` to a fixed point of `D` with a
+larger first coordinate; the segment passes over `a'` at a height near `b`. The same holds for
+`a' < a` and with the blocks exchanged, so the slices of `D` depend lower semicontinuously on the
+other block, and by `ConvexAnalysis.hasBlockDecreaseAt_of_continuousWithinAt` and
+`ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt` the theorem holds. This remark is not
+formalized. The argument needs a scalar parameter: the slices `{t | (t, (u, v)) ∈ D}` of the convex
+set `t, u ≥ 0`, `v² ≤ t u` jump at `(u, v) = (0, 0)`.
+
+**The real-valued example.** The convex function is changed only where its value exceeds `3`, the
+value at the start of the run. So the run and the sublevel set of the start are the same, and the
+competitors with value `⊤` now have finite values greater than `3`.
+
 **Powell's example.** At the limit points the minimizers in the first and in the last block are not
-unique, since there the sum of the other two variables is `0`. The sublevel sets of the function are
-unbounded, but the run is bounded. So the uniqueness condition of
-`ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt` cannot be dropped for three blocks.
+unique, since there the sum of the other two variables is `0`; in the second block they are unique.
+The sublevel sets of the function are unbounded, but the run is bounded. So the uniqueness condition
+of `ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt` cannot be dropped for three blocks, and
+the two exempt blocks cannot be the first and the last one.
 
 ReasBook has the function of Powell's example with its block minimizers, but we found no run or
 limit point there, and it has the coordinate-wise minima of the nonsmooth example. No code was
@@ -68,7 +90,7 @@ open Set Filter Topology
 
 namespace ConvexAnalysis
 
-/-! ### A convex counterexample with two blocks in the plane -/
+/-! ### A convex counterexample with two blocks in `ℝ²` -/
 
 /-- The set of the points `((s, t), (u, v))` with `t, u ≥ 0` and `v² ≤ t u`, a product of `ℝ` and a
 rotated second-order cone, as a set of pairs of blocks. -/
@@ -355,8 +377,8 @@ theorem not_isCoordMin_coneAltMin :
   rw [coneAltMin_of_mem h2, coneAltMin_of_mem h3, EReal.coe_le_coe_iff] at h1
   norm_num [coneAltMinQuad] at h1
 
-/-- **[Beck, Theorem 14.3][Beck] is false as stated**, even for convex functions and two blocks in
-the plane: there are a proper lower semicontinuous convex `F`, continuous on its domain, with
+/-- **[Beck, Theorem 14.3][Beck] is false as stated**, even for convex functions and two blocks
+in `ℝ²`: there are a proper lower semicontinuous convex `F`, continuous on its domain, with
 bounded sublevel sets and exactly one solution of each block problem, and a run of alternating
 minimization from a point of the domain that converges to a point which is not a coordinate-wise
 minimum. The theorem holds if the domain is a product
@@ -380,9 +402,205 @@ theorem exists_altMin_tendsto_not_isCoordMin :
   · rw [coneAltMin_of_notMem hx]
     exact bot_lt_top
 
+/-- **`0` is the only coordinate-wise minimum** of the convex counterexample. It is the minimizer,
+so for this function every coordinate-wise minimum is a minimum, although the limit of the run
+is not. -/
+theorem isCoordMin_coneAltMin_iff {x : Fin 2 → ℝ × ℝ} : IsCoordMin coneAltMin x ↔ x = 0 := by
+  constructor
+  · rintro ⟨hx, hmin⟩
+    rw [effectiveDomain_coneAltMin] at hx
+    have h0 := (coneAltMin_block_zero hx (x 0)).2 (by
+      rw [Function.update_eq_self]
+      exact hmin 0 _)
+    have h1 := (coneAltMin_block_one hx (x 1)).2 (by
+      rw [Function.update_eq_self]
+      exact hmin 1 _)
+    have ht : 0 < 1 + (x 0).2 := by linarith [hx.1]
+    have e1 : (x 0).1 = (x 1).2 := congrArg Prod.fst h0
+    have e2 : (x 0).2 = (x 1).2 ^ 2 / (x 1).1 := congrArg Prod.snd h0
+    have e3 : (x 1).1 = (x 0).1 ^ 2 * (x 0).2 / (1 + (x 0).2) ^ 2 := congrArg Prod.fst h1
+    have e4 : (x 1).2 = (x 0).1 * (x 0).2 / (1 + (x 0).2) := congrArg Prod.snd h1
+    have hv : (x 1).2 = 0 := by
+      rw [e1, eq_div_iff ht.ne'] at e4
+      linarith
+    rw [hv] at e1 e2
+    rw [e1] at e3
+    have e2' : (x 0).2 = 0 := by simpa using e2
+    have e3' : (x 1).1 = 0 := by simpa using e3
+    funext j
+    fin_cases j
+    exacts [Prod.ext e1 e2', Prod.ext e3' hv]
+  · rintro rfl
+    have h0 : (0 : Fin 2 → ℝ × ℝ) ∈ altMinCone := by simp [altMinCone]
+    refine ⟨by rwa [effectiveDomain_coneAltMin], fun i q ↦ ?_⟩
+    rw [coneAltMin_of_mem h0]
+    by_cases hq : Function.update (0 : Fin 2 → ℝ × ℝ) i q ∈ altMinCone
+    · rw [coneAltMin_of_mem hq, EReal.coe_le_coe_iff]
+      have h1 : coneAltMinQuad 0 = 0 := by simp [coneAltMinQuad]
+      rw [h1]
+      exact add_nonneg (add_nonneg hq.1 hq.2.1) (sq_nonneg _)
+    · rw [coneAltMin_of_notMem hq]
+      exact le_top
+
+/-! ### A real-valued counterexample -/
+
+open Classical in
+/-- The convex counterexample `ConvexAnalysis.coneAltMin` where its value is at most `3`, and
+`4 + s² + t² + u² + v²` elsewhere: a real-valued function on the whole product. -/
+noncomputable def coneAltMinReal (x : Fin 2 → ℝ × ℝ) : ℝ :=
+  if coneAltMin x ≤ (3 : ℝ) then coneAltMinQuad x else
+    4 + ((x 0).1 ^ 2 + (x 0).2 ^ 2 + ((x 1).1 ^ 2 + (x 1).2 ^ 2))
+
+private theorem mem_of_coneAltMin_le {x : Fin 2 → ℝ × ℝ} {α : ℝ} (hx : coneAltMin x ≤ α) :
+    x ∈ altMinCone := by
+  by_contra h
+  rw [coneAltMin_of_notMem h, top_le_iff] at hx
+  exact EReal.coe_ne_top _ hx
+
+private theorem coe_coneAltMinReal {x : Fin 2 → ℝ × ℝ} (hx : coneAltMin x ≤ (3 : ℝ)) :
+    (coneAltMinReal x : EReal) = coneAltMin x := by
+  rw [coneAltMinReal, ite_eq_left hx, coneAltMin_of_mem (mem_of_coneAltMin_le hx)]
+
+private theorem coneAltMinReal_of_not_le {x : Fin 2 → ℝ × ℝ} (hx : ¬ coneAltMin x ≤ (3 : ℝ)) :
+    coneAltMinReal x = 4 + ((x 0).1 ^ 2 + (x 0).2 ^ 2 + ((x 1).1 ^ 2 + (x 1).2 ^ 2)) := by
+  rw [coneAltMinReal, ite_eq_right hx]
+
+private theorem coneAltMinReal_le_three_iff {x : Fin 2 → ℝ × ℝ} :
+    coneAltMinReal x ≤ 3 ↔ coneAltMin x ≤ (3 : ℝ) := by
+  constructor
+  · intro h
+    by_contra h1
+    rw [coneAltMinReal_of_not_le h1] at h
+    nlinarith [sq_nonneg (x 0).1, sq_nonneg (x 0).2, sq_nonneg (x 1).1, sq_nonneg (x 1).2]
+  · intro h
+    rw [← EReal.coe_le_coe_iff, coe_coneAltMinReal h]
+    exact h
+
+/-- Comparisons with a point where the value is at most `3` are the same for both functions. -/
+private theorem coneAltMinReal_le_iff {w v : Fin 2 → ℝ × ℝ} (hw : coneAltMin w ≤ (3 : ℝ)) :
+    (coneAltMinReal w ≤ coneAltMinReal v ↔ coneAltMin w ≤ coneAltMin v) ∧
+      (coneAltMinReal v ≤ coneAltMinReal w ↔ coneAltMin v ≤ coneAltMin w) := by
+  have hw' := coneAltMinReal_le_three_iff.2 hw
+  by_cases hv : coneAltMin v ≤ (3 : ℝ)
+  · rw [← coe_coneAltMinReal hw, ← coe_coneAltMinReal hv, EReal.coe_le_coe_iff,
+      EReal.coe_le_coe_iff]
+    exact ⟨Iff.rfl, Iff.rfl⟩
+  · have hv' : ¬ coneAltMinReal v ≤ 3 := fun h ↦ hv (coneAltMinReal_le_three_iff.1 h)
+    exact ⟨iff_of_true (hw'.trans (not_le.1 hv').le) (hw.trans (not_le.1 hv).le),
+      iff_of_false (fun h ↦ hv' (h.trans hw')) fun h ↦ hv (h.trans hw)⟩
+
+private theorem isClosed_coneAltMin_le (α : ℝ) : IsClosed {x | coneAltMin x ≤ α} :=
+  lowerSemicontinuous_coneAltMin.isClosed_preimage _
+
+/-- The real-valued counterexample is lower semicontinuous. -/
+theorem lowerSemicontinuous_coneAltMinReal : LowerSemicontinuous coneAltMinReal := by
+  have hc : Continuous fun x : Fin 2 → ℝ × ℝ ↦
+      4 + ((x 0).1 ^ 2 + (x 0).2 ^ 2 + ((x 1).1 ^ 2 + (x 1).2 ^ 2)) := by fun_prop
+  intro x a ha
+  by_cases hx : coneAltMin x ≤ (3 : ℝ)
+  · have h3 := coneAltMinReal_le_three_iff.2 hx
+    rw [coneAltMinReal, ite_eq_left hx] at ha
+    filter_upwards [continuous_coneAltMinQuad.continuousAt.eventually_const_lt ha] with y hy
+    by_cases hy' : coneAltMin y ≤ (3 : ℝ)
+    · rwa [coneAltMinReal, ite_eq_left hy']
+    · have h4 := not_le.1 fun h ↦ hy' (coneAltMinReal_le_three_iff.1 h)
+      rw [coneAltMinReal, ite_eq_left hx] at h3
+      linarith
+  · rw [coneAltMinReal_of_not_le hx] at ha
+    filter_upwards [(isClosed_coneAltMin_le 3).isOpen_compl.mem_nhds hx,
+      hc.continuousAt.eventually_const_lt ha] with y hy hy'
+    rwa [coneAltMinReal_of_not_le hy]
+
+/-- The sublevel sets of the real-valued counterexample are compact. -/
+theorem isCompact_sublevel_coneAltMinReal (α : ℝ) : IsCompact {x | coneAltMinReal x ≤ α} := by
+  refine Metric.isCompact_of_isClosed_isBounded
+    (lowerSemicontinuous_coneAltMinReal.isClosed_preimage _) ?_
+  refine ((isBounded_sublevel_coneAltMin 3).union (Metric.isBounded_closedBall
+    (x := (0 : Fin 2 → ℝ × ℝ)) (r := |α|))).subset fun x hx ↦ ?_
+  by_cases h : coneAltMin x ≤ (3 : ℝ)
+  · exact .inl h
+  · right
+    rw [mem_ofPred_eq, coneAltMinReal_of_not_le h] at hx
+    have hα := le_abs_self α
+    have h1 := sq_nonneg (x 0).1
+    have h2 := sq_nonneg (x 0).2
+    have h3 := sq_nonneg (x 1).1
+    have h4 := sq_nonneg (x 1).2
+    have h5 : ∀ r : ℝ, r ^ 2 ≤ |α| - 4 → |r| ≤ |α| := fun r hr ↦ by
+      refine abs_le_of_sq_le_sq ?_ (abs_nonneg α)
+      nlinarith [sq_nonneg r]
+    rw [mem_closedBall_zero_iff, pi_norm_le_iff_of_nonneg (abs_nonneg α), Fin.forall_fin_two]
+    simp only [Prod.norm_def, Real.norm_eq_abs, sup_le_iff]
+    exact ⟨⟨h5 _ (by linarith), h5 _ (by linarith)⟩, h5 _ (by linarith), h5 _ (by linarith)⟩
+
+/-- Every block problem of the real-valued counterexample has exactly one solution. -/
+theorem existsUnique_isMinOn_coneAltMinReal (x : Fin 2 → ℝ × ℝ) (i : Fin 2) :
+    ∃! q, IsMinOn (fun q ↦ coneAltMinReal (Function.update x i q)) univ q := by
+  simp only [isMinOn_univ_iff]
+  by_cases h : ∃ q₀, coneAltMin (Function.update x i q₀) ≤ (3 : ℝ)
+  · obtain ⟨q₀, hq₀⟩ := h
+    obtain ⟨y, hy, huniq⟩ := existsUnique_isMinOn_coneAltMin (hq₀.trans_lt (EReal.coe_lt_top _)) i
+    simp only [Function.update_idem, isMinOn_univ_iff] at hy huniq
+    have hy3 := (hy q₀).trans hq₀
+    exact ⟨y, fun q ↦ (coneAltMinReal_le_iff hy3).1.2 (hy q), fun q hq ↦
+      huniq q fun r ↦ ((coneAltMinReal_le_iff hy3).2.1 (hq y)).trans (hy r)⟩
+  · push Not at h
+    have hval : ∀ q, coneAltMinReal (Function.update x i q) = _ := fun q ↦
+      coneAltMinReal_of_not_le (not_le.2 (h q))
+    simp only [hval]
+    refine ⟨0, fun q ↦ ?_, fun q hq ↦ ?_⟩
+    · fin_cases i <;> simp <;> positivity
+    · have h1 := hq 0
+      have h2 := sq_nonneg q.1
+      have h3 := sq_nonneg q.2
+      fin_cases i <;> simp at h1 <;>
+        exact Prod.ext (pow_eq_zero_iff two_ne_zero |>.1 (by linarith))
+          (pow_eq_zero_iff two_ne_zero |>.1 (by linarith))
+
+/-- **Continuity on the sublevel set of the start does not suffice, even for real-valued
+functions**: there are a lower semicontinuous `F : (Fin 2 → ℝ × ℝ) → ℝ` with compact sublevel sets
+whose restriction to the sublevel set of `x 0` is continuous, with exactly one solution of each
+block problem, and a run of alternating minimization that converges to a point which is not a
+coordinate-wise minimum. The domain is the whole space, hence a product. In
+`ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi` it is therefore essential that `F`
+is continuous within its domain, not only within the sublevel set, at the points of this set. -/
+theorem exists_altMin_coe_tendsto_not_isCoordMin :
+    ∃ (F : (Fin 2 → ℝ × ℝ) → ℝ) (x : ℕ → Fin 2 → ℝ × ℝ) (z : Fin 2 → ℝ × ℝ),
+      LowerSemicontinuous F ∧ (∀ α, IsCompact {y | F y ≤ α}) ∧
+      ContinuousOn F {y | F y ≤ F (x 0)} ∧
+      (∀ y i, ∃! q, IsMinOn (fun q ↦ F (Function.update y i q)) univ q) ∧
+      IsAltMinRun (fun y ↦ (F y : EReal)) x ∧ Tendsto x atTop (𝓝 z) ∧
+      ¬ IsCoordMin (fun y ↦ (F y : EReal)) z := by
+  have h0 : coneAltMin (coneAltMinSeq 0) = (3 : ℝ) := by
+    rw [coneAltMin_of_mem (coneAltMinSeq_mem 0)]
+    norm_num [coneAltMinQuad, coneAltMinSeq]
+  have h0' : coneAltMinReal (coneAltMinSeq 0) = 3 := by
+    rw [← EReal.coe_eq_coe_iff, coe_coneAltMinReal h0.le, h0]
+  refine ⟨coneAltMinReal, coneAltMinSeq, _, lowerSemicontinuous_coneAltMinReal,
+    isCompact_sublevel_coneAltMinReal, ?_, existsUnique_isMinOn_coneAltMinReal, fun k i ↦ ?_,
+    tendsto_coneAltMinSeq, fun h ↦ ?_⟩
+  · refine continuous_coneAltMinQuad.continuousOn.congr fun y hy ↦ ?_
+    rw [mem_ofPred_eq, h0', coneAltMinReal_le_three_iff] at hy
+    rw [coneAltMinReal, ite_eq_left hy]
+  · rw [isMinOn_univ_iff]
+    intro q
+    have h1 := isMinOn_univ_iff.1 (isAltMinRun_coneAltMinSeq k i) q
+    have h2 : coneAltMin (Function.update (altMinIter (coneAltMinSeq k) (coneAltMinSeq (k + 1)) i) i
+        (coneAltMinSeq (k + 1) i)) ≤ (3 : ℝ) := by
+      rw [← altMinIter_succ, ← h0]
+      exact (isAltMinRun_coneAltMinSeq.apply_altMinIter_le k _).trans
+        (isAltMinRun_coneAltMinSeq.antitone (Nat.zero_le k))
+    exact EReal.coe_le_coe_iff.2 ((coneAltMinReal_le_iff h2).1.2 h1)
+  · refine not_isCoordMin_coneAltMin ⟨?_, fun i q ↦ ?_⟩
+    · rw [effectiveDomain_coneAltMin]
+      simp [altMinCone]
+    · refine (coneAltMinReal_le_iff ?_).1.1 (EReal.coe_le_coe_iff.1 (h.2 i q))
+      rw [coneAltMin_of_mem (by simp [altMinCone]), EReal.coe_le_coe_iff]
+      norm_num [coneAltMinQuad]
+
 /-! ### A counterexample with two scalar blocks -/
 
-/-- The wedge `{0 ≤ a ≤ 1, a / 2 ≤ b ≤ a}` in the plane together with the segment from `(-1, 0)` to
+/-- The wedge `{0 ≤ a ≤ 1, a / 2 ≤ b ≤ a}` in `ℝ × ℝ` together with the segment from `(-1, 0)` to
 `(0, 0)`. -/
 def altMinWedge : Set (Fin 2 → ℝ) :=
   {x | 0 ≤ x 0 ∧ x 0 ≤ 1 ∧ x 0 ≤ 2 * x 1 ∧ x 1 ≤ x 0} ∪ {x | -1 ≤ x 0 ∧ x 0 ≤ 0 ∧ x 1 = 0}
@@ -690,7 +908,7 @@ theorem tendsto_powellSeq (ε₀ : ℝ) :
     simp [powellSeq, pow_succ]
 
 /-- At the two limit points of the iterates the partial derivative of Powell's function in the
-second variable is `2` and `-2`, so they are neither stationary nor coordinate-wise minima. -/
+second variable is `2` and `-2`, so they are not stationary. -/
 theorem hasDerivAt_powellFun :
     HasDerivAt (fun y ↦ powellFun (Function.update ![-1, 1, -1] 1 y)) 2 1 ∧
       HasDerivAt (fun y ↦ powellFun (Function.update ![1, -1, 1] 1 y)) (-2) (-1) := by
@@ -722,6 +940,55 @@ theorem hasDerivAt_powellFun :
       ).congr_deriv ?_
     simp
     norm_num
+
+/-- The limit points of the iterates are not coordinate-wise minima of Powell's function: at both of
+them the value is `2`, and changing the second variable to `0` gives `0`. -/
+theorem not_isCoordMin_powellFun :
+    ¬ IsCoordMin (fun x ↦ (powellFun x : EReal)) ![-1, 1, -1] ∧
+      ¬ IsCoordMin (fun x ↦ (powellFun x : EReal)) ![1, -1, 1] := by
+  constructor <;> intro h <;> have h1 := EReal.coe_le_coe_iff.1 (h.2 1 0) <;>
+    norm_num [powellFun, Fin.sum_univ_three, Function.update_apply] at h1
+
+/-- Powell's function is continuously differentiable. -/
+theorem contDiff_powellFun : ContDiff ℝ 1 powellFun := by
+  have h : ∀ t : ℝ, HasDerivAt (fun t : ℝ ↦ max t 0 ^ 2) (2 * max t 0) t := by
+    intro t
+    rcases lt_trichotomy t 0 with ht | rfl | ht
+    · rw [max_eq_right ht.le, mul_zero]
+      refine (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq ?_
+      filter_upwards [gt_mem_nhds ht] with y hy
+      simp [max_eq_right hy.le]
+    · rw [hasDerivAt_iff_isLittleO]
+      refine Asymptotics.IsBigO.trans_isLittleO (g := fun y : ℝ ↦ (y - 0) ^ 2) ?_
+        (by simpa using Asymptotics.isLittleO_pow_sub_sub (0 : ℝ) one_lt_two)
+      refine Asymptotics.IsBigO.of_bound 1 (.of_forall fun y ↦ ?_)
+      have h1 : |max y 0| ≤ |y| := by
+        rw [abs_of_nonneg (le_max_right _ _)]
+        exact max_le (le_abs_self y) (abs_nonneg y)
+      simpa using sq_le_sq' (by linarith [abs_nonneg y, neg_abs_le (max y 0)])
+        ((le_abs_self _).trans h1)
+    · rw [max_eq_left ht.le]
+      have h1 := hasDerivAt_pow 2 t
+      refine (h1.congr_deriv (by simp)).congr_of_eventuallyEq ?_
+      filter_upwards [lt_mem_nhds ht] with y hy
+      simp [max_eq_left hy.le]
+  have h1 : ContDiff ℝ 1 fun t : ℝ ↦ max t 0 ^ 2 := by
+    refine contDiff_one_iff_deriv.2 ⟨fun t ↦ (h t).differentiableAt, ?_⟩
+    rw [funext fun t ↦ (h t).deriv]
+    fun_prop
+  have h2 : ∀ y : ℝ, max (|y| - 1) 0 ^ 2 = max (y - 1) 0 ^ 2 + max (-y - 1) 0 ^ 2 := by
+    intro y
+    rcases le_total 0 y with hy | hy
+    · rw [abs_of_nonneg hy, max_eq_right (by linarith : -y - 1 ≤ 0)]
+      ring
+    · rw [abs_of_nonpos hy, max_eq_right (by linarith : y - 1 ≤ 0)]
+      ring
+  have h3 : ∀ i : Fin 3, ContDiff ℝ 1 fun x : Fin 3 → ℝ ↦ max (|x i| - 1) 0 ^ 2 := fun i ↦ by
+    simp only [h2]
+    exact (h1.comp (by fun_prop : ContDiff ℝ 1 fun x : Fin 3 → ℝ ↦ x i - 1)).add
+      (h1.comp (by fun_prop : ContDiff ℝ 1 fun x : Fin 3 → ℝ ↦ -x i - 1))
+  have h4 : ContDiff ℝ 1 fun x : Fin 3 → ℝ ↦ -(x 0 * x 1) - x 1 * x 2 - x 2 * x 0 := by fun_prop
+  exact h4.add (ContDiff.sum fun i _ ↦ h3 i)
 
 /-! ### A nonsmooth convex function -/
 
@@ -831,5 +1098,36 @@ theorem IsAltMinRun.eq_of_absAltMin {x : ℕ → Fin 2 → ℝ}
   | succ k ih =>
     rw [step (k + 1), ih]
     simp
+
+/-! ### Alternating projections -/
+
+/-- **The rate of alternating projections** as a case of the rate for two blocks
+(`ConvexAnalysis.altMin_half_norm_sq_le`): let `C`, `D` be convex sets in an inner product space,
+`v k` a point of `D` nearest to `u k`, and `u (k + 1)` a point of `C` nearest to `v k`. If for
+every `k` there are `a ∈ C`, `b ∈ D` with `½ ‖a - b‖² ≤ m`, `‖u k - a‖ ≤ R₁` and `‖v k - b‖ ≤ R₂`,
+then `½ ‖u (k + 1) - v (k + 1)‖² ≤ m + 2 min (R₁²) (R₂²) / (k + 4)`. If the distance of the sets is
+attained, `m` can be half of its square. -/
+theorem alternatingProjections_half_norm_sq_le {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] {C D : Set G} (hC : Convex ℝ C) (hD : Convex ℝ D) {u v : ℕ → G}
+    (hu : ∀ k, u k ∈ C) (hv : ∀ k, v k ∈ D)
+    (h₁ : ∀ k, ∀ a ∈ C, ‖u (k + 1) - v k‖ ≤ ‖a - v k‖)
+    (h₂ : ∀ k, ∀ b ∈ D, ‖u k - v k‖ ≤ ‖u k - b‖) {m R₁ R₂ : ℝ}
+    (hR : ∀ k, ∃ a ∈ C, ∃ b ∈ D, ‖a - b‖ ^ 2 / 2 ≤ m ∧ ‖u k - a‖ ≤ R₁ ∧ ‖v k - b‖ ≤ R₂) (k : ℕ) :
+    ‖u (k + 1) - v (k + 1)‖ ^ 2 / 2 ≤ m + 2 * min (R₁ ^ 2) (R₂ ^ 2) / (k + 4) := by
+  have h := altMin_half_norm_sq_le (ContinuousLinearMap.id ℝ G) (-ContinuousLinearMap.id ℝ G) 0
+    hC hD hu hv (by simpa [← sub_eq_add_neg] using h₁) (by simpa [← sub_eq_add_neg] using h₂)
+    (by simpa [← sub_eq_add_neg] using hR) k
+  have h1 : ‖ContinuousLinearMap.id ℝ G‖ ^ 2 ≤ 1 :=
+    pow_le_one₀ (norm_nonneg _) ContinuousLinearMap.norm_id_le
+  have h2 : min (‖ContinuousLinearMap.id ℝ G‖ ^ 2 * R₁ ^ 2)
+      (‖-ContinuousLinearMap.id ℝ G‖ ^ 2 * R₂ ^ 2) ≤ min (R₁ ^ 2) (R₂ ^ 2) := by
+    rw [norm_neg]
+    exact min_le_min (mul_le_of_le_one_left (sq_nonneg _) h1)
+      (mul_le_of_le_one_left (sq_nonneg _) h1)
+  have h3 : u (k + 1) - v (k + 1) = ContinuousLinearMap.id ℝ G (u (k + 1)) +
+      (-ContinuousLinearMap.id ℝ G) (v (k + 1)) - 0 := by simp [sub_eq_add_neg]
+  rw [h3]
+  refine h.trans ?_
+  gcongr
 
 end ConvexAnalysis

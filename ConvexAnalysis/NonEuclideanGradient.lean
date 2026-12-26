@@ -41,9 +41,10 @@ this is coordinate descent along the coordinate with the largest partial derivat
   `f (x (k + 1)) - m ≤ R² / (M (k + 4))`, if every point of the sublevel set of `x 0` has distance
   at most `R` from a point where `f ≤ m` [Beck, Theorem 10.71][Beck]. The recursion behind it is
   `ConvexAnalysis.le_div_of_sq_le_mul_sub` [Beck, Lemma 10.70][Beck].
-* Two recursions for methods in which the *new* value bounds the decrease, used for alternating
-  minimization: `ConvexAnalysis.le_div_of_sq_succ_le_mul_sub`,
-  `ConvexAnalysis.le_max_of_sq_succ_le_mul_sub` [Beck, Lemma 11.17][Beck].
+* Three recursions used for alternating minimization. In two of them the *new* value bounds the
+  decrease: `ConvexAnalysis.le_div_of_sq_succ_le_mul_sub`,
+  `ConvexAnalysis.le_max_of_sq_succ_le_mul_sub` [Beck, Lemma 11.17][Beck]. The third,
+  `ConvexAnalysis.le_div_of_forall_le_add_sq`, has a free parameter in `[0, 1]`.
 * `ConvexAnalysis.greedyCoordinateDescent_sub_le`: **greedy coordinate descent**, the method for the
   `ℓ₁` norm [Beck, Example 10.73][Beck]; it has runs
   (`ConvexAnalysis.exists_greedyCoordinateDescent`). For quadratic functions

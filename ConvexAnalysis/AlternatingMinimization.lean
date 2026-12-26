@@ -40,23 +40,29 @@ domain of `F` is a product, and more generally under the condition
 ## Main statements
 
 * `ConvexAnalysis.exists_isAltMinRun`, `ConvexAnalysis.exists_isMinOn_update`: runs exist.
+* `ConvexAnalysis.isAltMinRun_coe_add_sum_convexIndicator`,
+  `ConvexAnalysis.isAltMinPairRun_coe_add_convexIndicator`: runs for a real function over a product
+  of sets are runs in the sense of this file; `ConvexAnalysis.IsAltMinRun.shift`,
+  `ConvexAnalysis.IsAltMinPairRun.shift`: runs without their first steps.
 * `ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt`: **cluster points of bounded runs are
-  coordinate-wise minima** under `ConvexAnalysis.HasBlockDecreaseAt`, if the minimizers in all
-  blocks other than two consecutive ones are unique;
+  coordinate-wise minima** under `ConvexAnalysis.HasBlockDecreaseAt`, if at the cluster point the
+  minimizers in all blocks other than two consecutive ones are unique;
   `ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`: the case of a function that is
   continuous on its domain, a product.
-* `ConvexAnalysis.hasBlockDecreaseAt_of_continuousOn`,
+* `ConvexAnalysis.hasBlockDecreaseAt_of_continuousWithinAt`,
   `ConvexAnalysis.hasBlockDecreaseAt_coe_add_sum`: two cases in which the condition holds.
 * `ConvexAnalysis.IsCoordMin.hasSubgradientAt`: in the composite model coordinate-wise minima are
   stationary; `ConvexAnalysis.IsCoordMin.isMinOn`: for convex `f` they are minimizers.
-* `ConvexAnalysis.IsAltMinRun.isMinOn_of_mapClusterPt`: **cluster points are minimizers** for convex
-  `f`, without uniqueness.
+* `ConvexAnalysis.IsAltMinRun.hasSubgradientAt_of_mapClusterPt`: **cluster points are stationary**
+  in the composite model; `ConvexAnalysis.IsAltMinRun.isMinOn_of_mapClusterPt`: **they are
+  minimizers** for convex `f`, without uniqueness.
 * `ConvexAnalysis.IsAltMinRun.apply_succ_le_add`: the **rate for `p` blocks**,
-  `F (x (k + 1)) ≤ F z + 4 L (p - 1)² R² / (k + 2)`; `ConvexAnalysis.IsAltMinRun.apply_le_add_max`:
+  `F (x (k + 1)) ≤ F z + 2 L p (p - 1) R² / (k + 2)`; `ConvexAnalysis.IsAltMinRun.apply_le_add_max`:
   a version with the distance to the set of minimizers.
 * `ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add`: the **rate for two blocks**,
   `F (u (k + 1), v (k + 1)) ≤ m + 2 min (L₁ R₁²) (L₂ R₂²) / (k + 4)`, which only depends on the
-  better of the two blocks.
+  better of the two blocks; `ConvexAnalysis.altMin_half_norm_sq_le`: least squares with two blocks
+  over convex sets.
 
 ## Implementation notes
 
@@ -69,10 +75,21 @@ domain it suffices that the slices of the domain depend lower semicontinuously o
 The results on the composite model [Beck, Section 14.3][Beck] are not affected, since the domain of
 `f + ∑ j, g j` is a product.
 
-**Uniqueness.** The proof follows the chain of the blocks forward from the limit of the iterates and
-backward to it, so two consecutive blocks are exempt from the uniqueness condition. In particular
-two blocks need none. The exemption of two blocks is known [Tseng, Theorem 4.1 (c)][Tseng2001].
-For three blocks uniqueness cannot be dropped entirely (`ConvexAnalysis.tendsto_powellSeq`).
+**Continuity on the sublevel set.** The theorems use the continuity of `F` only at the points `w`
+with `F w ≤ F (x 0)`, but as continuity within the whole domain. Continuity of the restriction of
+`F` to this sublevel set is weaker and does not suffice, not even for a real-valued `F` on the
+whole space (`ConvexAnalysis.exists_altMin_coe_tendsto_not_isCoordMin`). `FINDINGS.md` compares this
+with the assumptions in the literature.
+
+**Uniqueness.** The proof follows the chain of the blocks forward from the limit of the iterates
+and backward to it, so two consecutive blocks are exempt from the uniqueness condition. In
+particular two blocks need none. This is known: [Tseng, Theorem 4.1 (c)][Tseng2001] exempts the two
+blocks that are updated next after the position in the cycle at which the limit is taken, without a
+convexity assumption, and so do the lecture notes [Yu, Section 9][Yu2021], which also assume a
+product domain. For three blocks uniqueness cannot be dropped entirely, and the two exempt blocks
+must be consecutive in the order `0, …, p - 1`: in Powell's example
+(`ConvexAnalysis.tendsto_powellSeq`) only the first and the last block have several minimizers at
+the limit points.
 
 **Rates.** The constants are better than those of [Beck], and there is no term
 `(1 / 2)^((k - 1) / 2)` for a comparison point that does not depend on `k`. For `p` blocks the sum
@@ -88,8 +105,10 @@ with an arbitrary norm on each of the two spaces.
 descent, and we found no open pull request on it (2026-12-26). optlib has the *proximal linearized*
 method for two blocks (`ConvexAnalysis.PALM` here), not exact minimization. ReasBook has
 [Beck, Chapter 14][Beck] in finite dimension with Beck's constants. Its version of
-[Beck, Theorem 14.3][Beck] has an additional hypothesis on nearby competitors at the cluster points,
-similar in purpose to `ConvexAnalysis.HasBlockDecreaseAt`; it requires uniqueness in every block. No
+[Beck, Theorem 14.3][Beck] requires uniqueness in every block and has an additional hypothesis at
+every point of the domain: a strictly better value in one block can be approximated from all nearby
+base points, also from those outside the domain. For continuous `F` this is stronger than
+`ConvexAnalysis.HasBlockDecreaseAt`, and it excludes, for example, `a + b` on the box `[0, 1]²`. No
 code was adapted.
 
 ## References
@@ -99,9 +118,11 @@ code was adapted.
   to iteratively reweighted least squares and decomposition schemes*][Beck2015], the source of the
   rate for two blocks.
 * [M. Hong, X. Wang, M. Razaviyayn, Z.-Q. Luo, *Iteration complexity analysis of block coordinate
-  descent methods*][HongWangRazaviyaynLuo2017].
+  descent methods*][HongWangRazaviyaynLuo2017], to which [Beck] attributes the proof of the rate for
+  `p` blocks.
 * [P. Tseng, *Convergence of a block coordinate descent method for nondifferentiable
   minimization*][Tseng2001].
+* [Y. Yu, *Alternating Minimization*][Yu2021], lecture notes.
 
 ## Tags
 
@@ -229,6 +250,42 @@ theorem IsAltMinRun.isBounded_range [∀ j, PseudoMetricSpace (E j)] (h : IsAltM
     (hb : Bornology.IsBounded {y | F y ≤ F (x 0)}) : Bornology.IsBounded (range x) :=
   hb.subset (range_subset_iff.2 fun k ↦ h.antitone (Nat.zero_le k))
 
+/-- A run without its first `n` steps is a run. -/
+theorem IsAltMinRun.shift (h : IsAltMinRun F x) (n : ℕ) : IsAltMinRun F fun k ↦ x (k + n) := by
+  intro k
+  simpa only [Nat.add_right_comm] using h (k + n)
+
+/-- **Constrained problems**: a run for `f + ∑ j, ι_(C j)` is a sequence in `∏ j, C j` for which
+each new block minimizes the real function `f` over the set `C i`. -/
+theorem isAltMinRun_coe_add_sum_convexIndicator {f : (∀ j, E j) → ℝ} {C : ∀ j, Set (E j)}
+    (hx : ∀ k j, x k j ∈ C j)
+    (hmin : ∀ k (i : Fin p), ∀ y ∈ C i,
+      f (Function.update (altMinIter (x k) (x (k + 1)) i) i (x (k + 1) i)) ≤
+        f (Function.update (altMinIter (x k) (x (k + 1)) i) i y)) :
+    IsAltMinRun (fun y ↦ (f y : EReal) + ∑ j, convexIndicator (C j) (y j)) x := by
+  intro k i
+  rw [isMinOn_univ_iff]
+  intro y
+  have h0 : ∑ j, convexIndicator (C j)
+      (Function.update (altMinIter (x k) (x (k + 1)) i) i (x (k + 1) i) j) = 0 := by
+    refine Finset.sum_eq_zero fun j _ ↦ convexIndicator_of_mem ?_
+    rw [← altMinIter_succ]
+    simp only [altMinIter]
+    split_ifs
+    exacts [hx _ j, hx _ j]
+  simp only
+  rw [h0, add_zero]
+  by_cases hy : y ∈ C i
+  · exact (EReal.coe_le_coe_iff.2 (hmin k i y hy)).trans
+      (le_add_of_nonneg_right (Finset.sum_nonneg fun j _ ↦ convexIndicator_nonneg _ _))
+  · have h1 : ∑ j, convexIndicator (C j)
+        (Function.update (altMinIter (x k) (x (k + 1)) i) i y j) = ⊤ := by
+      refine top_le_iff.1 (le_trans ?_ (Finset.single_le_sum
+        (fun j _ ↦ convexIndicator_nonneg (C j) _) (Finset.mem_univ i)))
+      rw [Function.update_self, convexIndicator_of_notMem hy]
+    rw [h1, EReal.coe_add_top]
+    exact le_top
+
 /-- **Runs exist** from every point with a finite value if each block problem has a solution;
 `ConvexAnalysis.exists_isMinOn_update` gives such solutions. -/
 theorem exists_isAltMinRun
@@ -350,7 +407,7 @@ minimal in this block. This is the common core of the convergence theorems; it n
 uniqueness nor convexity. -/
 theorem IsAltMinRun.isBlockMin_of_tendsto [∀ j, TopologicalSpace (E j)] (h : IsAltMinRun F x)
     (hF : LowerSemicontinuous F) (hbot : ∀ z, F z ≠ ⊥) (h0 : x 0 ∈ effectiveDomain F)
-    (hdec : ∀ i, ∀ z ∈ effectiveDomain F, HasBlockDecreaseAt F i z) {κ : Type*} {l : Filter κ}
+    (hdec : ∀ i w, F w ≤ F (x 0) → HasBlockDecreaseAt F i w) {κ : Type*} {l : Filter κ}
     [l.NeBot] {ψ : κ → ℕ} (hψ : Tendsto ψ l atTop) {a b : ∀ j, E j}
     (ha : Tendsto (fun n ↦ x (ψ n)) l (𝓝 a)) (hb : Tendsto (fun n ↦ x (ψ n + 1)) l (𝓝 b)) :
     (∀ i, altMinIter a b i ∈ effectiveDomain F) ∧ ∀ i : Fin p,
@@ -372,36 +429,37 @@ theorem IsAltMinRun.isBlockMin_of_tendsto [∀ j, TopologicalSpace (E j)] (h : I
   have hrbot : r ≠ ⊥ := fun hb ↦ hbot _ (le_bot_iff.1 (hb ▸ hle 0))
   have hr' : ((r.toReal : ℝ) : EReal) = r := EReal.coe_toReal hrtop.ne hrbot
   have hdom : ∀ i, altMinIter a b i ∈ effectiveDomain F := fun i ↦ (hle i).trans_lt hrtop
+  have hsub : ∀ i, F (altMinIter a b i) ≤ F (x 0) := fun i ↦ (hle i).trans (iInf_le _ 0)
   have hdom' : ∀ i n, altMinIter (x (ψ n)) (x (ψ n + 1)) i ∈ effectiveDomain F := fun i n ↦
     (h.apply_altMinIter_le _ i).trans_lt (h.mem_effectiveDomain h0 _)
   refine ⟨hdom, fun i ↦ ⟨?_, ?_⟩⟩
-  · refine (hdec i _ (hdom i)).isBlockMin_of_tendsto (hw i) (hdom' i) (fun n y ↦ ?_)
+  · refine (hdec i _ (hsub i)).isBlockMin_of_tendsto (hw i) (hdom' i) (fun n y ↦ ?_)
       (by rw [hr']; exact hv i) (by rw [hr']; exact hv (i + 1))
     have := isAltMinRun_iff.1 h (ψ n) i y
     simpa only [altMinIter_succ, Function.update_idem] using this
-  · exact (hdec i _ (hdom _)).isBlockMin_of_tendsto (hw _) (hdom' _)
+  · exact (hdec i _ (hsub _)).isBlockMin_of_tendsto (hw _) (hdom' _)
       (fun n y ↦ isAltMinRun_iff.1 h (ψ n) i y)
       (by rw [hr']; exact hv _) (by rw [hr']; exact hv _)
 
 /-- **Limit points of alternating minimization are coordinate-wise minima**, corrected form of
-[Beck, Theorem 14.3][Beck]. Let `F` be lower semicontinuous, never `⊥`, with uniform decrease in
-each block at the points of its domain (`ConvexAnalysis.HasBlockDecreaseAt`), let the blocks be
-proper metric spaces, and let `x` be a bounded run from a point with a finite value. If the
-minimizers in each block other than two consecutive ones, `m` and `m + 1`, are unique, then every
-cluster point of `x` is a coordinate-wise minimum. For `p ≤ 2` blocks no uniqueness is needed
+[Beck, Theorem 14.3][Beck]. Let `F` be lower semicontinuous and never `⊥`, with uniform decrease in
+each block (`ConvexAnalysis.HasBlockDecreaseAt`) at the points `w` with `F w ≤ F (x 0)`, let the
+blocks be proper metric spaces, and let `x` be a bounded run from a point with a finite value. A
+cluster point `z` of `x` is a coordinate-wise minimum if at `z` the minimizers in the blocks other
+than two consecutive ones, `m` and `m + 1`, are unique. For `p ≤ 2` blocks no uniqueness is needed
 (`m = 0`).
 
-[Beck] assumes uniqueness in every block and, in place of the uniform decrease, that `F` is
-continuous on its domain; this does not suffice (`ConvexAnalysis.not_isCoordMin_coneAltMin`), but it
-does if the domain is a product (`ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`).
--/
+[Beck] assumes uniqueness in every block at every point of the domain and, in place of the uniform
+decrease, that `F` is continuous on its domain. This does not suffice
+(`ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin`), but it does if the domain is a product
+(`ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`). -/
 theorem IsAltMinRun.isCoordMin_of_mapClusterPt [∀ j, MetricSpace (E j)] [∀ j, ProperSpace (E j)]
     (h : IsAltMinRun F x) (hF : LowerSemicontinuous F) (hbot : ∀ z, F z ≠ ⊥)
     (h0 : x 0 ∈ effectiveDomain F) (hb : Bornology.IsBounded (range x))
-    (hdec : ∀ i, ∀ z ∈ effectiveDomain F, HasBlockDecreaseAt F i z) (m : ℕ)
-    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 → ∀ z ∈ effectiveDomain F,
-      IsBlockMin F i z → ∀ y, F (Function.update z i y) ≤ F z → y = z i)
-    {z : ∀ j, E j} (hz : MapClusterPt z atTop x) : IsCoordMin F z := by
+    (hdec : ∀ i w, F w ≤ F (x 0) → HasBlockDecreaseAt F i w) (m : ℕ)
+    {z : ∀ j, E j} (hz : MapClusterPt z atTop x)
+    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 → IsBlockMin F i z →
+      ∀ y, F (Function.update z i y) ≤ F z → y = z i) : IsCoordMin F z := by
   obtain ⟨φ, hφ, hlim⟩ := hz.tendsto_subseq
   -- the next iterates converge along a subsequence
   obtain ⟨b, -, φ₁, hφ₁, hb1⟩ := tendsto_subseq_of_bounded hb
@@ -435,7 +493,7 @@ theorem IsAltMinRun.isCoordMin_of_mapClusterPt [∀ j, MetricSpace (E j)] [∀ j
       rw [h3] at h2 ⊢
       have h4 := h2.2 (z ⟨i, hip⟩)
       rw [Function.update_idem, Function.update_eq_self] at h4
-      rw [huniq ⟨i, hip⟩ (by simp only; omega) (by simp only; omega) z hzdom h2.1 _ h4,
+      rw [huniq ⟨i, hip⟩ (by simp only; omega) (by simp only; omega) h2.1 _ h4,
         Function.update_eq_self]
   -- backward: blocks `i ≥ m + 1`
   have hbwd : ∀ n i, i + n = p → m + 2 ≤ i → altMinIter a z i = z := by
@@ -453,7 +511,7 @@ theorem IsAltMinRun.isCoordMin_of_mapClusterPt [∀ j, MetricSpace (E j)] [∀ j
       rw [← h3] at h2 ⊢
       have h4 := h2.1 (z ⟨i, hip⟩)
       rw [Function.update_idem, Function.update_eq_self] at h4
-      rw [huniq ⟨i, hip⟩ (by simp only; omega) (by simp only; omega) z hzdom h2.2 _ h4,
+      rw [huniq ⟨i, hip⟩ (by simp only; omega) (by simp only; omega) h2.2 _ h4,
         Function.update_eq_self]
   refine ⟨hzdom, fun i ↦ ?_⟩
   rcases le_or_gt (i : ℕ) m with him | him
@@ -466,12 +524,13 @@ theorem IsAltMinRun.isCoordMin_of_mapClusterPt [∀ j, MetricSpace (E j)] [∀ j
 
 /-! ### Conditions for the uniform decrease -/
 
-/-- **Uniform decrease from continuity on the domain**: it suffices that `F` is continuous on its
-domain and that the slices of the domain depend lower semicontinuously on the other blocks: if
-`F (update x i y)` is finite, then for `x'` in the domain near `x` there is a `y'` near `y` with
-`F (update x' i y')` finite. -/
-theorem hasBlockDecreaseAt_of_continuousOn [∀ j, TopologicalSpace (E j)] {i : Fin p}
-    {x : ∀ j, E j} (hF : ContinuousOn F (effectiveDomain F)) (hx : x ∈ effectiveDomain F)
+/-- **Uniform decrease from continuity on the domain**: it suffices that `F` is continuous within
+its domain at the points `w` with `F w ≤ F x`, and that the slices of the domain depend lower
+semicontinuously on the other blocks: if `F (update x i y)` is finite, then for `x'` in the domain
+near `x` there is a `y'` near `y` with `F (update x' i y')` finite. -/
+theorem hasBlockDecreaseAt_of_continuousWithinAt [∀ j, TopologicalSpace (E j)] {i : Fin p}
+    {x : ∀ j, E j} (hF : ∀ w, F w ≤ F x → ContinuousWithinAt F (effectiveDomain F) w)
+    (hx : x ∈ effectiveDomain F)
     (hs : ∀ y, Function.update x i y ∈ effectiveDomain F → ∀ V ∈ 𝓝 y,
       ∀ᶠ x' in 𝓝[effectiveDomain F] x, ∃ y' ∈ V, Function.update x' i y' ∈ effectiveDomain F) :
     HasBlockDecreaseAt F i x := by
@@ -480,9 +539,10 @@ theorem hasBlockDecreaseAt_of_continuousOn [∀ j, TopologicalSpace (E j)] {i : 
   obtain ⟨b, hab, hbx⟩ := EReal.lt_iff_exists_real_btwn.1 hax
   rw [EReal.coe_lt_coe_iff] at hab
   have hydom : Function.update x i y ∈ effectiveDomain F := hy.trans hx
-  have h1 : ∀ᶠ x' in 𝓝[effectiveDomain F] x, (b : EReal) < F x' := (hF x hx).eventually_const_lt hbx
+  have h1 : ∀ᶠ x' in 𝓝[effectiveDomain F] x, (b : EReal) < F x' :=
+    (hF x le_rfl).eventually_const_lt hbx
   have h2 : ∀ᶠ w in 𝓝 (Function.update x i y), w ∈ effectiveDomain F → F w < a :=
-    eventually_nhdsWithin_iff.1 ((hF _ hydom).eventually_lt_const ha)
+    eventually_nhdsWithin_iff.1 ((hF _ hy.le).eventually_lt_const ha)
   have h3 : Tendsto (fun q : (∀ j, E j) × E i ↦ Function.update q.1 i q.2) (𝓝 x ×ˢ 𝓝 y)
       (𝓝 (Function.update x i y)) := by
     rw [← nhds_prod_eq]
@@ -496,12 +556,13 @@ theorem hasBlockDecreaseAt_of_continuousOn [∀ j, TopologicalSpace (E j)] {i : 
     _ = b := by rw [← EReal.coe_add]; congr 1; ring
     _ ≤ F x' := hx1.le
 
-/-- Uniform decrease for a function that is continuous on its domain, if the domain is a product. -/
+/-- Uniform decrease for a function that is continuous within its domain at the points `w` with
+`F w ≤ F x`, if the domain is a product. -/
 theorem hasBlockDecreaseAt_of_eq_pi [∀ j, TopologicalSpace (E j)] {i : Fin p} {x : ∀ j, E j}
-    {C : ∀ j, Set (E j)} (hF : ContinuousOn F (effectiveDomain F))
+    {C : ∀ j, Set (E j)} (hF : ∀ w, F w ≤ F x → ContinuousWithinAt F (effectiveDomain F) w)
     (hC : effectiveDomain F = univ.pi C) (hx : x ∈ effectiveDomain F) :
     HasBlockDecreaseAt F i x := by
-  refine hasBlockDecreaseAt_of_continuousOn hF hx fun y hy V hV ↦ ?_
+  refine hasBlockDecreaseAt_of_continuousWithinAt hF hx fun y hy V hV ↦ ?_
   filter_upwards [self_mem_nhdsWithin] with x' hx'
   refine ⟨y, mem_of_mem_nhds hV, ?_⟩
   rw [hC, mem_univ_pi] at hy hx' ⊢
@@ -511,22 +572,28 @@ theorem hasBlockDecreaseAt_of_eq_pi [∀ j, TopologicalSpace (E j)] {i : Fin p} 
   · simpa [Function.update_of_ne hj] using hx' j
 
 /-- **[Beck, Theorem 14.3][Beck], corrected** by the hypothesis that the domain of `F` is a product:
-let `F` be lower semicontinuous, never `⊥` and continuous on its domain `∏ j, C j`, and let `x` be a
-bounded run from a point with a finite value. If the minimizers in all blocks other than `m` and
-`m + 1` are unique, then every cluster point of `x` is a coordinate-wise minimum. Bounded sublevel
-sets give a bounded run (`ConvexAnalysis.IsAltMinRun.isBounded_range`). [Beck] assumes that all
-minimizers are unique and does not assume a product; the counterexample to that version is
-`ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin`. -/
+let `F` be lower semicontinuous and never `⊥`, let its domain be `∏ j, C j`, let `F` be continuous
+within the domain at the points `w` with `F w ≤ F (x 0)`, and let `x` be a bounded run from a point
+with a finite value. A cluster point `z` of `x` is a coordinate-wise minimum if at `z` the
+minimizers in the blocks other than `m` and `m + 1` are unique. Bounded sublevel sets give a bounded
+run (`ConvexAnalysis.IsAltMinRun.isBounded_range`). If `F` is continuous on its domain, `hc` is
+`fun w hw ↦ hF w (hw.trans_lt h0)`.
+
+[Beck] assumes that all minimizers are unique and does not assume a product; the counterexample to
+that version is `ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin`. It does not suffice that the
+restriction of `F` to the sublevel set of `x 0` is continuous, not even for a real-valued `F`
+(`ConvexAnalysis.exists_altMin_coe_tendsto_not_isCoordMin`). -/
 theorem IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi [∀ j, MetricSpace (E j)]
     [∀ j, ProperSpace (E j)] (h : IsAltMinRun F x) (hF : LowerSemicontinuous F)
-    (hbot : ∀ z, F z ≠ ⊥) (hc : ContinuousOn F (effectiveDomain F)) {C : ∀ j, Set (E j)}
+    (hbot : ∀ z, F z ≠ ⊥)
+    (hc : ∀ w, F w ≤ F (x 0) → ContinuousWithinAt F (effectiveDomain F) w) {C : ∀ j, Set (E j)}
     (hC : effectiveDomain F = univ.pi C) (h0 : x 0 ∈ effectiveDomain F)
     (hb : Bornology.IsBounded (range x)) (m : ℕ)
-    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 → ∀ z ∈ effectiveDomain F,
-      IsBlockMin F i z → ∀ y, F (Function.update z i y) ≤ F z → y = z i)
-    {z : ∀ j, E j} (hz : MapClusterPt z atTop x) : IsCoordMin F z :=
-  h.isCoordMin_of_mapClusterPt hF hbot h0 hb
-    (fun _ _ hz ↦ hasBlockDecreaseAt_of_eq_pi hc hC hz) m huniq hz
+    {z : ∀ j, E j} (hz : MapClusterPt z atTop x)
+    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 → IsBlockMin F i z →
+      ∀ y, F (Function.update z i y) ≤ F z → y = z i) : IsCoordMin F z :=
+  h.isCoordMin_of_mapClusterPt hF hbot h0 hb (fun _ _ hw ↦
+    hasBlockDecreaseAt_of_eq_pi (fun w' hw' ↦ hc w' (hw'.trans hw)) hC (hw.trans_lt h0)) m hz huniq
 
 end General
 
@@ -724,6 +791,53 @@ theorem hasBlockDecreaseAt_coe_add_sum [∀ j, TopologicalSpace (E j)]
   norm_cast
   linarith
 
+/-- A point whose value is at most a finite one lies in the product of the domains. -/
+private theorem mem_of_coe_add_sum_le (hg : ∀ j y, ⊥ < g j y) {w x : ∀ j, E j}
+    (hx : ∀ j, x j ∈ effectiveDomain (g j))
+    (h : (f w : EReal) + ∑ j, g j (w j) ≤ (f x : EReal) + ∑ j, g j (x j)) (j : Fin p) :
+    w j ∈ effectiveDomain (g j) := by
+  have h1 : w ∈ effectiveDomain fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j) :=
+    h.trans_lt (by rw [coe_add_sum_eq_coe hg hx]; exact EReal.coe_lt_top _)
+  rw [effectiveDomain_coe_add_sum hg] at h1
+  exact h1 j (mem_univ j)
+
+/-- **Limit points in the composite model**, part of [Beck, Corollary 14.8][Beck]: let `f` be
+continuous on the product of the domains of the lower semicontinuous functions `g j`, let
+`F = f + ∑ g j` be lower semicontinuous, and let `x` be a bounded run. A cluster point `z` of `x` is
+a coordinate-wise minimum if at `z` the minimizers in the blocks other than `m` and `m + 1` are
+unique. The `g j` need not be convex or continuous on their domains. For the stationarity of `z` see
+`ConvexAnalysis.IsAltMinRun.hasSubgradientAt_of_mapClusterPt`. -/
+theorem IsAltMinRun.isCoordMin_coe_add_sum_of_mapClusterPt [∀ j, MetricSpace (E j)]
+    [∀ j, ProperSpace (E j)] {x : ℕ → ∀ j, E j}
+    (h : IsAltMinRun (fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j)) x)
+    (hf : ContinuousOn f (univ.pi fun j ↦ effectiveDomain (g j)))
+    (hgl : ∀ j, LowerSemicontinuous (g j)) (hbot : ∀ j y, ⊥ < g j y)
+    (hF : LowerSemicontinuous fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j))
+    (h0 : ∀ j, x 0 j ∈ effectiveDomain (g j)) (hb : Bornology.IsBounded (range x)) (m : ℕ)
+    {z : ∀ j, E j} (hz : MapClusterPt z atTop x)
+    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 → ∀ y,
+      IsMinOn (fun w ↦ (f (Function.update z i w) : EReal) + g i w) univ (z i) →
+      IsMinOn (fun w ↦ (f (Function.update z i w) : EReal) + g i w) univ y → y = z i) :
+    IsCoordMin (fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j)) z := by
+  have hD := effectiveDomain_coe_add_sum (f := f) hbot
+  have h0' : x 0 ∈ effectiveDomain fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j) := by
+    rw [hD]
+    exact fun j _ ↦ h0 j
+  have hz' : ∀ j, z j ∈ effectiveDomain (g j) := mem_of_coe_add_sum_le hbot h0
+    (((hF.isClosed_preimage _).mem_of_mapClusterPt hz
+      (.of_forall fun k ↦ h.antitone (Nat.zero_le k)) : _ ≤ _))
+  refine h.isCoordMin_of_mapClusterPt hF (fun z ↦ ne_bot_coe_add_sum hbot z) h0' hb
+    (fun i w hw ↦ hasBlockDecreaseAt_coe_add_sum hf hgl hbot (mem_of_coe_add_sum_le hbot h0 hw) i)
+    m hz (fun i h1 h2 hmin y hy ↦ ?_)
+  have h3 := (isBlockMin_coe_add_sum_iff hbot hz' i).1 hmin
+  refine huniq i h1 h2 y h3 (isMinOn_univ_iff.2 fun v ↦ le_trans ?_ (isMinOn_univ_iff.1 h3 v))
+  obtain ⟨c, hc⟩ := exists_sum_update hbot hz' i
+  have h4 := hc (z i)
+  rw [Function.update_eq_self] at h4
+  simp only [hc, h4, ← add_assoc] at hy
+  simp only [Function.update_eq_self]
+  exact (addOrderIso c).le_iff_le.1 hy
+
 variable [∀ j, NormedAddCommGroup (E j)] [∀ j, NormedSpace ℝ (E j)]
 
 /-- **First-order condition in one block**: if `x` is minimal for `f + ∑ g j` in the block `i`,
@@ -751,8 +865,9 @@ theorem IsBlockMin.le_add (hg : ∀ j, ConvexFun (g j)) (hbot : ∀ j y, ⊥ < g
   exact le_add_of_isMinOn_coe_add (hg i) ⟨hbot i, x i, hx i⟩ h2 h1 y
 
 /-- **A coordinate-wise minimum is a minimum for convex `f` that is differentiable at the point**
-(within the domain) and convex `g j`; see [Beck, Lemma 14.7][Beck] and the convexity of `f`. For
-nonsmooth `f` this is false, see `ConvexAnalysis.isCoordMin_absAltMin`. -/
+(within the domain) and convex `g j`. For nonsmooth `f` this is false, see
+`ConvexAnalysis.isCoordMin_absAltMin`. Without convexity of `f` the point is stationary, see
+`ConvexAnalysis.IsCoordMin.hasSubgradientAt`. -/
 theorem IsCoordMin.isMinOn (hf : ConvexOn ℝ (univ.pi fun j ↦ effectiveDomain (g j)) f)
     (hg : ∀ j, ConvexFun (g j)) (hbot : ∀ j y, ⊥ < g j y) {x : ∀ j, E j}
     (hf' : DifferentiableWithinAt ℝ f (univ.pi fun j ↦ effectiveDomain (g j)) x)
@@ -861,7 +976,7 @@ theorem IsAltMinRun.isMinOn_of_mapClusterPt [∀ j, ProperSpace (E j)] {x : ℕ 
   obtain ⟨hdom, A⟩ := h.isBlockMin_of_tendsto hF
     (fun z ↦ ne_bot_coe_add_sum hbot z) (by rw [hD]; exact fun j _ ↦ h0 j)
     (fun i z hz ↦ hasBlockDecreaseAt_coe_add_sum hf'.continuousOn hgl hbot
-      (fun j ↦ by rw [hD] at hz; exact hz j (mem_univ j)) i)
+      (mem_of_coe_add_sum_le hbot h0 hz) i)
     (hφ.tendsto_atTop.comp hφ₁.tendsto_atTop) (hlim.comp hφ₁.tendsto_atTop) hb1
   simp only [hD] at hdom
   -- minimality in the block `i` is passed from the limit after `i` updates down to `z`
@@ -891,40 +1006,7 @@ theorem IsAltMinRun.isMinOn_of_mapClusterPt [∀ j, ProperSpace (E j)] {x : ℕ 
   refine IsCoordMin.isMinOn hf hg hbot (hf' z hzD) ⟨by rwa [hD], fun i ↦ ?_⟩
   simpa using key i i 0 (by simp)
 
-omit [∀ j, NormedSpace ℝ (E j)] in
-/-- **Limit points in the composite model** (see [Beck, Corollary 14.8][Beck]): if `f` is continuous
-on the product of the domains of the lower semicontinuous functions `g j`, `F = f + ∑ g j` is lower
-semicontinuous, and the minimizers in all blocks other than `m` and `m + 1` are unique, then every
-cluster point of a bounded run is a coordinate-wise minimum. Stationarity follows with
-`ConvexAnalysis.IsBlockMin.le_add` or `ConvexAnalysis.IsCoordMin.hasSubgradientAt`. The `g j` need
-not be convex or continuous on their domains. -/
-theorem IsAltMinRun.isCoordMin_coe_add_sum_of_mapClusterPt [∀ j, ProperSpace (E j)]
-    {x : ℕ → ∀ j, E j}
-    (h : IsAltMinRun (fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j)) x)
-    (hf : ContinuousOn f (univ.pi fun j ↦ effectiveDomain (g j)))
-    (hgl : ∀ j, LowerSemicontinuous (g j)) (hbot : ∀ j y, ⊥ < g j y)
-    (hF : LowerSemicontinuous fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j))
-    (h0 : ∀ j, x 0 j ∈ effectiveDomain (g j)) (hb : Bornology.IsBounded (range x)) (m : ℕ)
-    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 →
-      ∀ z : ∀ j, E j, (∀ j, z j ∈ effectiveDomain (g j)) → ∀ y,
-        IsMinOn (fun w ↦ (f (Function.update z i w) : EReal) + g i w) univ (z i) →
-        IsMinOn (fun w ↦ (f (Function.update z i w) : EReal) + g i w) univ y → y = z i)
-    {z : ∀ j, E j} (hz : MapClusterPt z atTop x) :
-    IsCoordMin (fun y : ∀ j, E j ↦ (f y : EReal) + ∑ j, g j (y j)) z := by
-  have hD := effectiveDomain_coe_add_sum (f := f) hbot
-  refine h.isCoordMin_of_mapClusterPt hF (fun z ↦ ne_bot_coe_add_sum hbot z)
-    (by rw [hD]; exact fun j _ ↦ h0 j) hb (fun i z hz ↦ hasBlockDecreaseAt_coe_add_sum hf hgl hbot
-      (fun j ↦ by rw [hD] at hz; exact hz j (mem_univ j)) i) m (fun i h1 h2 w hw hmin y hy ↦ ?_) hz
-  rw [hD] at hw
-  have hw' : ∀ j, w j ∈ effectiveDomain (g j) := fun j ↦ hw j (mem_univ j)
-  have h3 := (isBlockMin_coe_add_sum_iff hbot hw' i).1 hmin
-  refine huniq i h1 h2 w hw' y h3 (isMinOn_univ_iff.2 fun v ↦ le_trans ?_ (isMinOn_univ_iff.1 h3 v))
-  obtain ⟨c, hc⟩ := exists_sum_update hbot hw' i
-  have h4 := hc (w i)
-  rw [Function.update_eq_self] at h4
-  simp only [hc, h4, ← add_assoc] at hy
-  simp only [Function.update_eq_self]
-  exact (addOrderIso c).le_iff_le.1 hy
+
 end Composite
 
 section Hilbert
@@ -975,6 +1057,56 @@ theorem IsCoordMin.hasSubgradientAt (hg : ∀ j, ConvexFun (g j)) (hbot : ∀ j 
       rw [add_assoc, ← EReal.coe_add, PiLp.neg_apply, inner_neg_right, real_inner_comm,
         add_neg_cancel, EReal.coe_zero, add_zero]
 
+/-- **Limit points in the composite model are stationary** [Beck, Corollary 14.8][Beck]: let
+`F = f + ∑ g j` be lower semicontinuous with convex lower semicontinuous `g j`, let `f` be
+continuous on the product of their domains, and let `x` be a bounded run. If `f` has the gradient
+`u` at the cluster point `z` of `x`, and if at `z` the minimizers in the blocks other than `m` and
+`m + 1` are unique, then `-u ∈ ∂(∑ g j) z`. [Beck] assumes uniqueness in every block at every point
+of the domain, and that the `g j` are continuous on their domains. -/
+theorem IsAltMinRun.hasSubgradientAt_of_mapClusterPt [∀ j, ProperSpace (E j)] {x : ℕ → PiLp 2 E}
+    (h : IsAltMinRun (fun y : ∀ j, E j ↦ (f (toLp 2 y) : EReal) + ∑ j, g j (y j))
+      fun k ↦ ofLp (x k))
+    (hf : ContinuousOn f {y | ∀ j, y j ∈ effectiveDomain (g j)}) (hg : ∀ j, ConvexFun (g j))
+    (hgl : ∀ j, LowerSemicontinuous (g j)) (hbot : ∀ j y, ⊥ < g j y)
+    (hF : LowerSemicontinuous fun y : PiLp 2 E ↦ (f y : EReal) + ∑ j, g j (y j))
+    (h0 : ∀ j, x 0 j ∈ effectiveDomain (g j)) (hb : Bornology.IsBounded (range x)) (m : ℕ)
+    {z u : PiLp 2 E} (hu : HasGradientAt f u z) (hz : MapClusterPt z atTop x)
+    (huniq : ∀ i : Fin p, (i : ℕ) ≠ m → (i : ℕ) ≠ m + 1 → ∀ y,
+      IsMinOn (fun w ↦ (f (toLp 2 (Function.update (ofLp z) i w)) : EReal) + g i w) univ (z i) →
+      IsMinOn (fun w ↦ (f (toLp 2 (Function.update (ofLp z) i w)) : EReal) + g i w) univ y →
+        y = z i) :
+    HasSubgradientAt (fun y : PiLp 2 E ↦ ∑ j, g j (y j)) (-u) z := by
+  have ht : Continuous (toLp 2 : (∀ j, E j) → PiLp 2 E) := PiLp.continuous_toLp 2 _
+  have ho : Continuous (ofLp : PiLp 2 E → ∀ j, E j) := PiLp.continuous_ofLp 2 _
+  refine IsCoordMin.hasSubgradientAt hg hbot hu ?_
+  refine h.isCoordMin_coe_add_sum_of_mapClusterPt (hf.comp ht.continuousOn fun y hy j ↦
+    hy j (mem_univ j)) hgl hbot (hF.comp ht) h0 ?_ m (hz.continuousAt_comp ho.continuousAt) huniq
+  have := (PiLp.lipschitzWith_ofLp 2 E).isBounded_image hb
+  rwa [← range_comp] at this
+
+omit [∀ j, InnerProductSpace ℝ (E j)] [∀ j, CompleteSpace (E j)] in
+/-- The Cauchy–Schwarz step of the rate: `c i ≤ √((p - 1 - i) S)` gives
+`∑ i, c i ‖v i‖ ≤ √(p (p - 1) / 2) √S ‖v‖`. -/
+private theorem sum_mul_le_sqrt_mul {c : Fin p → ℝ} {S : ℝ} (hS : 0 ≤ S)
+    (hc : ∀ i : Fin p, c i ^ 2 ≤ ((p : ℝ) - 1 - (i : ℕ)) * S) (v : PiLp 2 E) :
+    ∑ i, c i * ‖v i‖ ≤ √((p : ℝ) * (p - 1) / 2) * √S * ‖v‖ := by
+  have hsum : ∀ n : ℕ, ∑ i ∈ Finset.range n, (i : ℝ) = n * (n - 1) / 2 := by
+    intro n
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.sum_range_succ, ih]
+      push_cast
+      ring
+  refine (Real.sum_mul_le_sqrt_mul_sqrt _ _ _).trans ?_
+  rw [← PiLp.norm_sq_eq_of_L2, Real.sqrt_sq (norm_nonneg _), ← Real.sqrt_mul' _ hS]
+  gcongr
+  refine (Finset.sum_le_sum fun i _ ↦ hc i).trans_eq ?_
+  rw [← Finset.sum_mul, Finset.sum_sub_distrib, Fin.sum_univ_eq_sum_range (fun i ↦ (i : ℝ)) p,
+    hsum p]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  ring
+
 /-- A bound for sums over the blocks other than the last one. -/
 private theorem sum_mul_le_of_last_eq_zero {c : ℕ → ℝ} {C : ℝ} (hC : 0 ≤ C)
     (hc : ∀ i, c i ≤ C) (hp : c p = 0) (v : PiLp 2 E) :
@@ -1001,9 +1133,10 @@ private theorem sum_mul_le_of_last_eq_zero {c : ℕ → ℝ} {C : ℝ} (hC : 0 �
 variable {L R : ℝ} {x : ℕ → PiLp 2 E}
 
 /-- The two estimates behind the rate for `p` blocks: for a run with finite values, in real numbers,
-`Φ (x k) - Φ (x (k + 1)) ≥ S / (2 L)` and `Φ (x (k + 1)) - Φ z ≤ C √(p - 1) ‖x (k + 1) - z‖`, where
-`S` is the sum of the squares of the changes of the gradient in the `k`-th cycle, and `C` is any
-bound for the distances of the gradients within the cycle from the last one. -/
+`Φ (x k) - Φ (x (k + 1)) ≥ S / (2 L)` and
+`Φ (x (k + 1)) - Φ z ≤ √(p (p - 1) / 2) √S ‖x (k + 1) - z‖`, where `S` is the sum of the squares of
+the changes of the gradient in the `k`-th cycle; and a bound with the length of the step for the
+start of the recursion. -/
 private theorem altMin_estimates (hf : ConvexOn ℝ univ f) (hf' : ∀ y, HasGradientAt f (f' y) y)
     (hL0 : 0 < L) (hL : ∀ y z, ‖f' y - f' z‖ ≤ L * ‖y - z‖) (hg : ∀ j, ConvexFun (g j))
     (hbot : ∀ j y, ⊥ < g j y)
@@ -1013,7 +1146,7 @@ private theorem altMin_estimates (hf : ConvexOn ℝ univ f) (hf' : ∀ y, HasGra
     (hz : ∀ j, z j ∈ effectiveDomain (g j)) {a : ℕ → ℝ}
     (ha : ∀ k, a k = f (x k) + ∑ j, (g j (x k j)).toReal - (f z + ∑ j, (g j (z j)).toReal)) :
     ∃ S : ℝ, 0 ≤ S ∧ S ≤ 2 * L * (a k - a (k + 1)) ∧
-      a (k + 1) ≤ √((p : ℝ) - 1) * √S * (√((p : ℝ) - 1) * ‖x (k + 1) - z‖) ∧
+      a (k + 1) ≤ √((p : ℝ) * (p - 1) / 2) * √S * ‖x (k + 1) - z‖ ∧
       a (k + 1) ≤ L * ‖x (k + 1) - x k‖ * (√((p : ℝ) - 1) * ‖x (k + 1) - z‖) := by
   classical
   have hD := effectiveDomain_coe_add_sum (f := fun y : ∀ j, E j ↦ f (toLp 2 y)) hbot
@@ -1093,31 +1226,25 @@ private theorem altMin_estimates (hf : ConvexOn ℝ univ f) (hf' : ∀ y, HasGra
     rw [ha]
     linarith
   refine ⟨∑ i ∈ Finset.range p, δ i ^ 2, Finset.sum_nonneg fun _ _ ↦ sq_nonneg _, hsum, ?_, ?_⟩
-  · refine hval.trans (sum_mul_le_of_last_eq_zero
-      (c := fun i ↦ if i = 0 then 0 else ‖f' (x (k + 1)) - f' (w i)‖) (by positivity) (fun i ↦ ?_)
-      (by simp [hwp p le_rfl]) (x (k + 1) - z) |>.trans_eq' (by simp))
-    split_ifs with hi
-    · positivity
-    rcases le_total p i with hip | hip
-    · rw [hwp i hip, sub_self, norm_zero]
-      positivity
-    have h1 : ‖f' (x (k + 1)) - f' (w i)‖ ≤ ∑ t ∈ Finset.Ico 1 p, δ t := by
+  · refine hval.trans (sum_mul_le_sqrt_mul (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+      (fun i ↦ ?_) (x (k + 1) - z))
+    have hip : (i : ℕ) + 1 ≤ p := i.2
+    have h1 : ‖f' (x (k + 1)) - f' (w (i + 1))‖ ≤ ∑ t ∈ Finset.Ico ((i : ℕ) + 1) p, δ t := by
       have h2 := dist_le_Ico_sum_dist (fun t ↦ f' (w t)) hip
       rw [dist_comm, dist_eq_norm, hwp p le_rfl] at h2
-      refine h2.trans ?_
-      simp only [dist_eq_norm]
-      exact Finset.sum_le_sum_of_subset_of_nonneg
-        (Finset.Ico_subset_Ico_left (Nat.one_le_iff_ne_zero.2 hi)) fun _ _ _ ↦ norm_nonneg _
-    refine h1.trans (le_of_sq_le_sq ?_ (by positivity))
-    rw [mul_pow, Real.sq_sqrt (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _), Real.sq_sqrt (by
-      have : (1 : ℝ) ≤ p := by exact_mod_cast (Nat.one_le_iff_ne_zero.2 hi).trans hip
-      linarith)]
-    refine (sq_sum_le_card_mul_sum_sq).trans ?_
-    rw [Nat.card_Ico, Nat.cast_sub ((Nat.one_le_iff_ne_zero.2 hi).trans hip), Nat.cast_one]
-    have : (1 : ℝ) ≤ p := by exact_mod_cast (Nat.one_le_iff_ne_zero.2 hi).trans hip
-    refine mul_le_mul_of_nonneg_left ?_ (by linarith)
-    exact Finset.sum_le_sum_of_subset_of_nonneg
-      (fun t ht ↦ Finset.mem_range.2 (Finset.mem_Ico.1 ht).2) fun _ _ _ ↦ sq_nonneg _
+      simpa only [dist_eq_norm] using h2
+    calc ‖f' (x (k + 1)) - f' (w (i + 1))‖ ^ 2 ≤ (∑ t ∈ Finset.Ico ((i : ℕ) + 1) p, δ t) ^ 2 := by
+          gcongr
+      _ ≤ _ := sq_sum_le_card_mul_sum_sq
+      _ = ((p : ℝ) - 1 - (i : ℕ)) * ∑ t ∈ Finset.Ico ((i : ℕ) + 1) p, δ t ^ 2 := by
+          rw [Nat.card_Ico, Nat.cast_sub hip]
+          push_cast
+          ring
+      _ ≤ _ := by
+          have : ((i : ℕ) : ℝ) + 1 ≤ p := by exact_mod_cast hip
+          refine mul_le_mul_of_nonneg_left ?_ (by linarith)
+          exact Finset.sum_le_sum_of_subset_of_nonneg
+            (fun t ht ↦ Finset.mem_range.2 (Finset.mem_Ico.1 ht).2) fun _ _ _ ↦ sq_nonneg _
   · refine hval.trans (sum_mul_le_of_last_eq_zero (c := fun i ↦ ‖f' (x (k + 1)) - f' (w i)‖)
       (by positivity) (fun i ↦ ?_) (by simp [hwp p le_rfl]) (x (k + 1) - z))
     refine (hL _ _).trans ?_
@@ -1130,32 +1257,34 @@ private theorem altMin_estimates (hf : ConvexOn ℝ univ f) (hf' : ∀ y, HasGra
     · simp
     · rfl
 
+private theorem mul_sub_one_nonneg (p : ℕ) : 0 ≤ (p : ℝ) * (p - 1) := by
+  rcases p with _ | q
+  · simp
+  · push_cast
+    rw [add_sub_cancel_right]
+    positivity
+
 private theorem altMin_recursion {p : ℕ} {a₀ a₁ S d : ℝ} (hR : d ≤ R) (hd : 0 ≤ d) (hS : 0 ≤ S)
-    (h1 : S ≤ 2 * L * (a₀ - a₁))
-    (h2 : a₁ ≤ √((p : ℝ) - 1) * √S * (√((p : ℝ) - 1) * d)) (h : 0 ≤ a₁) :
-    a₁ ^ 2 ≤ 2 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 * (a₀ - a₁) := by
-  have h3 : √((p : ℝ) - 1) ^ 4 ≤ ((p : ℝ) - 1) ^ 2 := by
-    rcases le_total 0 ((p : ℝ) - 1) with hp | hp
-    · rw [show √((p : ℝ) - 1) ^ 4 = (√((p : ℝ) - 1) ^ 2) ^ 2 by ring, Real.sq_sqrt hp]
-    · rw [Real.sqrt_eq_zero_of_nonpos hp]
-      simpa using sq_nonneg _
+    (h1 : S ≤ 2 * L * (a₀ - a₁)) (h2 : a₁ ≤ √((p : ℝ) * (p - 1) / 2) * √S * d) (h : 0 ≤ a₁) :
+    a₁ ^ 2 ≤ L * (p * (p - 1)) * R ^ 2 * (a₀ - a₁) := by
+  have hp := mul_sub_one_nonneg p
   have h4 : 0 ≤ 2 * L * (a₀ - a₁) := hS.trans h1
-  calc a₁ ^ 2 ≤ (√((p : ℝ) - 1) * √S * (√((p : ℝ) - 1) * d)) ^ 2 := by gcongr
-    _ = √((p : ℝ) - 1) ^ 4 * (S * d ^ 2) := by
-      rw [show (√((p : ℝ) - 1) * √S * (√((p : ℝ) - 1) * d)) ^ 2
-        = √((p : ℝ) - 1) ^ 4 * (√S ^ 2 * d ^ 2) by ring, Real.sq_sqrt hS]
-    _ ≤ ((p : ℝ) - 1) ^ 2 * ((2 * L * (a₀ - a₁)) * R ^ 2) := by gcongr
+  calc a₁ ^ 2 ≤ (√((p : ℝ) * (p - 1) / 2) * √S * d) ^ 2 := by gcongr
+    _ = (p : ℝ) * (p - 1) / 2 * (S * d ^ 2) := by
+      rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt hS]
+      ring
+    _ ≤ (p : ℝ) * (p - 1) / 2 * ((2 * L * (a₀ - a₁)) * R ^ 2) := by gcongr
     _ = _ := by ring
 
 /-- **The `O(1 / k)` rate of alternating minimization for `p` blocks** [Beck, Theorem 14.11][Beck],
 with a better constant and for every comparison point: let `f` be convex with an `L`-Lipschitz
 gradient on a product of `p` Hilbert spaces, `g j` convex and never `⊥`, and `x` a run for
 `F = f + ∑ g j` from a point with a finite value. If all iterates have distance at most `R` from
-`z`, then `F (x (k + 1)) ≤ F z + 4 L (p - 1)² R² / (k + 2)`.
+`z`, then `F (x (k + 1)) ≤ F z + 2 L p (p - 1) R² / (k + 2)`.
 
 [Beck] has for a minimizer `z` and `k ≥ 2` the bound
 `max ((1 / 2)^((k - 1) / 2) (F (x 0) - F z)) (8 L p² R² / (k - 1))` of the `k`-th iterate. The first
-term is not needed, since already `F (x 1) - F z ≤ 2 L (p - 1)² R²`. For `p = 1` one step gives a
+term is not needed, since already `F (x 1) - F z ≤ L p (p - 1) R²`. For `p = 1` one step gives a
 minimizer. A bound `R` for the sublevel set of `x 0`, as in [Beck], applies to the run by
 `ConvexAnalysis.IsAltMinRun.antitone`. -/
 theorem IsAltMinRun.apply_succ_le_add (hf : ConvexOn ℝ univ f)
@@ -1166,7 +1295,7 @@ theorem IsAltMinRun.apply_succ_le_add (hf : ConvexOn ℝ univ f)
       fun k ↦ ofLp (x k))
     (h0 : ∀ j, x 0 j ∈ effectiveDomain (g j)) {z : PiLp 2 E} (hR : ∀ k, ‖x k - z‖ ≤ R) (k : ℕ) :
     (f (x (k + 1)) : EReal) + ∑ j, g j (x (k + 1) j) ≤
-      (f z + ∑ j, g j (z j)) + (4 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 / (k + 2) : ℝ) := by
+      (f z + ∑ j, g j (z j)) + (2 * L * (p * (p - 1)) * R ^ 2 / (k + 2) : ℝ) := by
   have hD := effectiveDomain_coe_add_sum (f := fun y : ∀ j, E j ↦ f (toLp 2 y)) hbot
   have hxk : ∀ k j, x k j ∈ effectiveDomain (g j) := fun k j ↦ by
     have := h.mem_effectiveDomain (by rw [hD]; exact fun j _ ↦ h0 j) k
@@ -1186,27 +1315,31 @@ theorem IsAltMinRun.apply_succ_le_add (hf : ConvexOn ℝ univ f)
   set a : ℕ → ℝ := fun k ↦
     f (x k) + ∑ j, (g j (x k j)).toReal - (f z + ∑ j, (g j (z j)).toReal) with ha
   have key := fun k ↦ altMin_estimates hf hf' hL0 hL hg hbot h h0 k hz (a := a) fun _ ↦ rfl
-  have hγ : 0 ≤ 2 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 := by positivity
-  have h1 : a 1 ≤ 2 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 := by
+  have hp := mul_sub_one_nonneg p
+  have hγ : 0 ≤ L * ((p : ℝ) * (p - 1)) * R ^ 2 := by positivity
+  have h1 : a 1 ≤ L * ((p : ℝ) * (p - 1)) * R ^ 2 := by
     obtain ⟨S, -, -, -, h1⟩ := key 0
     have h2 : ‖x (0 + 1) - x 0‖ ≤ 2 * R := by
       have := norm_sub_le_norm_sub_add_norm_sub (x (0 + 1)) z (x 0)
       rw [norm_sub_rev z] at this
       linarith [hR 0, hR (0 + 1)]
-    have h3 : √((p : ℝ) - 1) ≤ ((p : ℝ) - 1) ^ 2 := by
+    have h3 : 2 * √((p : ℝ) - 1) ≤ p * (p - 1) := by
       rcases p with _ | _ | q
       · simp [Real.sqrt_eq_zero_of_nonpos]
       · simp
-      · have h4 : (1 : ℝ) ≤ ((q + 1 + 1 : ℕ) : ℝ) - 1 := by
+      · have h4 : (0 : ℝ) ≤ q := q.cast_nonneg
+        have h5 : √(((q + 1 + 1 : ℕ) : ℝ) - 1) ≤ q + 1 := by
+          refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
           push_cast
-          linarith [(q.cast_nonneg : (0 : ℝ) ≤ q)]
-        refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-        exact (le_self_pow₀ h4 (by norm_num : 4 ≠ 0)).trans_eq (by ring)
-    calc a 1 ≤ L * (2 * R) * (((p : ℝ) - 1) ^ 2 * R) := by
+          nlinarith
+        push_cast at h5 ⊢
+        nlinarith
+    calc a 1 ≤ L * (2 * R) * (√((p : ℝ) - 1) * R) := by
           refine h1.trans ?_
           gcongr
           exact hR _
-      _ = _ := by ring
+      _ = L * (2 * √((p : ℝ) - 1)) * R ^ 2 := by ring
+      _ ≤ _ := by gcongr
   have h2 := le_div_of_sq_succ_le_mul_sub (a := fun k ↦ a (k + 1)) hγ h1 (fun k hk ↦ by
     obtain ⟨S, hS, hS1, hS2, -⟩ := key (k + 1)
     exact altMin_recursion (hR _) (norm_nonneg _) hS hS1 hS2 hk) k
@@ -1215,14 +1348,14 @@ theorem IsAltMinRun.apply_succ_le_add (hf : ConvexOn ℝ univ f)
   simp only [toLp_ofLp] at h3 h4
   rw [h3, h4, ← EReal.coe_add, EReal.coe_le_coe_iff]
   simp only [ha] at h2
-  have h5 : 2 * (2 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2) / ((k : ℝ) + 2)
-      = 4 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 / (k + 2) := by ring
+  have h5 : 2 * (L * ((p : ℝ) * (p - 1)) * R ^ 2) / ((k : ℝ) + 2)
+      = 2 * L * (p * (p - 1)) * R ^ 2 / (k + 2) := by ring
   linarith
 
 /-- **The rate for `p` blocks with the distance to the set of minimizers** (variant of [Beck,
 Theorem 14.11][Beck]): in `ConvexAnalysis.IsAltMinRun.apply_succ_le_add` let the comparison point
 depend on the iterate: for each `k` there is a point `z` with `F z ≤ m` and `‖x (k + 1) - z‖ ≤ R`.
-Then `F (x k) ≤ m + max ((1 / 2)^(k / 2) (F (x 0) - m)) (8 L (p - 1)² R² / (k + 2))`. With the
+Then `F (x k) ≤ m + max ((1 / 2)^(k / 2) (F (x 0) - m)) (4 L p (p - 1) R² / (k + 2))`. With the
 minimum `m`, the number `R` bounds the distances of the iterates to the set of minimizers, which can
 be unbounded. -/
 theorem IsAltMinRun.apply_le_add_max (hf : ConvexOn ℝ univ f)
@@ -1235,7 +1368,7 @@ theorem IsAltMinRun.apply_le_add_max (hf : ConvexOn ℝ univ f)
     (hR : ∀ k, ∃ z : PiLp 2 E, (f z : EReal) + ∑ j, g j (z j) ≤ m ∧ ‖x (k + 1) - z‖ ≤ R) (k : ℕ) :
     (f (x k) : EReal) + ∑ j, g j (x k j) ≤ (m + max ((1 / 2 : ℝ) ^ ((k : ℝ) / 2) *
       (((f (x 0) : EReal) + ∑ j, g j (x 0 j)).toReal - m))
-      (8 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 / (k + 2)) : ℝ) := by
+      (4 * L * (p * (p - 1)) * R ^ 2 / (k + 2)) : ℝ) := by
   have hD := effectiveDomain_coe_add_sum (f := fun y : ∀ j, E j ↦ f (toLp 2 y)) hbot
   have hxk : ∀ k j, x k j ∈ effectiveDomain (g j) := fun k j ↦ by
     have := h.mem_effectiveDomain (by rw [hD]; exact fun j _ ↦ h0 j) k
@@ -1251,7 +1384,8 @@ theorem IsAltMinRun.apply_le_add_max (hf : ConvexOn ℝ univ f)
     rw [hco, hco, EReal.coe_le_coe_iff] at this
     simp only [ha]
     linarith
-  have h2 := le_max_of_sq_succ_le_mul_sub (γ := 2 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2) (by positivity)
+  have hp := mul_sub_one_nonneg p
+  have h2 := le_max_of_sq_succ_le_mul_sub (γ := L * (p * (p - 1)) * R ^ 2) (by positivity)
     hanti (fun k hk ↦ by
       obtain ⟨z, hzm, hzR⟩ := hR k
       have hz : ∀ j, z j ∈ effectiveDomain (g j) := by
@@ -1273,8 +1407,8 @@ theorem IsAltMinRun.apply_le_add_max (hf : ConvexOn ℝ univ f)
         linarith) k
   rw [hco k, hco 0, EReal.toReal_coe, EReal.coe_le_coe_iff]
   simp only [ha] at h2
-  rw [show 4 * (2 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2) / ((k : ℝ) + 2)
-    = 8 * L * ((p : ℝ) - 1) ^ 2 * R ^ 2 / (k + 2) by ring] at h2
+  rw [show 4 * (L * ((p : ℝ) * (p - 1)) * R ^ 2) / ((k : ℝ) + 2)
+    = 4 * L * (p * (p - 1)) * R ^ 2 / (k + 2) by ring] at h2
   linarith
 
 end Hilbert
@@ -1303,6 +1437,31 @@ theorem IsAltMinPairRun.antitone {F : E₁ × E₂ → EReal} {u : ℕ → E₁}
     (h : IsAltMinPairRun F u v) : Antitone fun k ↦ F (u k, v k) :=
   antitone_nat_of_succ_le fun k ↦ (isMinOn_univ_iff.1 (h k).2 (v k)).trans
     (isMinOn_univ_iff.1 (h k).1 (u k))
+
+/-- A run for two blocks without its first `n` steps is a run. For `n ≥ 1` its start is minimal in
+the second block, since `v (k + 1)` minimizes `F (u (k + 1), ·)`. -/
+theorem IsAltMinPairRun.shift {F : E₁ × E₂ → EReal} {u : ℕ → E₁} {v : ℕ → E₂}
+    (h : IsAltMinPairRun F u v) (n : ℕ) :
+    IsAltMinPairRun F (fun k ↦ u (k + n)) fun k ↦ v (k + n) := by
+  intro k
+  simpa only [Nat.add_right_comm] using h (k + n)
+
+/-- **Constrained problems with two blocks**: sequences in `C` and `D` for which `u (k + 1)`
+minimizes the real function `f (·, v k)` over `C` and `v (k + 1)` minimizes `f (u (k + 1), ·)` over
+`D` are a run for `f + ι_C + ι_D`. -/
+theorem isAltMinPairRun_coe_add_convexIndicator {f : E₁ × E₂ → ℝ} {C : Set E₁} {D : Set E₂}
+    {u : ℕ → E₁} {v : ℕ → E₂} (hu : ∀ k, u k ∈ C) (hv : ∀ k, v k ∈ D)
+    (h₁ : ∀ k, ∀ a ∈ C, f (u (k + 1), v k) ≤ f (a, v k))
+    (h₂ : ∀ k, ∀ b ∈ D, f (u (k + 1), v (k + 1)) ≤ f (u (k + 1), b)) :
+    IsAltMinPairRun (fun q ↦ (f q : EReal) + (convexIndicator C q.1 + convexIndicator D q.2))
+      u v := by
+  refine fun k ↦ ⟨isMinOn_univ_iff.2 fun a ↦ ?_, isMinOn_univ_iff.2 fun b ↦ ?_⟩
+  · by_cases ha : a ∈ C
+    · simpa [hu, hv, ha] using h₁ k a ha
+    · simp [hv, ha]
+  · by_cases hb : b ∈ D
+    · simpa [hu, hv, hb] using h₂ k b hb
+    · simp [hu, hb]
 
 /-- **Runs for two blocks exist** if the block problems have solutions. The start `v 0` is a
 minimizer for `u 0`, as the rate with the constant of the first block requires. -/
@@ -1595,7 +1754,11 @@ start `v 0` is a minimizer for `u 0`. If for every `k` there is a `z` with `F z 
 minimizers `max ((1 / 2)^((k - 1) / 2) (F (x 0) - F_opt)) (8 min L₁ L₂ R² / (k - 1))` for the `k`-th
 iterate, in Euclidean spaces. Here `m` can be the minimum and `R₁`, `R₂` bounds for the distances to
 minimizers that depend on `k`. The proof compares the exact step in one block with a step towards
-`z`; it uses no gradient mapping. -/
+`z`; it uses no gradient mapping.
+
+[Beck] assumes the same about the start `v 0`. For a run from any other start, apply the theorem to
+`h.shift 1` (`ConvexAnalysis.IsAltMinPairRun.shift`) with `(h 0).2` for `hv0`; this gives the bound
+for the iterate `k + 2`. -/
 theorem IsAltMinPairRun.apply_succ_le_add
     (hf : ConvexOn ℝ (effectiveDomain g₁ ×ˢ effectiveDomain g₂) f)
     (hf' : ∀ q ∈ effectiveDomain g₁ ×ˢ effectiveDomain g₂,
@@ -1620,6 +1783,85 @@ theorem IsAltMinPairRun.apply_succ_le_add
     (fun k ↦ (hR k).imp fun _ hz ↦ ⟨hz.1, hz.2.2⟩) k
   rcases min_choice (L₁ * R₁ ^ 2) (L₂ * R₂ ^ 2) with hm | hm <;> rw [hm]
   exacts [h1, h2]
+
+/-- **Two-block least squares over convex sets** (special case of [Beck, Theorem 14.15][Beck], with
+a better constant): let `C`, `D` be convex sets in normed spaces and `A`, `B` continuous linear
+maps to an inner product space, and let `(u, v)` be a run of alternating minimization for
+`½ ‖A a + B b - c‖²` over `C × D` whose start `v 0` is a minimizer over `D` for `u 0`. If for every
+`k` there are `a ∈ C`, `b ∈ D` with value at most `m`, `‖u k - a‖ ≤ R₁` and `‖v k - b‖ ≤ R₂`, then
+`½ ‖A u (k + 1) + B v (k + 1) - c‖² ≤ m + 2 min (‖A‖² R₁²) (‖B‖² R₂²) / (k + 4)`. -/
+theorem altMin_half_norm_sq_le {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G]
+    (A : E₁ →L[ℝ] G) (B : E₂ →L[ℝ] G) (c : G) {C : Set E₁} {D : Set E₂} (hC : Convex ℝ C)
+    (hD : Convex ℝ D) (hu : ∀ k, u k ∈ C) (hv : ∀ k, v k ∈ D)
+    (h₁ : ∀ k, ∀ a ∈ C, ‖A (u (k + 1)) + B (v k) - c‖ ≤ ‖A a + B (v k) - c‖)
+    (h₂ : ∀ k, ∀ b ∈ D, ‖A (u k) + B (v k) - c‖ ≤ ‖A (u k) + B b - c‖)
+    (hR : ∀ k, ∃ a ∈ C, ∃ b ∈ D, ‖A a + B b - c‖ ^ 2 / 2 ≤ m ∧ ‖u k - a‖ ≤ R₁ ∧ ‖v k - b‖ ≤ R₂)
+    (k : ℕ) :
+    ‖A (u (k + 1)) + B (v (k + 1)) - c‖ ^ 2 / 2 ≤
+      m + 2 * min (‖A‖ ^ 2 * R₁ ^ 2) (‖B‖ ^ 2 * R₂ ^ 2) / (k + 4) := by
+  set T : E₁ × E₂ →L[ℝ] G := A.coprod B with hT
+  have hTa : ∀ q : E₁ × E₂, T q = A q.1 + B q.2 := fun q ↦ by simp [hT]
+  set f : E₁ × E₂ → ℝ := fun q ↦ ‖A q.1 + B q.2 - c‖ ^ 2 / 2 with hf
+  set f' : E₁ × E₂ → E₁ × E₂ →L[ℝ] ℝ := fun q ↦ (innerSL ℝ (A q.1 + B q.2 - c)).comp T with hf'
+  have hder : ∀ q, HasFDerivAt f (f' q) q := fun q ↦ by
+    have h1 := ((T.hasFDerivAt (x := q)).sub_const c).norm_sq.mul_const (1 / 2 : ℝ)
+    refine (h1.congr_fderiv ?_).congr_of_eventuallyEq (.of_forall fun z ↦ ?_)
+    · ext w <;> simp [hf', hTa]
+    · simp only [hf, hTa]
+      ring
+  have hconv : ConvexOn ℝ univ f := by
+    have h1 : ConvexOn ℝ univ fun w : G ↦ ‖w - c‖ ^ 2 := by
+      have := ((convexOn_norm (convex_univ (𝕜 := ℝ) (E := G))).translate_left (-c)).pow
+        (fun _ _ ↦ norm_nonneg _) 2
+      refine this.congr fun w _ ↦ ?_
+      simp [sub_eq_add_neg]
+    have h2 := (h1.comp_linearMap (T : E₁ × E₂ →ₗ[ℝ] G)).smul (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    refine h2.congr fun q _ ↦ ?_
+    simp [hf, hTa]
+    ring
+  have hsq : ∀ {a b : ℝ}, 0 ≤ a → a ≤ b → a ^ 2 / 2 ≤ b ^ 2 / 2 := fun ha h ↦ by gcongr
+  have hrun : IsAltMinPairRun
+      (fun q ↦ (f q : EReal) + (convexIndicator C q.1 + convexIndicator D q.2)) u v :=
+    isAltMinPairRun_coe_add_convexIndicator hu hv (fun k a ha ↦ hsq (norm_nonneg _) (h₁ k a ha))
+      fun k b hb ↦ hsq (norm_nonneg _) (h₂ (k + 1) b hb)
+  have key := hrun.apply_succ_le_add (L₁ := ‖A‖ ^ 2) (L₂ := ‖B‖ ^ 2) (R₁ := R₁) (R₂ := R₂) (m := m)
+    (hconv.subset (subset_univ _) (by simpa using hC.prod hD))
+    (fun q _ ↦ (hder q).hasFDerivWithinAt) (convexFun_convexIndicator_iff.2 hC)
+    (convexFun_convexIndicator_iff.2 hD) (fun _ ↦ (convexIndicator_ne_bot _ _).bot_lt)
+    (fun _ ↦ (convexIndicator_ne_bot _ _).bot_lt) (by positivity) ?_ (by positivity) ?_
+    (by simpa using ⟨hu 0, hv 0⟩) ?_ ?_ k
+  · simp only [convexIndicator_of_mem (hu _), convexIndicator_of_mem (hv _), add_zero] at key
+    exact EReal.coe_le_coe_iff.1 key
+  · intro a _ a' _ b _
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+    have h1 : ((f' (a, b)).comp (ContinuousLinearMap.inl ℝ E₁ E₂)
+        - (f' (a', b)).comp (ContinuousLinearMap.inl ℝ E₁ E₂)) w = ⟪A (a - a'), A w⟫_ℝ := by
+      simp [hf', hTa, ← inner_sub_left]
+    rw [h1]
+    calc ‖⟪A (a - a'), A w⟫_ℝ‖ ≤ ‖A (a - a')‖ * ‖A w‖ := norm_inner_le_norm _ _
+      _ ≤ (‖A‖ * ‖a - a'‖) * (‖A‖ * ‖w‖) := by
+        gcongr
+        exacts [A.le_opNorm _, A.le_opNorm _]
+      _ = _ := by ring
+  · intro a _ b _ b' _
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
+    have h1 : ((f' (a, b)).comp (ContinuousLinearMap.inr ℝ E₁ E₂)
+        - (f' (a, b')).comp (ContinuousLinearMap.inr ℝ E₁ E₂)) w = ⟪B (b - b'), B w⟫_ℝ := by
+      simp [hf', hTa, ← inner_sub_left]
+    rw [h1]
+    calc ‖⟪B (b - b'), B w⟫_ℝ‖ ≤ ‖B (b - b')‖ * ‖B w‖ := norm_inner_le_norm _ _
+      _ ≤ (‖B‖ * ‖b - b'‖) * (‖B‖ * ‖w‖) := by
+        gcongr
+        exacts [B.le_opNorm _, B.le_opNorm _]
+      _ = _ := by ring
+  · refine isMinOn_univ_iff.2 fun b ↦ ?_
+    by_cases hb : b ∈ D
+    · simpa [hu, hv, hb] using hsq (norm_nonneg _) (h₂ 0 b hb)
+    · simp [hu, hb]
+  · intro k
+    obtain ⟨a, ha, b, hb, hm, hRa, hRb⟩ := hR k
+    refine ⟨(a, b), ?_, hRa, hRb⟩
+    simpa [ha, hb] using hm
 
 end TwoBlocks
 

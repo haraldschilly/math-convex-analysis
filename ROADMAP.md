@@ -4984,14 +4984,18 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
 - [x] E. alternating minimization ([Beck, Chapter 14]). Done (2026-12-26), two files.
   `AlternatingMinimization.lean`: runs as a predicate on iterates, runs exist (**Lemma 14.1**), coordinate-wise minima
   (Definition 14.2). **Theorem 14.3 is false as printed**, also for convex functions (`FINDINGS.md`); proved under
-  `HasBlockDecreaseAt`, which holds for functions continuous on a product domain, with two consecutive blocks exempt from
-  uniqueness. The composite model: **Lemma 14.7, Corollary 14.8, Theorem 14.9**, not affected. The rates: **Theorem 14.11** for
-  `p` blocks, **Theorem 14.15** for two blocks in normed spaces, with better constants and for every comparison point.
-  The recursions behind them ([Beck, Lemma 11.17]) are in `NonEuclideanGradient.lean`.
-  `AlternatingMinimizationExamples.lean`: a convex counterexample to Theorem 14.3 and one with scalar blocks, **Example 14.4**
-  (Powell) with all iterates in closed form, **Example 14.5**.
+  `HasBlockDecreaseAt`, which holds for functions continuous on a product domain, with uniqueness only at the limit point and
+  not in two consecutive blocks. The composite model: **Lemma 14.7, Corollary 14.8, Theorem 14.9** (with `f + ∑ g j` lower
+  semicontinuous as a hypothesis), not affected. The rates: **Theorem 14.11** for `p` blocks with `2 L p (p - 1) R² / (k + 2)`,
+  **Theorem 14.15** for two blocks in normed spaces with `2 min (L₁ R₁²) (L₂ R₂²) / (k + 4)`, where `v 0` minimizes for `u 0` as
+  in Beck (otherwise shift the run by one step); both for every comparison point. Runs for real functions over sets
+  are runs for `f` plus indicators; two-block least squares over convex sets as a corollary.
+  The recursions behind the rates ([Beck, Lemma 11.17]) are in `NonEuclideanGradient.lean`.
+  `AlternatingMinimizationExamples.lean`: a convex counterexample to Theorem 14.3 (its only coordinate-wise minimum is `0`),
+  one with scalar blocks, and a real-valued one for continuity on the sublevel set only; **Example 14.4** (Powell) with all
+  iterates in closed form, **Example 14.5**; the rate of alternating projections.
   Witnesses in `verify/NonVacuity.lean`: `½ (a - b)² + ½ b²` with `a ≥ 0` for both rates and Theorem 14.9, three blocks for
-  existence and the corrected Theorem 14.3.
+  existence and the corrected Theorem 14.3, Corollary 14.8, least squares, alternating projections.
   Left out: Lemmas 14.13 and 14.14 as statements of their own (the proof of the rate for two blocks compares an exact step
   with a step towards the comparison point and needs no gradient mapping); the remarks on iteratively reweighted least
   squares; rates for strongly convex functions; block proximal gradient ([Beck, Chapter 11]) and block conditional gradient.
@@ -5001,8 +5005,18 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   Gauss-Seidel). optlib has the proximal linearized method for two blocks (our `PALM.lean`), no exact minimization. ReasBook
   (branch `v4.30.0`) has the chapter in finite dimension, under partly different numbers, with Beck's constants, with an
   additional hypothesis in Theorem 14.3, and with the block minimizers of Powell's function but, as far as we saw, no run. We
-  read the statements and not all proofs. Nothing adapted. Bertsekas' Proposition 2.7.1, the source of Theorem 14.3, and the
-  paper of Grippo and Sciandrone were not accessible.
+  read the statements and not all proofs. Nothing adapted. Bertsekas' Proposition 2.7.1, the source of Theorem 14.3, is known
+  to us only from a quotation; the paper of Grippo and Sciandrone was not accessible.
+  Reviews: Claude (`research/m21/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M21E.md`) found no error in a
+  Lean statement. Acted on: the constant for `p` blocks (it was `4 L (p - 1)² R²`), uniqueness and uniform decrease only
+  where they are used, weaker instances, Corollary 14.8 as a theorem of its own, shifted runs, runs over sets, `C¹` and the limit
+  points of Powell's function, the literature on Theorem 14.3. Not adopted, with reasons:
+  - that the convex example contradicts parts (a) and (b) of Tseng's Theorem 4.1 (Claude, 1): it is not regular on the level
+    set (`FINDINGS.md`);
+  - continuity only on the sublevel set (Claude, 7): false, by the real-valued example; the theorem takes continuity within the
+    domain at the points of the sublevel set;
+  - that slices of a convex subset of `E₁ × ℝ` depend lower semicontinuously on the other block (Gemini): this fails for the
+    scalar block over a parameter in `E₁`; for two scalar blocks it holds, and the docstring of the examples has the argument.
 - [ ] F. spectral functions ([Beck, Chapter 7]): Fan's and von Neumann's trace inequalities, conjugates and proximal
   operators of spectral functions of symmetric matrices, then of singular values.
 - [ ] G. the ergodic `O(1 / N)` rate of ADMM ([Beck, Theorem 15.4]).
@@ -5099,7 +5113,8 @@ Notes on findings (in `notes/`, each published only after the author's decision)
   aiXiv:2612.01069)
 - [x] a collected note on textbook statements that are false as stated (`FINDINGS.md`; `notes/textbook-corrections/`,
   aiXiv:2612.05112, version 3 with eleven items); candidates for a next version: Horst–Tuy, Proposition IX.4, Nesterov,
-  Theorem 4.2.3 (false by a counterexample in ReasBook, to be credited), and the proof of his Theorem 4.2.4. The plan
+  Theorem 4.2.3 (false by a counterexample in ReasBook, to be credited), and the proof of his Theorem 4.2.4; Beck,
+  Theorem 14.3 (with the remark on Tseng's Theorem 4.1 (c); the product domain is in Yu's lecture notes, to be credited). The plan
   was:
   Bauschke–Combettes, Theorem 5.33 (iii) (with errors depending on the point, the distance to `C` need not converge,
   even for closed convex `C`; `QuasiFejer.lean`); Nocedal–Wright, Theorem 3.6 at `c₁ = 1/2` (`NewtonLineSearch.lean`);

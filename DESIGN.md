@@ -254,8 +254,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Runs of alternating minimization are the predicate `IsAltMinRun F x` on `x : ℕ → ∀ j : Fin p, E j`; the points within a
   cycle are `altMinIter (x k) (x (k + 1)) i`, and minimality in a block is stated with `Function.update`. `F` is a function
   on the plain product; where the inner product matters, `f` lives on `PiLp 2 E` and is composed with `toLp 2`. Two blocks
-  are a pair, `IsAltMinPairRun F u v`. The convergence theorem takes `HasBlockDecreaseAt F i z` as hypothesis, which
-  follows from continuity on a product domain.
+  are a pair, `IsAltMinPairRun F u v`. The convergence theorem takes `HasBlockDecreaseAt F i w` for the
+  points `w` with `F w ≤ F (x 0)` as hypothesis, which follows from continuity within a product domain at these points.
 - Essentially smooth, essentially strictly convex and Legendre functions (`IsEssentiallySmooth`,
   `IsEssentiallyStrictlyConvex`, `IsLegendre`) are predicates on `f : H → EReal` with Rockafellar's conditions on
   `fun y ↦ (f y).toReal` in the interior of the domain. Convexity and properness are fields, lower semicontinuity only of

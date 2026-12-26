@@ -18189,7 +18189,7 @@ example (k : ℕ) : (altF (altX (k + 1)) : EReal) +
 example (k : ℕ) : (altF (altX k) : EReal) + ∑ j, convexIndicator (altC j) (altX k j) ≤
     ((0 + max ((1 / 2 : ℝ) ^ ((k : ℝ) / 2) * (((altF (altX 0) : EReal) +
       ∑ j, convexIndicator (altC j) (altX 0 j)).toReal - 0))
-      (8 * 3 * (((2 : ℕ) : ℝ) - 1) ^ 2 * 3 ^ 2 / (k + 2)) : ℝ) : EReal) := by
+      (4 * 3 * (((2 : ℕ) : ℝ) * (((2 : ℕ) : ℝ) - 1)) * 3 ^ 2 / (k + 2)) : ℝ) : EReal) := by
   refine altC_run.apply_le_add_max altF_convexOn altF_hasGradientAt three_pos altF'_lipschitz
     altC_convexFun (fun _ _ ↦ (convexIndicator_ne_bot _ _).bot_lt) (altX_mem 0)
     (fun k ↦ ⟨0, ?_, by simpa using altX_norm_le (k + 1)⟩) k
@@ -18326,14 +18326,88 @@ example (x₀ : Fin 3 → ℝ) : ∃ x : ℕ → Fin 3 → ℝ, x 0 = x₀ ∧
   obtain ⟨z, -, φ, hφ, hz⟩ := tendsto_subseq_of_bounded hbr (fun n ↦ mem_range_self n)
   have hz' : MapClusterPt z atTop x := MapClusterPt.of_comp hφ.tendsto_atTop hz.mapClusterPt
   refine ⟨x, h0, hx, z, hz', hx.isCoordMin_of_mapClusterPt_of_eq_pi hc.lowerSemicontinuous
-    (fun _ ↦ EReal.coe_ne_bot _) hc.continuousOn (C := fun _ ↦ univ) (by rw [hdom, pi_univ])
-    (by rw [hdom]; trivial) hbr 0 ?_ hz'⟩
-  intro i hi0 hi1 w _ hw y hy
+    (fun _ ↦ EReal.coe_ne_bot _) (fun _ _ ↦ hc.continuousWithinAt) (C := fun _ ↦ univ)
+    (by rw [hdom, pi_univ]) (by rw [hdom]; trivial) hbr 0 hz' ?_⟩
+  intro i hi0 hi1 hw y hy
   obtain rfl : i = 2 := by omega
-  have h1 := hw ((y + w 2) / 2)
+  have h1 := hw ((y + z 2) / 2)
   simp only [hF, EReal.coe_le_coe_iff, Fin.sum_univ_three, Function.update_apply] at h1 hy
   simp at h1 hy
-  nlinarith [sq_nonneg (y - w 2)]
+  nlinarith [sq_nonneg (y - z 2)]
+
+/-- **Limit points are stationary** (`IsAltMinRun.hasSubgradientAt_of_mapClusterPt`): the limit `0`
+of the run is a stationary point, `0 ∈ ∂(g 0 + g 1) 0`. -/
+example : HasSubgradientAt (fun y : PiLp 2 fun _ : Fin 2 ↦ ℝ ↦ ∑ j, convexIndicator (altC j) (y j))
+    (-altF' 0) 0 := by
+  have hd : Differentiable ℝ altF := fun y ↦ (altF_hasGradientAt y).differentiableAt
+  have hl : ∀ j, LowerSemicontinuous (convexIndicator (altC j)) := fun j ↦ by
+    rw [lowerSemicontinuous_convexIndicator_iff]
+    fin_cases j
+    exacts [isClosed_Ici, isClosed_univ]
+  have ht : Tendsto altX atTop (𝓝 0) := by
+    have h : Tendsto (fun k : ℕ ↦ (1 / 2 : ℝ) ^ k) atTop (𝓝 0) :=
+      tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
+    have h1 : Tendsto (fun k : ℕ ↦ ![2 * (1 / 2 : ℝ) ^ k, (1 / 2) ^ k]) atTop (𝓝 0) := by
+      rw [tendsto_pi_nhds, Fin.forall_fin_two]
+      exact ⟨by simpa using h.const_mul 2, h⟩
+    exact ((PiLp.continuous_toLp 2 fun _ : Fin 2 ↦ ℝ).tendsto 0).comp h1
+  exact altC_run.hasSubgradientAt_of_mapClusterPt hd.continuous.continuousOn altC_convexFun hl
+    (fun _ _ ↦ (convexIndicator_ne_bot _ _).bot_lt)
+    ((lowerSemicontinuous_coe_add_sum (f := fun y : Fin 2 → ℝ ↦ altF (toLp 2 y))
+      (hd.continuous.comp (PiLp.continuous_toLp 2 _)) hl).comp (PiLp.continuous_ofLp 2 _))
+    (altX_mem 0) (Metric.isBounded_range_of_tendsto _ ht) 0 (altF_hasGradientAt 0) ht.mapClusterPt
+    (fun i h0 h1 ↦ by omega)
+
+/-- **Two-block least squares** (`altMin_half_norm_sq_le`): `½ ((a + b)² + b²)` on `ℝ × ℝ`, from
+`(2, -1)`, with the run `(2 · 2⁻ᵏ, -2⁻ᵏ)`. -/
+example (k : ℕ) :
+    let A := ContinuousLinearMap.toSpanSingleton ℝ (!₂[1, 0] : EuclideanSpace ℝ (Fin 2))
+    let B := ContinuousLinearMap.toSpanSingleton ℝ (!₂[1, 1] : EuclideanSpace ℝ (Fin 2))
+    ‖A (2 * (1 / 2) ^ (k + 1)) + B (-(1 / 2) ^ (k + 1)) - 0‖ ^ 2 / 2 ≤
+      0 + 2 * min (‖A‖ ^ 2 * 2 ^ 2) (‖B‖ ^ 2 * 1 ^ 2) / (k + 4) := by
+  intro A B
+  have hn : ∀ a b : ℝ, ‖A a + B b - 0‖ ^ 2 = (a + b) ^ 2 + b ^ 2 := fun a b ↦ by
+    rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
+    simp [A, B]
+  have hle : ∀ a b a' b' : ℝ, (a + b) ^ 2 + b ^ 2 ≤ (a' + b') ^ 2 + b' ^ 2 →
+      ‖A a + B b - 0‖ ≤ ‖A a' + B b' - 0‖ := fun a b a' b' h ↦
+    le_of_sq_le_sq (by rwa [hn, hn]) (norm_nonneg _)
+  have hp : ∀ k : ℕ, (0 : ℝ) < (1 / 2) ^ k := fun k ↦ by positivity
+  have hp1 : ∀ k : ℕ, (1 / 2 : ℝ) ^ k ≤ 1 := fun k ↦ pow_le_one₀ (by norm_num) (by norm_num)
+  refine altMin_half_norm_sq_le A B 0 convex_univ convex_univ (u := fun k ↦ 2 * (1 / 2) ^ k)
+    (v := fun k ↦ -(1 / 2) ^ k) (fun _ ↦ mem_univ _) (fun _ ↦ mem_univ _)
+    (fun k a _ ↦ hle _ _ _ _ ?_) (fun k b _ ↦ hle _ _ _ _ ?_)
+    (fun k ↦ ⟨0, mem_univ _, 0, mem_univ _, by simp, ?_, ?_⟩) k
+  · rw [show 2 * (1 / 2 : ℝ) ^ (k + 1) = (1 / 2) ^ k by ring]
+    nlinarith [sq_nonneg (a + -(1 / 2) ^ k)]
+  · nlinarith [sq_nonneg (b + (1 / 2) ^ k)]
+  · rw [sub_zero, Real.norm_of_nonneg (by have := hp k; linarith)]
+    linarith [hp1 k]
+  · rw [sub_zero, norm_neg, Real.norm_of_nonneg (hp k).le]
+    exact hp1 k
+
+/-- **Alternating projections** (`alternatingProjections_half_norm_sq_le`) between the half-lines
+`[1, ∞)` and `(-∞, 0]`, at distance `1`, from `u 0 = 2`. -/
+example (k : ℕ) : ‖(if k + 1 = 0 then 2 else 1 : ℝ) - 0‖ ^ 2 / 2 ≤
+    1 / 2 + 2 * min ((1 : ℝ) ^ 2) (0 ^ 2) / (k + 4) := by
+  refine alternatingProjections_half_norm_sq_le (convex_Ici 1) (convex_Iic 0)
+    (u := fun k ↦ if k = 0 then (2 : ℝ) else 1) (v := fun _ ↦ (0 : ℝ)) (fun k ↦ ?_)
+    (fun _ ↦ mem_Iic.2 le_rfl) (fun k a ha ↦ ?_) (fun k b hb ↦ ?_)
+    (fun k ↦ ⟨1, mem_Ici.2 le_rfl, 0, mem_Iic.2 le_rfl, by norm_num, ?_, by simp⟩) k
+  · rw [mem_Ici]
+    split_ifs <;> norm_num
+  · have ha' : (1 : ℝ) ≤ a := ha
+    simpa using ha'.trans (le_abs_self a)
+  · have hb' : b ≤ 0 := hb
+    simp only [Real.norm_eq_abs]
+    split_ifs <;> rw [abs_of_nonneg (by norm_num), abs_of_nonneg (by linarith)] <;> linarith
+  · split_ifs <;> norm_num
+
+/-- **The rate from an arbitrary start** (`IsAltMinPairRun.shift`): after one step the second block
+is minimal for the first one. -/
+example {F : ℝ × ℝ → EReal} {u v : ℕ → ℝ} (h : IsAltMinPairRun F u v) :
+    IsAltMinPairRun F (fun k ↦ u (k + 1)) (fun k ↦ v (k + 1)) ∧
+      IsMinOn (fun b ↦ F (u (0 + 1), b)) univ (v (0 + 1)) := ⟨h.shift 1, (h 0).2⟩
 
 /-- **The recursions** behind the rates: `a k = 1 / (k + 1)` satisfies
 `a (k + 1)² ≤ a k - a (k + 1)`. -/

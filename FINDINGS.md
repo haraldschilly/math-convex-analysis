@@ -351,21 +351,52 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
   **Corrected** (in Lean): the theorem holds if the domain of `F` is a product of sets in the blocks. More generally it
   suffices that a decrease in one block at a point of the domain gives a decrease by a fixed amount at all points of the
-  domain nearby. Uniqueness is needed only in the blocks other than two consecutive ones, so not at all for two blocks.
-  Beck's results for `f + ∑ gᵢ` (Corollary 14.8 and Theorems 14.9, 14.11 and 14.15) are not affected, since
-  their domain is a product.
+  domain nearby. Uniqueness is needed only at the limit point and only in the blocks other than two consecutive ones, so
+  not at all for two blocks. Beck's results for `f + ∑ gᵢ` (Corollary 14.8 and Theorems 14.9, 14.11 and 14.15) are not
+  affected, since their domain is a product.
 
-  Literature: we found no erratum and no published counterexample (web search of 2026-12-26). Beck names Bertsekas,
-  *Nonlinear Programming*, Proposition 2.7.1, as the origin; we had no access to it, so we do not know whether it
-  assumes a product. Theorem 4.1 (c) of Tseng (2001, J. Optim. Theory Appl. 109) has values in `ℝ ∪ {∞}` too, with `F`
-  continuous on the compact level set of the start. If this means continuity of the restriction to the level set,
-  the convex example contradicts it as well; if it means continuity at these points as a function on the whole space, it
-  does not. Tseng's results on the composite model assume an open or a product domain. ReasBook's version (branch
-  `v4.30.0`) has an additional hypothesis, that near a cluster point a strictly better value in one block can be
-  approximated by competitors with finite values; its comments say that this excludes domains where it fails. We
-  found no counterexample in its files on the chapter.
+  *What is known.* We found no erratum and no published counterexample (web search of 2026-12-26). The corrected hypothesis
+  is known: Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for CO673/CS794, University of
+  Waterloo, version of October 2021) assume a product domain in Theorems 9.8 and 9.9 and Corollary 9.10, call this assumption
+  necessary (Alert 9.5), and also exempt two consecutive blocks from uniqueness. Their example, `w² + z²` on the line
+  `w + z = 0`, shows that a coordinate-wise minimum need not be a minimum; it does not contradict Beck's theorem, since every
+  point of the line is a coordinate-wise minimum. Beck names Bertsekas, *Nonlinear Programming*, Proposition 2.7.1, as
+  the origin. We had no access to the book; as quoted by Vontobel and Koetter (arXiv:cs/0602088, Proposition 7), so at
+  second hand, it is stated for a product of closed convex sets and a continuously differentiable function.
+
+  *Tseng's Theorem 4.1* (2001, J. Optim. Theory Appl. 109; read in the author's public version). It allows the value `∞` and
+  assumes that `f` is continuous on the level set `X⁰` of the start, which is compact. Part (c) concludes, from uniqueness
+  in the blocks `2, …, N - 1`, that the limit points of the iterates after the update of the block `N - 1` are
+  coordinate-wise minima. The outcome depends on what continuity on `X⁰` means.
+  - *Continuity of the restriction of `f` to `X⁰`.* Then the convex example contradicts part (c). In Lean: the function is
+    lower semicontinuous and continuous on its domain, its sublevel sets are bounded, and the points after each update have
+    the same limit as the iterates, which is not a coordinate-wise minimum. For two blocks the uniqueness condition of part
+    (c) is empty. A product domain does not repair this reading: there is also a real-valued example on the whole space
+    (in Lean), which agrees with the convex one on `X⁰` and is finite, but larger than `f(x⁰)`, elsewhere.
+  - *Continuity at the points of `X⁰` within the domain of `f`.* The convex example contradicts part (c) as before. For
+    lower semicontinuous `f` with a product domain the statement holds; up to a cyclic relabelling of the blocks this is the
+    corrected theorem in Lean.
+  - *Continuity at the points of `X⁰` as a function on the whole space.* Neither example contradicts the theorem. But Tseng's
+    Example 6.2 applies part (c) to a function with the value `∞` off an affine set, which is not continuous in this sense.
+
+  The examples say nothing against parts (a) and (b), which assume in addition that `f` is regular on `X⁰`. The convex
+  example is not regular at `(s, t) = (u, v) = (1, 1)`: in the direction `((0, -2), (1, -1))` the function has the slope `-1`,
+  although the slopes in the two blocks separately are `∞` and `1` (by hand, not in Lean). Tseng's Examples 6.2 and
+  6.4 have product domains and are not affected.
+
+  The real-valued example bears on Yu's Theorem 9.9 and Corollary 9.10 in the same way: they assume continuity on the level
+  set of the start, which has to be read as continuity within the domain at its points (for Theorem 9.9 by hand).
+
+  *ReasBook* (branch `v4.30.0`) requires in its version of Theorem 14.3 uniqueness in every block and, at every point of the
+  domain, that a strictly better value in one block can be approximated by competitors with finite values from all nearby
+  base points, also from those outside the domain. Its comments say that this excludes domains where the approximation
+  fails. It also excludes functions with a product domain, for example `a + b` on `[0, 1]²`: at `(1, 0)` the base
+  points `(1, -ε)` have no competitor in the first block. We found no counterexample in its files on the chapter.
   Lean: [`exists_altMin_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin),
   [`exists_altMin_real_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_real_tendsto_not_isCoordMin),
+  [`exists_altMin_coe_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_coe_tendsto_not_isCoordMin),
+  [`isCoordMin_coneAltMin_iff`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.isCoordMin_coneAltMin_iff),
+  [`tendsto_altMinIter`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.tendsto_altMinIter),
   [`IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi),
   [`IsAltMinRun.isCoordMin_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt).
 - **Nocedal–Wright, Exercise 9.13** (forward differences of a noisy function `f = h + φ`), a wrong constant. The
@@ -1225,15 +1256,18 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_dual_projection_iInter_halfSpace`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.exists_dual_projection_iInter_halfSpace),
   [`tv_denoising_rate`](ConvexAnalysis/DualProximalGradientExamples.lean#ConvexAnalysis.tv_denoising_rate).
 - **Alternating minimization** (Beck, Corollary 14.8, Theorems 14.9, 14.11 and 14.15, Lemma 11.17). For `f + ∑ gᵢ` the
-  functions `gᵢ` need not be continuous on their domains, and in Theorem 14.9 a convex `f` that is differentiable within the
-  domain suffices, in place of a continuously differentiable one. The rates hold against every comparison point, in
-  Hilbert spaces for `p` blocks and in normed spaces for two, with better constants: for the iterate `k + 1` the bound
-  `4 L (p - 1)² R² / (k + 2)` for `p` blocks, and `2 min(L₁ R₁², L₂ R₂²) / (k + 4)` for two, each without the term
+  functions `gᵢ` need not be continuous on their domains, and in Corollary 14.8 uniqueness is needed only at the limit point
+  and not in two consecutive blocks. In Theorem 14.9 a convex `f` that is differentiable within the domain suffices, in
+  place of a continuously differentiable one, provided that `f + ∑ gᵢ` is lower semicontinuous. The rates hold against
+  every comparison point, in Hilbert spaces for `p` blocks and in normed spaces for two, with better constants: for the
+  iterate `k + 1` the bound `2 L p (p - 1) R² / (k + 2)` for `p` blocks, and `2 min(L₁ R₁², L₂ R₂²) / (k + 4)` for two (with
+  the second block of the start minimal for the first, as in Beck), each without the term
   `(1/2)^((k - 1)/2) (F(x⁰) - F*)`. For `p` blocks `R` bounds the distances to one point here; with distances to
   the set of minimizers a term of this kind remains. We do not claim that these constants are new.
   ReasBook proves the rates with Beck's constants.
   Lean: [`IsAltMinRun.isMinOn_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isMinOn_of_mapClusterPt),
   [`IsAltMinRun.isCoordMin_coe_add_sum_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_coe_add_sum_of_mapClusterPt),
+  [`IsAltMinRun.hasSubgradientAt_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.hasSubgradientAt_of_mapClusterPt),
   [`IsAltMinRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_succ_le_add),
   [`IsAltMinRun.apply_le_add_max`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.apply_le_add_max),
   [`IsAltMinPairRun.apply_succ_le_add`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinPairRun.apply_succ_le_add),
