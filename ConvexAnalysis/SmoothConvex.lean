@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.BregmanDistance
 public import ConvexAnalysis.Gradient
 public import ConvexAnalysis.MonotoneOperator
 public import Mathlib.Analysis.Calculus.Deriv.AffineMap
@@ -128,26 +129,10 @@ omit [CompleteSpace H] in
 differentiability is needed: `f'` is any map, for example a selection of subgradients, and `s` is
 any convex set, where [BC] assumes an open domain and Gâteaux differentiability. -/
 theorem convexOn_of_forall_add_inner_le (hs : Convex ℝ s)
-    (h : ∀ x ∈ s, ∀ y ∈ s, f x + ⟪f' x, y - x⟫_ℝ ≤ f y) : ConvexOn ℝ s f := by
-  refine ⟨hs, fun x hx y hy a b ha hb hab ↦ ?_⟩
-  obtain rfl : a = 1 - b := by linarith
-  set z := (1 - b) • x + b • y
-  have hz : z ∈ s := hs hx hy ha hb hab
-  have hzx : x - z = b • (x - y) := by
-    simp only [z]
-    module
-  have hzy : y - z = -((1 - b) • (x - y)) := by
-    simp only [z]
-    module
-  have h1 := h z hz x hx
-  have h2 := h z hz y hy
-  rw [hzx, real_inner_smul_right] at h1
-  rw [hzy, inner_neg_right, real_inner_smul_right] at h2
-  simp only [smul_eq_mul]
-  calc f z = (1 - b) * (f z + b * ⟪f' z, x - y⟫_ℝ) +
-        b * (f z + -((1 - b) * ⟪f' z, x - y⟫_ℝ)) := by ring
-    _ ≤ (1 - b) * f x + b * f y :=
-        add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2 hb)
+    (h : ∀ x ∈ s, ∀ y ∈ s, f x + ⟪f' x, y - x⟫_ℝ ≤ f y) : ConvexOn ℝ s f :=
+  convexOn_of_forall_bregmanDist_nonneg (w' := fun x ↦ innerSL ℝ (f' x)) hs fun x hx y hy ↦ by
+    rw [bregmanDist, innerSL_apply_apply]
+    linarith [h y hy x hx]
 
 /-- **First-order characterization of convexity**, [BC, Proposition 17.7][BC] (i)⇔(ii) with a
 Fréchet gradient within `s` in place of [BC]'s Gâteaux gradient: a function with a gradient

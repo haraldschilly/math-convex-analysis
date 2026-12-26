@@ -194,3 +194,7 @@ import ConvexAnalysis.PatternSearch
 import ConvexAnalysis.SimplexGradient
 import ConvexAnalysis.ImplicitFiltering
 import ConvexAnalysis.ConjugateDirectionSearch
+import ConvexAnalysis.NonEuclideanGradient
+import ConvexAnalysis.BregmanProxGradient
+import ConvexAnalysis.BregmanProxGradientExamples
+import ConvexAnalysis.StronglyConvexFista

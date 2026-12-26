@@ -326,7 +326,9 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   role in finite dimension, and any inner product will do for the proof. In Hilbert spaces it suffices that `ω` is
   continuous at a point of `dom ψ ∩ dom ω`. Theorems 9.8 and 9.24 hold with the added condition.
   The methods are not affected: mirror descent, mirror-C and the non-Euclidean proximal gradient method (Section 10.9,
-  which uses the lemma too) start at a point of `dom ψ ∩ dom ∂ω`, and each step returns such a point (in Lean).
+  which uses the lemma too) start at a point of `dom ψ ∩ dom ∂ω`, and each step returns such a point (in Lean). Section
+  10.9.2 claims that the method is well defined only from such a point, which is correct; but its assumptions do not
+  guarantee that one exists, as the data above show.
 
   Literature: a short web search found no erratum; the publisher's page was not checked. Vandenberghe's lecture notes
   (ECE236C, UCLA, Spring 2022, lecture 17 on generalized distances) use the step only if, for all data, it has a unique
@@ -964,6 +966,23 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`IsEssentiallySmooth.mem_interior_and_eq_fderiv`](ConvexAnalysis/EssentiallySmooth.lean#ConvexAnalysis.IsEssentiallySmooth.mem_interior_and_eq_fderiv),
   [`ConvexFun.fenchelConjugate_gradient`](ConvexAnalysis/LegendreFunction.lean#ConvexAnalysis.ConvexFun.fenchelConjugate_gradient),
   [`ConvexFun.tendsto_norm_fderiv_atTop_iff`](ConvexAnalysis/EssentiallySmooth.lean#ConvexAnalysis.ConvexFun.tendsto_norm_fderiv_atTop_iff).
+- **Non-Euclidean and strongly convex first-order methods** (Beck, Lemmas 10.65, 10.66 and 10.70, Theorems 10.42, 10.67,
+  10.71 and 10.81), for every comparison point `u` in the rates, so no minimizer needs to exist:
+  - The non-Euclidean gradient method works in every real normed space, with a direction that attains the dual norm only up
+    to a factor `ρ`; an exact one need not exist in infinite dimension. In Theorem 10.71 the bound `C / k` can be replaced
+    by `C / (k + 3)` for `k ≥ 1`, with the recursion of Lemma 10.70, which does not need nonnegative terms either.
+  - Theorem 10.81 holds in every real normed space, and strong convexity of `ω` and a Lipschitz gradient enter only through
+    `D_f ≤ L B_ω`. This is relative smoothness, known from Bauschke, Bolte and Teboulle (2017) and Lu, Freund and Nesterov
+    (2018).
+  - Theorem 10.42 (V-FISTA) holds in Hilbert spaces, and the inequality of the descent lemma is needed only for the steps
+    that are taken.
+
+  ReasBook proves these results for minimizers and with Beck's constants (branch `v4.30.0`), the gradient method in
+  normed spaces and without the nonnegativity in Lemma 10.70.
+  Lean: [`sub_le_div_of_descent`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.sub_le_div_of_descent),
+  [`le_div_of_sq_le_mul_sub`](ConvexAnalysis/NonEuclideanGradient.lean#ConvexAnalysis.le_div_of_sq_le_mul_sub),
+  [`bregmanProxGrad_sub_le`](ConvexAnalysis/BregmanProxGradient.lean#ConvexAnalysis.bregmanProxGrad_sub_le),
+  [`vfista_sub_le_of_descent`](ConvexAnalysis/StronglyConvexFista.lean#ConvexAnalysis.vfista_sub_le_of_descent).
 - **Mirror descent** (Beck, Lemmas 9.14 and 9.25, Theorems 9.16, 9.18, 9.26 and 9.27): in every real normed space
   instead of finite dimension, and against every point `u` of the feasible set, so no minimizer needs to exist. In
   Lemma 9.14 and Theorems 9.16 and 9.26 the number `Θ` need only bound the Bregman distance of this `u` to the start (Beck:

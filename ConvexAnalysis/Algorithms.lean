@@ -32,6 +32,8 @@ convex `g : H → EReal`.
 For a convex `f : H → ℝ` with an `L`-Lipschitz gradient `f'` (`L`-smooth) and a step
 `0 < γ ≤ 1 / L` (written `γ L ≤ 1`):
 
+* `ConvexAnalysis.descent_lemma_fderiv`: the descent lemma in a normed space, with the derivative in
+  the dual space (on a convex set `ConvexAnalysis.Convex.descent_lemma_fderiv`).
 * `ConvexAnalysis.descent_lemma`: `f y ≤ f x + ⟪f' x, y - x⟫ + L / 2 ‖y - x‖²` (on a convex set
   `ConvexAnalysis.Convex.descent_lemma`); for a step
   `γ ≤ 1 / L` it gives the sufficient decrease condition
@@ -162,6 +164,86 @@ namespace ConvexAnalysis
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
+section NormedDescent
+
+/-! ### The descent lemma in normed spaces
+
+The derivative `f' z` is an element of the dual space, and the Lipschitz condition is one for the
+dual norm. The statements on Hilbert spaces below are the case `f' z = ⟪∇f z, ·⟫`. -/
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ}
+  {f' : E → StrongDual ℝ E} {L : ℝ} {s : Set E} {x y : E}
+
+/-- **Second-order Taylor bound in a normed space**: if `f` has the derivative `f' z` within the
+convex set `s` at every `z ∈ s`, `x ∈ s` and `‖f' z - f' x - A (z - x)‖ ≤ ε ‖z - x‖` for `z ∈ s`,
+then `|f y - f x - f' x (y - x) - A (y - x) (y - x) / 2| ≤ ε / 2 ‖y - x‖²` for `y ∈ s`. The bilinear
+form `A` need not be symmetric. The form in Hilbert spaces is
+`ConvexAnalysis.abs_sub_sub_inner_sub_le`. -/
+theorem abs_sub_sub_apply_sub_le (hs : Convex ℝ s)
+    (hf : ∀ z ∈ s, HasFDerivWithinAt f (f' z) s z) {A : E →L[ℝ] StrongDual ℝ E} {ε : ℝ} (hx : x ∈ s)
+    (hA : ∀ z ∈ s, ‖f' z - f' x - A (z - x)‖ ≤ ε * ‖z - x‖) (hy : y ∈ s) :
+    |f y - f x - f' x (y - x) - A (y - x) (y - x) / 2| ≤ ε / 2 * ‖y - x‖ ^ 2 := by
+  set d := y - x
+  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • d ∈ s := fun t ht ↦ hs.add_smul_sub_mem hx hy ht
+  set φ : ℝ → ℝ := fun t ↦ f (x + t • d) - f x - t * f' x d - t ^ 2 / 2 * A d d
+  have hφ : ∀ t ∈ Icc (0 : ℝ) 1,
+      HasDerivWithinAt φ ((f' (x + t • d) - f' x - A (t • d)) d) (Icc 0 1) t := fun t ht ↦ by
+    have h0 : HasDerivWithinAt (fun t : ℝ ↦ x + t • d) d (Icc 0 1) t := by
+      simpa using (((hasDerivAt_id t).smul_const d).const_add x).hasDerivWithinAt
+    have h1 := (hf _ (hmem t ht)).comp_hasDerivWithinAt t h0 fun t ht ↦ hmem t ht
+    have h2 : HasDerivAt (fun t : ℝ ↦ t * f' x d) (f' x d) t := by
+      simpa using (hasDerivAt_id t).mul_const (f' x d)
+    have h3 : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2 * A d d) (t * A d d) t := by
+      convert ((hasDerivAt_pow 2 t).div_const 2).mul_const (A d d) using 1
+      push_cast
+      ring
+    refine (((h1.sub_const (f x)).sub h2.hasDerivWithinAt).sub h3.hasDerivWithinAt).congr_deriv ?_
+    simp only [map_smul, sub_apply, smul_apply, smul_eq_mul]
+  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := 1)
+    (f := φ) (f' := fun t ↦ (f' (x + t • d) - f' x - A (t • d)) d)
+    (B := fun t ↦ ε / 2 * t ^ 2 * ‖d‖ ^ 2) (B' := fun t ↦ ε * t * ‖d‖ ^ 2)
+    (fun t ht ↦ (hφ t ht).continuousWithinAt)
+    (fun t ht ↦ (hφ t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht))
+    (by simp [φ])
+    (fun t ↦ by
+      convert ((hasDerivAt_pow 2 t).const_mul (ε / 2)).mul_const (‖d‖ ^ 2) using 1
+      push_cast
+      ring)
+    (fun t ht ↦ by
+      have h := hA _ (hmem t (Ico_subset_Icc_self ht))
+      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h
+      calc ‖(f' (x + t • d) - f' x - A (t • d)) d‖
+          ≤ ‖f' (x + t • d) - f' x - A (t • d)‖ * ‖d‖ := ContinuousLinearMap.le_opNorm _ _
+        _ ≤ ε * (t * ‖d‖) * ‖d‖ := mul_le_mul_of_nonneg_right h (norm_nonneg d)
+        _ = ε * t * ‖d‖ ^ 2 := by ring)
+    (right_mem_Icc.2 zero_le_one)
+  simp only [φ, one_smul, one_mul, one_pow, Real.norm_eq_abs] at key
+  rw [show x + d = y by simp [d]] at key
+  convert key using 2 <;> ring
+
+/-- **Descent lemma in a normed space, on a convex set** [Beck, Lemma 5.7][Beck], which is stated
+for an arbitrary norm: if `f` has the derivative `f' z` within the convex set `s` at every `z ∈ s`
+and `‖f' z - f' x‖ ≤ L ‖z - x‖` for `z ∈ s`, with the dual norm on the left, then
+`f y ≤ f x + f' x (y - x) + L / 2 ‖y - x‖²` for all `y ∈ s`. -/
+theorem Convex.descent_lemma_fderiv (hs : Convex ℝ s)
+    (hf' : ∀ z ∈ s, HasFDerivWithinAt f (f' z) s z)
+    (hL : ∀ z ∈ s, ‖f' z - f' x‖ ≤ L * ‖z - x‖) (hx : x ∈ s) (hy : y ∈ s) :
+    f y ≤ f x + f' x (y - x) + L / 2 * ‖y - x‖ ^ 2 := by
+  have h := abs_sub_sub_apply_sub_le (A := 0) hs hf' hx (by simpa using hL) hy
+  simp only [zero_apply, zero_div, sub_zero] at h
+  linarith [(abs_le.1 h).2]
+
+/-- **Descent lemma in a normed space** [Beck, Lemma 5.7][Beck]: for `f : E → ℝ` with an
+`L`-Lipschitz derivative `f'`, `f y ≤ f x + f' x (y - x) + L / 2 ‖y - x‖²`. No convexity is needed.
+-/
+theorem descent_lemma_fderiv (hf' : ∀ z, HasFDerivAt f (f' z) z)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (x y : E) :
+    f y ≤ f x + f' x (y - x) + L / 2 * ‖y - x‖ ^ 2 :=
+  Convex.descent_lemma_fderiv convex_univ (fun z _ ↦ (hf' z).hasFDerivWithinAt)
+    (fun z _ ↦ hL z x) (mem_univ x) (mem_univ y)
+
+end NormedDescent
+
 section Smooth
 
 variable [CompleteSpace H] {f : H → ℝ} {f' : H → H} {L : ℝ}
@@ -176,45 +258,17 @@ theorem abs_sub_sub_inner_sub_le {s : Set H} (hs : Convex ℝ s)
     (hf : ∀ y ∈ s, HasGradientWithinAt f (f' y) s y) {A : H →L[ℝ] H} {ε : ℝ} {x y : H} (hx : x ∈ s)
     (hA : ∀ z ∈ s, ‖f' z - f' x - A (z - x)‖ ≤ ε * ‖z - x‖) (hy : y ∈ s) :
     |f y - f x - ⟪f' x, y - x⟫_ℝ - ⟪A (y - x), y - x⟫_ℝ / 2| ≤ ε / 2 * ‖y - x‖ ^ 2 := by
-  set d := y - x
-  have hmem : ∀ t ∈ Icc (0 : ℝ) 1, x + t • d ∈ s := fun t ht ↦ hs.add_smul_sub_mem hx hy ht
-  set φ : ℝ → ℝ := fun t ↦ f (x + t • d) - f x - t * ⟪f' x, d⟫_ℝ - t ^ 2 / 2 * ⟪A d, d⟫_ℝ
-  have hφ : ∀ t ∈ Icc (0 : ℝ) 1,
-      HasDerivWithinAt φ (⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ) (Icc 0 1) t := fun t ht ↦ by
-    have h0 : HasDerivWithinAt (fun t : ℝ ↦ x + t • d) d (Icc 0 1) t := by
-      simpa using (((hasDerivAt_id t).smul_const d).const_add x).hasDerivWithinAt
-    have h1 := (hasGradientWithinAt_iff_hasFDerivWithinAt.1
-      (hf _ (hmem t ht))).comp_hasDerivWithinAt t h0 fun t ht ↦ hmem t ht
-    rw [InnerProductSpace.toDual_apply_apply] at h1
-    have h2 : HasDerivAt (fun t : ℝ ↦ t * ⟪f' x, d⟫_ℝ) ⟪f' x, d⟫_ℝ t := by
-      simpa using (hasDerivAt_id t).mul_const ⟪f' x, d⟫_ℝ
-    have h3 : HasDerivAt (fun t : ℝ ↦ t ^ 2 / 2 * ⟪A d, d⟫_ℝ) (t * ⟪A d, d⟫_ℝ) t := by
-      convert ((hasDerivAt_pow 2 t).div_const 2).mul_const ⟪A d, d⟫_ℝ using 1
-      push_cast
-      ring
-    refine (((h1.sub_const (f x)).sub h2.hasDerivWithinAt).sub h3.hasDerivWithinAt).congr_deriv ?_
-    rw [map_smul, inner_sub_left, inner_sub_left, inner_smul_left, RCLike.conj_to_real]
-  have key := image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := 1)
-    (f := φ) (f' := fun t ↦ ⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ)
-    (B := fun t ↦ ε / 2 * t ^ 2 * ‖d‖ ^ 2) (B' := fun t ↦ ε * t * ‖d‖ ^ 2)
-    (fun t ht ↦ (hφ t ht).continuousWithinAt)
-    (fun t ht ↦ (hφ t (Ico_subset_Icc_self ht)).mono_of_mem_nhdsWithin (Icc_mem_nhdsGE_of_mem ht))
-    (by simp [φ])
-    (fun t ↦ by
-      convert ((hasDerivAt_pow 2 t).const_mul (ε / 2)).mul_const (‖d‖ ^ 2) using 1
-      push_cast
-      ring)
-    (fun t ht ↦ by
-      have h := hA _ (hmem t (Ico_subset_Icc_self ht))
-      rw [add_sub_cancel_left, norm_smul, Real.norm_of_nonneg ht.1] at h
-      calc ‖⟪f' (x + t • d) - f' x - A (t • d), d⟫_ℝ‖
-          ≤ ‖f' (x + t • d) - f' x - A (t • d)‖ * ‖d‖ := norm_inner_le_norm _ _
-        _ ≤ ε * (t * ‖d‖) * ‖d‖ := mul_le_mul_of_nonneg_right h (norm_nonneg d)
-        _ = ε * t * ‖d‖ ^ 2 := by ring)
-    (right_mem_Icc.2 zero_le_one)
-  simp only [φ, one_smul, one_mul, one_pow, Real.norm_eq_abs] at key
-  rw [show x + d = y by simp [d]] at key
-  convert key using 2 <;> ring
+  have h := abs_sub_sub_apply_sub_le (f' := fun z ↦ innerSL ℝ (f' z))
+    (A := (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp A) (ε := ε) hs
+    (fun z hz ↦ hasGradientWithinAt_iff_hasFDerivWithinAt.1 (hf z hz)) hx (fun z hz ↦ ?_) hy
+  · exact h
+  · have e : innerSL ℝ (f' z) - innerSL ℝ (f' x) -
+        (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ).comp A (z - x) =
+          innerSL ℝ (f' z - f' x - A (z - x)) := by
+      ext w
+      simp
+    rw [e, innerSL_apply_norm]
+    exact hA z hz
 
 /-- **The error of the linearization**: if `f` has the gradient `f' z` within the convex set `s` at
 every `z ∈ s` and `‖f' z - f' x‖ ≤ L ‖z - x‖` for `z ∈ s`, a Lipschitz condition relative to the

@@ -32,7 +32,8 @@ strongly convex `w`, and the three-points identity.
   is `σ`-strongly convex on `C` and `w' y` is its derivative within `C` at `y`
   [Beck, Lemma 9.4 (a)][Beck]; for `σ > 0`, `B(x, y) = 0` iff `x = y`
   (`ConvexAnalysis.StrongConvexOn.bregmanDist_eq_zero_iff`, [Beck, Lemma 9.4 (b)][Beck]).
-* `ConvexAnalysis.ConvexOn.bregmanDist_nonneg`: `0 ≤ B(x, y)` if `w` is only convex on `C`.
+* `ConvexAnalysis.ConvexOn.bregmanDist_nonneg`: `0 ≤ B(x, y)` if `w` is only convex on `C`, and
+  conversely (`ConvexAnalysis.convexOn_iff_forall_bregmanDist_nonneg`).
 * `ConvexAnalysis.strongConvexOn_bregmanDist`: `B(·, y)` is as strongly convex as `w`; with
   derivative `w' x - w' y` at `x` (`ConvexAnalysis.hasFDerivWithinAt_bregmanDist`).
 * `ConvexAnalysis.bregmanDist_half_norm_sq`: `B(x, y) = ‖x - y‖² / 2` for `w = ‖·‖² / 2` in a real
@@ -155,6 +156,37 @@ is convex on `C` and `w' y` is its derivative within `C` at `y`. -/
 theorem ConvexOn.bregmanDist_nonneg (hw : ConvexOn ℝ C w) (hx : x ∈ C) (hy : y ∈ C)
     (hw' : HasFDerivWithinAt w (w' y) C y) : 0 ≤ bregmanDist w w' x y := by
   simpa using StrongConvexOn.le_bregmanDist (strongConvexOn_zero.2 hw) hx hy hw'
+
+/-- **Converse of the gradient inequality** in a normed space: if `0 ≤ B(x, y)` for all `x, y` in
+the convex set `C`, then `w` is convex on `C`. The map `w'` is arbitrary. The form with an inner
+product is `ConvexAnalysis.convexOn_of_forall_add_inner_le`. -/
+theorem convexOn_of_forall_bregmanDist_nonneg (hC : Convex ℝ C)
+    (h : ∀ x ∈ C, ∀ y ∈ C, 0 ≤ bregmanDist w w' x y) : ConvexOn ℝ C w := by
+  refine ⟨hC, fun x hx y hy a b ha hb hab ↦ ?_⟩
+  obtain rfl : a = 1 - b := by linarith
+  set z := (1 - b) • x + b • y
+  have hz : z ∈ C := hC hx hy ha hb hab
+  have hzx : x - z = b • (x - y) := by
+    simp only [z]
+    module
+  have hzy : y - z = -((1 - b) • (x - y)) := by
+    simp only [z]
+    module
+  have h1 := h x hx z hz
+  have h2 := h y hy z hz
+  rw [bregmanDist, hzx, map_smul, smul_eq_mul] at h1
+  rw [bregmanDist, hzy, map_neg, map_smul, smul_eq_mul] at h2
+  simp only [smul_eq_mul]
+  linear_combination (1 - b) * h1 + b * h2
+
+/-- **First-order characterization of convexity** in a normed space: if `w` has the derivative
+`w' y` within the convex set `C` at every `y ∈ C`, then `w` is convex on `C` iff `0 ≤ B(x, y)` for
+all `x, y ∈ C`. -/
+theorem convexOn_iff_forall_bregmanDist_nonneg (hC : Convex ℝ C)
+    (hw' : ∀ y ∈ C, HasFDerivWithinAt w (w' y) C y) :
+    ConvexOn ℝ C w ↔ ∀ x ∈ C, ∀ y ∈ C, 0 ≤ bregmanDist w w' x y :=
+  ⟨fun h _ hx y hy ↦ ConvexOn.bregmanDist_nonneg h hx hy (hw' y hy),
+    convexOn_of_forall_bregmanDist_nonneg hC⟩
 
 /-- For `σ`-strongly convex `w`, `σ > 0`, the Bregman distance vanishes only on the diagonal
 [Beck, Lemma 9.4 (b)][Beck]. -/

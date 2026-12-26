@@ -4861,8 +4861,35 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
   strictly convex functions; the mirror steps for Legendre functions named above; Theorem 26.6 with a homeomorphism; the
   conjugate of the Burg entropy on the orthant; corrected docstrings. Corollary 26.3.2 was checked in the book: it is for
   two functions, as here. The coverage percentage of [R] is unchanged until the next survey.
-- [ ] B. non-Euclidean gradient and proximal gradient methods ([Beck, Section 10.9]), with relative smoothness if it
-  costs little, and V-FISTA for strongly convex objectives ([Beck, Section 10.7]).
+- [x] B. non-Euclidean gradient and proximal gradient methods ([Beck, Section 10.9]), with relative smoothness, and
+  V-FISTA for strongly convex objectives ([Beck, Section 10.7]). Done (2026-12-26), four files.
+  `NonEuclideanGradient.lean` (normed spaces): primal counterparts of a functional with precision `ρ ≤ 1`, which exist
+  for `ρ < 1` in every space; sufficient decrease and the bounds for constant steps, exact line search and backtracking
+  (**Lemmas 10.65, 10.66**); **Theorem 10.67**; **Lemma 10.70 and Theorem 10.71** with `C / (k + 3)` in place of `C / k`
+  and against every point; greedy coordinate descent (Example 10.73), for quadratic functions with the comparison of the
+  constants (Examples 10.74, 10.76).
+  `BregmanProxGradient.lean` (normed spaces): relative smoothness and relative strong convexity in the sense of Lu, Freund
+  and Nesterov as inequalities between Bregman distances, equivalent to the convexity of `L w - f` and `f - μ w`;
+  **Theorem 10.81** with variable steps, for every comparison point, backtracking (B5) with Beck's test and with the test
+  of relative smoothness; the linear rates of [LuFreundNesterov2018, Theorem 3.1]; convergence of the iterates in finite
+  dimension; existence of runs for Legendre functions from package A.
+  `BregmanProxGradientExamples.lean`: the exponentiated gradient method on the simplex; the Poisson loss with the Burg
+  entropy [BauschkeBolteTeboulle2017, Lemma 7], whose gradient is not Lipschitz.
+  `StronglyConvexFista.lean` (Hilbert spaces): **Theorem 10.42** for every comparison point and with the sufficient decrease
+  condition; linear convergence of the iterates. For `g = 0` it is `constantStep_sub_le` of `EstimateSequences.lean`,
+  which stays, since it is a case of Nesterov's general scheme there.
+  The descent lemma and the first-order characterization of convexity are now proved in normed spaces
+  (`descent_lemma_fderiv`, `convexOn_iff_forall_bregmanDist_nonneg`); the versions for gradients follow from them.
+  The brief asked whether the claim of Section 10.9.2 that the method is well defined is false like Lemma 9.7: it is not,
+  since it is made for points of `dom g ∩ dom ∂ω` (noted in FINDINGS.md).
+  Left out: Example 10.64 (the `ℓ∞` norm), which the general theorems cover; steps up
+  to `2 / L` for symmetric Bregman distances and convergence without strong convexity [BauschkeBolteTeboulle2017,
+  Theorems 1, 2]; dual averaging [LuFreundNesterov2018]; block, stochastic and accelerated Bregman methods (not in the
+  brief).
+  **Mathlib** (Bregman, relative smoothness, proximal gradient, coordinate descent, accelerated gradient): nothing in master
+  or in open pull requests; #43429 proposes the descent lemma. ReasBook (branch `v4.30.0`) has the results of Sections
+  10.7 and 10.9 for minimizers and with Beck's constants, the proximal method in finite dimension, and no relative
+  smoothness; optlib has block coordinate descent and Nesterov's methods. Nothing adapted.
 - [ ] C. incremental and dual projected subgradient methods ([Beck, Sections 8.3, 8.4]).
 - [ ] D. dual-based proximal gradient methods ([Beck, Chapter 12]): DPG and FDPG with the rates of the primal iterates, the
   block versions, one-dimensional total variation as an example.
@@ -4882,7 +4909,7 @@ only where the entry says so.
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); the polyhedral cases of 15.27 and 16.47; Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); V-FISTA and non-Euclidean variants (10.7, 10.9); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
+| Beck | about 62% (55%) | spectral functions (Chapter 7); incremental and dual projected subgradient methods (8.3, 8.4); dual-based proximal gradient (Chapter 12); alternating minimization (Chapter 14); the ergodic ADMM rate (15.4) |
 | [R] | about 55% (50%) | closedness criteria (Section 9); the finite-dimensional theorems without lower semicontinuity (16.4, 23.8); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
