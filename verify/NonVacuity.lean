@@ -294,6 +294,12 @@ is a concrete theorem with an isotone inclusion function of order `1`), `Iterate
 `KKM` (`IsKKMMap.convexHull_inter_iInter_nonempty`), `KKT` (`exists_kkt_of_isMinOn_of_convex`,
 with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 (`exists_mem_self_of_isClosed_graph`), `Kantorovich` (`newton_kantorovich`),
+`KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
+steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
+`|x| ^ (3/2)` with superlinearly convergent values: `proximalPoint_rates_of_hasKLExponentAt`,
+`IsDescentSeqTo.eventually_succ_le_mul_rpow`; `proxGrad_eventually_forall_le_pow` for `x² / 2`
+with the factor `9/10`, `palm_rates_of_hasKLExponentAt` for `(x - y)² / 2`; `x² / 2` does not have
+the exponent `1/4`),
 `KurdykaLojasiewicz` (with `|x|` and `‖x‖² / 2` on `ℝ` and the proximal iterates `2⁻ᵏ` of
 `‖x‖² / 2`: `isKLFunction_norm`, `isKLFunction_norm_sq`,
 `IsCompact.exists_isDesingularizing_of_hasKLPropertyAt`,
@@ -4041,22 +4047,27 @@ theorem norm_Φxy'_sq (v : WithLp 2 (ℝ × ℝ)) : ‖Φxy' v‖ ^ 2 = 2 * (v.f
   simp only [toLp_fst, toLp_snd, Real.norm_eq_abs, sq_abs]
   ring
 
-/-- `Φ (x, y) = (x - y)² / 2` is a KL function on `ℝ²`, with a line of critical points. -/
-theorem isKLFunction_Φxy : IsKLFunction fun v : WithLp 2 (ℝ × ℝ) ↦ (Φxy v : EReal) := by
-  refine isKLFunction_iff.2 fun x₀ hc ↦ ?_
+/-- `Φ (x, y) = (x - y)² / 2` has the Kurdyka–Łojasiewicz exponent `1 / 2` on `ℝ²`, with a line of
+critical points. -/
+theorem hasKLExponent_Φxy :
+    HasKLExponent (fun v : WithLp 2 (ℝ × ℝ) ↦ (Φxy v : EReal)) (1 / 2) := by
+  refine (hasKLExponent_iff (by norm_num)).2 fun x₀ hc ↦ ?_
   have hx₀ : Φxy x₀ = 0 := by
     have h := hc
     rw [IsCriticalPoint, limitingSubdifferential_Φxy, mem_singleton_iff] at h
     have := congrArg (fun w : WithLp 2 (ℝ × ℝ) ↦ w.fst) h
     simp only [toLp_fst] at this
     simp [Φxy, ← this]
-  refine hasKLPropertyAt_of_rpow_le (c := 1) (θ := 1 / 2) (η := 1) ⟨0, hc⟩ one_pos
-    (by norm_num) (by norm_num) one_pos (Eventually.of_forall fun x _ _ u hu ↦ ?_)
+  refine ⟨1, ⟨0, hc⟩, one_pos, 1, one_pos, Eventually.of_forall fun x _ _ u hu ↦ ?_⟩
   rw [limitingSubdifferential_Φxy, mem_singleton_iff] at hu
   subst hu
   rw [EReal.toReal_coe, EReal.toReal_coe, hx₀, sub_zero, one_mul, ← Real.sqrt_eq_rpow,
     ← Real.sqrt_sq (norm_nonneg _), norm_Φxy'_sq]
   exact Real.sqrt_le_sqrt (by simp only [Φxy]; nlinarith [sq_nonneg (x.fst - x.snd)])
+
+/-- `Φ (x, y) = (x - y)² / 2` is a KL function on `ℝ²`. -/
+theorem isKLFunction_Φxy : IsKLFunction fun v : WithLp 2 (ℝ × ℝ) ↦ (Φxy v : EReal) :=
+  hasKLExponent_Φxy.isKLFunction (by norm_num) (by norm_num)
 
 /-- The zero function has every point as its own proximal point. -/
 theorem isProxAt_zero {c u : ℝ} :
@@ -4205,6 +4216,332 @@ example : (∃ ℓ : ℝ, Tendsto (fun k ↦ Ψpm (zpm k)) atTop (nhds (ℓ : ER
     isPALMSeq_zpm isBounded_range_zpm⟩
 
 end PALM
+
+/-! ### `KLExponent` and `KLRates` -/
+
+section KLRates
+
+open WithLp Asymptotics
+
+/-- The gradient of `x² / 2` is `x`. -/
+theorem hasGradientAt_halfSq (y : ℝ) : HasGradientAt (fun y : ℝ ↦ ‖y‖ ^ 2 / 2) y y := by
+  have h : HasDerivAt (fun y : ℝ ↦ ‖y‖ ^ 2 / 2) y y := by
+    simp only [halfSq_eq]
+    simpa using (hasDerivAt_pow 2 y).div_const 2
+  exact h.hasGradientAt'
+
+/-- `x² / 2` has the exponent `1 / 2` at `0` with the constant `1 / √2`, since
+`2 (x² / 2) = (x²)' ² `: the Polyak–Łojasiewicz inequality with `μ = 1`. -/
+theorem hasKLExponentAtWith_halfSq : HasKLExponentAtWith (√(2 * 1))⁻¹ halfSq 0 (1 / 2) := by
+  refine hasKLExponentAtWith_of_polyakLojasiewicz (f := fun y : ℝ ↦ ‖y‖ ^ 2 / 2)
+    ((contDiff_norm_sq ℝ).div_const 2).contDiffAt one_pos (Eventually.of_forall fun y ↦ ?_)
+  rw [(hasGradientAt_halfSq y).gradient]
+  simp
+  linarith
+
+/-- The exponent `1` is excluded in the rates, but `HasKLExponentAt` is monotone: `|x|` has the
+exponents `0` and `1 / 2` at `0`. -/
+example : HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ : ℝ) : EReal)) 0 0 ∧
+    HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ : ℝ) : EReal)) 0 (1 / 2) := by
+  have h : HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ : ℝ) : EReal)) 0 0 :=
+    hasKLExponent_norm 0 ⟨0, IsLocalMin.isCriticalPoint
+      (Eventually.of_forall fun y ↦ by simp) (EReal.coe_lt_top _) (EReal.bot_lt_coe _)⟩
+  exact ⟨h, h.mono (by norm_num)⟩
+
+/-- `x² / 2` does not have the exponent `1 / 4` at `0`: exponents cannot be made smaller. -/
+example : ¬HasKLExponentAt halfSq 0 (1 / 4) := by
+  rintro ⟨c, h⟩
+  obtain ⟨hc, h⟩ := (hasKLExponentAtWith_coe_iff (f := fun y : ℝ ↦ ‖y‖ ^ 2 / 2)
+    ((contDiff_norm_sq ℝ).div_const 2).contDiffAt).1 h
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 h
+  -- at `x = t²` the inequality says `t / 2 ^ (1 / 4) ≤ c t²`
+  set t := min (δ / 2) (min 1 (1 / (4 * c)))
+  have ht : 0 < t := by positivity
+  have ht1 : t ≤ 1 := (min_le_right _ _).trans (min_le_left _ _)
+  have ht2 : t * (4 * c) ≤ 1 := by
+    rw [← le_div_iff₀ (by positivity)]
+    exact (min_le_right _ _).trans (min_le_right _ _)
+  have hx : dist (t ^ 2) 0 < δ := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos (by positivity)]
+    nlinarith [min_le_left (δ / 2) (min 1 (1 / (4 * c)))]
+  have h1 := h hx (by simp; positivity)
+  rw [(hasGradientAt_halfSq _).gradient] at h1
+  have h2 : (t / 2) ^ 4 ≤ ‖t ^ 2‖ ^ 2 / 2 - ‖(0 : ℝ)‖ ^ 2 / 2 := by
+    simp
+    nlinarith [pow_pos ht 4]
+  have h3 : t / 2 ≤ (‖t ^ 2‖ ^ 2 / 2 - ‖(0 : ℝ)‖ ^ 2 / 2) ^ (1 / 4 : ℝ) := by
+    calc t / 2 = ((t / 2) ^ 4) ^ (1 / 4 : ℝ) := by
+          rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+          norm_num
+      _ ≤ _ := Real.rpow_le_rpow (by positivity) h2 (by norm_num)
+  rw [Real.norm_of_nonneg (by positivity : 0 ≤ t ^ 2)] at h1 h3
+  nlinarith [h3.trans h1]
+
+/-- The proximal point run `2, 1, 0, 0, …` for `|x|` with `γ = 1`. -/
+abbrev absRun : ℕ → ℝ := fun k ↦ ((2 - k : ℕ) : ℝ)
+
+/-- `absRun` consists of proximal steps for `|x|`. -/
+theorem isProxAt_absRun (k : ℕ) :
+    IsProxAt (fun y : ℝ ↦ ((1 : ℝ) : EReal) * ((‖y‖ : ℝ) : EReal)) (absRun (k + 1))
+      (absRun k) := by
+  intro y
+  simp only [EReal.coe_one, one_mul, ← EReal.coe_add, EReal.coe_le_coe_iff, Real.norm_eq_abs,
+    sq_abs]
+  rcases k with _ | _ | k
+  · norm_num
+    nlinarith [sq_nonneg (y - 1), le_abs_self y]
+  · norm_num
+    nlinarith [sq_nonneg y, le_abs_self y]
+  · have e1 : absRun (k + 1 + 1 + 1) = 0 := by simp [absRun]
+    have e2 : absRun (k + 1 + 1) = 0 := by simp [absRun]
+    rw [e1, e2]
+    norm_num
+    positivity
+
+/-- **Finite termination** (`θ = 0`) of the proximal point method for `|x|` from `2`. -/
+example : ∀ᶠ k in atTop, absRun k = 0 := by
+  have h0 : ∀ k, 2 ≤ k → absRun k = 0 := fun k hk ↦ by simp [absRun]; omega
+  have ht : Tendsto absRun atTop (nhds 0) := tendsto_const_nhds.congr' (by
+    filter_upwards [eventually_ge_atTop 2] with k hk using (h0 k hk).symm)
+  exact (proximalPoint_rates_of_hasKLExponentAt (θ := 0) (γ := fun _ ↦ 1) (γ₀ := 1) (γ₁ := 1)
+    (hasKLExponent_norm 0 ⟨0, IsLocalMin.isCriticalPoint
+      (Eventually.of_forall fun y ↦ by simp) (EReal.coe_lt_top _) (EReal.bot_lt_coe _)⟩)
+    le_rfl one_pos (Continuous.lowerSemicontinuous_coe (by fun_prop) 0)
+    (fun _ ↦ EReal.bot_lt_coe _) one_pos (fun _ ↦ ⟨le_rfl, le_rfl⟩) isProxAt_absRun
+    ht.mapClusterPt).1 rfl
+
+/-- The recursion for `θ = 0` is sharp here: with `C = 1` the sequence `2, 1, 0, …` is `0` from
+`k = C r 0 = 2` on. -/
+example : absRun 2 = 0 := by
+  refine eq_zero_of_one_le_mul_sub (r := absRun) one_pos (fun _ ↦ by positivity) ?_
+    (by norm_num [absRun])
+  rintro (_ | _ | k) hk
+  · norm_num [absRun]
+  · norm_num [absRun] at hk
+  · simp [absRun] at hk
+
+/-- **Linear convergence with explicit constants** (`θ = 1 / 2`) of the proximal gradient method
+for `x² / 2 + 0` with the steps `1 / 2` from `1`, whose iterates are `2⁻ᵏ`: `L = 1`, `a = 1 / 2`,
+`b = 3`, `c = 1 / √2`, so the values decrease at least by the factor `(1 + 1 / 9)⁻¹` (in fact by
+`1 / 4`). -/
+example : ∀ᶠ N : ℕ in atTop, ∀ k : ℕ,
+    ((1 / 2 : ℝ) ^ (N + k)) ^ 2 / 2 ≤ (9 / 10) ^ k * (((1 / 2 : ℝ) ^ N) ^ 2 / 2) := by
+  have hKL : HasKLExponentAtWith (√(2 * 1))⁻¹
+      (fun y : ℝ ↦ ((‖y‖ ^ 2 / 2 : ℝ) : EReal) + (0 : EReal)) 0 (1 / 2) := by
+    simpa only [add_zero] using hasKLExponentAtWith_halfSq
+  have h := proxGrad_eventually_forall_le_pow (f' := fun y : ℝ ↦ y) (g := fun _ ↦ 0) (L := 1)
+    (γ := fun _ ↦ 1 / 2) (γ₀ := 1 / 2) (γ₁ := 1 / 2) (x := fun k ↦ (1 / 2 : ℝ) ^ k) hKL
+    hasGradientAt_halfSq zero_le_one (fun _ _ ↦ (one_mul _).ge) lowerSemicontinuousAt_const
+    (fun _ ↦ EReal.bot_lt_zero) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num)
+    (fun k ↦ by
+      rw [show (1 / 2 : ℝ) ^ k - (1 / 2 : ℝ) • (1 / 2 : ℝ) ^ k = (1 / 2) ^ (k + 1) by
+        rw [smul_eq_mul]; ring]
+      exact isProxAt_zero)
+    tendsto_half_pow.mapClusterPt
+  refine h.mono fun N hN k ↦ ?_
+  have h1 := (hN k).1
+  have e : (1 + (1 - 1 / 2 * 1) / (2 * (1 / 2)) / ((√(2 * 1))⁻¹ * ((1 / 2)⁻¹ + 1)) ^ 2 : ℝ)⁻¹ =
+      9 / 10 := by
+    rw [mul_pow, inv_pow, Real.sq_sqrt (by norm_num)]
+    norm_num
+  rw [e] at h1
+  simpa using h1
+
+/-- `|x| ^ 4`, with the exponent `3 / 4` at `0`. -/
+abbrev quart : ℝ → EReal := fun y ↦ ((1 * ‖y‖ ^ (4 : ℝ) : ℝ) : EReal)
+
+/-- `quart y = y⁴`. -/
+theorem quart_eq (y : ℝ) : 1 * ‖y‖ ^ (4 : ℝ) = y ^ 4 := by
+  rw [one_mul, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, Real.rpow_natCast, Real.norm_eq_abs,
+    Even.pow_abs (by decide)]
+
+/-- The iterates `(k + 1) ^ (-1 / 2)`. -/
+abbrev quartRun : ℕ → ℝ := fun k ↦ (√(k + 1))⁻¹
+
+/-- Their proximal steps `(x k - x (k + 1)) / (4 x (k + 1)³)`. -/
+abbrev quartStep : ℕ → ℝ := fun k ↦ (quartRun k - quartRun (k + 1)) / (4 * quartRun (k + 1) ^ 3)
+
+/-- The steps lie in `[1 / 8, 1 / 4]`. -/
+theorem quartStep_mem (k : ℕ) : quartStep k ∈ Icc (1 / 8 : ℝ) (1 / 4) := by
+  set s := √((k : ℝ) + 1)
+  set t := √(((k + 1 : ℕ) : ℝ) + 1)
+  have hs : 0 < s := Real.sqrt_pos.2 (by positivity)
+  have ht : 0 < t := Real.sqrt_pos.2 (by positivity)
+  have hs2 : s ^ 2 = k + 1 := Real.sq_sqrt (by positivity)
+  have ht2 : t ^ 2 = s ^ 2 + 1 := by
+    rw [hs2]
+    rw [show t ^ 2 = ((k + 1 : ℕ) : ℝ) + 1 from Real.sq_sqrt (by positivity), Nat.cast_succ]
+  have hs1 : 1 ≤ s := by nlinarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
+  have hst : s < t := by nlinarith
+  have e : quartStep k = t ^ 2 * (t - s) / (4 * s) := by
+    change (s⁻¹ - t⁻¹) / (4 * t⁻¹ ^ 3) = _
+    field_simp
+  have h1 : (t - s) * (t + s) = 1 := by nlinarith
+  have h2 : t ≤ 2 * s := by nlinarith
+  rw [e, mem_Icc, le_div_iff₀ (by positivity), div_le_iff₀ (by positivity)]
+  have h3 : 0 < t - s := by linarith
+  constructor
+  · -- `s / 2 ≤ t² (t - s)`, since `t² (t - s) (t + s) = t²`
+    nlinarith [mul_pos h3 ht, mul_pos h3 hs, mul_pos hs ht]
+  · nlinarith [mul_pos h3 ht, mul_pos h3 hs, mul_pos hs ht]
+
+/-- `quartRun` is a run of the proximal point method for `x⁴` with these steps. -/
+theorem isProxAt_quartRun (k : ℕ) :
+    IsProxAt (fun y ↦ (quartStep k : EReal) * quart y) (quartRun (k + 1)) (quartRun k) := by
+  have hγ : 0 < quartStep k := lt_of_lt_of_le (by norm_num) (quartStep_mem k).1
+  have hp : 0 < quartRun (k + 1) := inv_pos.2 (Real.sqrt_pos.2 (by positivity))
+  have e : quartRun k = quartRun (k + 1) + quartStep k * (4 * quartRun (k + 1) ^ 3) := by
+    rw [div_mul_cancel₀ _ (by positivity)]
+    ring
+  rw [isProxAt_const_mul_iff_forall hγ]
+  intro y
+  rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff, quart_eq, quart_eq,
+    Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+  generalize quartStep k = γ at *
+  generalize quartRun (k + 1) = p at *
+  rw [e, ← sub_nonneg]
+  have e2 : y ^ 4 + (y - (p + γ * (4 * p ^ 3))) ^ 2 / (2 * γ) -
+      (p ^ 4 + (p - (p + γ * (4 * p ^ 3))) ^ 2 / (2 * γ)) =
+      (y - p) ^ 2 * ((y + p) ^ 2 + 2 * p ^ 2) + (y - p) ^ 2 / (2 * γ) := by
+    field_simp
+    ring
+  rw [e2]
+  positivity
+
+/-- **Sublinear convergence** (`θ = 3 / 4`), **with the order attained**: the proximal point method
+for `x⁴` with steps in `[1 / 8, 1 / 4]` has the run `x k = (k + 1) ^ (-1 / 2)`, so `x k ^ 4` is
+`(k + 1) ^ (-2)`, and the theorem gives the orders `k ^ (-1 / (2 θ - 1)) = k ^ (-2)` for the values
+and `k ^ (-(1 - θ) / (2 θ - 1)) = k ^ (-1 / 2)` for the iterates. -/
+example : ((fun k ↦ quartRun k ^ 4) =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-2 : ℝ)) ∧
+    ((fun k ↦ ‖quartRun k‖) =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-(1 / 2) : ℝ)) ∧
+    ∀ k : ℕ, quartRun k ^ 4 = ((k : ℝ) + 1) ^ (-2 : ℝ) ∧
+      ‖quartRun k‖ = ((k : ℝ) + 1) ^ (-(1 / 2) : ℝ) := by
+  have hKL : HasKLExponentAt quart 0 (3 / 4) := by
+    have h := hasKLExponent_const_mul_norm_rpow (H := ℝ) (c := 1) (p := 4) one_pos (by norm_num)
+      0 ⟨0, IsLocalMin.isCriticalPoint (Eventually.of_forall fun y ↦ by
+          refine EReal.coe_le_coe_iff.2 ?_
+          rw [quart_eq, quart_eq, zero_pow (by norm_num)]
+          positivity)
+        (EReal.coe_lt_top _) (EReal.bot_lt_coe _)⟩
+    convert h using 1
+    norm_num
+  have ht : Tendsto quartRun atTop (nhds 0) :=
+    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
+      (tendsto_atTop_add_const_right _ _ tendsto_natCast_atTop_atTop))
+  have hq : Continuous fun y : ℝ ↦ 1 * ‖y‖ ^ (4 : ℝ) := by
+    simp only [quart_eq]
+    fun_prop
+  obtain ⟨h1, h2⟩ := (proximalPoint_rates_of_hasKLExponentAt hKL (by norm_num) (by norm_num)
+    (hq.lowerSemicontinuous_coe 0) (fun _ ↦ EReal.bot_lt_coe _) (by norm_num) quartStep_mem
+    isProxAt_quartRun ht.mapClusterPt).2.2 (by norm_num)
+  refine ⟨?_, ?_, fun k ↦ ⟨?_, ?_⟩⟩
+  · convert h1 using 2 with k k
+    · simp only [EReal.toReal_coe, quart_eq]
+      ring
+    · norm_num
+  · convert h2 using 2 with k k
+    · rw [sub_zero]
+    · norm_num
+  · have e : (√((k : ℝ) + 1)) ^ 4 = (k + 1) ^ 2 := by
+      rw [show 4 = 2 * 2 by norm_num, pow_mul, Real.sq_sqrt (by positivity)]
+    rw [inv_pow, e, Real.rpow_neg (by positivity), Real.rpow_two]
+  · rw [Real.norm_of_nonneg (by positivity), Real.rpow_neg (by positivity), ← Real.sqrt_eq_rpow]
+
+/-- `|x| ^ (3 / 2)`, with the exponent `1 / 3` at `0`. -/
+abbrev threeHalves : ℝ → EReal := fun y ↦ ((1 * ‖y‖ ^ (3 / 2 : ℝ) : ℝ) : EReal)
+
+/-- At `±t²` the function has the value `t³`. -/
+theorem threeHalves_eq {y t : ℝ} (ht : 0 ≤ t) (h : |y| = t ^ 2) :
+    1 * ‖y‖ ^ (3 / 2 : ℝ) = t ^ 3 := by
+  rw [one_mul, Real.norm_eq_abs, h, ← Real.rpow_natCast, ← Real.rpow_mul ht, ← Real.rpow_natCast]
+  norm_num
+
+/-- The iterates `2 ^ (-2 ^ k)`, with `x (k + 1) = x k ²`. -/
+abbrev expRun : ℕ → ℝ := fun k ↦ (1 / 2 : ℝ) ^ 2 ^ k
+
+/-- `expRun` is a run of the proximal point method for `|x| ^ (3 / 2)` with the steps
+`(2 / 3) (1 - x k) ∈ [1 / 3, 2 / 3]`. -/
+theorem isProxAt_expRun (k : ℕ) :
+    IsProxAt (fun y ↦ ((2 / 3 * (1 - expRun k) : ℝ) : EReal) * threeHalves y) (expRun (k + 1))
+      (expRun k) := by
+  have hs0 : 0 < expRun k := by positivity
+  have hs1 : expRun k < 1 := pow_lt_one₀ (by norm_num) (by norm_num) (by positivity)
+  have e : expRun (k + 1) = expRun k ^ 2 := by
+    simp only [expRun, ← pow_mul, pow_succ 2 k]
+  rw [isProxAt_const_mul_iff_forall (by linarith), e]
+  intro y
+  rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff,
+    threeHalves_eq hs0.le (abs_of_nonneg (sq_nonneg _)),
+    threeHalves_eq (Real.sqrt_nonneg |y|) (Real.sq_sqrt (abs_nonneg y)).symm,
+    Real.norm_eq_abs, Real.norm_eq_abs, sq_abs, sq_abs]
+  have hy : y ≤ √|y| ^ 2 := by rw [Real.sq_sqrt (abs_nonneg y)]; exact le_abs_self y
+  have ht := Real.sqrt_nonneg |y|
+  generalize √|y| = t at *
+  generalize expRun k = s at *
+  have hγ : 0 < 1 - s := by linarith
+  have h1 : 0 ≤ t ^ 3 - s ^ 3 - 3 / 2 * s * (y - s ^ 2) := by
+    nlinarith [mul_nonneg (sq_nonneg (t - s)) (by linarith : 0 ≤ 2 * t + s),
+      mul_le_mul_of_nonneg_left hy hs0.le]
+  rw [← sub_nonneg]
+  have e2 : t ^ 3 + (y - s) ^ 2 / (2 * (2 / 3 * (1 - s))) -
+      (s ^ 3 + (s ^ 2 - s) ^ 2 / (2 * (2 / 3 * (1 - s)))) =
+      (t ^ 3 - s ^ 3 - 3 / 2 * s * (y - s ^ 2)) +
+        (y - s ^ 2) ^ 2 / (2 * (2 / 3 * (1 - s))) := by
+    field_simp
+    ring
+  rw [e2]
+  positivity
+
+/-- **Superlinear convergence** (`θ = 1 / 3 < 1 / 2`) of the proximal point method for
+`|x| ^ (3 / 2)`, which never reaches the minimizer: for some `C`, eventually
+`v (k + 1) ≤ (C v k) ^ (3 / 2)` for the values `v`. -/
+example : ∃ C : ℝ, ∀ᶠ k in atTop,
+    (threeHalves (expRun (k + 1))).toReal - (threeHalves 0).toReal ≤
+      (C * ((threeHalves (expRun k)).toReal - (threeHalves 0).toReal)) ^
+        (1 / (2 * (1 / 3)) : ℝ) := by
+  have hKL : HasKLExponentAt threeHalves 0 (1 / 3) := by
+    have h := hasKLExponent_const_mul_norm_rpow (H := ℝ) (c := 1) (p := 3 / 2) one_pos
+      (by norm_num) 0 ⟨0, IsLocalMin.isCriticalPoint (Eventually.of_forall fun y ↦ by
+          refine EReal.coe_le_coe_iff.2 ?_
+          rw [norm_zero, Real.zero_rpow (by norm_num), mul_zero]
+          positivity)
+        (EReal.coe_lt_top _) (EReal.bot_lt_coe _)⟩
+    convert h using 1
+    norm_num
+  obtain ⟨c, hc⟩ := hKL
+  have hs1 : ∀ k, expRun k ≤ 1 / 2 := fun k ↦
+    pow_le_of_le_one (by norm_num) (by norm_num) (by positivity)
+  have ht : Tendsto expRun atTop (nhds 0) :=
+    tendsto_half_pow.comp (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)
+  have hq : Continuous fun y : ℝ ↦ 1 * ‖y‖ ^ (3 / 2 : ℝ) :=
+    continuous_const.mul (continuous_norm.rpow_const fun _ ↦ .inr (by norm_num))
+  exact ⟨_, (proximalPoint_isDescentSeqTo (γ₀ := 1 / 3) (γ₁ := 2 / 3)
+    (hq.lowerSemicontinuous_coe 0) (fun _ ↦ EReal.bot_lt_coe _) ⟨0, EReal.coe_lt_top _⟩
+    (by norm_num) (fun k ↦ ⟨by linarith [hs1 k], by linarith [show 0 < expRun k by positivity]⟩)
+    isProxAt_expRun ht.mapClusterPt).eventually_succ_le_mul_rpow hc (by norm_num) (by norm_num)⟩
+
+/-- **Linear convergence of PALM** (`θ = 1 / 2`) for `(x - y)² / 2` with the steps `1 / 2` from
+`(1, -1)`: the exponent holds at the limit `(-1/3, -1/3)` on a line of critical points. -/
+example : ∃ q ∈ Ioo (0 : ℝ) 1, (fun k ↦ ‖zq k - toLp 2 (-1 / 3, -1 / 3)‖) =O[atTop]
+    fun k ↦ q ^ k := by
+  have hKL : HasKLExponentAt (fun v : WithLp 2 (ℝ × ℝ) ↦
+      (fun _ : ℝ ↦ (0 : EReal)) v.fst + (fun _ : ℝ ↦ (0 : EReal)) v.snd + Φxy v)
+      (toLp 2 (-1 / 3, -1 / 3)) (1 / 2) := by
+    simpa using hasKLExponent_Φxy _ (by
+      rw [limitingSubdifferential_Φxy]
+      exact singleton_nonempty _)
+  obtain ⟨q, hq, -, h⟩ := (palm_rates_of_hasKLExponentAt (L₁ := fun _ ↦ 1) (L₂ := fun _ ↦ 1)
+    (γ := 2) (τ₀ := 1 / 2) (τ₁ := 1 / 2) hKL (by norm_num) (by norm_num)
+    lowerSemicontinuousAt_const lowerSemicontinuousAt_const (fun _ ↦ EReal.bot_lt_zero)
+    (fun _ ↦ EReal.bot_lt_zero) hasGradientAt_Φxy
+    (fun _ _ ↦ ⟨2, lipschitzWith_Φxy'.lipschitzOnWith⟩)
+    (fun y x x' ↦ by simp [Φxy']) (fun x y y' ↦ by simp [Φxy'])
+    (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
+    (fun _ ↦ by norm_num) (fun _ ↦ by norm_num) isPALMSeq_zq
+    (Metric.isBounded_range_of_tendsto _ tendsto_zq) tendsto_zq.mapClusterPt).2.1 le_rfl
+  exact ⟨q, hq, h⟩
+
+end KLRates
 
 /-! ### `PoincareMiranda` -/
 

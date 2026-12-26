@@ -105,12 +105,13 @@ vanishing steps in a proper metric space and follows the proof of
 result. The theorems at a KL cluster point need neither finite dimension nor the KL property
 elsewhere.
 
-Not formalized: PALM with `p > 2` blocks [BST, Section 3.6][BolteSabachTeboulle2014]; convergence
-rates under a Łojasiewicz exponent
-[BST, Remark 3.4][BolteSabachTeboulle2014]; the inexact forward–backward method of
-[ABS, Section 5][AttouchBolteSvaiter2013] (`g` continuous on its domain); the projected gradient
-method [ABS, Theorem 5.3][AttouchBolteSvaiter2013] as a separate statement (it is the proximal
-gradient method with `g` the indicator of a closed set).
+The convergence rates of both methods under a Łojasiewicz exponent
+[BST, Remark 3.4][BolteSabachTeboulle2014] are in `KLRates.lean`.
+
+Not formalized: PALM with `p > 2` blocks [BST, Section 3.6][BolteSabachTeboulle2014]; the inexact
+forward–backward method of [ABS, Section 5][AttouchBolteSvaiter2013] (`g` continuous on its domain);
+the projected gradient method [ABS, Theorem 5.3][AttouchBolteSvaiter2013] as a separate statement
+(it is the proximal gradient method with `g` the indicator of a closed set).
 
 optlib (`Optlib/Algorithm/BCD`, by Chenyi Li, Bowen Yang and Yifan Bai) proves the convergence of
 its block coordinate descent method for real valued `f`, `g`, a coupling with a globally Lipschitz
@@ -228,7 +229,7 @@ private theorem mul_le_one_of_mul_mul_le_one {γ r L : ℝ} (hγ : 1 ≤ γ) (h 
   · nlinarith
 
 /-- The decrease constant of PALM is positive. -/
-private theorem palm_const_pos {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀)
+theorem palm_const_pos {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀)
     (hs : ∀ k, s k ∈ Icc τ₀ τ₁) : 0 < (1 - γ⁻¹) / (2 * τ₁) := by
   have hτ₁ : 0 < τ₁ := hτ₀.trans_le ((hs 0).1.trans (hs 0).2)
   have : γ⁻¹ < 1 := inv_lt_one_of_one_lt₀ hγ
@@ -515,7 +516,7 @@ private theorem continuous_of_lipschitzOnWith_isBounded
 
 /-- (H2) for PALM: limiting subgradients bounded by the steps, from
 `ConvexAnalysis.palm_exists_hasFrechetSubgradientAt`. -/
-private theorem palm_relError (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L₂ : H → ℝ}
+theorem palm_exists_norm_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L₂ : H → ℝ}
     (hL₂ : ∀ x y y', ‖(Φ' (toLp 2 (x, y))).snd - (Φ' (toLp 2 (x, y'))).snd‖ ≤ L₂ x * ‖y - y'‖)
     {M : ℝ≥0} (hM : LipschitzOnWith M Φ' (range z)) {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀)
     (hs : ∀ k, s k ∈ Icc τ₀ τ₁) (ht : ∀ k, t k ∈ Icc τ₀ τ₁)
@@ -550,7 +551,7 @@ theorem palm_isCriticalPoint_of_mapClusterPt (hΦ : ∀ w, HasGradientAt Φ (Φ'
   obtain ⟨M, hM⟩ := hΦ' _ hbdd
   exact isCriticalPoint_of_tendsto_of_descent (palm_const_pos hγ hτ₀ hs)
     (palm_add_mul_norm_sub_sq_le hΦ hL₁ hL₂ hγ hτ₀ hs ht hsL htL hz)
-    (palm_relError hΦ hL₂ hM hγ hτ₀ hs ht htL hfbot hgbot hfdom hgdom hz)
+    (palm_exists_norm_le hΦ hL₂ hM hγ hτ₀ hs ht htL hfbot hgbot hfdom hgdom hz)
     (EReal.bot_lt_add_iff.2 ⟨EReal.bot_lt_add_iff.2 ⟨hfbot _, hgbot _⟩, EReal.bot_lt_coe _⟩) hψ hzψ
     ((palm_tendsto_apply_of_tendsto hΦ (continuous_of_lipschitzOnWith_isBounded hΦ') hL₁ hL₂ hγ
       hτ₀ hs ht hsL htL hfdom hgdom hz hf hg (hfbot _) (hgbot _) hψ hzψ).comp hψ.tendsto_atTop)
@@ -635,12 +636,27 @@ theorem palm_exists_tendsto_of_isKLFunction [ProperSpace H] [ProperSpace K]
   obtain ⟨M, hM⟩ := hΦ' _ hbdd
   exact hKL.exists_tendsto_of_descent (palm_const_pos hγ hτ₀ hs)
     (palm_add_mul_norm_sub_sq_le hΦ hL₁ hL₂ hγ hτ₀ hs ht hsL htL hz)
-    (palm_relError hΦ hL₂ hM hγ hτ₀ hs ht htL hfbot hgbot hfdom hgdom hz)
+    (palm_exists_norm_le hΦ hL₂ hM hγ hτ₀ hs ht htL hfbot hgbot hfdom hgdom hz)
     (fun v ↦ EReal.bot_lt_add_iff.2
       ⟨EReal.bot_lt_add_iff.2 ⟨hfbot _, hgbot _⟩, EReal.bot_lt_coe _⟩) hbdd
     fun w ψ hψ hzψ ↦ (palm_tendsto_apply_of_tendsto hΦ (continuous_of_lipschitzOnWith_isBounded hΦ')
       hL₁ hL₂ hγ hτ₀ hs ht hsL htL hfdom hgdom hz (hf _) (hg _) (hfbot _) (hgbot _) hψ
       hzψ).comp hψ.tendsto_atTop
+
+omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedAddCommGroup K]
+  [InnerProductSpace ℝ K] [CompleteSpace H] [CompleteSpace K] in
+/-- If `f x + g y + c < ⊤` for `f`, `g` that never take the value `⊥` and a real `c`, then `f` and
+`g` are finite somewhere. -/
+theorem nonempty_effectiveDomain_of_add_lt_top (hfbot : ∀ x, ⊥ < f x) (hgbot : ∀ y, ⊥ < g y)
+    {x : H} {y : K} {c : ℝ} (h : f x + g y + (c : EReal) < ⊤) :
+    (effectiveDomain f).Nonempty ∧ (effectiveDomain g).Nonempty := by
+  have hx : f x < ⊤ := lt_top_iff_ne_top.2 fun h' ↦ by
+    rw [h', EReal.top_add_of_ne_bot (hgbot _).ne', EReal.top_add_coe] at h
+    exact lt_irrefl _ h
+  have hy : g y < ⊤ := lt_top_iff_ne_top.2 fun h' ↦ by
+    rw [h', EReal.add_top_of_ne_bot (hfbot _).ne', EReal.top_add_coe] at h
+    exact lt_irrefl _ h
+  exact ⟨⟨x, hx⟩, ⟨y, hy⟩⟩
 
 /-- **Convergence of PALM at a KL cluster point**: under the hypotheses of
 `ConvexAnalysis.palm_exists_tendsto_of_isKLFunction` on `g`, `Φ` and the steps, if the PALM
@@ -664,21 +680,12 @@ theorem palm_tendsto_of_hasKLPropertyAt {w : WithLp 2 (H × K)}
     (hzψ : Tendsto (z ∘ ψ) atTop (𝓝 w)) :
     Summable (fun k ↦ ‖z (k + 1) - z k‖) ∧ Tendsto z atTop (𝓝 w) ∧
       IsCriticalPoint (fun v : WithLp 2 (H × K) ↦ f v.fst + g v.snd + Φ v) w := by
-  -- `Ψ w < ⊤`, so `f w.fst < ⊤` and `g w.snd < ⊤`
   obtain ⟨u, hu⟩ := hKL.1
-  have hw : f w.fst + g w.snd + (Φ w : EReal) < ⊤ := hu.1
-  have hfw : f w.fst < ⊤ := lt_top_iff_ne_top.2 fun h ↦ by
-    rw [h, EReal.top_add_of_ne_bot (hgbot _).ne', EReal.top_add_coe] at hw
-    exact lt_irrefl _ hw
-  have hgw : g w.snd < ⊤ := lt_top_iff_ne_top.2 fun h ↦ by
-    rw [h, EReal.add_top_of_ne_bot (hfbot _).ne', EReal.top_add_coe] at hw
-    exact lt_irrefl _ hw
-  have hfdom : (effectiveDomain f).Nonempty := ⟨w.fst, hfw⟩
-  have hgdom : (effectiveDomain g).Nonempty := ⟨w.snd, hgw⟩
+  obtain ⟨hfdom, hgdom⟩ := nonempty_effectiveDomain_of_add_lt_top hfbot hgbot hu.1
   obtain ⟨M, hM⟩ := hΦ' _ hbdd
   have ha := palm_const_pos hγ hτ₀ hs
   have h1 := palm_add_mul_norm_sub_sq_le hΦ hL₁ hL₂ hγ hτ₀ hs ht hsL htL hz
-  have h2 := palm_relError hΦ hL₂ hM hγ hτ₀ hs ht htL hfbot hgbot hfdom hgdom hz
+  have h2 := palm_exists_norm_le hΦ hL₂ hM hγ hτ₀ hs ht htL hfbot hgbot hfdom hgdom hz
   have h3 := (palm_tendsto_apply_of_tendsto hΦ (continuous_of_lipschitzOnWith_isBounded hΦ')
       hL₁ hL₂ hγ hτ₀ hs ht hsL htL hfdom hgdom hz hf hg (hfbot _) (hgbot _) hψ hzψ).comp
     hψ.tendsto_atTop
@@ -766,7 +773,7 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H →
   {g : H → EReal} {L : ℝ} {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} {x : ℕ → H}
 
 /-- The decrease constant of the proximal gradient method is positive. -/
-private theorem proxGrad_const_pos (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
+theorem proxGrad_const_pos (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
     (hγ₁L : γ₁ * L < 1) : 0 < (1 - γ₁ * L) / (2 * γ₁) := by
   have : 0 < γ₁ := hγ₀.trans_le ((hγ 0).1.trans (hγ 0).2)
   exact div_pos (by linarith) (by positivity)
@@ -856,7 +863,7 @@ theorem proxGrad_exists_hasFrechetSubgradientAt (hf' : ∀ x, HasGradientAt f (f
 
 /-- (H2) for the proximal gradient method, from
 `ConvexAnalysis.proxGrad_exists_hasFrechetSubgradientAt`. -/
-private theorem proxGrad_relError (hf' : ∀ x, HasGradientAt f (f' x) x)
+theorem proxGrad_exists_norm_le (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
     (hgbot : ∀ y, ⊥ < g y) (hgdom : (effectiveDomain g).Nonempty)
     (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * g y) (x (k + 1)) (x k - γ k • f' (x k)))
@@ -933,7 +940,7 @@ theorem proxGrad_isCriticalPoint_of_mapClusterPt (hf' : ∀ x, HasGradientAt f (
   obtain ⟨ψ, hψ, hxψ⟩ := hw.tendsto_subseq
   exact isCriticalPoint_of_tendsto_of_descent (proxGrad_const_pos hγ₀ hγ hγ₁L)
     (proxGrad_add_mul_norm_sub_sq_le hf' hL hγ₀ hγ hx)
-    (proxGrad_relError hf' hL hγ₀ hγ hgbot hgdom hx)
+    (proxGrad_exists_norm_le hf' hL hγ₀ hγ hgbot hgdom hx)
     (EReal.bot_lt_add_iff.2 ⟨EReal.bot_lt_coe _, hgbot w⟩) hψ hxψ
     ((proxGrad_tendsto_apply_of_tendsto hf' hL hγ₀ hγ hγ₁L hgdom hx hg (hgbot w) hψ hxψ).comp
       hψ.tendsto_atTop)
@@ -995,7 +1002,7 @@ theorem proxGrad_exists_tendsto_of_isKLFunction [ProperSpace H]
       Summable fun k ↦ ‖x (k + 1) - x k‖ :=
   hKL.exists_tendsto_of_descent (proxGrad_const_pos hγ₀ hγ hγ₁L)
     (proxGrad_add_mul_norm_sub_sq_le hf' hL hγ₀ hγ hx)
-    (proxGrad_relError hf' hL hγ₀ hγ hgbot hgdom hx)
+    (proxGrad_exists_norm_le hf' hL hγ₀ hγ hgbot hgdom hx)
     (fun y ↦ EReal.bot_lt_add_iff.2 ⟨EReal.bot_lt_coe _, hgbot y⟩) hbdd
     fun w _ hψ hxψ ↦ (proxGrad_tendsto_apply_of_tendsto hf' hL hγ₀ hγ hγ₁L hgdom hx (hg w)
       (hgbot w) hψ hxψ).comp hψ.tendsto_atTop
@@ -1022,7 +1029,7 @@ theorem proxGrad_tendsto_of_hasKLPropertyAt {w : H}
   have hgdom : (effectiveDomain g).Nonempty := ⟨w, hgw⟩
   have ha := proxGrad_const_pos hγ₀ hγ hγ₁L
   have h1 := proxGrad_add_mul_norm_sub_sq_le hf' hL hγ₀ hγ hx
-  have h2 := proxGrad_relError hf' hL hγ₀ hγ hgbot hgdom hx
+  have h2 := proxGrad_exists_norm_le hf' hL hγ₀ hγ hgbot hgdom hx
   have h3 := (proxGrad_tendsto_apply_of_tendsto hf' hL hγ₀ hγ hγ₁L hgdom hx hg (hgbot w) hψ
     hxψ).comp hψ.tendsto_atTop
   exact ⟨hKL.summable_norm_sub_of_descent ha h1 h2 ⟨ψ, hψ, hxψ, h3⟩,

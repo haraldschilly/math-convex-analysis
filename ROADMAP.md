@@ -1071,7 +1071,7 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   abstract theorem and both proximal point theorems for `‖x‖²/2` with the iterates `2⁻ᵏ`, and a staircase
   `1 / ⌊1 / |x|⌋` without the KL property at `0` [ABS, Remark 2.5 (d)]. Left out: the
   convergence rates under a Łojasiewicz exponent (finite, linear, sublinear; Attouch–Bolte 2009, [BST, Remark
-  3.4]), as nothing in M16 needs them and they need a separate case analysis; the KL property of semi-algebraic
+  3.4]), done in M27-A; the KL property of semi-algebraic
   and tame functions (needs o-minimal geometry); the local convergence theorems [ABS, Theorems 2.10, 2.12] and the
   inexact methods of [ABS, Sections 3–6]; the forward–backward method is item C. Neither the KL property nor the
   Łojasiewicz inequality is in Mathlib or an open Mathlib PR (searched for Kurdyka, Lojasiewicz, Łojasiewicz, KL
@@ -1120,7 +1120,7 @@ header names its authors. Line search, stochastic gradient and quasi-Newton meth
   are discrete); the smooth KL function `(x - y)² / 2` (Łojasiewicz exponent `1/2`, a line of critical points) with
   the PALM iterates `(-1/3 + (4/3) 4⁻ᵏ, -1/3 - (2/3) 4⁻ᵏ)` (steps `1/2`, `γ = 2`) and the gradient iterates
   `(1/2 + 2⁻ᵏ/2, 1/2 - 2⁻ᵏ/2)` (`L = 2`, step `1/4`). Left out: PALM with `p > 2` blocks [BST, Section 3.6], the
-  convergence rates under a Łojasiewicz exponent [BST, Remark 3.4], the inexact forward–backward method of [ABS,
+  convergence rates under a Łojasiewicz exponent [BST, Remark 3.4] (done in M27-A), the inexact forward–backward method of [ABS,
   Section 5] (with `g` continuous on its domain), and the projected gradient method [ABS, Theorem 5.3] as a separate
   statement (it is the case of an indicator). optlib's `Optlib/Algorithm/BCD` (real valued `f`, `g`, global Lipschitz
   constant, constant steps) is covered; no proof was adapted from it. Mathlib has no PALM, block coordinate descent,
@@ -3450,7 +3450,7 @@ Interval methods and qualification conditions:
     version of `subdifferential_add_convexIndicator`; left out above).
 
 Not selected (from the survey): lower bounds for nonsmooth problems [Nesterov, Theorem 3.2.1] (done in M19-D), V-FISTA
-[Beck, Theorem 10.42], the ergodic ADMM rate (both done in M21), KL rates under a Łojasiewicz exponent, Clarke's
+[Beck, Theorem 10.42], the ergodic ADMM rate (both done in M21), KL rates under a Łojasiewicz exponent (done in M27-A), Clarke's
 normal cones with the multiplier rule, mirror descent (done in M19-F) and the other first-order methods of Beck, the rest of [RW],
 monotone operator theory beyond item D (local boundedness, parallel sums, Spingarn), Borsuk–Ulam.
 - [x] checked: the citation of Dykstra for `m` sets, von Neumann–Halperin and POCS in M14 ("[BC, Theorem 5.23,
@@ -5138,8 +5138,32 @@ general o-minimal structures yet. PaperLib (`google-deepmind/formal-papers`) alr
 functions and the rates, so the results are not new; the aim is that the library's convergence theorems apply to concrete problems.
 Briefs in `research/m27/`; one package after another, two reviews for each.
 
-- [ ] A. KL exponents and the three convergence regimes (finite, linear, sublinear), for descent sequences, the proximal
-  point and proximal gradient methods and PALM.
+- [x] A. KL exponents and the three convergence regimes (finite, linear, sublinear), for descent sequences, the proximal
+  point and proximal gradient methods and PALM. Done (2026-12-26), two files.
+  `KLExponent.lean`: `HasKLExponentAtWith c f z θ` with the constant, `HasKLExponentAt` and `HasKLExponent` without it
+  (Li–Pong, Definition 2.3), in any real inner product space; the forms with `infEDist` and with a desingularizing
+  function; exponents can be enlarged; every `θ ≥ 0` at noncritical points (Li–Pong, Lemma 2.1); the Łojasiewicz gradient
+  inequality for `C¹` functions; exponent `1/2` with the constant `1/√(2μ)` from the Polyak–Łojasiewicz inequality; exponent
+  `1 - 1/p` for convex functions with growth of order `p > 0` and for `c ‖x‖^p`, `p ≥ 1`. The criteria that were in
+  `KurdykaLojasiewicz.lean` (`hasKLPropertyAt_of_rpow_le`, `ConvexFun.hasKLPropertyAt_of_growth`, now for `p > 0` instead of
+  `p ≥ 1`, `isKLFunction_norm`, `isKLFunction_norm_sq`) moved here and follow from the exponent.
+  `KLRates.lean`: the recursion `r (k + 1)^α ≤ C (r k - r (k + 1))` (`r k = 0` for `k ≥ C r 0` if `α = 0`; the linear factor
+  `(1 + r 0^(α-1) / C)⁻¹` from the first step if `α ≤ 1`, without `r 0 ≤ 1`; the order `1/α`; the sublinear bound for
+  `1 < α ≤ 2`); the remaining length bounded by the gap of the values, for a general desingularizing function (Frankel–
+  Garrigos–Peypouquet, Theorem 3); the three regimes for values and iterates (their Theorem 4, for constant parameters and
+  exact steps), and superlinear values of order `1/(2θ)` for `0 < θ < 1/2` (Bento et al. 2025 state superlinear
+  convergence without an order). The bounds hold for every `k` from an index `N` on from which the iterates stay where the
+  Łojasiewicz inequality holds; `N` depends on the run, and the constants contain the gap at `N`. `IsDescentSeqTo f a b x z`
+  bundles (H1)–(H3); the proximal point method, the proximal gradient method and PALM are instances with `a`, `b` given by the
+  steps. Witnesses: `|x|` (two steps), `x²/2` (proximal gradient, factor `9/10`), `x⁴` (the sublinear order is attained),
+  `|x|^(3/2)` (superlinear, not finite), `(x - y)²/2` for PALM, and `x²/2` without the exponent `1/4`.
+  No printed statement was found false. **Left out**: parameters that vary with `k` and summable errors, the explicit relative
+  error of their Theorem 5, a superlinear rate for the iterates, the inertial method iPiano (Li–Pong,
+  Theorem 5.1). The text of Attouch–Bolte 2009 was not available; the statements were compared with the later papers.
+  **Mathlib**: no Łojasiewicz or KL inequality in the pinned version, and no open pull request (Lojasiewicz, Łojasiewicz,
+  Kurdyka, linear and sublinear convergence). optlib has the KL property without exponents or rates. PaperLib's
+  `DiscreteKLRate` has the three regimes for the iterates of abstract sequences whose subgradient at `x k` is bounded by the next
+  step, with constants that are not explicit. Nothing adapted.
 - [ ] B. Calculus of exponents (minimum, separable sum, composition), Hoffman's error bound, exponent 1/2 for convex quadratic
   plus polyhedral functions, local linear convergence for the lasso.
 - [ ] C. Semialgebraic sets and the Tarski–Seidenberg theorem; the first step decides whether the port is feasible.

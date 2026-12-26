@@ -20,15 +20,15 @@ space at a point `x₀ ∈ dom ∂_L f`: up to a concave reparametrization `φ` 
 limiting subgradients near `x₀` are bounded away from `0`,
 `φ' (f x - f x₀) ‖u‖ ≥ 1` for `u ∈ ∂_L f x`, `x` near `x₀` and `f x₀ < f x < f x₀ + η`
 [ABS, Definition 2.4][AttouchBolteSvaiter2013], [BST, Definition 2.3][BolteSabachTeboulle2014].
-It holds at every noncritical point, for the Łojasiewicz functions `φ s = c s ^ (1 - θ)` under
-the Łojasiewicz inequality, for convex functions with power growth, and uniformly on compact sets
-on which `f` is constant. The **abstract convergence theorem** of Attouch, Bolte and Svaiter
-[ABS, Theorem 2.9][AttouchBolteSvaiter2013] turns it into convergence of descent methods: a
-sequence with sufficient decrease (H1), a relative error bound for a limiting subgradient (H2),
-and a convergent subsequence along which the values converge (H3) has finite length and converges
-to a critical point, if `f` has the KL property at the cluster point. As an application, bounded
-iterates of the proximal point method for a nonconvex lower semicontinuous KL function converge to
-a critical point.
+It holds at every noncritical point and uniformly on compact sets on which `f` is constant;
+`KLExponent.lean` derives it from the Łojasiewicz inequality, with `φ s = c s ^ (1 - θ)`, for
+example for convex functions with power growth. The **abstract convergence theorem** of Attouch,
+Bolte and Svaiter [ABS, Theorem 2.9][AttouchBolteSvaiter2013] turns it into convergence of
+descent methods: a sequence with sufficient decrease (H1), a relative error bound for a limiting
+subgradient (H2), and a convergent subsequence along which the values converge (H3) has finite
+length and converges to a critical point, if `f` has the KL property at the cluster point. As an
+application, bounded iterates of the proximal point method for a nonconvex lower semicontinuous KL
+function converge to a critical point.
 
 ## Main definitions
 
@@ -47,14 +47,7 @@ a critical point.
   `ConvexAnalysis.isKLFunction_iff`: `f` is a KL function iff it has the KL property at its
   critical points.
 * `ConvexAnalysis.isDesingularizing_const_mul_rpow`: the Łojasiewicz desingularizing functions
-  `c s ^ (1 - θ)`, `θ ∈ [0, 1)` [BST, Remark 3.4 (ii)][BolteSabachTeboulle2014], and
-  `ConvexAnalysis.hasKLPropertyAt_of_rpow_le`: the Łojasiewicz inequality
-  `(f x - f x₀) ^ θ ≤ c ‖u‖` implies the KL property.
-* `ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_growth`: a convex `f` with
-  `f x ≥ f x₀ + c ‖x - x₀‖ ^ p` near `x₀`, `p ≥ 1`, has the KL property at `x₀`, with the
-  Łojasiewicz exponent `1 - 1 / p` (an elementary argument); examples
-  `ConvexAnalysis.isKLFunction_norm` (`θ = 0`) and `ConvexAnalysis.isKLFunction_norm_sq`
-  (`θ = 1 / 2`).
+  `c s ^ (1 - θ)`, `θ ∈ [0, 1)` [BST, Remark 3.4 (ii)][BolteSabachTeboulle2014].
 * `ConvexAnalysis.IsCompact.exists_isDesingularizing_of_hasKLPropertyAt`: the **uniformized KL
   property** on a compact set on which `f` is constant [BST, Lemma 3.6][BolteSabachTeboulle2014].
 * The **abstract convergence theorem** [ABS, Theorem 2.9][AttouchBolteSvaiter2013]:
@@ -72,7 +65,8 @@ a critical point.
   (square-summable steps under (H1) with values bounded below),
   `ConvexAnalysis.LowerSemicontinuousAt.exists_tendsto_of_descent` (real limit of the values,
   steps `→ 0` and `x (ψ j + 1) → z` at a point of lower semicontinuity),
-  `ConvexAnalysis.Antitone.tendsto_of_tendsto_comp`;
+  `ConvexAnalysis.Antitone.tendsto_of_tendsto_comp`, `ConvexAnalysis.descent_toReal` (the values as
+  real numbers);
   `ConvexAnalysis.isCriticalPoint_of_tendsto_of_descent` (cluster points with convergent values are
   critical, no KL property needed) and `ConvexAnalysis.exists_forall_mapClusterPt_eq_of_descent`
   (`f` is finite and constant on the cluster points of a bounded sequence), the abstract forms of
@@ -131,9 +125,10 @@ exact steps lower semicontinuity suffices, by the argument of
 [ABS, Remark 5.2 (a)][AttouchBolteSvaiter2013], and `f` need not be bounded below: it is bounded
 below along the iterates because the values converge along a subsequence.
 
-Not formalized: the convergence rates under a Łojasiewicz exponent (finite convergence for
-`θ = 0`, linear for `θ ∈ (0, 1/2]`, sublinear for `θ ∈ (1/2, 1)`, [AttouchBolte2009],
-[BST, Remark 3.4][BolteSabachTeboulle2014]); the KL property of semi-algebraic and tame functions;
+The convergence rates under a Łojasiewicz exponent [BST, Remark 3.4][BolteSabachTeboulle2014] are
+in `KLRates.lean`.
+
+Not formalized: the KL property of semi-algebraic and tame functions;
 the local convergence results [ABS, Theorems 2.10, 2.12][AttouchBolteSvaiter2013] and the inexact
 methods of [ABS, Sections 3–6][AttouchBolteSvaiter2013].
 
@@ -157,8 +152,6 @@ inequality, and no open Mathlib pull request proposes one (searched for "Kurdyka
   and nonsmooth problems*][BolteSabachTeboulle2014], Math. Program. 146 (2014), 459–494; results
   are cited with the numbers of the authors' public version (Section 2.4, Definition 2.3,
   Lemmas 3.3–3.6, Theorem 3.1, Remark 3.4).
-* [H. Attouch, J. Bolte, *On the convergence of the proximal algorithm for nonsmooth functions
-  involving analytic features*][AttouchBolte2009], Math. Program. 116 (2009), 5–16.
 
 ## Tags
 
@@ -295,8 +288,9 @@ def IsKLFunction (f : H → EReal) : Prop :=
 
 variable {f : H → EReal} {x₀ : H}
 
-/-- A value strictly between `r` and `r + η` is a real number. -/
-private theorem exists_coe_of_lt_of_lt {e : EReal} {r η : ℝ} (h1 : (r : EReal) < e)
+/-- An extended real value strictly between the reals `r` and `r + η` is a real number `t`, with
+`r < t < r + η`. -/
+theorem exists_coe_of_lt_of_lt {e : EReal} {r η : ℝ} (h1 : (r : EReal) < e)
     (h2 : e < (r : EReal) + η) : ∃ t : ℝ, e = t ∧ r < t ∧ t < r + η := by
   induction e using EReal.rec with
   | bot => exact absurd h1 not_lt_bot
@@ -402,32 +396,6 @@ theorem hasKLPropertyAt_of_eventually_eq_top (h0 : x₀ ∈ effectiveDomain f) (
     rw [hr, ← EReal.coe_add] at hlt'
     exact absurd hlt' (not_lt.2 le_top)
 
-/-- **Łojasiewicz inequality ⇒ KL**: if `(f x - f x₀) ^ θ ≤ c ‖u‖` for `u ∈ ∂_L f x` near `x₀`
-with `f x₀ < f x < f x₀ + η`, `θ ∈ [0, 1)`, then `f` has the Kurdyka–Łojasiewicz property at
-`x₀`, with the desingularizing function `φ s = c / (1 - θ) s ^ (1 - θ)` of
-[BST, Remark 3.4 (ii)][BolteSabachTeboulle2014]. -/
-theorem hasKLPropertyAt_of_rpow_le {c θ η : ℝ} (hx : (limitingSubdifferential f x₀).Nonempty)
-    (hc : 0 < c) (hθ0 : 0 ≤ θ) (hθ1 : θ < 1) (hη : 0 < η)
-    (h : ∀ᶠ x in 𝓝 x₀, f x₀ < f x → f x < f x₀ + η → ∀ u ∈ limitingSubdifferential f x,
-      ((f x).toReal - (f x₀).toReal) ^ θ ≤ c * ‖u‖) :
-    HasKLPropertyAt f x₀ := by
-  have hθ : 0 < 1 - θ := by linarith
-  refine ⟨hx, η, hη, fun s ↦ c / (1 - θ) * s ^ (1 - θ),
-    isDesingularizing_const_mul_rpow (div_pos hc hθ) hθ0 hθ1 η, ?_⟩
-  obtain ⟨u₀, hu₀⟩ := hx
-  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hu₀
-  filter_upwards [h] with x hx h1 h2 u hu
-  have hle := hx h1 h2 u hu
-  rw [hr] at h1 h2
-  obtain ⟨t, ht, hrt, htη⟩ := exists_coe_of_lt_of_lt h1 h2
-  rw [hr, ht, EReal.toReal_coe, EReal.toReal_coe] at hle ⊢
-  have hs : 0 < (t - r) ^ θ := Real.rpow_pos_of_pos (by linarith) θ
-  have key : c / (1 - θ) * ((1 - θ) * (t - r) ^ (1 - θ - 1)) = c / (t - r) ^ θ := by
-    rw [show 1 - θ - 1 = -θ by ring, Real.rpow_neg (by linarith)]
-    field_simp
-  rw [deriv_const_mul_rpow, key, div_mul_eq_mul_div, le_div_iff₀ hs, one_mul]
-  exact hle
-
 /-- Finitely many desingularizing functions `φ i` on `[0, η i)` have a common majorant of their
 derivatives: a desingularizing `ψ` on `[0, η₀)`, `η₀ ≤ η i`, with `φ i' ≤ ψ'` on `(0, η₀)`. -/
 private theorem exists_isDesingularizing_forall_deriv_le {ι : Type*} (t : Finset ι)
@@ -491,98 +459,6 @@ theorem IsCompact.exists_isDesingularizing_of_hasKLPropertyAt {Ω : Set H} (hΩ 
   exact this.trans (mul_le_mul_of_nonneg_right (hderiv _ ⟨by linarith, by linarith⟩)
     (norm_nonneg u))
 
-/-- **Growth implies the Łojasiewicz inequality for convex functions** (an elementary argument):
-if `f` is convex, `f x₀ = r` and `f x ≥ r + c ‖x - x₀‖ ^ p` near `x₀` with `c > 0`, `p ≥ 1`,
-then `f` has the Kurdyka–Łojasiewicz property at `x₀`, with the Łojasiewicz exponent
-`θ = 1 - 1 / p`. The desingularizing function is `φ s = c ^ (-1 / p) / (1 - θ) s ^ (1 - θ)`.
-The bound `p ≥ 1` is needed only for this exponent form, `θ ∈ [0, 1)`: for `0 < p < 1` the same
-argument bounds the subgradients away from `0` near `x₀`, and a linear `φ` serves. -/
-theorem ConvexFun.hasKLPropertyAt_of_growth (hf : ConvexFun f) {r c p : ℝ} (hr : f x₀ = r)
-    (hc : 0 < c) (hp : 1 ≤ p) (h : ∀ᶠ x in 𝓝 x₀, ((r + c * ‖x - x₀‖ ^ p : ℝ) : EReal) ≤ f x) :
-    HasKLPropertyAt f x₀ := by
-  have hp0 : 0 < p := by linarith
-  have hmin : IsLocalMin f x₀ := by
-    filter_upwards [h] with x hx
-    rw [hr]
-    exact le_trans (EReal.coe_le_coe_iff.2 (le_add_of_nonneg_right
-      (mul_nonneg hc.le (Real.rpow_nonneg (norm_nonneg _) p)))) hx
-  have hdom : x₀ ∈ effectiveDomain f := by
-    rw [mem_effectiveDomain, hr]
-    exact EReal.coe_lt_top r
-  have hcrit := IsLocalMin.isCriticalPoint hmin hdom (by rw [hr]; exact EReal.bot_lt_coe r)
-  have hcp : 0 < c ^ (1 / p) := Real.rpow_pos_of_pos hc _
-  refine hasKLPropertyAt_of_rpow_le (c := (c ^ (1 / p))⁻¹) (θ := 1 - 1 / p) (η := 1) ⟨0, hcrit⟩
-    (inv_pos.2 hcp) (by rw [sub_nonneg, div_le_one hp0]; exact hp)
-    (by have : 0 < 1 / p := by positivity
-        linarith) one_pos ?_
-  filter_upwards [h] with x hx h1 h2 u hu
-  rw [hf.limitingSubdifferential_eq, mem_subdifferential] at hu
-  rw [hr] at h1 h2 ⊢
-  obtain ⟨t, ht, hrt, -⟩ := exists_coe_of_lt_of_lt h1 h2
-  rw [ht, EReal.toReal_coe, EReal.toReal_coe]
-  rw [ht, EReal.coe_le_coe_iff] at hx
-  have hsub := hu.le x₀
-  rw [ht, hr, ← EReal.coe_add, EReal.coe_le_coe_iff] at hsub
-  set s := t - r with hs_def
-  have hs : 0 < s := by linarith
-  set n := ‖x - x₀‖
-  have hinner : s ≤ n * ‖u‖ := by
-    have := real_inner_le_norm (x - x₀) u
-    rw [show x₀ - x = -(x - x₀) by abel, inner_neg_left] at hsub
-    linarith
-  have hn : n ≤ (s / c) ^ (1 / p) := by
-    have h1 : n ^ p ≤ s / c := by
-      rw [le_div_iff₀ hc]
-      linarith
-    calc n = (n ^ p) ^ (1 / p) := by
-            rw [← Real.rpow_mul (norm_nonneg _), mul_one_div_cancel hp0.ne', Real.rpow_one]
-      _ ≤ (s / c) ^ (1 / p) :=
-            Real.rpow_le_rpow (Real.rpow_nonneg (norm_nonneg _) p) h1 (by positivity)
-  have hs1 : s = s ^ (1 / p) * s ^ (1 - 1 / p) := by
-    rw [← Real.rpow_add hs, add_sub_cancel, Real.rpow_one]
-  have hsp : 0 < s ^ (1 / p) := Real.rpow_pos_of_pos hs _
-  rw [Real.div_rpow hs.le hc.le] at hn
-  have key : s ^ (1 / p) * s ^ (1 - 1 / p) ≤ s ^ (1 / p) * ((c ^ (1 / p))⁻¹ * ‖u‖) := by
-    rw [← hs1]
-    calc s ≤ n * ‖u‖ := hinner
-      _ ≤ s ^ (1 / p) / c ^ (1 / p) * ‖u‖ := mul_le_mul_of_nonneg_right hn (norm_nonneg u)
-      _ = s ^ (1 / p) * ((c ^ (1 / p))⁻¹ * ‖u‖) := by ring
-  exact le_of_mul_le_mul_left key hsp
-
-/-- The norm `‖·‖` is a KL function, with the Łojasiewicz exponent `0` at its minimizer `0`. -/
-theorem isKLFunction_norm : IsKLFunction fun x : H ↦ ((‖x‖ : ℝ) : EReal) := by
-  have hconv : ConvexFun fun x : H ↦ ((‖x‖ : ℝ) : EReal) :=
-    convexFun_coe_iff.2 (convexOn_norm convex_univ)
-  refine isKLFunction_iff.2 fun x hc ↦ ?_
-  rw [hconv.isCriticalPoint_iff, hasSubgradientAt_coe_iff] at hc
-  have h0 := hc 0
-  simp only [inner_zero_right, add_zero, norm_zero] at h0
-  obtain rfl : x = 0 := norm_le_zero_iff.1 h0
-  refine hconv.hasKLPropertyAt_of_growth (r := 0) (c := 1) (p := 1) (by simp) one_pos le_rfl
-    (Eventually.of_forall fun y ↦ ?_)
-  simp
-
-/-- `‖·‖² / 2` is a KL function, with the Łojasiewicz exponent `1 / 2` at its minimizer `0`. -/
-theorem isKLFunction_norm_sq : IsKLFunction fun x : H ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
-  have hconv : ConvexFun fun x : H ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal) := by
-    refine convexFun_coe_iff.2 ?_
-    have := ((convexOn_norm (E := H) convex_univ).pow (fun _ _ ↦ norm_nonneg _) 2).smul
-      (by norm_num : (0 : ℝ) ≤ 1 / 2)
-    refine this.congr fun y _ ↦ ?_
-    simp only [smul_eq_mul, Pi.pow_apply]
-    ring
-  refine isKLFunction_iff.2 fun x hc ↦ ?_
-  rw [hconv.isCriticalPoint_iff, hasSubgradientAt_coe_iff] at hc
-  have h0 := hc 0
-  simp only [inner_zero_right, add_zero, norm_zero] at h0
-  obtain rfl : x = 0 := by
-    have : ‖x‖ ^ 2 ≤ 0 := by linarith
-    exact norm_le_zero_iff.1 (by nlinarith [norm_nonneg x])
-  refine hconv.hasKLPropertyAt_of_growth (r := 0) (c := 1 / 2) (p := 2) (by simp) (by norm_num)
-    one_le_two (Eventually.of_forall fun y ↦ ?_)
-  rw [sub_zero, Real.rpow_two, zero_add, EReal.coe_le_coe_iff]
-  linarith
-
 /-! ### The abstract convergence theorem of Attouch–Bolte–Svaiter -/
 
 section Descent
@@ -591,7 +467,7 @@ section Descent
 values `v₁ ≥ v₂ ≥ r` of two successive iterates, the steps `d₀`, `d₁` before and after the first
 of them, sufficient decrease `v₂ + a d₁² ≤ v₁` and the KL inequality combined with the relative
 error, `1 ≤ φ' (v₁ - r) b d₀`, one has `2 d₁ ≤ d₀ + (b / a) (φ (v₁ - r) - φ (v₂ - r))`. -/
-private theorem two_mul_le_of_kl {η : ℝ} {φ : ℝ → ℝ} (hφ : IsDesingularizing η φ)
+theorem two_mul_le_of_kl {η : ℝ} {φ : ℝ → ℝ} (hφ : IsDesingularizing η φ)
     {a b r v₁ v₂ d₀ d₁ : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hd₀ : 0 ≤ d₀)
     (h12 : v₂ + a * d₁ ^ 2 ≤ v₁) (hr : r ≤ v₂) (hη : v₁ < r + η)
     (hkl : r < v₁ → 1 ≤ deriv φ (v₁ - r) * (b * d₀)) :
@@ -739,7 +615,7 @@ theorem tendsto_apply_of_descent (ha : 0 < a)
 omit [InnerProductSpace ℝ H] in
 /-- Under sufficient decrease, if the values `f (x k)`, `k ≥ 1`, are below `⊤` and converge to a
 real `r`, then they are real, decrease to `r`, and satisfy sufficient decrease as reals. -/
-private theorem descent_real (ha : 0 < a)
+theorem descent_toReal (ha : 0 < a)
     (h1 : ∀ k, f (x (k + 1)) + ((a * ‖x (k + 1) - x k‖ ^ 2 : ℝ) : EReal) ≤ f (x k))
     (hfin : ∀ k, f (x (k + 1)) < ⊤) {r : ℝ}
     (hlim : Tendsto (fun k ↦ f (x k)) atTop (𝓝 (r : EReal))) :
@@ -777,7 +653,7 @@ theorem summable_norm_sub_sq_of_descent (ha : 0 < a)
   obtain ⟨ℓ, hℓ⟩ : ∃ ℓ : ℝ, ⨅ k, f (x k) = ℓ :=
     ⟨_, (EReal.coe_toReal hLtop.ne ((EReal.bot_lt_coe m).trans_le hmL).ne').symm⟩
   rw [hℓ] at hinf
-  obtain ⟨-, -, hrv, h1v⟩ := descent_real ha h1 hfin hinf
+  obtain ⟨-, -, hrv, h1v⟩ := descent_toReal ha h1 hfin hinf
   refine (summable_nat_add_iff 1).1 (summable_of_mul_le_sub ha (fun _ ↦ sq_nonneg _)
     (a := fun k ↦ (f (x (k + 1))).toReal - ℓ) (fun k ↦ sub_nonneg.2 (hrv k)) fun k ↦ ?_)
   have h := h1v k
@@ -855,7 +731,7 @@ private theorem descent_core (hKL : HasKLPropertyAt f z) (ha : 0 < a)
     obtain ⟨w, hw, -⟩ := h2 k
     exact hw.1
   rw [hr] at hlim
-  obtain ⟨hfx, hv, hrv, h1v⟩ := descent_real ha h1 hfin hlim
+  obtain ⟨hfx, hv, hrv, h1v⟩ := descent_toReal ha h1 hfin hlim
   have hkl : ∀ k, dist (x (k + 1)) z < δ → r < (f (x (k + 1))).toReal →
       (f (x (k + 1))).toReal < r + η →
         1 ≤ deriv φ ((f (x (k + 1))).toReal - r) * (max b 0 * ‖x (k + 1) - x k‖) := by
@@ -1077,7 +953,7 @@ theorem tendsto_apply_of_isProxAt {ι : Type*} {l : Filter ι} {p x v : ι → H
 
 omit [InnerProductSpace ℝ H] in
 /-- (H1) for the proximal point method with steps `γ k ≤ γ₁`. -/
-private theorem proximalPoint_descent {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (hγ₀ : 0 < γ₀)
+theorem proximalPoint_add_mul_norm_sub_sq_le {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (hγ₀ : 0 < γ₀)
     (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
     (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * f y) (x (k + 1)) (x k)) (k : ℕ) :
     f (x (k + 1)) + ((1 / (2 * γ₁) * ‖x (k + 1) - x k‖ ^ 2 : ℝ) : EReal) ≤ f (x k) := by
@@ -1090,7 +966,7 @@ private theorem proximalPoint_descent {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (h�
 
 /-- (H2) for the proximal point method with steps `γ k ≥ γ₀`: `(x k - x (k + 1)) / γ k` is a
 Fréchet, hence limiting, subgradient at `x (k + 1)`. -/
-private theorem proximalPoint_relError {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (hγ₀ : 0 < γ₀)
+theorem proximalPoint_exists_norm_le {γ : ℕ → ℝ} {γ₀ γ₁ : ℝ} (hγ₀ : 0 < γ₀)
     (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hbot : ∀ y, ⊥ < f y) (hdom : (effectiveDomain f).Nonempty)
     (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * f y) (x (k + 1)) (x k)) (k : ℕ) :
     ∃ w ∈ limitingSubdifferential f (x (k + 1)), ‖w‖ ≤ 1 / γ₀ * ‖x (k + 1) - x k‖ := by
@@ -1113,7 +989,7 @@ theorem proximalPoint_tendsto_apply_of_tendsto {γ : ℕ → ℝ} {γ₀ γ₁ :
   have hγpos : ∀ k, 0 < γ k := fun k ↦ hγ₀.trans_le (hγ k).1
   have hγ₁ : 0 < γ₁ := hγ₀.trans_le ((hγ 0).1.trans (hγ 0).2)
   have ha : 0 < 1 / (2 * γ₁) := by positivity
-  have h1 := proximalPoint_descent hγ₀ hγ hx
+  have h1 := proximalPoint_add_mul_norm_sub_sq_le hγ₀ hγ hx
   obtain ⟨-, -, -, -, hxψ1⟩ := LowerSemicontinuousAt.exists_tendsto_of_descent hlsc hz ha h1
     (IsProxAt.lt_top_of_const_mul (hγpos 0) hdom (hx 0)) hψ hxψ
   have hf1 : Tendsto (fun j ↦ f (x (ψ j + 1))) atTop (𝓝 (f z)) :=
@@ -1137,8 +1013,9 @@ theorem proximalPoint_exists_tendsto_of_isKLFunction [ProperSpace H] (hKL : IsKL
     (hbdd : Bornology.IsBounded (range x)) :
     ∃ z, IsCriticalPoint f z ∧ Tendsto x atTop (𝓝 z) ∧ Summable fun k ↦ ‖x (k + 1) - x k‖ := by
   have hγ₁ : 0 < γ₁ := hγ₀.trans_le ((hγ 0).1.trans (hγ 0).2)
-  exact hKL.exists_tendsto_of_descent (by positivity) (proximalPoint_descent hγ₀ hγ hx)
-    (proximalPoint_relError hγ₀ hγ hbot hdom hx) hbot hbdd fun z _ hψ hxψ ↦
+  exact hKL.exists_tendsto_of_descent (by positivity)
+    (proximalPoint_add_mul_norm_sub_sq_le hγ₀ hγ hx)
+    (proximalPoint_exists_norm_le hγ₀ hγ hbot hdom hx) hbot hbdd fun z _ hψ hxψ ↦
       proximalPoint_tendsto_apply_of_tendsto hγ₀ hγ (hlsc z) (hbot z) hdom hx hψ hxψ
 
 /-- **Convergence of the proximal point method at a KL cluster point**: for lower semicontinuous
@@ -1179,8 +1056,8 @@ theorem proximalPoint_tendsto_of_hasKLPropertyAt (hKL : HasKLPropertyAt f z)
     change ((r - 1 : ℝ) : EReal) < f (x (ψ j)) at hj
     rw [hm, hall m] at hj
     exact not_lt_bot hj
-  exact descent_core hKL (by positivity) (proximalPoint_descent hγ₀ hγ hx)
-    (proximalPoint_relError hγ₀ hγ hbot hdom hx)
+  exact descent_core hKL (by positivity) (proximalPoint_add_mul_norm_sub_sq_le hγ₀ hγ hx)
+    (proximalPoint_exists_norm_le hγ₀ hγ hbot hdom hx)
     ⟨ψ, hψ, hxψ, proximalPoint_tendsto_apply_of_tendsto hγ₀ hγ (hlsc z) (hbot z) hdom hx hψ hxψ⟩
 
 end ProximalPoint
