@@ -1,0 +1,36 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M21-E: commit 0bfb6cc (`git show 0bfb6cc`). New files in ConvexAnalysis/: AlternatingMinimization.lean,
+AlternatingMinimizationExamples.lean (Beck, First-Order Methods in Optimization, 2017, Chapter 14); changed:
+NonEuclideanGradient.lean (recursion lemmas). Also changed: verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item M21-E),
+CONTENTS.md, DESIGN.md, docs/references.bib. The brief is research/m21/package-E.md; what was left out is listed in ROADMAP.md
+and the module docstrings. The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. The two counterexamples to Beck's Theorem 14.3 (exists_altMin_tendsto_not_isCoordMin,
+   exists_altMin_real_tendsto_not_isCoordMin). The theorem as printed assumes: F proper, closed and continuous over its
+   domain; for each point of the domain and each block the block problem has a unique minimizer; bounded level sets.
+   Recompute both by hand: closedness, continuity of the restriction to the domain, uniqueness for every point of the
+   domain including the boundary, level sets, each iterate, the limit, and that the limit is not a coordinate-wise
+   minimum. Do the Lean statements really contain all these hypotheses in the right form? Try to refute the claim.
+2. The corrected theorems (HasBlockDecreaseAt, product domain, uniqueness only outside two consecutive blocks): right,
+   useful, not vacuous? Is the uniqueness exemption right for every choice of m, for one, two and three blocks?
+3. The composite model and the rates: the run predicate with altMinIter and Function.update; recompute the constants
+   4 L (p-1)^2 R^2 / (k+2) and 2 min(L1 R1^2, L2 R2^2) / (k+4) including the first steps and p = 1, and the recursion lemmas;
+   what exactly R1, R2 and L1, L2 mean; whether the minimum is legitimate; the version with a maximum.
+4. The examples of Powell and of the nonsmooth function stuck on a line.
+5. API: duplication with the library (PALM, GaussSeidel type results, recursion lemmas, separable sums) or Mathlib;
+   redundant hypotheses; hypotheses a user cannot check; facts hidden in proofs; names.
+6. Documentation: docstrings that claim more than is proved, claims of novelty, the FINDINGS entries (accurate, neutral,
+   fair to Beck and to Tseng 2001?), citations, ROADMAP, CONTENTS and DESIGN text; passages that follow a book too
+   closely (see Copyright in AGENTS.md). Mark as "unverified" what needs the book.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
