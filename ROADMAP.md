@@ -5308,7 +5308,7 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   in `EReal` without finite dimension; existence and boundedness of projected gradient iterates; the counterexample with both block moduli `1`; earlier
   work on hard thresholding (Beck and Eldar, Vu and Raich); the place of the remark of [BST] in `FINDINGS.md`.
 - [x] the docking pass (seventh run, see Reviews).
-- [ ] the paper, as the order of the plan asks for it.
+- [x] the paper: version 1.7 (see Paper); its numbers from CI are inserted after the push.
 
 **Open after the packages of M27**: general o-minimal structures and definable functions (PaperLib has their KL property); the
 exponential function; numbers for the exponents of semialgebraic functions; PALM with more than two blocks; the inexact and
@@ -5492,6 +5492,13 @@ Not adopted: the part of G1 that says Bach's estimates do not enter the proof fo
 one-dimensional case of his Proposition 1 gives the lower bound of the Hessian there, as C4 says; his estimates for the
 Hessian itself are used only for the computable error bounds); a table for the false statements (G13; the list is kept, with
 shorter entries).
+Version 1.7 (2026-12-27, draft, not yet reviewed or tagged) describes it at commit `c4805b0` (M0–M19, M21, M27, the seventh
+docking run): a section on KL exponents and rates, linear convergence for polyhedral problems, semialgebraic sets and
+functions, the methods for semialgebraic problems, hard thresholding and matrix factorization; the findings on
+[BST, Remark 3.4 (i)] and on Corollary 6 (ii) of Bolte, Nguyen, Peypouquet and Suter; the results of M27 under weaker
+hypotheses; a paragraph on oka (what was adapted, from where, under which license), PaperLib and TauCeti. The numbers of the
+axiom check, the vacuity scan, con-leche, Tenet and the index of cited results are macros `\ci…` at the top of `paper.tex`; they
+print a red `[CI]` until they are inserted from the runs for this state of the Lean files.
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
