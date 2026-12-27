@@ -127,6 +127,8 @@ def parse_locator(text: str) -> tuple[list[Locator], str]:
 COMPARE, PROOF = "for comparison", "used in its proof"
 _OF = r"(?:(?:the|its|a|an|this|part|parts|half|step|steps) )*"
 TAGS = [
+    # before all others: `a special case of the corollary to [A][A]` says that the statement is not the one of the result
+    ("corollary", r"\bcorollar(?:y|ies)(?: \d+(?:(?:,| and) \d+)*)? to"),
     ("counterexample", r"\bcounterexamples? to"),
     ("nearby remark", r"\b(?:remarks?|displays?) (?:after|before|following|on)"),
     ("corrected", r"\bcorrected(?: (?:form|version|statement)s? of)?"),
@@ -376,7 +378,8 @@ of the works. Results that no docstring cites are missing; sections and chapters
 declaration states. After "mentioned by" are the names whose docstring cites it later, or only to compare.</li>
 <li>Parts such as (ii) follow the name that cites them. <i>def</i> marks definitions and structures.</li>
 <li>The other tags repeat the words next to the citation: <i>special case</i>, <i>part</i>, <i>variant</i>, <i>more
-general</i>, <i>sharper</i>, <i>converse</i>, <i>corrected</i>; <i>step</i> (a step of the argument or of the algorithm);
+general</i>, <i>sharper</i>, <i>converse</i>, <i>corrected</i>; <i>corollary</i> (it states a
+corollary that the work gives after the result, without a number or numbered only there, or a case of it); <i>step</i> (a step of the argument or of the algorithm);
 <i>used in its proof</i> (the book has the statement or the argument in the proof of the result); <i>hypotheses or
 notation</i> (cited only for these); <i>nearby remark</i> (about the text next to the result); <i>for comparison</i>.</li>
 <li><i class="counterexample">counterexample</i>: the declaration shows, or belongs to an example that shows, that the

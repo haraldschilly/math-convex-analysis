@@ -22,8 +22,9 @@ Kurdyka–Łojasiewicz exponents (`KLPolyhedral.lean`) and linear convergence wi
 * `ConvexAnalysis.exists_infDist_le_sum`: **Hoffman's error bound** for `ℓ i y ≤ b i`, `m j y = d j`
   with linear functionals on a real seminormed space;
   `ConvexAnalysis.exists_infDist_le_sum_inner` for vectors `⟪a i, ·⟫` in an inner product space.
-* `ConvexAnalysis.exists_isMinOn_add_mul_sum_of_linear`: the violation of linear constraints is an
-  **exact penalty** for every Lipschitz objective.
+* `ConvexAnalysis.exists_isMinOn_add_mul_sum_of_linear`,
+  `ConvexAnalysis.exists_isMinOn_add_mul_sum_iff_of_linear`: the violation of linear constraints is
+  an **exact penalty** for every Lipschitz objective; with a larger weight no minimizer is added.
 * `ConvexAnalysis.exists_hoffman`, `ConvexAnalysis.exists_hoffman_of_eq`: the same with a solution
   `y`, `‖x - y‖ ≤ c r`, if every condition is violated by at most `r` at `x`.
 * `ConvexAnalysis.exists_sum_abs_le_mul_norm_sum_smul`: one constant that bounds the coefficients of
@@ -286,6 +287,28 @@ theorem exists_isMinOn_add_mul_sum_of_linear [Fintype ι] [Fintype κ] (ℓ : ι
   refine ⟨c, hc, fun b d f K k x hf hk hx hmin ↦ IsMinOn.add_mul_of_infDist_le hmin
     hf.lipschitzOnWith (subset_univ _) hx (fun y _ ↦ h b d ⟨x, hx⟩ y) ?_ hk⟩
   simp [hx.1, hx.2]
+
+/-- **Exact penalization of linear constraints**, with the converse: there is `c > 0`, which depends
+only on the functionals, such that for every `f` that is Lipschitz with constant `K < k` and all
+right sides for which `S = {y | ℓ i y ≤ b i, m j y = d j}` is nonempty, the minimizers of
+`f y + k c (∑ i, max (ℓ i y - b i) 0 + ∑ j, |m j y - d j|)` are the minimizers of `f` over `S`. The
+functionals need not be continuous. -/
+theorem exists_isMinOn_add_mul_sum_iff_of_linear [Fintype ι] [Fintype κ] (ℓ : ι → E →ₗ[ℝ] ℝ)
+    (m : κ → E →ₗ[ℝ] ℝ) :
+    ∃ c > 0, ∀ (b : ι → ℝ) (d : κ → ℝ) {f : E → ℝ} {K : ℝ≥0} {k : ℝ}, LipschitzWith K f →
+      K < k → {y | (∀ i, ℓ i y ≤ b i) ∧ ∀ j, m j y = d j}.Nonempty → ∀ x,
+        (IsMinOn (fun y ↦ f y + k * c * (∑ i, max (ℓ i y - b i) 0 + ∑ j, |m j y - d j|)) univ x ↔
+          x ∈ {y | (∀ i, ℓ i y ≤ b i) ∧ ∀ j, m j y = d j} ∧
+            IsMinOn f {y | (∀ i, ℓ i y ≤ b i) ∧ ∀ j, m j y = d j} x) := by
+  obtain ⟨c, hc, h⟩ := exists_infDist_le_sum ℓ m
+  refine ⟨c, hc, fun b d f K k hf hk hne x ↦ isMinOn_add_mul_iff_of_infDist_le
+    hf.lipschitzOnWith (subset_univ _) hne hc (fun y _ ↦ h b d hne y) (fun y _ ↦ ?_) hk
+    (mem_univ x)⟩
+  have h1 : ∀ i ∈ Finset.univ, 0 ≤ max (ℓ i y - b i) 0 := fun i _ ↦ le_max_right _ _
+  have h2 : ∀ j ∈ Finset.univ, 0 ≤ |m j y - d j| := fun j _ ↦ abs_nonneg _
+  rw [add_eq_zero_iff_of_nonneg_left (Finset.sum_nonneg h1) (Finset.sum_nonneg h2),
+    Finset.sum_eq_zero_iff_of_nonneg h1, Finset.sum_eq_zero_iff_of_nonneg h2]
+  simp [sub_eq_zero]
 
 end Hoffman
 

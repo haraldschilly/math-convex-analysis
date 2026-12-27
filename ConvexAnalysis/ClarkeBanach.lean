@@ -281,6 +281,12 @@ theorem mem_clarkeSubdifferentialDual_iff (hU : U ∈ 𝓝 x) (hf : LipschitzOnW
     ξ ∈ clarkeSubdifferentialDual f x ↔ ∀ v, ξ v ≤ (clarkeDeriv f x v).toReal :=
   forall_congr' fun v ↦ by rw [← EReal.coe_le_coe_iff, coe_toReal_clarkeDeriv hU hf v]
 
+/-- `∂_C f x` depends only on the values of `f` near `x`. -/
+theorem clarkeSubdifferentialDual_congr (h : f =ᶠ[𝓝 x] g) :
+    clarkeSubdifferentialDual f x = clarkeSubdifferentialDual g x := by
+  ext ξ
+  simp only [mem_clarkeSubdifferentialDual, clarkeDeriv_congr h]
+
 /-- `v ↦ f°(x; v)` is positively homogeneous, as a real function. -/
 private theorem toReal_clarkeDeriv_smul (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (c : ℝ)
     (hc : 0 < c) (v : E) :

@@ -11,6 +11,10 @@ Suggested files: `ClarkeSublevelSet.lean`, `ClarkeConeGeometry.lean`.
 1. **Sublevel sets** [Clarke, Theorem 2.4.7]: if `0 ∉ ∂_C f x`, then `{v | f°(x; v) ≤ 0} ⊆ T x` for `{y | f y ≤ f x}`, and the normal cone
    lies in `⋃ λ ≥ 0, λ • ∂_C f x` (closed, since `0` is not in the compact set). Equality for regular `f`. First the interior points:
    `f°(x; v) < 0` implies tangent.
+   **Level sets:** for `h` strictly differentiable at `x` with surjective derivative `h'` (complete spaces), the tangent cone of
+   `{y | h y = h x}` is `ker h'`, the set is regular, and the normal cone is `{η ∘ h'}`. The theorem on sublevel sets does not give this, since `0 ∈ ∂_C |h - h x| x`.
+   OptimizationDynamics (commit 2cfec3a, `VI/KKT/ClarkeEqIneq.lean`) has the inclusion `ker_subset_distClarkeTangentCone_eqSet` for finitely
+   many scalar equations with linearly independent derivatives, without completeness; compare. `⊆` follows from the contingent cone.
 2. **Epigraphs** [Clarke, Theorem 2.4.9] for `f` Lipschitz near `x`: the tangent cone of the epigraph at `(x, f x)` is the epigraph of
    `f°(x; ·)`; hence `ξ ∈ ∂_C f x ↔ (ξ, -1)` is normal; regularity of `f` and of its epigraph agree. This is the bridge to a later
    definition for `EReal`-valued functions.
@@ -27,11 +31,12 @@ Suggested files: `ClarkeSublevelSet.lean`, `ClarkeConeGeometry.lean`.
    route: `∂_C = conv ∂_L` for the Lipschitz function `infDist · C`, and nearest points give the limiting subgradients [Clarke, Theorem
    2.5.6, Proposition 2.5.7]. Agree the names with M24.
 
-**Witnesses:** the union of the axes for item 5 (limiting normals: the union; Clarke: everything); `f = x ^ 2` on `ℝ` at `0`, where the
+**Witnesses:** the unit sphere for level sets (tangent cone `{v | ⟪x, v⟫ = 0}`, normal cone the line through `x`; not convex, but regular); the union of the axes for item 5 (limiting normals: the union; Clarke: everything); `f = x ^ 2` on `ℝ` at `0`, where the
 hypothesis of item 1 fails and both formulas are false; two tangent discs for the failure of item 4 without the qualification; the axes for
 `T ≠ K` in item 3.
 
-**Adapt or compare:** PaperLib `ClarkeNormalCalculus` (items 1 and 4 in finite dimension; its condition `(-N₁) ∩ N₂ ⊆ {0}` is the dual form
+**Adapt or compare:** PaperLib `DirectionalLipschitz` (hypertangents, `IsClarkeHypertangentAt`) and formal-papers-2025, arXiv 2504.02986, `Optimality.lean`
+(hypertangent cone and its closure, in `ℝⁿ`); PaperLib `ClarkeNormalCalculus` (items 1 and 4 in finite dimension; its condition `(-N₁) ∩ N₂ ⊆ {0}` is the dual form
 of the one here), `DistanceSubdiff`, `BanachClarke` (intersection with a sublevel set).
 
 **Left out:** the calculus of `EReal`-valued functions in [Clarke, Section 2.9]; limiting normal cones as a theory of their own, images and

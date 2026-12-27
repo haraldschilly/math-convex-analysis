@@ -16,24 +16,34 @@ public import Mathlib.Topology.Order.LocalExtr
 
 Let `f` be Lipschitz with constant `K` on a set `S`, and let `x ∈ C ⊆ S` minimize `f` over `C`. Then
 `x` minimizes `f + k dist (·, C)` over `S` for every `k ≥ K`: the constraint `y ∈ C` is replaced by
-a penalty with a finite weight [Clarke, Proposition 2.4.3][Clarke]. For `k > K` no minimizer is
-added, up to closure. The statements hold in pseudometric spaces, and also for local minimizers.
+a penalty with a finite weight [Clarke, Proposition 2.4.3][Clarke]. For `k > K` and nonempty `C` no
+minimizer is added, up to closure. The global statements and exact penalization of local minimizers
+hold in pseudometric spaces; that no local minimizer is added outside the closure of `C` needs a
+real seminormed space.
 
 ## Main statements
 
 * `ConvexAnalysis.IsMinOn.add_mul_infDist`: **exact penalization**; a minimizer of `f` over `C`
   minimizes `f + k dist (·, C)` over `S`, if `K ≤ k`.
-* `ConvexAnalysis.isMinOn_add_mul_infDist_iff`: for closed nonempty `C` and `K < k` the two problems
-  have the same minimizers; `ConvexAnalysis.mem_closure_of_isMinOn_add_mul_infDist` is the part that
-  does not need a closed set.
-* `ConvexAnalysis.IsMinOn.add_mul_of_infDist_le`: a residual `r` with `dist (·, C) ≤ m r` on `S` (an
-  error bound) gives the exact penalty `k m r`.
-  `ConvexAnalysis.exists_isMinOn_add_mul_sum_of_linear` in `HoffmanBound.lean` applies it to linear
-  constraints.
+* `ConvexAnalysis.isMinOn_add_mul_infDist_iff`: for nonempty `C`, closed relative to `S`, and
+  `K < k` the two problems have the same minimizers;
+  `ConvexAnalysis.mem_closure_of_isMinOn_add_mul_infDist` is the part that does not need a closed
+  set.
+* `ConvexAnalysis.IsMinOn.add_mul_of_infDist_le`,
+  `ConvexAnalysis.isMinOn_add_mul_iff_of_infDist_le`: a residual `r` with `dist (·, C) ≤ m r` on `S`
+  (an error bound) gives the exact penalty `k m r`, for `K ≤ k`, and for `K < k` with the same
+  minimizers; `ConvexAnalysis.IsLocalMinOn.add_mul_of_infDist_le` is the local form.
+  `ConvexAnalysis.exists_isMinOn_add_mul_sum_of_linear` and
+  `ConvexAnalysis.exists_isMinOn_add_mul_sum_iff_of_linear` in `HoffmanBound.lean` apply them to
+  linear constraints.
 * `ConvexAnalysis.IsLocalMinOn.add_mul_infDist`, `ConvexAnalysis.isLocalMin_add_mul_infDist_iff`:
   local minimizers, for `f` Lipschitz near `x`.
-* `ConvexAnalysis.mem_closure_of_isLocalMin_add_mul_infDist`: in a real seminormed space, for
-  `K < k`, a local minimizer of the penalized function lies in the closure of `C`.
+* `ConvexAnalysis.mem_closure_of_isLocalMin_add_mul_infDist`,
+  `ConvexAnalysis.isLocalMin_add_mul_infDist_iff_of_lt`: in a real seminormed space, for nonempty
+  `C` and `K < k`, a local minimizer of the penalized function lies in the closure of `C`; for
+  closed `C` the local minimizers are those of `f` over `C`.
+* `ConvexAnalysis.infDist_inter_eventuallyEq`: near a point of `closure C`, the distance to `C` is
+  the distance to `C ∩ U`, for a neighborhood `U` of the point.
 
 ## Implementation notes
 
@@ -48,7 +58,21 @@ The last statement on local minimizers needs segments. In the metric space `{0, 
 is a local minimizer of every function, also the points outside `C`.
 
 Mathlib has no such result, and no open pull request proposes one (searched on 2026-12-27 for "exact
-penalty" and "infDist penalization").
+penalty" and "infDist penalization"). PaperLib (`google-deepmind/formal-papers`, commit a83cc06) has
+the first part for local minimizers: `IsLocallyLipschitzWithAt.isLocalMin_add_mul_infDist`
+(`VariationalAnalysis/DirectionalLipschitz.lean`), in seminormed groups, for any `C` and every
+`k ≥ K`; the same argument is a part of its proofs of stationarity in `BanachClarke.lean` and
+`HilbertClarke.lean`, and of the one in `ClarkeGeometry.lean` of OptimizationDynamics
+(`phierhager/OptimizationDynamics`, commit 2cfec3a), which is adapted from PaperLib. Its file
+`VariationalStability/ExactPenalization.lean` treats optimal values: for problems `H (x, y) ∈ D`, a
+Lipschitz objective and an error bound make the value of the penalized problem equal to the
+constrained one; minimizers do not occur in its statements. `NonlinearProgramming/ExactPenalty.lean`
+there, and Chapter 10 of the formalization of Sun and Yuan's book in ReasBook (`optpku/ReasBook`,
+branch `book/sun-yuan-optimization-theory-methods-v4.30.0`), have penalties under linearly
+independent constraint gradients. In optlib (commit af1328b) nothing on penalties was found. In the
+files named here we did not find the global form for minimizers on a set `S`, the second part of the
+proposition (`K < k`), or local minimizers with a residual. We read statements and one proof for the
+comparison; nothing is taken from these projects.
 
 ## References
 
@@ -110,14 +134,15 @@ theorem mem_closure_of_isMinOn_add_mul_infDist (hf : LipschitzOnWith K f S) (hCS
     simpa [infDist_zero_of_mem hc] using isMinOn_iff.1 h c (hCS hc)⟩
   nlinarith [infDist_nonneg (x := y) (s := C)]
 
-/-- **Exact penalization**, both parts of [Clarke, Proposition 2.4.3][Clarke]: for a closed nonempty
-set `C ⊆ S` and `f` Lipschitz with constant `K < k` on `S`, the minimizers of `f + k dist (·, C)`
-over `S` are the minimizers of `f` over `C`. -/
+/-- **Exact penalization**, both parts of [Clarke, Proposition 2.4.3][Clarke]: for a nonempty set
+`C ⊆ S`, closed relative to `S`, and `f` Lipschitz with constant `K < k` on `S`, the minimizers of
+`f + k dist (·, C)` over `S` are the minimizers of `f` over `C`. For a closed set `C` the hypothesis
+`hcl` is `inter_subset_right.trans hC.closure_eq.subset`. -/
 theorem isMinOn_add_mul_infDist_iff (hf : LipschitzOnWith K f S) (hCS : C ⊆ S)
-    (hC : C.Nonempty) (hcl : IsClosed C) (hk : K < k) (hy : y ∈ S) :
+    (hC : C.Nonempty) (hcl : S ∩ closure C ⊆ C) (hk : K < k) (hy : y ∈ S) :
     IsMinOn (fun y ↦ f y + k * infDist y C) S y ↔ y ∈ C ∧ IsMinOn f C y := by
   refine ⟨fun h ↦ ?_, fun h ↦ IsMinOn.add_mul_infDist h.2 hf hCS h.1 hk.le⟩
-  have hyC : y ∈ C := hcl.closure_eq ▸ mem_closure_of_isMinOn_add_mul_infDist hf hCS hC hk hy h
+  have hyC : y ∈ C := hcl ⟨hy, mem_closure_of_isMinOn_add_mul_infDist hf hCS hC hk hy h⟩
   refine ⟨hyC, isMinOn_iff.2 fun c hc ↦ ?_⟩
   simpa [infDist_zero_of_mem hc, infDist_zero_of_mem hyC] using isMinOn_iff.1 h c (hCS hc)
 
@@ -133,6 +158,37 @@ theorem IsMinOn.add_mul_of_infDist_le (h : IsMinOn f C x) (hf : LipschitzOnWith 
   have h2 := mul_le_mul_of_nonneg_left (hr y hy) (K.coe_nonneg.trans hk)
   simp only [infDist_zero_of_mem hx, hrx, mul_zero, add_zero] at h1 ⊢
   linarith
+
+/-- A minimizer of an exact penalty satisfies the constraints, a variant of
+[Clarke, Proposition 2.4.3][Clarke] with a residual: let `dist (y, C) ≤ m r y` on `S`, with `m > 0`
+and `r = 0` on the nonempty set `C ⊆ S`, and let `f` be Lipschitz on `S` with constant `K < k`. Then
+`r y = 0` at every minimizer `y` of `f + k m r` over `S`. The set `C` need not be closed. -/
+theorem eq_zero_of_isMinOn_add_mul_of_infDist_le (hf : LipschitzOnWith K f S) (hCS : C ⊆ S)
+    (hC : C.Nonempty) {m : ℝ} (hm : 0 < m) (hr : ∀ y ∈ S, infDist y C ≤ m * r y)
+    (hrC : ∀ y ∈ C, r y = 0) (hk : K < k) (hy : y ∈ S)
+    (h : IsMinOn (fun y ↦ f y + k * m * r y) S y) : r y = 0 := by
+  have h1 := le_add_mul_infDist hC le_rfl hy hf (lt_add_one _) fun c hc _ ↦ ⟨hCS hc, by
+    simpa [hrC c hc] using isMinOn_iff.1 h c (hCS hc)⟩
+  have h2 := hr y hy
+  have h3 := infDist_nonneg (x := y) (s := C)
+  have h4 : m * r y ≤ 0 := by
+    by_contra! hpos
+    nlinarith [mul_le_mul_of_nonneg_left h2 K.coe_nonneg, mul_pos (sub_pos.2 hk) hpos]
+  exact (mul_eq_zero.1 (h4.antisymm (h3.trans h2))).resolve_left hm.ne'
+
+/-- Exact penalization with a residual, a variant of [Clarke, Proposition 2.4.3][Clarke]: if
+`dist (y, C) ≤ m r y` on `S` with `m > 0`, the nonempty set `C` consists of the points of `S` with
+`r y = 0`, and `f` is Lipschitz on `S` with constant `K < k`, then the minimizers of `f + k m r`
+over `S` are the minimizers of `f` over `C`. -/
+theorem isMinOn_add_mul_iff_of_infDist_le (hf : LipschitzOnWith K f S) (hCS : C ⊆ S)
+    (hC : C.Nonempty) {m : ℝ} (hm : 0 < m) (hr : ∀ y ∈ S, infDist y C ≤ m * r y)
+    (hrC : ∀ y ∈ S, r y = 0 ↔ y ∈ C) (hk : K < k) (hy : y ∈ S) :
+    IsMinOn (fun y ↦ f y + k * m * r y) S y ↔ y ∈ C ∧ IsMinOn f C y := by
+  have hr0 : ∀ c ∈ C, r c = 0 := fun c hc ↦ (hrC c (hCS hc)).2 hc
+  refine ⟨fun h ↦ ?_, fun h ↦ IsMinOn.add_mul_of_infDist_le h.2 hf hCS h.1 hr (hr0 y h.1) hk.le⟩
+  have hy0 := eq_zero_of_isMinOn_add_mul_of_infDist_le hf hCS hC hm hr hr0 hk hy h
+  refine ⟨(hrC y hy).1 hy0, isMinOn_iff.2 fun c hc ↦ ?_⟩
+  simpa [hr0 c hc, hy0] using isMinOn_iff.1 h c (hCS hc)
 
 /-- Exact penalization for local minimizers, a variant of [Clarke, Proposition 2.4.3][Clarke]: if
 `f` is Lipschitz with constant `K ≤ k` on a neighborhood of `x` in `S`, then a local minimizer
@@ -155,6 +211,19 @@ theorem IsLocalMinOn.add_mul_infDist (h : IsLocalMinOn f C x) (hU : U ∈ 𝓝[S
   have hcx := hsub c (mem_ball.2 (by linarith [dist_triangle_left c x y]))
   exact ⟨haU ⟨hcx.1, hCS hc⟩, hbC ⟨hcx.2, hc⟩⟩
 
+/-- Local error bounds give exact penalties for local minimizers, a variant of
+[Clarke, Proposition 2.4.3][Clarke]: if `dist (y, C) ≤ m r y` for the `y ∈ S` near `x`, `r x = 0`,
+and `f` is Lipschitz with constant `K ≤ k` on a neighborhood of `x` in `S`, then a local minimizer
+`x ∈ C ⊆ S` of `f` over `C` is a local minimizer of `f + k m r` over `S`. -/
+theorem IsLocalMinOn.add_mul_of_infDist_le (h : IsLocalMinOn f C x) (hU : U ∈ 𝓝[S] x)
+    (hf : LipschitzOnWith K f U) (hCS : C ⊆ S) (hx : x ∈ C) {m : ℝ}
+    (hr : ∀ᶠ y in 𝓝[S] x, infDist y C ≤ m * r y) (hrx : r x = 0) (hk : K ≤ k) :
+    IsLocalMinOn (fun y ↦ f y + k * m * r y) S x := by
+  filter_upwards [IsLocalMinOn.add_mul_infDist h hU hf hCS hx hk, hr] with y h1 h2
+  have h3 := mul_le_mul_of_nonneg_left h2 (K.coe_nonneg.trans hk)
+  simp only [infDist_zero_of_mem hx, hrx, mul_zero, add_zero] at h1 ⊢
+  linarith
+
 /-- Exact penalization for local minimizers, without a set `S`: for `x ∈ C` and `f` Lipschitz near
 `x` with constant `K ≤ k`, the point `x` is a local minimizer of `f + k dist (·, C)` if and only if
 it is one of `f` over `C`. -/
@@ -166,6 +235,38 @@ theorem isLocalMin_add_mul_infDist_iff (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith
   · have h1 := IsLocalMinOn.add_mul_infDist h (S := univ) (by rwa [nhdsWithin_univ]) hf
       (subset_univ C) hx hk
     rwa [isLocalMinOn_univ_iff] at h1
+
+/-- Near a point of the closure of `C`, the distance to `C` is the distance to the part of `C` in a
+neighborhood of this point. -/
+theorem infDist_inter_eventuallyEq (hx : x ∈ closure C) (hU : U ∈ 𝓝 x) :
+    (infDist · (C ∩ U)) =ᶠ[𝓝 x] (infDist · C) := by
+  obtain ⟨ε, hε, hεU⟩ := Metric.mem_nhds_iff.1 hU
+  have hx' : x ∈ closure (C ∩ U) := by
+    rw [mem_closure_iff_nhdsWithin_neBot] at hx ⊢
+    rwa [← nhdsWithin_restrict' C hU]
+  have hne : (C ∩ U).Nonempty := closure_nonempty_iff.1 ⟨x, hx'⟩
+  filter_upwards [ball_mem_nhds x (half_pos hε)] with y hy
+  have hyx : dist y x < ε / 2 := hy
+  have hd : infDist y C < ε / 2 := by
+    have := infDist_le_infDist_add_dist (s := C) (x := y) (y := x)
+    rw [infDist_zero_of_mem_closure hx] at this
+    linarith
+  refine le_antisymm (le_of_forall_gt fun e he ↦ ?_) (infDist_le_infDist_of_subset
+    inter_subset_left hne)
+  -- the points of `C` that nearly attain the distance lie in the neighborhood
+  obtain ⟨c, hc, hyc⟩ := (infDist_lt_iff hne.left).1 (lt_min he hd)
+  have hcU : c ∈ U := hεU (mem_ball.2 (by
+    linarith [dist_triangle_left c x y, hyc.trans_le (min_le_right _ _)]))
+  exact (infDist_le_dist_of_mem (mem_inter hc hcU)).trans_lt (hyc.trans_le (min_le_left _ _))
+
+/-- For `k ≥ 0` the penalty `k dist (·, C)` is Lipschitz with constant `k`. -/
+theorem lipschitzWith_const_smul_infDist (C : Set X) (hk : 0 ≤ k) :
+    LipschitzWith k.toNNReal (k • (infDist · C)) := by
+  refine LipschitzWith.of_dist_le_mul fun y z ↦ ?_
+  have := (lipschitz_infDist_pt C).dist_le_mul y z
+  rw [NNReal.coe_one, one_mul] at this
+  rw [Pi.smul_apply, Pi.smul_apply, dist_smul₀, Real.norm_of_nonneg hk, Real.coe_toNNReal k hk]
+  gcongr
 
 end PseudoMetricSpace
 
@@ -212,5 +313,17 @@ theorem mem_closure_of_isLocalMin_add_mul_infDist {E : Type*} [SeminormedAddComm
     (Continuous.tendsto (by fun_prop) d).mono_left nhdsWithin_le_nhds
   have := ge_of_tendsto hlim key
   nlinarith [mul_pos (mul_pos hs0 hpos) (sub_pos.2 hk)]
+
+/-- Exact penalization for local minimizers in a real seminormed space, a variant of
+[Clarke, Proposition 2.4.3][Clarke]: for a closed nonempty set `C` and `f` Lipschitz near `x` with
+constant `K < k`, the point `x` is a local minimizer of `f + k dist (·, C)` if and only if it lies
+in `C` and is a local minimizer of `f` over `C`. That `x ∈ C` is not assumed. -/
+theorem isLocalMin_add_mul_infDist_iff_of_lt {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → ℝ} {C U : Set E} {K : ℝ≥0} {k : ℝ} {x : E} (hC : C.Nonempty)
+    (hcl : IsClosed C) (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (hk : K < k) :
+    IsLocalMin (fun y ↦ f y + k * infDist y C) x ↔ x ∈ C ∧ IsLocalMinOn f C x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ (isLocalMin_add_mul_infDist_iff hU hf h.1 hk.le).2 h.2⟩
+  have hx : x ∈ C := hcl.closure_eq ▸ mem_closure_of_isLocalMin_add_mul_infDist hC hU hf hk h
+  exact ⟨hx, (isLocalMin_add_mul_infDist_iff hU hf hx hk.le).1 h⟩
 
 end ConvexAnalysis

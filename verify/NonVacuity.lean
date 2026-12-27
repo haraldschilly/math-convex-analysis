@@ -123,11 +123,12 @@ on `ℝ²` for `(u + v², v) = 0` from `(0, 1/50)` with `B₀ = [[1, 1/20], [1/2
 `exists_mem_clarkeSubdifferentialDual_eq`, `exists_mem_openSegment_le_clarkeDeriv`,
 `clarkeSubdifferential_eq_convexHull_gradientLimits`, `clarkeRegularAt_iSup`,
 `ClarkeRegularAt.add`), `ExactPenalization`, `ClarkeTangentCone`, `ClarkeNormalCone`
-(`isMinOn_add_mul_infDist_iff` for `-3 y` on `(-∞, 1]`, `exists_isMinOn_add_mul_sum_of_linear` for
-`-|y|` on `[-1, 1]`, `IsLocalMinOn.exists_mem_clarkeSubdifferential_neg_mem_clarkeNormalCone` for
-`|p₁| + p₂` on the complement of the open unit disc; a set that is not regular is in the library,
-`not_clarkeRegularSetAt_axes`), `ClusterPoints` (`isConnected_setOf_mapClusterPt`, with the PALM
-iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
+(`isMinOn_add_mul_infDist_iff` and `isLocalMin_add_mul_infDist_iff_of_lt` for `-3 y` on `(-∞, 1]`,
+`exists_isMinOn_add_mul_sum_iff_of_linear` for `-y` there, `exists_isMinOn_add_mul_sum_of_linear`
+for `-|y|` on `[-1, 1]`, `IsLocalMinOn.exists_mem_clarkeSubdifferential_neg_mem_clarkeNormalCone`
+for `|p₁| + p₂` on the complement of the open unit disc; a set that is not regular is in the
+library, `not_clarkeRegularSetAt_axes`), `ClusterPoints` (`isConnected_setOf_mapClusterPt`, with the
+PALM iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`,
 `convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_le_two_mul_mul_sub_of_isMinOn`),
 `ConcaveMinimization` (`ConcaveOn.exists_mem_extremePoints_isMinOn` for `-t²` on `[-1, 2]`,
@@ -1912,7 +1913,8 @@ example (y : ℝ) :
     LipschitzOnWith.of_dist_le_mul fun a _ b _ ↦ by
       rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul]
       norm_num
-  rw [isMinOn_add_mul_infDist_iff hf (subset_univ _) ⟨1, self_mem_Iic⟩ isClosed_Iic
+  rw [isMinOn_add_mul_infDist_iff hf (subset_univ _) ⟨1, self_mem_Iic⟩
+    (inter_subset_right.trans isClosed_Iic.closure_eq.subset)
     (by norm_num) (mem_univ y)]
   constructor
   · rintro ⟨hy, h⟩
@@ -1920,6 +1922,35 @@ example (y : ℝ) :
     exact le_antisymm hy (by linarith)
   · rintro rfl
     exact ⟨self_mem_Iic, fun z (hz : z ≤ 1) ↦ show -3 * (1 : ℝ) ≤ -3 * z by linarith⟩
+
+/-- **Exact penalization, local minimizers** (`isLocalMin_add_mul_infDist_iff_of_lt`), for the same
+function and set: `1` is a local minimizer of `-3 y + 4 dist (y, (-∞, 1])` over `ℝ`. -/
+example : IsLocalMin (fun y : ℝ ↦ -3 * y + 4 * Metric.infDist y (Iic 1)) 1 := by
+  have hf : LipschitzOnWith 3 (fun y : ℝ ↦ -3 * y) univ :=
+    LipschitzOnWith.of_dist_le_mul fun a _ b _ ↦ by
+      rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul]
+      norm_num
+  refine (isLocalMin_add_mul_infDist_iff_of_lt ⟨1, self_mem_Iic⟩ isClosed_Iic univ_mem hf
+    (by norm_num)).2 ⟨self_mem_Iic, IsMinOn.isLocalMinOn (isMinOn_iff.2 fun z (hz : z ≤ 1) ↦ ?_)⟩
+  linarith
+
+/-- **Exact penalization of linear constraints, all minimizers**
+(`exists_isMinOn_add_mul_sum_iff_of_linear`) for the constraint `y ≤ 1` and the objective `-y`: for
+the weight `2 c` the only minimizer is `1`. -/
+example : ∃ c > 0, ∀ x : ℝ, IsMinOn (fun y : ℝ ↦ -y + 2 * c *
+    (∑ i : Fin 1, max ((![LinearMap.id] : Fin 1 → ℝ →ₗ[ℝ] ℝ) i y - 1) 0 +
+      ∑ j : Empty, |(j.elim : ℝ →ₗ[ℝ] ℝ) y - j.elim|)) univ x ↔ x = 1 := by
+  obtain ⟨c, hc, h⟩ := exists_isMinOn_add_mul_sum_iff_of_linear
+    (![LinearMap.id] : Fin 1 → ℝ →ₗ[ℝ] ℝ) fun j : Empty ↦ j.elim
+  refine ⟨c, hc, fun x ↦ (h (fun _ ↦ 1) (fun j ↦ j.elim) (f := fun y ↦ -y) (K := 1)
+    LipschitzWith.id.neg (by norm_num) ⟨1, by simp⟩ x).trans ⟨fun ⟨h1, h2⟩ ↦ ?_, ?_⟩⟩
+  · have h3 : x ≤ 1 := by simpa using h1
+    have h4 : -x ≤ -1 := isMinOn_iff.1 h2 1 (by simp)
+    linarith
+  · rintro rfl
+    refine ⟨by simp, isMinOn_iff.2 fun y hy ↦ ?_⟩
+    have h3 : y ≤ 1 := by simpa using hy
+    linarith
 
 /-- **Exact penalization of linear constraints** (`exists_isMinOn_add_mul_sum_of_linear`) for the
 nonconvex function `-|y|` on `[-1, 1]`, with its minimizer `1`. -/

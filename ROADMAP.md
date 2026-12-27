@@ -5494,22 +5494,27 @@ Jacobians and the inverse function theorem exist in PaperLib and OptimizationDyn
 equalities was not found there. Its proof here uses Ekeland's principle and a chain rule for a strictly differentiable outer function
 instead of the max rule over infinite families, and works in Banach spaces. Tangent cones are defined by neighborhoods, normal cones by
 polarity in the dual, Jacobians by limits of derivatives in finite dimension. Briefs in `research/m26/`; one package after another, two
-reviews for each.
+reviews for each. Clarke numbers corollaries only within a result or not at all: cite them as "Corollary 1 to [Clarke, Theorem 2.4.7][Clarke]" and "the
+corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), not with the corollary inside the brackets.
 
 - [x] A. Tangent and normal cones of sets ([Clarke, 2.4.2–2.4.6]). `ClarkeTangentCone.lean`: the cone by neighborhoods in topological vector
   spaces, with `x ∈ closure C` in the definition; closed, convex, inside Mathlib's `posTangentConeAt`, local, the same for the closure;
-  products and linear isomorphisms; in normed spaces the equivalent forms by `clarkeDeriv (infDist · C) x v ≤ 0` (Clarke's definition), by
-  sequences ([Clarke, Theorem 2.4.5]) and with `ε` and `δ`; `ClarkeRegularSetAt`, convex sets are regular, the union of the axes is not.
-  `ClarkeNormalCone.lean`: the cone in the dual and in Hilbert spaces, with `x ∈ C` in the definition; the weak-* closure of
+  products and linear isomorphisms; in normed spaces, for `x ∈ closure C`, the equivalent forms by `clarkeDeriv (infDist · C) x v ≤ 0`
+  (Clarke's definition), by sequences ([Clarke, Theorem 2.4.5]) and with `ε` and `δ`; `ClarkeRegularSetAt`, convex sets are regular, the union of the axes is not.
+  `ClarkeNormalCone.lean`: the cone in the dual and in Hilbert spaces, with `x ∈ C` in the definition; for `x ∈ C` the weak-* closure of
   `⋃ c ≥ 0, c ∂_C d x` ([Clarke, Proposition 2.4.2]), in Hilbert spaces the norm closure; the tangent cone as its polar; `normalCone` for
   convex sets; products; stationarity `0 ∈ ∂_C f x + N_C x` for any set, and the smooth form with a derivative within `C`.
-  `ExactPenalization.lean`: [Clarke, Proposition 2.4.3] in pseudometric spaces, also for local minimizers and for residuals with an error
-  bound; with Hoffman's bound this gives an exact `ℓ¹` penalty for linear constraints (`exists_isMinOn_add_mul_sum_of_linear` in
+  `ExactPenalization.lean`: [Clarke, Proposition 2.4.3] in pseudometric spaces, also for local minimizers (the converse for `k > K` in real
+  seminormed spaces and for nonempty `C`) and for residuals with an error bound; with Hoffman's bound this gives an exact `ℓ¹` penalty for linear constraints (`exists_isMinOn_add_mul_sum_of_linear` in
   `HoffmanBound.lean`). *Left out:* sublevel sets, epigraphs, hypertangents, intersections and gradients of the distance function outside
-  `C` (package D); limiting normals and the lower limit of contingent cones ([RW, Theorem 6.26], M24); products of more than two sets.
-  *Mathlib:* only the contingent cone; no open pull request on Clarke's cones or on exact penalties. *Other projects:* PaperLib and
-  OptimizationDynamics have both cones, convex sets and the stationarity condition; their statements were read, nothing was adapted
-  (details in the module docstrings). No error was found in these passages of the book.
+  `C` (package D); limiting normals and the lower limit of contingent cones ([RW, Theorem 6.26], M24; the part of this
+  theorem that says that these tangent vectors are derivable follows from `exists_seq_of_mem_clarkeTangentCone` with a constant sequence and is not stated); products of more than two sets.
+  *Mathlib:* only the contingent cone; no open pull request on Clarke's cones or on exact penalties. *Other projects:* PaperLib has
+  both cones in two versions (`BanachClarke`, `HilbertClarke`, `ClarkeNormalCalculus`), convex sets, the stationarity condition, `∂_C d x ⊆ N_C x` and
+  exact penalization of local minimizers (`DirectionalLipschitz`) and of optimal values (`ExactPenalization`); formal-papers-2025 (arXiv 2504.02986)
+  has the form by sequences in `ℝⁿ`; OptimizationDynamics adapts `BanachClarke`; ReasBook and optlib have only the contingent cone. Nothing was
+  adapted. What was not found in the files read is in the module docstrings. No error was found in these passages of the book.
+  Reviews: Claude (`research/m26/review-A-claude.md`) and Gemini (`research/gemini-reviews/review-M26A.md`); what was done is in the section on reviews below.
 - [ ] B. The Lagrange multiplier rule for Lipschitz data ([Clarke, Theorems 6.1.1, 6.1.3]), Fritz John conditions ([Beck, Theorem 3.77]),
   normal multipliers under Slater and Mangasarian–Fromovitz.
 - [ ] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
@@ -5517,7 +5522,7 @@ reviews for each.
   6.3.2]; to M25 if the package grows too large).
 - [ ] E. Generalized Jacobians: scalarization, independence of null sets, mean value theorem, chain rule ([Clarke, 2.6.1–2.6.6]); the
   inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]).
-- [ ] D. Geometry of sets: sublevel sets, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
+- [ ] D. Geometry of sets: sublevel sets, level sets `{h = 0}`, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
   cones from limiting normals ([RW, Theorem 6.28, Exercise 6.38]).
 - [ ] The docking pass and the update of the paper.
 
@@ -7037,3 +7042,15 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `PolyhedralFunction.lean` no longer imports `HoffmanBound.lean`, and three rows of `GETTING_STARTED.md` name their hypotheses in full.
   Not changed: `exists_mem_extremePoints_lp` (`BasicFeasible.lean`) keeps its short proof from Carathéodory's theorem for cones instead of
   using the existence of extreme points in closed convex sets without lines.
+- 2026-12-27, M26-A as of commit `7df4799`, by Claude (`research/m26/review-A-claude.md`) and Gemini (`research/gemini-reviews/review-M26A.md`). No false and no
+  vacuous statement. **Comparison with other projects corrected**: PaperLib also has exact penalization and hypertangents, formal-papers-2025 the form by sequences in `ℝⁿ`; ReasBook (version
+  branches, by file name) and optlib have only the contingent cone. **New**: congruence of `clarkeDeriv` and of both Clarke subdifferentials for functions equal near the point, and
+  `infDist_inter_eventuallyEq`; for convex `C` the corollary to [Clarke, Theorem 2.4.4] and `x + v ∈ C → v` tangent; whole space, submodules, translations, linear isomorphisms; stability of
+  `ClarkeRegularSetAt` (locality, closure, products, linear isomorphisms); the Hilbert versions of the results on the normal cone, with both cones as polar cones; `0 ≤ f°(x; v)` for contingent `v` at a local
+  minimizer, with the version for tangent `v` as a corollary; penalties from a local error bound; the converses for `k > K`: local minimizers and the distance, minimizers and error bounds, Hoffman's bound.
+  `not_monotone_clarkeTangentCone` says that the tangent cone is not monotone, with the coordinate axes as witness. **Weaker hypotheses**: `isMinOn_add_mul_infDist_iff` needs `C` closed relative to `S` only;
+  `IsLocalMinOn.clarkeDeriv_nonneg` needs no `x ∈ C`. **Texts**: hypotheses in the summaries, one naming scheme for the smooth versions (`…_of_hasFDerivWithinAt`), "special case of" and "variant of" at the citations, and a
+  tag "corollary" in the index of cited results.
+  **Left**: level sets `{h = 0}` and hypertangents (package D); the Hilbert version of the normal cone under linear isomorphisms (it needs the adjoint); translations for `ClarkeRegularSetAt`; the converse for the
+  regularity of products; wrappers for `HasFDerivAt` and `HasGradientAt`.
+  All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the seven changed modules (296 theorems, no hit).

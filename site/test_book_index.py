@@ -55,6 +55,10 @@ DOCSTRINGS = [
     ("The **corrected [NW, Theorem 6.1][NW]**.", [("Theorem", "6.1", True, ["corrected"])]),
     ("The display after [NW, Theorem 6.1][NW] is false as stated.",
      [("Theorem", "6.1", True, ["nearby remark", "counterexample"])]),
+    ("The tangent half of the corollary to [Clarke, Theorem 2.4.5][Clarke].", [("Theorem", "2.4.5", True, ["corollary"])]),
+    ("A special case of Corollary 1 to [Clarke, Theorem 2.4.7][Clarke].", [("Theorem", "2.4.7", True, ["corollary"])]),
+    ("Corollaries 1 and 2 to [Clarke, Theorem 6.5.2][Clarke].", [("Theorem", "6.5.2", True, ["corollary"])]),
+    ("A corollary of [NW, Theorem 19.1][NW].", [("Theorem", "19.1", True, [])]),
     ("The case `L = c • id` of [BC, Theorem 1.1][BC].", [("Theorem", "1.1", True, ["special case"])]),
     ("**The converse of [BC, Theorem 1.1][BC]**.", [("Theorem", "1.1", True, ["converse"])]),
     ("**The identity behind [BC, Theorem 1.1][BC]**.", [("Theorem", "1.1", True, ["step"])]),
@@ -119,6 +123,8 @@ PAIRS = [
     ("DLM2007", "Theorem", "2.1", "existsUnique_eq_zero_of_radii_polynomial", True, ""),
     ("TW", "Theorem", "2.1", "newtonSeq_convergesQQuadratically_of_mem_closedBall", True, ""),
     ("BM", "Theorem", "6.1", "fista_exists_tendsto_toWeakSpace", True, ""),
+    ("Clarke", "Proposition", "2.4.3", "IsLocalMinOn.zero_mem_clarkeSubdifferentialDual_add_clarkeNormalConeDual", True,
+     "corollary"),
     ("Clarke", "Theorem", "2.5.1", "clarkeSubdifferential_eq_convexHull_limits_of_hasGradientAt", True, ""),
 ]
 

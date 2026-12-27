@@ -134,6 +134,12 @@ theorem mem_clarkeSubdifferential :
     u ∈ clarkeSubdifferential f x ↔ ∀ v, (⟪v, u⟫_ℝ : EReal) ≤ clarkeDeriv f x v :=
   Iff.rfl
 
+/-- `∂_C f x` depends only on the values of `f` near `x`. -/
+theorem clarkeSubdifferential_congr (h : f =ᶠ[𝓝 x] g) :
+    clarkeSubdifferential f x = clarkeSubdifferential g x := by
+  ext u
+  simp only [mem_clarkeSubdifferential, clarkeDeriv_congr h]
+
 /-! ### The bridge to the dual space -/
 
 /-- The Riesz map in the form used here: `toDualMap u v = ⟪v, u⟫`. -/

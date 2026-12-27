@@ -293,6 +293,12 @@ theorem continuous_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) 
   rw [clarkeDeriv_eq_coe_toReal hU hf]
   exact continuous_coe_real_ereal.comp (lipschitzWith_toReal_clarkeDeriv hU hf).continuous
 
+/-- `f°(x; v)` depends only on the values of `f` near `x`. -/
+theorem clarkeDeriv_congr (h : f =ᶠ[𝓝 x] g) (v : E) : clarkeDeriv f x v = clarkeDeriv g x v := by
+  refine limsup_congr ?_
+  filter_upwards [(tendsto_add_smul x v).eventually h, tendsto_fst.eventually h] with p h1 h2
+  rw [h1, h2]
+
 /-- The upper Dini derivative `limsup_{t → 0⁺} (f (x + t • v) - f x) / t` is at most
 `f°(x; v)`. -/
 theorem limsup_le_clarkeDeriv (f : E → ℝ) (x v : E) :

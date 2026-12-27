@@ -52,7 +52,9 @@ doc-gen4 builds the API documentation from them.
   A phrase next to the citation becomes a tag; use one of these. Directly before it: "special case of", "part of", "variant
   of", "sharper than", "more general than", "converse of", "identity (key step, ...) behind", "corrected form of",
   "counterexample to", "the proof of", "the hypotheses of", "in the sense of", "the remark after", "compare". Directly
-  after it: "is false as stated" (or "as printed") and ", corrected". Never split `[BC, Theorem 5.5][BC]` between the
+  after it: "is false as stated" (or "as printed") and ", corrected". A corollary that the work states after a result without
+  a number of its own is cited as "the corollary to [Clarke, Theorem 2.4.5][Clarke]", one numbered only within the result as
+  "Corollary 1 to [Clarke, Theorem 2.4.7][Clarke]"; "a corollary of" is for our own consequences and gives no tag. Never split `[BC, Theorem 5.5][BC]` between the
   brackets.
 - Module docstrings start with `# Title` and a summary, followed by the sections in Mathlib's order:
   `## Main definitions`, `## Main statements`, `## Notation` (if any), `## Implementation notes`, `## References`,
