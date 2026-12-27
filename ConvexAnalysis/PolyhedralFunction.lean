@@ -268,6 +268,11 @@ theorem IsPolyhedralSet.isPolyhedralFun_convexIndicator {C : Set H} (hC : IsPoly
     IsPolyhedralFun (convexIndicator C) :=
   isPolyhedralFun_convexIndicator_iff.2 hC
 
+/-- The constant function `⊤` is polyhedral. -/
+theorem isPolyhedralFun_top : IsPolyhedralFun fun _ : H ↦ (⊤ : EReal) :=
+  .of_finite (ι := Unit) (κ := Unit) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ -1) fun x t ↦ by
+    simp
+
 /-- **A function without the value `⊥` is polyhedral iff its epigraph is a polyhedral set**, the
 definition of [R, Section 19][R]. A function with a polyhedral epigraph may be `⊥`, as the constant
 `⊥`; this is excluded in `ConvexAnalysis.IsPolyhedralFun`. -/
@@ -292,8 +297,7 @@ theorem isPolyhedralFun_iff_isPolyhedralSet_epigraph (hP : ∀ x, ⊥ < P x) :
       simpa only [mem_epigraph, mem_ofPred_eq, hc] using Set.ext_iff.1 h (x, t)
     by_cases htop : ∀ x, P x = ⊤
     · rw [show P = fun _ ↦ ⊤ from funext htop]
-      exact .of_finite (ι := Unit) (κ := Unit) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ -1)
-        fun x t ↦ by simp
+      exact isPolyhedralFun_top
     push Not at htop
     obtain ⟨x₀, hx₀⟩ := htop
     obtain ⟨t₀, ht₀⟩ : ∃ t₀ : ℝ, P x₀ = t₀ := ⟨_, (EReal.coe_toReal hx₀ (hP x₀).ne').symm⟩
@@ -324,6 +328,12 @@ theorem isPolyhedralFun_iff_isPolyhedralSet_epigraph (hP : ∀ x, ⊥ < P x) :
     rcases (hs j).lt_or_eq with hj | hj
     · exact (h1 j hj).1 (h2 j hj)
     · simpa [hj] using h3 j hj
+
+/-- The epigraph of a polyhedral function is polyhedral. The converse for functions without the
+value `⊥` is in `ConvexAnalysis.isPolyhedralFun_iff_isPolyhedralSet_epigraph`. -/
+theorem IsPolyhedralFun.isPolyhedralSet_epigraph (hP : IsPolyhedralFun P) :
+    IsPolyhedralSet (epigraph P) :=
+  (isPolyhedralFun_iff_isPolyhedralSet_epigraph hP.bot_lt).1 hP
 
 /-- The sublevel sets of a polyhedral function are polyhedral [R, Section 19][R]. -/
 theorem IsPolyhedralFun.isPolyhedralSet_setOf_le (hP : IsPolyhedralFun P) (t : ℝ) :
@@ -366,11 +376,6 @@ theorem isPolyhedralFun_mul_sum_abs {ι : Type*} [Fintype ι] {μ : ℝ} (hμ : 
   rfl
 
 /-! ### Constructors -/
-
-/-- The constant function `⊤` is polyhedral. -/
-theorem isPolyhedralFun_top : IsPolyhedralFun fun _ : H ↦ (⊤ : EReal) :=
-  .of_finite (ι := Unit) (κ := Unit) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ -1) fun x t ↦ by
-    simp
 
 /-- A nonnegative multiple of a polyhedral function is polyhedral. For the factor `0` this uses
 `0 * ⊤ = 0`. -/

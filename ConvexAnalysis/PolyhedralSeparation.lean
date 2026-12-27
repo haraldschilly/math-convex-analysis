@@ -277,13 +277,13 @@ theorem exists_nonneg_sum_mul_le_of_disjoint {V κ κ' : Type*} [Fintype κ] [Fi
     Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hx j) (hμ _)
   linarith
 
-/-- **Strong separation of disjoint polyhedral sets**, more general than
-[R, Corollary 19.3.3][R]: if two polyhedral sets in a real topological vector space of any dimension
-are disjoint, some continuous linear functional is at most `γ` on `C` and at least `δ > γ` on `D`.
-If both sets are nonempty, the functional is not `0`; the sets may also be empty. For the
-multipliers see `ConvexAnalysis.exists_nonneg_sum_mul_le_of_disjoint`. -/
+/-- **Strong separation of disjoint polyhedral sets**, more general than [R, Corollary 19.3.3][R]:
+if two polyhedral sets are disjoint, in a space of any dimension, some continuous linear functional
+is at most `γ` on `C` and at least `δ > γ` on `D`. If both sets are nonempty, the functional is not
+`0`; the sets may also be empty. For the multipliers see
+`ConvexAnalysis.exists_nonneg_sum_mul_le_of_disjoint`. -/
 theorem IsPolyhedralSet.exists_le_lt_le_of_disjoint {X : Type*} [AddCommGroup X] [Module ℝ X]
-    [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℝ X] {C D : Set X}
+    [TopologicalSpace X] {C D : Set X}
     (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D) (h : Disjoint C D) :
     ∃ (w : X →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ C, w x ≤ γ) ∧ ∀ x ∈ D, δ ≤ w x := by
   obtain ⟨n, c, d, rfl⟩ := hC

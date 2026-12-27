@@ -6,7 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.ConcaveMinimization
-public import ConvexAnalysis.PolyhedralDuality
+public import ConvexAnalysis.PolyhedralSet
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -24,7 +24,11 @@ may be unbounded.
 * `ConvexAnalysis.mem_extremePoints_polyhedron_iff`: the **vertices** of `P` are the points whose
   active constraints determine them.
 * `ConvexAnalysis.finite_extremePoints_polyhedron`, `ConvexAnalysis.finite_extremePoints_lp_le`:
-  there are finitely many.
+  there are finitely many; `ConvexAnalysis.IsPolyhedralSet.finite_extremePoints` for polyhedral
+  sets.
+* `ConvexAnalysis.extremePoints_convexHull_add_hull_subset`: the extreme points of `conv V + cone U`
+  are in `V`.
+
 * `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_polyhedron`: **the minimum of a
   concave function on a polyhedron** [R, Corollary 32.3.4][R], with
   `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_le_polyhedron`: below every point there is a
@@ -74,6 +78,7 @@ polyhedron, vertex, extreme point, concave minimization, active constraint, line
 
 @[expose] public section
 
+open scoped Pointwise
 open Set Filter Topology
 
 namespace ConvexAnalysis
@@ -185,6 +190,26 @@ theorem finite_extremePoints_polyhedron [Finite κ] (a : κ → E →ₗ[ℝ] �
     have : k ∈ {k | a k x = β k} := hk
     simpa only [← show {k | a k x = β k} = {k | a k y = β k} from hxy] using this
   rw [map_sub, hk, show a k y = β k from hk', sub_self]
+
+/-- A polyhedral set has finitely many extreme points, part of [R, Corollary 19.1.1][R], in every
+dimension. The statement of the book on extreme directions is not formalized. -/
+theorem IsPolyhedralSet.finite_extremePoints [TopologicalSpace E] {C : Set E}
+    (hC : IsPolyhedralSet C) : (C.extremePoints ℝ).Finite := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  exact finite_extremePoints_polyhedron (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) d
+
+/-- **The extreme points of a set given by generators** are among the points `V`. No finiteness is
+needed. -/
+theorem extremePoints_convexHull_add_hull_subset {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (V U : Set E) : (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)).extremePoints ℝ ⊆ V := by
+  rintro _ ⟨⟨v, hv, u, hu, rfl⟩, hext⟩
+  have hsub : ∀ w ∈ convexHull ℝ V, w ∈ convexHull ℝ V + (PointedCone.hull ℝ U : Set E) :=
+    fun w hw ↦ ⟨w, hw, 0, zero_mem _, add_zero w⟩
+  -- `v + u` is the midpoint of `v` and `v + 2 u`
+  have h : v = v + u := hext (hsub v hv) ⟨v, hv, u + u, add_mem hu hu, rfl⟩
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
+  simp only [← h] at hext ⊢
+  exact extremePoints_convexHull_subset ⟨hv, fun x hx y hy hxy ↦ hext (hsub x hx) (hsub y hy) hxy⟩
 
 /-- One step along `v`: if the active functionals at `x ∈ P` vanish at `v` and some `a k v` is
 positive, then the last point of `P` on the half-line from `x` along `v` has more active

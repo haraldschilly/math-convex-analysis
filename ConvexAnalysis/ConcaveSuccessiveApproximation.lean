@@ -10,6 +10,7 @@ public import ConvexAnalysis.ConcaveCuttingPlanes
 public import ConvexAnalysis.ConcaveMinimization
 public import ConvexAnalysis.OuterApproximation
 public import ConvexAnalysis.PolyhedralSet
+public import ConvexAnalysis.PolyhedronVertices
 
 /-!
 # Successive approximation methods for concave minimization
@@ -42,9 +43,12 @@ of easier problems, after [HT, Chapter VI][HT].
   halfline does not decrease in this direction from any point [HT, Proposition VI.1][HT];
   `ConvexAnalysis.ConcaveOn.exists_isMinOn_convexHull_add_hull_or`: on a polyhedron
   `conv V + cone U` it attains its minimum in `V` or is unbounded below on the halflines in some
-  direction `u ∈ U` [HT, Corollary VI.1][HT]; so
-  `ConvexAnalysis.ConcaveOn.exists_isMinOn_of_isPolyhedralSet`: it attains its minimum over every
-  nonempty polyhedral set on which it is bounded below.
+  direction `u ∈ U` [HT, Corollary VI.1][HT];
+  `ConvexAnalysis.ConcaveOn.exists_isMinOn_of_isPolyhedralSet`: a function that is concave on a
+  nonempty polyhedral set and bounded below there attains its minimum over the set, special case of
+  [R, Corollary 32.3.3][R];
+  `ConvexAnalysis.ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow` needs the bound
+  only on the half-lines in the set.
 * `ConvexAnalysis.outerApprox_length_le`: **finiteness of outer approximation** under `m` linear
   constraints, at most `m` iterations [HT, Theorems VI.1, VI.4][HT], with the two stopping tests
   `ConvexAnalysis.isMinOn_of_isMinOn_relaxedSet` and
@@ -104,6 +108,7 @@ of easier problems, after [HT, Chapter VI][HT].
 
 * [R. Horst, H. Tuy, *Global Optimization: Deterministic Approaches*][HT], 3rd ed., Springer, 1996,
   Chapter VI.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 32.
 * [J. E. Falk, K. R. Hoffman, *A successive underestimation method for concave minimization
   problems*][FalkHoffman1976], Math. Oper. Res. 1 (1976), 251–259
   (cited through [HT]).
@@ -208,25 +213,61 @@ theorem ConcaveOn.exists_isMinOn_convexHull_add_hull_or (hf : ConcaveOn ℝ univ
       rw [← Nonneg.coe_smul, smul_smul]
       exact hu y _ (mul_nonneg ht r.2)
 
+/-- **Minima of concave functions on polyhedral sets** [R, Corollary 32.3.3][R], there for the
+maximum of a convex function on `ℝⁿ`: a function that is concave on a nonempty polyhedral set `C`
+and bounded below on every half-line in `C` attains its minimum over `C`. The space may have any
+dimension, and `C` may contain lines. The proof uses the theorem of Minkowski and Weyl; for sets
+without lines `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_polyhedron` gives an
+extreme point. -/
+theorem ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow [TopologicalSpace E]
+    {C : Set E} (hf : ConcaveOn ℝ C f) (hC : IsPolyhedralSet C) (hne : C.Nonempty)
+    (hb : ∀ x u : E, (∀ t : ℝ, 0 ≤ t → x + t • u ∈ C) →
+      BddBelow ((fun t : ℝ ↦ f (x + t • u)) '' Ici 0)) : ∃ x ∈ C, IsMinOn f C x := by
+  obtain ⟨m, q, hq, D, hD, rfl⟩ := hC.exists_surjective_eq_preimage
+  -- `f` does not decrease along the half-lines in the set
+  have hray : ∀ x u : E, (∀ t : ℝ, 0 ≤ t → x + t • u ∈ q ⁻¹' D) → f x ≤ f (x + u) := by
+    intro x u hu
+    obtain ⟨b, hb⟩ := hb x u hu
+    simpa using ConcaveOn.le_apply_add_smul_of_forall_le hf hu
+      (fun s hs ↦ hb (mem_image_of_mem _ hs)) zero_le_one
+  obtain ⟨V, U, rfl⟩ := hD.exists_finset
+  obtain ⟨g, hg⟩ := (q : E →ₗ[ℝ] Fin m → ℝ).exists_rightInverse_of_surjective
+    (LinearMap.range_eq_top.2 hq)
+  have hg' : ∀ w, q (g w) = w := fun w ↦ LinearMap.congr_fun hg w
+  set D := convexHull ℝ (V : Set (Fin m → ℝ)) + (PointedCone.hull ℝ (U : Set (Fin m → ℝ)) : Set _)
+  have hVD : ∀ v ∈ convexHull ℝ (V : Set (Fin m → ℝ)), v ∈ D := fun v hv ↦
+    ⟨v, hv, 0, zero_mem _, add_zero v⟩
+  have hsub : convexHull ℝ (g '' V) ⊆ q ⁻¹' D := by
+    rw [← LinearMap.image_convexHull]
+    rintro _ ⟨v, hv, rfl⟩
+    rw [mem_preimage, hg']
+    exact hVD v hv
+  have hV : (V : Set (Fin m → ℝ)).Nonempty := by
+    obtain ⟨x, v, hv, -⟩ := hne
+    exact convexHull_nonempty_iff.1 ⟨v, hv⟩
+  obtain ⟨v, hv, hmin⟩ := ConcaveOn.exists_mem_isMinOn_convexHull
+    (hf.subset hsub (convex_convexHull ℝ _)) (V.finite_toSet.image g) (hV.image g)
+  refine ⟨v, hsub (subset_convexHull ℝ _ hv), isMinOn_iff.2 fun x hx ↦ ?_⟩
+  -- `x = g v' + (x - g v')`, and `x - g v'` is a direction of the set
+  obtain ⟨v', hv', u, hu, hxq⟩ := id hx
+  have h1 : f v ≤ f (g v') := isMinOn_iff.1 hmin _ (by
+    rw [← LinearMap.image_convexHull]
+    exact mem_image_of_mem g hv')
+  refine h1.trans ?_
+  simpa using hray (g v') (x - g v') fun t ht ↦ ⟨v', hv', t • u, PointedCone.smul_mem _ ht hu, by
+    have hxq' : q x = v' + u := hxq.symm
+    simp [hg', hxq']⟩
+
 /-- **A concave function that is bounded below on a nonempty polyhedral set attains its minimum
-there**, in finite dimension (compare [HT, Corollary VI.1][HT]). This needs the theorem of Minkowski
-and Weyl. Convexity is not enough: `exp` on `ℝ`. -/
-theorem ConcaveOn.exists_isMinOn_of_isPolyhedralSet [TopologicalSpace E] [FiniteDimensional ℝ E]
-    (hf : ConcaveOn ℝ univ f) {C : Set E} (hC : IsPolyhedralSet C) (hne : C.Nonempty)
-    (hb : BddBelow (f '' C)) : ∃ x ∈ C, IsMinOn f C x := by
-  obtain ⟨V, U, rfl⟩ := hC.exists_finset
-  have hV : (V : Set E).Nonempty := convexHull_nonempty_iff.1 hne.of_add_left
-  have hVC : ∀ v ∈ (V : Set E), ∀ u ∈ PointedCone.hull ℝ (U : Set E),
-      v + u ∈ convexHull ℝ (V : Set E) + (PointedCone.hull ℝ (U : Set E) : Set E) :=
-    fun v hv u hu ↦ ⟨v, subset_convexHull ℝ _ hv, u, hu, rfl⟩
-  rcases ConcaveOn.exists_isMinOn_convexHull_add_hull_or hf V.finite_toSet hV (U : Set E) with
-    ⟨v, hv, hmin⟩ | ⟨u, hu, h⟩
-  · exact ⟨v, by simpa using hVC v hv 0 (zero_mem _), hmin⟩
-  · obtain ⟨v, hv⟩ := hV
-    obtain ⟨m, hm⟩ := hb
-    obtain ⟨s, hs, hlt⟩ := h v m
-    exact absurd (hm (mem_image_of_mem f (hVC v hv _ (PointedCone.smul_mem _ hs
-      (PointedCone.subset_hull hu))))) (not_le.2 hlt)
+there**, special case of [R, Corollary 32.3.3][R]. It suffices that `f` is concave on the set, and
+the space may have any dimension. Convexity is not enough: `exp` on `ℝ`. -/
+theorem ConcaveOn.exists_isMinOn_of_isPolyhedralSet [TopologicalSpace E] {C : Set E}
+    (hf : ConcaveOn ℝ C f) (hC : IsPolyhedralSet C) (hne : C.Nonempty)
+    (hb : BddBelow (f '' C)) : ∃ x ∈ C, IsMinOn f C x :=
+  ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow hf hC hne fun _ _ h ↦
+    hb.mono (by
+      rintro _ ⟨t, ht, rfl⟩
+      exact mem_image_of_mem f (h t ht))
 
 end Halfline
 

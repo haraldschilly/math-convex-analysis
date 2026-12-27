@@ -27,7 +27,8 @@ vector spaces.
   at a time, in every dimension.
 * `ConvexAnalysis.PointedCone.fg_inf`, `ConvexAnalysis.PointedCone.fg_comap`,
   `ConvexAnalysis.PointedCone.fg_dual`, `ConvexAnalysis.PointedCone.dual_dual_flip_of_fg`: finitely
-  generated cones are closed under intersections, preimages and duals, and equal their double duals.
+  generated cones are closed under intersections, preimages and duals, and equal their double duals;
+  for intersections and double duals the space may have any dimension.
 * **`ConvexAnalysis.exists_finset_setOf_forall_le_eq`** (inequalities to generators) and
   **`ConvexAnalysis.exists_convexHull_add_hull_eq_setOf_forall_le`** (generators to inequalities).
 * `ConvexAnalysis.mem_convexHull_add_hull_iff`, `ConvexAnalysis.mem_hull_iff_prod_zero_mem_hull`:
@@ -40,11 +41,12 @@ finitely generated cone in a finitely generated cone: this is the step of the do
 method. Adding a ray to a cone given by inequalities gives a cone given by inequalities: this is
 Fourier–Motzkin elimination of the multiplier of the ray. Neither step needs closedness, separation
 or Farkas' lemma, so the proof holds over every linearly ordered field, and
-`ConvexAnalysis.PointedCone.dual_dual_flip_of_fg` is a consequence. Finite dimension is used only
-for the start of the inductions: the whole space is finitely generated, and the zero cone is given
-by finitely many inequalities. Convex sets reduce to cones by homogenization. Rockafellar's proof of
-[R, Theorem 19.1][R] goes through the faces of the set and Carathéodory's theorem; the
-characterization by finitely many faces is not formalized here.
+`ConvexAnalysis.PointedCone.dual_dual_flip_of_fg` is a consequence. Finite dimension is used for the
+start of the inductions: the whole space is finitely generated, and the zero cone is given by
+finitely many inequalities. Intersections and double duals reduce to the span of the cones. Convex
+sets reduce to cones by homogenization. Rockafellar's proof of [R, Theorem 19.1][R] goes through the
+faces of the set and Carathéodory's theorem; the characterization by finitely many faces is not
+formalized here.
 
 *Generators.* The library has one notion of a set given by generators, the expression
 `convexHull 𝕜 V + (PointedCone.hull 𝕜 U : Set E)`. Mathlib's `Submodule.FG` and `PointedCone.DualFG`
@@ -52,12 +54,16 @@ are used for cones.
 
 *Relation to other libraries* (December 2026). Mathlib has `PointedCone.DualFG` and the easy
 direction `PointedCone.DualFG.dual_of_fg`, but not this theorem, and no open pull request on it was
-found. Three other Lean projects have the theorem, so it is not new: TauCeti
-(`PointedCone.fg_iff_dualFG`, also over linearly ordered fields, and
-`isConvexPolyhedron_iff_convexHull_add_hull`) uses the same half-space step, but obtains the
-converse from a theorem of the alternative and double duality; the version for cones goes back to
-the project Mei. PaperLib and, for `Fin n → ℝ` along [R, Section 19][R], ReasBook have versions as
-well. No code was taken from them.
+found. Other Lean projects have the theorem, so it is not new. TauCeti (`PointedCone.fg_iff_dualFG`,
+also over linearly ordered fields, and `isConvexPolyhedron_iff_convexHull_add_hull`) uses the same
+half-space step, but obtains the converse from a theorem of the alternative and double duality; the
+version for cones goes back to the project Mei. PaperLib has Fourier–Motzkin elimination for
+matrices over linearly ordered fields (`Geometry/Convex/Polyhedron/FourierMotzkin.lean`), which is
+the idea of the ray step here, and the theorem of Minkowski and Weyl for rational polyhedra
+(`Optimization/IntegerProgramming/IntegerHull/MinkowskiWeyl.lean`). ReasBook has it for `Fin n → ℝ`
+along [R, Section 19][R]. The sources of TauCeti and Mei were known when this file was written, and
+several statements, among them `ConvexAnalysis.PointedCone.fg_iff_dualFG`, have the form they have
+there; the proofs were written independently, and no code was taken.
 
 ## References
 
@@ -288,26 +294,57 @@ theorem PointedCone.dualFG_of_fg [FiniteDimensional 𝕜 E] (hp : Function.Surje
     rw [Finset.coe_insert, insert_eq, Submodule.span_union, sup_comm]
     exact PointedCone.dualFG_sup_hull_singleton ih u
 
-/-- **The theorem of Minkowski and Weyl for cones**, the case of cones of [R, Theorem 19.1][R]: in a
-finite-dimensional space over a linearly ordered field, a cone is finitely generated if and only if
-it is given by finitely many linear inequalities. For `p = .id` the inequalities are elements of the
-dual space. -/
+/-- **The theorem of Minkowski and Weyl for cones**, special case of [R, Theorem 19.1][R] for cones:
+in a finite-dimensional space over a linearly ordered field, a cone is finitely generated if and
+only if it is given by finitely many linear inequalities. For `p = .id` the inequalities are
+elements of the dual space. -/
 theorem PointedCone.fg_iff_dualFG [FiniteDimensional 𝕜 E] (hp : Function.Surjective p) :
     C.FG ↔ C.DualFG p :=
   ⟨PointedCone.dualFG_of_fg hp, PointedCone.fg_of_dualFG⟩
 
-/-- In finite dimension the intersection of two finitely generated cones is finitely generated. -/
-theorem PointedCone.fg_inf [FiniteDimensional 𝕜 E] (hC : C.FG) (hD : D.FG) : (C ⊓ D).FG :=
-  PointedCone.fg_of_dualFG ((PointedCone.dualFG_of_fg (p := .id) Function.surjective_id hC).inf
-    (PointedCone.dualFG_of_fg Function.surjective_id hD))
+private theorem fg_comap_subtype {W : Submodule 𝕜 E} (hC : C.FG) (hW : C ≤ .ofSubmodule W) :
+    (C.comap W.subtype).FG := by
+  refine Submodule.fg_of_fg_map_injective (W.subtype.restrictScalars (Nonneg 𝕜))
+    W.injective_subtype ?_
+  convert hC using 1
+  ext x
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    exact hy
+  · exact fun hx ↦ ⟨⟨x, hW hx⟩, hx, rfl⟩
 
-/-- In finite dimension the preimage of a finitely generated cone under a linear map is finitely
-generated. (For images this is Mathlib's `Submodule.FG.map`, in every dimension.) -/
-theorem PointedCone.fg_comap [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F] {C : PointedCone 𝕜 F}
-    (hC : C.FG) (A : E →ₗ[𝕜] F) : (C.comap A).FG := by
+/-- The preimage of a finitely generated cone under a linear map is finitely generated if the source
+has finite dimension. Without this condition it fails for the map `0` and the cone `0`, whose
+preimage is the whole space. (Images of finitely generated cones are covered by Mathlib's
+`Submodule.FG.map`, in every dimension.) -/
+theorem PointedCone.fg_comap [FiniteDimensional 𝕜 E] {C : PointedCone 𝕜 F} (hC : C.FG)
+    (A : E →ₗ[𝕜] F) : (C.comap A).FG := by
   classical
-  obtain ⟨s, rfl⟩ := PointedCone.dualFG_of_fg (p := .id) Function.surjective_id hC
-  exact PointedCone.fg_of_dualFG (p := .id) ⟨s.image (· ∘ₗ A), by ext; simp⟩
+  -- the cone and the range of `A` lie in a finite-dimensional subspace `W`
+  set W : Submodule 𝕜 F := .span 𝕜 C ⊔ LinearMap.range A
+  have hfin : FiniteDimensional 𝕜 (Submodule.span 𝕜 (C : Set F)) := .of_fg hC.span
+  have hCW : C ≤ .ofSubmodule W := fun x hx ↦ (le_sup_left : _ ≤ W) (Submodule.subset_span hx)
+  obtain ⟨s, hs⟩ := PointedCone.dualFG_of_fg (p := .id) Function.surjective_id
+    (fg_comap_subtype hC hCW)
+  set A' : E →ₗ[𝕜] W := A.codRestrict W fun x ↦ (le_sup_right : _ ≤ W) ⟨x, rfl⟩
+  have e : C.comap A = (C.comap W.subtype).comap A' := rfl
+  rw [e, ← hs]
+  exact PointedCone.fg_of_dualFG (p := .id) ⟨s.image (· ∘ₗ A'), by ext; simp⟩
+
+/-- The intersection of two finitely generated cones is finitely generated, in every dimension. -/
+theorem PointedCone.fg_inf (hC : C.FG) (hD : D.FG) : (C ⊓ D).FG := by
+  set W : Submodule 𝕜 E := .span 𝕜 C
+  have hfin : FiniteDimensional 𝕜 W := .of_fg hC.span
+  have hCW : C ≤ .ofSubmodule W := fun x hx ↦ Submodule.subset_span hx
+  have hp : Function.Surjective (.id : Dual 𝕜 W →ₗ[𝕜] Dual 𝕜 W) := Function.surjective_id
+  have h := PointedCone.fg_of_dualFG ((PointedCone.dualFG_of_fg hp (fg_comap_subtype hC hCW)).inf
+    (PointedCone.dualFG_of_fg hp (PointedCone.fg_comap hD W.subtype)))
+  convert h.map (W.subtype.restrictScalars (Nonneg 𝕜)) using 1
+  ext x
+  constructor
+  · exact fun hx ↦ ⟨⟨x, hCW hx.1⟩, hx, rfl⟩
+  · rintro ⟨y, hy, rfl⟩
+    exact hy
 
 /-- The dual cone of a finitely generated cone is finitely generated if it lies in a
 finite-dimensional space. -/
@@ -315,11 +352,39 @@ theorem PointedCone.fg_dual [FiniteDimensional 𝕜 E] {C : PointedCone 𝕜 M} 
     (PointedCone.dual p C).FG :=
   PointedCone.fg_of_dualFG (.dual_of_fg p hC)
 
-/-- A finitely generated cone in a finite-dimensional space is its own double dual, over every
-linearly ordered field, without a topology. -/
-theorem PointedCone.dual_dual_flip_of_fg [FiniteDimensional 𝕜 E] (hp : Function.Surjective p)
-    (hC : C.FG) : PointedCone.dual p (PointedCone.dual p.flip C) = C :=
-  (PointedCone.dualFG_of_fg hp hC).dual_dual_flip
+/-- A finitely generated cone is its own double dual, in every vector space over a linearly ordered
+field, without a topology. The pairing `p` must represent every linear functional. -/
+theorem PointedCone.dual_dual_flip_of_fg (hp : Function.Surjective p) (hC : C.FG) :
+    PointedCone.dual p (PointedCone.dual p.flip C) = C := by
+  refine le_antisymm (fun x hx ↦ ?_) fun x hx φ hφ ↦ hφ hx
+  by_contra hxC
+  -- separate `x` from `C` in the span of both and extend the functional
+  set W : Submodule 𝕜 E := .span 𝕜 C ⊔ .span 𝕜 {x}
+  have hfin : FiniteDimensional 𝕜 (Submodule.span 𝕜 (C : Set E)) := .of_fg hC.span
+  have hCW : C ≤ .ofSubmodule W := fun x hx ↦ (le_sup_left : _ ≤ W) (Submodule.subset_span hx)
+  have hxW : x ∈ W := (le_sup_right : _ ≤ W) (Submodule.mem_span_singleton_self x)
+  obtain ⟨s, hs⟩ := PointedCone.dualFG_of_fg (p := .id) Function.surjective_id
+    (fg_comap_subtype hC hCW)
+  have h1 : (⟨x, hxW⟩ : W) ∉ PointedCone.dual .id (s : Set (Dual 𝕜 W)) := by
+    rw [hs]
+    exact hxC
+  simp only [PointedCone.mem_dual, not_forall] at h1
+  obtain ⟨φ, hφ, hφx⟩ := h1
+  obtain ⟨ψ, hψ⟩ := φ.exists_extend
+  obtain ⟨m, hm⟩ := hp ψ
+  have hψ' : ∀ y (hy : y ∈ W), p m y = φ ⟨y, hy⟩ := fun y hy ↦ by
+    rw [hm, ← hψ]
+    rfl
+  refine hφx ?_
+  have h2 : 0 ≤ p m x := hx fun y hy ↦ by
+    have h3 : (⟨y, hCW hy⟩ : W) ∈ PointedCone.dual .id (s : Set (Dual 𝕜 W)) := by
+      rw [hs]
+      exact hy
+    change 0 ≤ p m y
+    rw [hψ' y (hCW hy)]
+    exact h3 hφ
+  rw [hψ' x hxW] at h2
+  exact h2
 
 end Cone
 

@@ -27,9 +27,12 @@ hence closed.
 ## Main statements
 
 * Constructors: half-spaces, finitely many inequalities and equations, boxes, orthants, simplices
-  (`ConvexAnalysis.isPolyhedralSet_pi_Icc`, `ConvexAnalysis.isPolyhedralSet_simplex`, …), affine
-  subspaces (`ConvexAnalysis.isPolyhedralSet_affineSubspace`), intersections, products, preimages,
-  translates, multiples.
+  (`ConvexAnalysis.isPolyhedralSet_pi_Icc`, `ConvexAnalysis.isPolyhedralSet_simplex`, …), matrix
+  inequalities and the standard form of linear programs
+  (`ConvexAnalysis.isPolyhedralSet_setOf_mulVec_le`,
+  `ConvexAnalysis.isPolyhedralSet_setOf_mulVec_eq_and_nonneg`), affine subspaces
+  (`ConvexAnalysis.isPolyhedralSet_affineSubspace`), intersections, products, preimages, translates,
+  multiples.
 * **`ConvexAnalysis.isPolyhedralSet_iff_exists_finset`**: the theorem of Minkowski and Weyl.
 * `ConvexAnalysis.isPolyhedralSet_and_isBounded_iff_exists_finset`: bounded polyhedral sets are the
   convex hulls of finite sets.
@@ -37,11 +40,13 @@ hence closed.
   `ConvexAnalysis.isPolyhedralSet_pointedCone_iff_dualFG`: polyhedral cones.
 * **`ConvexAnalysis.IsPolyhedralSet.image`**, **`ConvexAnalysis.IsPolyhedralSet.add`**: images and
   sums.
+* `ConvexAnalysis.exists_surjective_forall_eq_preimage`: the reduction to finite dimension.
 * `ConvexAnalysis.IsPolyhedralSet.exists_isMinOn`: a linear functional bounded below attains its
   minimum.
 * `ConvexAnalysis.IsPolyhedralSet.recessionCone`,
   `ConvexAnalysis.recessionCone_convexHull_add_hull`: the recession cone, from the inequalities and
-  from the generators.
+  from the generators; `ConvexAnalysis.IsPolyhedralSet.recessionCone_image`,
+  `ConvexAnalysis.IsPolyhedralSet.recessionCone_add`: of images and sums.
 * `ConvexAnalysis.IsPolyhedralSet.closure_convexHull_iUnion`,
   `ConvexAnalysis.IsPolyhedralSet.closure_hull`, `ConvexAnalysis.IsPolyhedralSet.hull_of_zero_mem`:
   convex hulls of unions and generated cones.
@@ -61,11 +66,20 @@ such sets is proved in `ConvexAnalysis.MinkowskiWeyl` over linearly ordered fiel
 `{∑ i, l i • u i | l ≥ 0}` of `ConvexAnalysis.LinearProgramming` are of the form
 `PointedCone.hull ℝ (range u)` by `ConvexAnalysis.coe_hull_range_eq`.
 
-*Finite dimension.* It is needed for both directions of the theorem of Minkowski and Weyl and for
-the target of a linear image: by `ConvexAnalysis.isPolyhedralSet_singleton_iff` a point is not
-polyhedral in an infinite-dimensional space, although it is the convex hull of a finite set and the
-image of `{0}` under a linear map from `ℝ`. It is not needed for the source of an image, nor for
-sums, since a polyhedral set is the preimage of a polyhedral set in some `Fin n → ℝ`.
+*Finite dimension.* It is needed for both directions of the theorem of Minkowski and Weyl, for the
+target of a linear image and for the constructors with linear maps or functionals that need not be
+continuous: by `ConvexAnalysis.isPolyhedralSet_singleton_iff` a point is not polyhedral in an
+infinite-dimensional space, although it is the convex hull of a finite set and the image of `{0}`
+under a linear map from `ℝ`. For the same reason the multiple `0 • C` and the closed cone generated
+by the empty set need it. The other results hold in every dimension, since finitely many polyhedral
+sets are preimages of polyhedral sets under one continuous linear map onto some `Fin m → ℝ`
+(`ConvexAnalysis.exists_surjective_forall_eq_preimage`): sums, closed convex hulls of unions,
+generated cones, recession cones of images and sums. Nonempty bounded polyhedral sets exist only in
+finite dimension (`ConvexAnalysis.IsPolyhedralSet.finiteDimensional_of_isBounded`).
+
+*Literature.* Polyhedral sets in locally convex spaces are studied in
+[Luan–Yao–Yen][LuanYaoYen2018], among them sums, strong separation and generated cones; the results
+in every dimension here were proved independently.
 
 *Use.* Separation of polyhedral sets is in `ConvexAnalysis.PolyhedralSeparation`, optimality
 conditions over them in `ConvexAnalysis.PolyhedralOptimality`, the attained minimum of a concave
@@ -73,7 +87,7 @@ function on them in `ConvexAnalysis.ConcaveSuccessiveApproximation`. The set of 
 with a solution (`ConvexAnalysis.isPolyhedralSet_setOf_exists_forall_le`) is the form that Hoffman's
 bound and the feasibility constraints of a two-stage problem need.
 
-*Not formalized*: the characterization by finitely many faces in [R, Theorem 19.1][R], and the
+*Not formalized*: condition (b), on finitely many faces, in [R, Theorem 19.1][R], and the
 formulas for the sets in Theorems 19.6 and 19.7 of the book.
 
 *Relation to other libraries* (December 2026). Mathlib has no predicate for these sets, and no open
@@ -81,11 +95,14 @@ pull request on them was found. Its `Convexity.IsPolytope` is stated for abstrac
 with no link to `convexHull` yet, so the results here use `convexHull`. TauCeti has
 `IsConvexPolyhedron` (continuous affine functions `g i x ≤ 0`) with the theorem of Minkowski and
 Weyl, polytopes and affine images from a source of any dimension; ReasBook has the theorems of
-[R, Section 19][R] on `Fin n → ℝ`. No code was taken from them.
+[R, Section 19][R] on `Fin n → ℝ`. TauCeti was known when this file was written, and several
+statements have the form they have there; no code was taken from these projects.
 
 ## References
 
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 19.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 19, 27.
+* [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
+  constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
 
 ## Tags
 
@@ -96,7 +113,7 @@ half-space
 @[expose] public section
 
 open Set Filter Topology Bornology Module
-open scoped Pointwise InnerProductSpace
+open scoped Pointwise InnerProductSpace Matrix
 
 namespace ConvexAnalysis
 
@@ -229,6 +246,12 @@ theorem pi {ι : Type*} [Finite ι] {E : ι → Type*} [∀ i, AddCommGroup (E i
   rw [ofPred_forall]
   exact iInter fun i ↦ (hC i).preimage (.proj i)
 
+/-- The product of a finite family of polyhedral sets, written with `Set.pi`, is polyhedral. -/
+theorem univ_pi {ι : Type*} [Finite ι] {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] [∀ i, TopologicalSpace (E i)] {C : ∀ i, Set (E i)}
+    (hC : ∀ i, IsPolyhedralSet (C i)) : IsPolyhedralSet (Set.pi univ C) := by
+  simpa only [Set.pi, mem_univ, true_imp_iff] using IsPolyhedralSet.pi hC
+
 /-- A translate of a polyhedral set is polyhedral. -/
 theorem vadd (hC : IsPolyhedralSet C) (v : E) : IsPolyhedralSet (v +ᵥ C) := by
   convert hC.preimage_add_const (.id ℝ E) (-v) using 1
@@ -238,15 +261,14 @@ theorem vadd (hC : IsPolyhedralSet C) (v : E) : IsPolyhedralSet (v +ᵥ C) := by
 
 /-- A nonzero multiple of a polyhedral set is polyhedral, part of [R, Theorem 19.5][R]. For the
 multiple `0` the space must have finite dimension, by
-`ConvexAnalysis.isPolyhedralSet_singleton_iff`. -/
-theorem smul [ContinuousConstSMul ℝ E] (hC : IsPolyhedralSet C) {t : ℝ} (ht : t ≠ 0) :
-    IsPolyhedralSet (t • C) := by
-  convert hC.preimage (t⁻¹ • .id ℝ E) using 1
-  ext x
-  simp [mem_smul_set_iff_inv_smul_mem₀ ht]
+`ConvexAnalysis.isPolyhedralSet_singleton_iff`; see
+`ConvexAnalysis.IsPolyhedralSet.smul_of_finiteDimensional`. -/
+theorem smul (hC : IsPolyhedralSet C) {t : ℝ} (ht : t ≠ 0) : IsPolyhedralSet (t • C) := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  exact .of_finite (fun j ↦ t⁻¹ • c j) d fun x ↦ by simp [mem_smul_set_iff_inv_smul_mem₀ ht]
 
 /-- The reflection of a polyhedral set at the origin is polyhedral. -/
-theorem neg [ContinuousConstSMul ℝ E] (hC : IsPolyhedralSet C) : IsPolyhedralSet (-C) := by
+theorem neg (hC : IsPolyhedralSet C) : IsPolyhedralSet (-C) := by
   simpa using hC.smul (neg_ne_zero.2 one_ne_zero)
 
 end IsPolyhedralSet
@@ -372,7 +394,7 @@ theorem IsPolyhedralSet.exists_finset {C : Set F} (hC : IsPolyhedralSet C) :
 
 /-- **The theorem of Minkowski and Weyl**, part of [R, Theorem 19.1][R]: in finite dimension a set
 is polyhedral if and only if it is the sum of the convex hull of a finite set and of the cone
-generated by a finite set. The third equivalent condition of the book, on faces, is not treated.
+generated by a finite set. Condition (b) of the book, on faces, is not treated.
 Both directions need finite dimension: in an infinite-dimensional space a point is not polyhedral
 (`ConvexAnalysis.isPolyhedralSet_singleton_iff`), and the whole space is polyhedral, but not
 generated by a finite set. -/
@@ -380,6 +402,18 @@ theorem isPolyhedralSet_iff_exists_finset {C : Set F} : IsPolyhedralSet C ↔ �
     C = convexHull ℝ (V : Set F) + (PointedCone.hull ℝ (U : Set F) : Set F) :=
   ⟨IsPolyhedralSet.exists_finset, fun ⟨V, U, h⟩ ↦
     h ▸ isPolyhedralSet_convexHull_add_hull V.finite_toSet U.finite_toSet⟩
+
+/-- In finite dimension a point is polyhedral. By `ConvexAnalysis.isPolyhedralSet_singleton_iff`
+this characterizes finite dimension. -/
+theorem isPolyhedralSet_singleton (x : F) : IsPolyhedralSet {x} := by
+  simpa using isPolyhedralSet_convexHull (finite_singleton x)
+
+/-- The preimage of a polyhedral set under a linear map from a space of finite dimension is
+polyhedral, without a continuity condition on the map. -/
+theorem IsPolyhedralSet.preimage_of_linear (hC : IsPolyhedralSet C) (A : F →ₗ[ℝ] E) :
+    IsPolyhedralSet (A ⁻¹' C) := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  exact isPolyhedralSet_setOf_forall_le_of_linear (fun j ↦ (c j : E →ₗ[ℝ] ℝ) ∘ₗ A) d
 
 /-- In finite dimension an affine subspace is polyhedral. -/
 theorem isPolyhedralSet_affineSubspace (S : AffineSubspace ℝ F) :
@@ -397,6 +431,20 @@ theorem isPolyhedralSet_affineSubspace (S : AffineSubspace ℝ F) :
   simp only [mem_ofPred_eq, Sum.forall, Sum.elim_inl, Sum.elim_inr, LinearMap.neg_apply,
     Left.neg_nonpos_iff, ← forall_and, le_antisymm_iff, sub_eq_add_neg]
   rfl
+
+/-- In finite dimension a linear subspace is polyhedral. -/
+theorem isPolyhedralSet_submodule (S : Submodule ℝ F) : IsPolyhedralSet (S : Set F) := by
+  simpa using isPolyhedralSet_affineSubspace S.toAffineSubspace
+
+/-- The solution set of `A x ≤ b`, with a matrix `A`, is polyhedral. -/
+theorem isPolyhedralSet_setOf_mulVec_le {ι κ : Type*} [Fintype ι] [Finite κ] (A : Matrix κ ι ℝ)
+    (b : κ → ℝ) : IsPolyhedralSet {x : ι → ℝ | A *ᵥ x ≤ b} :=
+  isPolyhedralSet_setOf_forall_le_of_linear (fun k ↦ .proj k ∘ₗ A.mulVecLin) b
+
+/-- The feasible set `A x = b`, `x ≥ 0` of a linear program in standard form is polyhedral. -/
+theorem isPolyhedralSet_setOf_mulVec_eq_and_nonneg {ι κ : Type*} [Fintype ι] [Finite κ]
+    (A : Matrix κ ι ℝ) (b : κ → ℝ) : IsPolyhedralSet {x : ι → ℝ | A *ᵥ x = b ∧ 0 ≤ x} :=
+  ((isPolyhedralSet_singleton b).preimage_of_linear A.mulVecLin).inter (isPolyhedralSet_pi_Ici 0)
 
 /-- **Projection of a system of inequalities**, more general than the part of [R, Theorem 19.3][R]
 on images: the image in a finite-dimensional space of the solution set of finitely many linear
@@ -429,34 +477,78 @@ theorem IsPolyhedralSet.image (hC : IsPolyhedralSet C) (A : E →ₗ[ℝ] F) :
   obtain ⟨n, c, d, rfl⟩ := hC
   exact isPolyhedralSet_image_setOf_forall_le A (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) d
 
+/-- In finite dimension every multiple of a polyhedral set is polyhedral, also the multiple `0`,
+part of [R, Theorem 19.5][R]. For `t ≠ 0` see `ConvexAnalysis.IsPolyhedralSet.smul`, which holds in
+every dimension. -/
+theorem IsPolyhedralSet.smul_of_finiteDimensional {C : Set F} (hC : IsPolyhedralSet C) (t : ℝ) :
+    IsPolyhedralSet (t • C) :=
+  hC.image (t • LinearMap.id)
+
 end Target
+
+end FiniteDimensional
+
+/-! ### Every dimension
+
+A polyhedral set is the preimage of a polyhedral set in some `Fin m → ℝ`. So these results need no
+finite dimension. -/
+
+section Factorization
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {C D : Set E}
+
+/-- **Reduction to finite dimension**: finitely many polyhedral sets are preimages of polyhedral
+sets under one continuous linear map onto some `Fin m → ℝ`. -/
+theorem exists_surjective_forall_eq_preimage {ι : Type*} [Finite ι] {C : ι → Set E}
+    (hC : ∀ i, IsPolyhedralSet (C i)) :
+    ∃ (m : ℕ) (q : E →L[ℝ] Fin m → ℝ), Function.Surjective q ∧
+      ∀ i, ∃ D, IsPolyhedralSet D ∧ C i = q ⁻¹' D := by
+  choose n c d h using hC
+  -- all functionals together, onto their range, in coordinates
+  set Φ : E →L[ℝ] (Σ i, Fin (n i)) → ℝ := .pi fun p ↦ c p.1 p.2
+  set W := LinearMap.range (Φ : E →ₗ[ℝ] (Σ i, Fin (n i)) → ℝ)
+  set e := (Module.finBasis ℝ W).equivFun
+  set q : E →L[ℝ] Fin (finrank ℝ W) → ℝ :=
+    LinearMap.toContinuousLinearMap (e : W →ₗ[ℝ] _) ∘L Φ.codRestrict W fun x ↦ ⟨x, rfl⟩
+  refine ⟨_, q, e.surjective.comp fun ⟨_, x, hx⟩ ↦ ⟨x, Subtype.ext hx⟩, fun i ↦
+    ⟨_, isPolyhedralSet_setOf_forall_le_of_linear
+      (fun j ↦ .proj ⟨i, j⟩ ∘ₗ W.subtype ∘ₗ (e.symm : _ →ₗ[ℝ] W)) (d i), ?_⟩⟩
+  rw [h i]
+  ext x
+  have hx : e.symm (q x) = ⟨Φ x, x, rfl⟩ := e.symm_apply_apply _
+  simp [hx, Φ]
+
+/-- One polyhedral set is the preimage of a polyhedral set under a continuous linear map onto some
+`Fin m → ℝ`. -/
+theorem IsPolyhedralSet.exists_surjective_eq_preimage (hC : IsPolyhedralSet C) :
+    ∃ (m : ℕ) (q : E →L[ℝ] Fin m → ℝ), Function.Surjective q ∧
+      ∃ D, IsPolyhedralSet D ∧ C = q ⁻¹' D := by
+  obtain ⟨m, q, hq, h⟩ := exists_surjective_forall_eq_preimage fun _ : Unit ↦ hC
+  exact ⟨m, q, hq, h ()⟩
 
 /-- **The sum of two polyhedral sets is polyhedral**, more general than [R, Corollary 19.3.2][R]:
 the space may have any dimension. In particular the sum is closed. -/
 theorem IsPolyhedralSet.add (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D) :
     IsPolyhedralSet (C + D) := by
-  -- `C` is the preimage of its image under finitely many functionals, and so is `C + D`
-  obtain ⟨n, c, d, rfl⟩ := id hC
-  set q : E →L[ℝ] Fin n → ℝ := .pi c
-  have h : {x | ∀ j, c j x ≤ d j} + D =
-      q ⁻¹' ((fun p : (Fin n → ℝ) × (Fin n → ℝ) ↦ p.1 + p.2) ''
-        ((q '' {x | ∀ j, c j x ≤ d j}) ×ˢ (q '' D))) := by
+  obtain ⟨m, q, hq, h⟩ := exists_surjective_forall_eq_preimage (C := fun b ↦ cond b C D)
+    (Bool.forall_bool.2 ⟨hD, hC⟩)
+  obtain ⟨⟨D', hD', rfl : D = _⟩, C', hC', rfl : C = _⟩ := Bool.forall_bool.1 h
+  have e : q ⁻¹' C' + q ⁻¹' D' = q ⁻¹' ((LinearMap.fst ℝ (Fin m → ℝ) (Fin m → ℝ) +
+      LinearMap.snd ℝ (Fin m → ℝ) (Fin m → ℝ)) '' (C' ×ˢ D')) := by
     ext x
     constructor
     · rintro ⟨y, hy, z, hz, rfl⟩
-      exact ⟨(q y, q z), ⟨mem_image_of_mem q hy, mem_image_of_mem q hz⟩, (map_add q y z).symm⟩
-    · rintro ⟨⟨_, _⟩, ⟨⟨y, hy, rfl⟩, ⟨z, hz, rfl⟩⟩, h⟩
-      refine ⟨x - z, fun j ↦ ?_, z, hz, sub_add_cancel x z⟩
-      have h1 : c j y + c j z = c j x := congrFun h j
-      rw [map_sub]
-      linarith [hy j]
-  rw [h]
-  exact (((hC.image (q : E →ₗ[ℝ] Fin n → ℝ)).prod (hD.image (q : E →ₗ[ℝ] Fin n → ℝ))).image
-    (LinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ) + LinearMap.snd ℝ _ _)).preimage q
+      exact ⟨(q y, q z), ⟨hy, hz⟩, (map_add q y z).symm⟩
+    · rintro ⟨⟨y, z⟩, ⟨hy, hz⟩, h : y + z = q x⟩
+      obtain ⟨z, rfl⟩ := hq z
+      exact ⟨x - z, by simpa [← h] using hy, z, hz, sub_add_cancel x z⟩
+  rw [e]
+  exact ((hC'.prod hD').image
+    (LinearMap.fst ℝ (Fin m → ℝ) (Fin m → ℝ) + LinearMap.snd ℝ (Fin m → ℝ) (Fin m → ℝ))).preimage q
 
 /-- The difference `C - D` of two polyhedral sets is polyhedral, in every dimension. -/
-theorem IsPolyhedralSet.sub [ContinuousConstSMul ℝ E] (hC : IsPolyhedralSet C)
-    (hD : IsPolyhedralSet D) : IsPolyhedralSet (C - D) :=
+theorem IsPolyhedralSet.sub (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D) :
+    IsPolyhedralSet (C - D) :=
   sub_eq_add_neg C D ▸ hC.add hD.neg
 
 /-- If a point is a polyhedral set, then the space has finite dimension: finitely many functionals
@@ -478,9 +570,9 @@ theorem finiteDimensional_of_isPolyhedralSet_singleton {x : E} (h : IsPolyhedral
 /-- A point is a polyhedral set exactly in the spaces of finite dimension. So finite dimension
 cannot be omitted in `ConvexAnalysis.isPolyhedralSet_iff_exists_finset` or, for the target, in
 `ConvexAnalysis.IsPolyhedralSet.image`. -/
-theorem isPolyhedralSet_singleton_iff {x : F} : IsPolyhedralSet {x} ↔ FiniteDimensional ℝ F :=
-  ⟨finiteDimensional_of_isPolyhedralSet_singleton, fun _ ↦ by
-    simpa using isPolyhedralSet_convexHull (finite_singleton x)⟩
+theorem isPolyhedralSet_singleton_iff [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+    {x : E} : IsPolyhedralSet {x} ↔ FiniteDimensional ℝ E :=
+  ⟨finiteDimensional_of_isPolyhedralSet_singleton, fun _ ↦ isPolyhedralSet_singleton x⟩
 
 /-- The right-hand sides `b` for which the system `ℓ i y ≤ b i` has a solution form a polyhedral
 set. The unknown `y` ranges over any real vector space. -/
@@ -494,13 +586,109 @@ theorem isPolyhedralSet_setOf_exists_forall_le {ι X : Type*} [Finite ι] [AddCo
   simp
 
 /-- A linear functional that is bounded below on a nonempty polyhedral set attains its minimum
-there, in every dimension and without continuity of the functional. -/
+there, special case of [R, Corollary 27.3.2][R] for linear functions. The space may have any
+dimension, and the functional need not be continuous. -/
 theorem IsPolyhedralSet.exists_isMinOn (hC : IsPolyhedralSet C) (hne : C.Nonempty)
     (ℓ : E →ₗ[ℝ] ℝ) (hb : BddBelow (ℓ '' C)) : ∃ x ∈ C, IsMinOn ℓ C x := by
   obtain ⟨x, hx, h⟩ := (hC.image ℓ).isClosed.csInf_mem (hne.image ℓ) hb
   exact ⟨x, hx, isMinOn_iff.2 fun y hy ↦ h ▸ csInf_le hb (mem_image_of_mem ℓ hy)⟩
 
-end FiniteDimensional
+/-- **The recession cone of an image** of a nonempty polyhedral set under a linear map is the image
+of the recession cone, for a target of finite dimension. For closed convex sets this fails without
+further conditions, compare [R, Theorem 9.1][R]. -/
+theorem IsPolyhedralSet.recessionCone_image {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [FiniteDimensional ℝ F] (hC : IsPolyhedralSet C) (hne : C.Nonempty) (A : E →ₗ[ℝ] F) :
+    recessionCone (A '' C) = A '' recessionCone C := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  obtain ⟨x₀, hx₀⟩ := id hne
+  refine Subset.antisymm (fun y hy ↦ ?_) ?_
+  · -- in coordinates of `F`, `y = A r` and `c r ≤ 0` are inequalities with consistent right sides
+    set b := Module.finBasis ℝ F
+    set ℓ : Fin n ⊕ Fin (finrank ℝ F) ⊕ Fin (finrank ℝ F) → E →ₗ[ℝ] ℝ :=
+      Sum.elim (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) (Sum.elim (fun i ↦ b.coord i ∘ₗ A)
+        fun i ↦ -(b.coord i ∘ₗ A))
+    set β : ℝ → Fin n ⊕ Fin (finrank ℝ F) ⊕ Fin (finrank ℝ F) → ℝ := fun t ↦
+      Sum.elim (fun j ↦ t * (d j - c j x₀)) (Sum.elim (fun i ↦ b.coord i y) fun i ↦ -b.coord i y)
+    have h1 : ∀ᶠ k : ℕ in atTop, β (k : ℝ)⁻¹ ∈ {b | ∃ x, ∀ i, ℓ i x ≤ b i} := by
+      filter_upwards [eventually_gt_atTop 0] with k hk
+      have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
+      obtain ⟨x, hx, hxy⟩ := nsmul_mem_recessionCone hy k (A x₀) (mem_image_of_mem A hx₀)
+      have hA : A ((k : ℝ)⁻¹ • (x - x₀)) = y := by
+        rw [map_smul, map_sub, hxy, add_sub_cancel_left, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul,
+          inv_mul_cancel₀ hk'.ne', one_smul]
+      refine ⟨(k : ℝ)⁻¹ • (x - x₀), ?_⟩
+      rintro (j | i | i)
+      · change c j _ ≤ (k : ℝ)⁻¹ * (d j - c j x₀)
+        rw [map_smul, map_sub, smul_eq_mul]
+        exact mul_le_mul_of_nonneg_left (sub_le_sub_right (hx j) _) (inv_nonneg.2 hk'.le)
+      · exact (congrArg (b.coord i) hA).le
+      · exact (congrArg (fun z ↦ -b.coord i z) hA).le
+    have h2 : Tendsto (fun k : ℕ ↦ β (k : ℝ)⁻¹) atTop (𝓝 (β 0)) := by
+      have h : Continuous β := continuous_pi fun i ↦ by
+        rcases i with j | i | i <;> simp only [β, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+      exact (h.tendsto 0).comp (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))
+    obtain ⟨r, hr⟩ := (isPolyhedralSet_setOf_exists_forall_le ℓ).isClosed.mem_of_tendsto h2 h1
+    refine ⟨r, ?_, b.ext_elem fun i ↦ le_antisymm (hr (.inr (.inl i)))
+      (neg_le_neg_iff.1 (hr (.inr (.inr i))))⟩
+    intro x hx j
+    have h3 : c j r ≤ 0 * (d j - c j x₀) := hr (.inl j)
+    rw [map_add]
+    linarith [hx j]
+  · rintro _ ⟨r, hr, rfl⟩ _ ⟨x, hx, rfl⟩
+    exact ⟨x + r, hr x hx, map_add A x r⟩
+
+/-- **The recession cone of a sum** of two nonempty polyhedral sets is the sum of the recession
+cones, in every dimension. For closed convex sets this fails without further conditions, compare
+[R, Corollary 9.1.2][R]. -/
+theorem IsPolyhedralSet.recessionCone_add (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D)
+    (hCne : C.Nonempty) (hDne : D.Nonempty) :
+    recessionCone (C + D) = recessionCone C + recessionCone D := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  obtain ⟨n', c', d', rfl⟩ := hD
+  obtain ⟨x₀, hx₀⟩ := id hCne
+  obtain ⟨y₀, hy₀⟩ := id hDne
+  refine Subset.antisymm (fun w hw ↦ ?_) ?_
+  · -- a splitting `w = r + (w - r)` is a solution of `c r ≤ 0`, `c' (w - r) ≤ 0`
+    set ℓ : Fin n ⊕ Fin n' → E →ₗ[ℝ] ℝ :=
+      Sum.elim (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) fun j ↦ -(c' j : E →ₗ[ℝ] ℝ)
+    set β : ℝ → Fin n ⊕ Fin n' → ℝ := fun t ↦
+      Sum.elim (fun j ↦ t * (d j - c j x₀)) fun j ↦ t * (d' j - c' j y₀) - c' j w
+    have h1 : ∀ᶠ k : ℕ in atTop, β (k : ℝ)⁻¹ ∈ {b | ∃ x, ∀ i, ℓ i x ≤ b i} := by
+      filter_upwards [eventually_gt_atTop 0] with k hk
+      have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
+      obtain ⟨x, hx, y, hy, hxy : x + y = x₀ + y₀ + k • w⟩ :=
+        nsmul_mem_recessionCone hw k (x₀ + y₀) (add_mem_add hx₀ hy₀)
+      refine ⟨(k : ℝ)⁻¹ • (x - x₀), ?_⟩
+      rintro (j | j)
+      · change c j _ ≤ (k : ℝ)⁻¹ * (d j - c j x₀)
+        rw [map_smul, map_sub, smul_eq_mul]
+        exact mul_le_mul_of_nonneg_left (sub_le_sub_right (hx j) _) (inv_nonneg.2 hk'.le)
+      · change -c' j _ ≤ (k : ℝ)⁻¹ * (d' j - c' j y₀) - c' j w
+        have h3 := congrArg (c' j) hxy
+        rw [map_add, map_add, map_add, map_nsmul, nsmul_eq_mul] at h3
+        have h4 : c' j w = (k : ℝ)⁻¹ * (c' j x + c' j y - c' j x₀ - c' j y₀) := by
+          rw [h3]
+          field_simp
+          ring
+        rw [h4, map_smul, map_sub, smul_eq_mul]
+        have := mul_le_mul_of_nonneg_left (hy j) (inv_nonneg.2 hk'.le)
+        linarith
+    have h2 : Tendsto (fun k : ℕ ↦ β (k : ℝ)⁻¹) atTop (𝓝 (β 0)) := by
+      have h : Continuous β := continuous_pi fun i ↦ by
+        rcases i with j | j <;> simp only [β, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
+      exact (h.tendsto 0).comp (tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ))
+    obtain ⟨r, hr⟩ := (isPolyhedralSet_setOf_exists_forall_le ℓ).isClosed.mem_of_tendsto h2 h1
+    refine ⟨r, fun x hx j ↦ ?_, w - r, fun y hy j ↦ ?_, add_sub_cancel r w⟩
+    · have h3 : c j r ≤ 0 * (d j - c j x₀) := hr (.inl j)
+      rw [map_add]
+      linarith [hx j]
+    · have h3 : -c' j r ≤ 0 * (d' j - c' j y₀) - c' j w := hr (.inr j)
+      rw [map_add, map_sub]
+      linarith [hy j]
+  · rintro _ ⟨r, hr, s, hs, rfl⟩ _ ⟨x, hx, y, hy, rfl⟩
+    exact ⟨x + r, hr x hx, y + s, hs y hy, add_add_add_comm x r y s⟩
+
+end Factorization
 
 /-! ### Generators and recession cones -/
 
@@ -518,6 +706,33 @@ theorem IsPolyhedralSet.recessionCone {C : Set E} (hC : IsPolyhedralSet C) :
   have h := recessionCone_setOf_forall_le (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) d hne
   exact h ▸ isPolyhedralSet_setOf_forall_le c _
 
+/-- The recession cone of a nonempty set given by finitely many generators is the cone generated by
+its directions, part of [R, Theorem 19.5][R], in every real vector space. -/
+theorem recessionCone_convexHull_add_hull {E : Type*} [AddCommGroup E] [Module ℝ E] {V U : Set E}
+    (hV : V.Finite) (hU : U.Finite) (hne : V.Nonempty) :
+    recessionCone (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)) = PointedCone.hull ℝ U := by
+  refine Subset.antisymm (fun u hu ↦ ?_) ?_
+  · set K := PointedCone.hull ℝ (V ×ˢ {(1 : ℝ)} ∪ U ×ˢ {(0 : ℝ)})
+    have hK : K.FG := Submodule.fg_span
+      ((hV.prod (finite_singleton _)).union (hU.prod (finite_singleton _)))
+    obtain ⟨v, hv⟩ := hne
+    refine (mem_hull_iff_prod_zero_mem_hull (V := V)).2 ?_
+    -- `(v, 1) + n (u, 0)` lies in `K`, so no functional of the dual cone is negative at `(u, 0)`
+    change (u, (0 : ℝ)) ∈ K
+    rw [← PointedCone.dual_dual_flip_of_fg (p := .id) Function.surjective_id hK]
+    intro φ hφ
+    by_contra! hneg
+    change φ (u, 0) < 0 at hneg
+    obtain ⟨n, hn⟩ := exists_nat_gt (φ (v, 1) / -φ (u, 0))
+    rw [div_lt_iff₀ (neg_pos.2 hneg)] at hn
+    have h1 : 0 ≤ φ (v + n • u, 1) := hφ (mem_convexHull_add_hull_iff.1 (nsmul_mem_recessionCone hu
+      n v ⟨v, subset_convexHull ℝ V hv, 0, zero_mem _, add_zero v⟩))
+    have h2 : ((v + n • u, 1) : E × ℝ) = (v, 1) + n • (u, 0) := by simp
+    rw [h2, map_add, map_nsmul, nsmul_eq_mul] at h1
+    linarith
+  · rintro u hu _ ⟨v, hv, w, hw, rfl⟩
+    exact ⟨v, hv, w + u, add_mem hw hu, (add_assoc _ _ _).symm⟩
+
 variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] {V U : Set E}
 
 /-- A set given by finitely many generators is closed, in every Hausdorff topological vector space.
@@ -530,32 +745,6 @@ theorem isClosed_convexHull_add_hull (hV : V.Finite) (hU : U.Finite) :
   rw [h]
   exact (isClosed_of_fg (Submodule.fg_span ((hV.prod (finite_singleton _)).union
     (hU.prod (finite_singleton _))))).preimage (by fun_prop)
-
-/-- The recession cone of a nonempty set given by finitely many generators is the cone generated by
-its directions, part of [R, Theorem 19.5][R], in every Hausdorff topological vector space. -/
-theorem recessionCone_convexHull_add_hull (hV : V.Finite) (hU : U.Finite) (hne : V.Nonempty) :
-    recessionCone (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)) = PointedCone.hull ℝ U := by
-  refine Subset.antisymm (fun u hu ↦ ?_) ?_
-  · set K := PointedCone.hull ℝ (V ×ˢ {(1 : ℝ)} ∪ U ×ˢ {(0 : ℝ)})
-    have hK : IsClosed (K : Set (E × ℝ)) := isClosed_of_fg (Submodule.fg_span
-      ((hV.prod (finite_singleton _)).union (hU.prod (finite_singleton _))))
-    obtain ⟨v, hv⟩ := hne
-    refine (mem_hull_iff_prod_zero_mem_hull (V := V)).2 ?_
-    -- `(v + n u, 1) / n` lies in the closed cone `K` and tends to `(u, 0)`
-    have h1 : ∀ᶠ n : ℕ in atTop, ((n : ℝ)⁻¹ • v + u, (n : ℝ)⁻¹) ∈ K := by
-      filter_upwards [eventually_gt_atTop 0] with n hn
-      have hn' : (n : ℝ) ≠ 0 := by positivity
-      have h := mem_convexHull_add_hull_iff.1 (nsmul_mem_recessionCone hu n v
-        ⟨v, subset_convexHull ℝ V hv, 0, zero_mem _, add_zero v⟩)
-      convert PointedCone.smul_mem K (inv_nonneg.2 (Nat.cast_nonneg (α := ℝ) n)) h using 1
-      rw [← Nat.cast_smul_eq_nsmul ℝ, Prod.smul_mk, smul_add, smul_smul, inv_mul_cancel₀ hn',
-        one_smul, smul_eq_mul, mul_one]
-    have h2 : Tendsto (fun n : ℕ ↦ ((n : ℝ)⁻¹ • v + u, (n : ℝ)⁻¹)) atTop (𝓝 (u, 0)) := by
-      have h := tendsto_inv_atTop_nhds_zero_nat (𝕜 := ℝ)
-      simpa using ((h.smul_const v).add_const u).prodMk_nhds h
-    exact hK.mem_of_tendsto h2 h1
-  · rintro u hu _ ⟨v, hv, w, hw, rfl⟩
-    exact ⟨v, hv, w + u, add_mem hw hu, (add_assoc _ _ _).symm⟩
 
 /-- The closed convex hull of the union of finitely many nonempty sets given by generators is given
 by all their generators together. This is the step behind [R, Theorem 19.6][R], here in every
@@ -609,15 +798,22 @@ theorem closure_hull_convexHull_add_hull (hV : V.Finite) (hU : U.Finite) (hne : 
           PointedCone.smul_mem _ ht (PointedCone.subset_hull hu), rfl⟩
     simpa using h 0 (zero_mem K)
 
+end Generators
+
+/-! ### Convex hulls of unions and generated cones -/
+
+section Hulls
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+
 namespace IsPolyhedralSet
 
-variable [FiniteDimensional ℝ E]
+section Aux
 
-/-- The closed convex hull of the union of finitely many polyhedral sets is polyhedral, part of
-[R, Theorem 19.6][R]. The closure is needed: the convex hull of a line and a point outside of it is
-not closed. The book's formula for this set by convex combinations is not formalized. Some of the
-sets may be empty. -/
-theorem closure_convexHull_iUnion {ι : Type*} [Finite ι] {C : ι → Set E}
+variable [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+
+private theorem closure_convexHull_iUnion_aux [FiniteDimensional ℝ E]
+    {ι : Type*} [Finite ι] {C : ι → Set E}
     (hC : ∀ i, IsPolyhedralSet (C i)) : IsPolyhedralSet (closure (convexHull ℝ (⋃ i, C i))) := by
   -- empty sets do not contribute
   have e : ⋃ i, C i = ⋃ i : {i // (C i).Nonempty}, C i := by
@@ -635,20 +831,20 @@ theorem closure_convexHull_iUnion {ι : Type*} [Finite ι] {C : ι → Set E}
   exact isPolyhedralSet_convexHull_add_hull (finite_iUnion fun i ↦ (V i).finite_toSet)
     (finite_iUnion fun i ↦ (U i).finite_toSet)
 
-/-- The closed convex cone generated by a polyhedral set is polyhedral, part of
-[R, Theorem 19.7][R]. The book's formula for this cone as a union is not formalized. -/
-theorem closure_hull {C : Set E} (hC : IsPolyhedralSet C) :
+/-- The closed convex cone generated by a polyhedral set, possibly empty, is polyhedral in finite
+dimension, part of [R, Theorem 19.7][R]. For nonempty sets
+`ConvexAnalysis.IsPolyhedralSet.closure_hull_of_nonempty` holds in every dimension. -/
+theorem closure_hull [FiniteDimensional ℝ E] {C : Set E} (hC : IsPolyhedralSet C) :
     IsPolyhedralSet (closure (PointedCone.hull ℝ C : Set E)) := by
   rcases C.eq_empty_or_nonempty with rfl | hne
-  · simpa using isPolyhedralSet_singleton_iff.2 ‹FiniteDimensional ℝ E›
+  · simpa using isPolyhedralSet_singleton (0 : E)
   obtain ⟨V, U, rfl⟩ := hC.exists_finset
   rw [closure_hull_convexHull_add_hull V.finite_toSet U.finite_toSet
     (convexHull_nonempty_iff.1 hne.of_add_left)]
   exact isPolyhedralSet_hull (V.finite_toSet.union U.finite_toSet)
 
-/-- The convex cone generated by a polyhedral set that contains the origin is polyhedral,
-[R, Corollary 19.7.1][R]; in particular it is closed. -/
-theorem hull_of_zero_mem {C : Set E} (hC : IsPolyhedralSet C) (h0 : (0 : E) ∈ C) :
+private theorem hull_of_zero_mem_aux [FiniteDimensional ℝ E] {C : Set E}
+    (hC : IsPolyhedralSet C) (h0 : (0 : E) ∈ C) :
     IsPolyhedralSet (PointedCone.hull ℝ C : Set E) := by
   obtain ⟨V, U, rfl⟩ := hC.exists_finset
   have hne : (V : Set E).Nonempty := convexHull_nonempty_iff.1 (Set.Nonempty.of_add_left ⟨0, h0⟩)
@@ -661,16 +857,120 @@ theorem hull_of_zero_mem {C : Set E} (hC : IsPolyhedralSet C) (h0 : (0 : E) ∈ 
     (PointedCone.subset_hull hu) 0 h0
   simpa using h
 
+end Aux
+
+/-- Convex hulls commute with preimages under a linear map onto the space. -/
+private theorem convexHull_preimage {m : ℕ} {q : E →L[ℝ] Fin m → ℝ} (hq : Function.Surjective q)
+    (S : Set (Fin m → ℝ)) : convexHull ℝ (q ⁻¹' S) = q ⁻¹' convexHull ℝ S := by
+  refine Subset.antisymm (convexHull_min (preimage_mono (subset_convexHull ℝ S))
+    ((convex_convexHull ℝ S).linear_preimage (q : E →ₗ[ℝ] _))) fun x hx ↦ ?_
+  have h : (q : E →ₗ[ℝ] Fin m → ℝ) '' convexHull ℝ (q ⁻¹' S) = convexHull ℝ S := by
+    rw [LinearMap.image_convexHull]
+    exact congrArg _ (image_preimage_eq S hq)
+  obtain ⟨y, hy, hyx : q y = q x⟩ := h.ge hx
+  have h1 : convexHull ℝ (q ⁻¹' S) ⊆ (fun z ↦ z + (x - y)) ⁻¹' convexHull ℝ (q ⁻¹' S) :=
+    convexHull_min (fun z hz ↦ subset_convexHull ℝ _ (by simpa [hyx] using hz))
+      ((convex_convexHull ℝ _).translate_preimage_left _)
+  simpa using h1 hy
+
+private theorem closure_preimage [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {m : ℕ}
+    {q : E →L[ℝ] Fin m → ℝ} (hq : Function.Surjective q) (S : Set (Fin m → ℝ)) :
+    closure (q ⁻¹' S) = q ⁻¹' closure S := by
+  refine Subset.antisymm (q.continuous.closure_preimage_subset S) fun x hx ↦ ?_
+  obtain ⟨g, hg⟩ := (q : E →ₗ[ℝ] Fin m → ℝ).exists_rightInverse_of_surjective
+    (LinearMap.range_eq_top.2 hq)
+  have hg' : ∀ w, q (g w) = w := fun w ↦ LinearMap.congr_fun hg w
+  have hc : Continuous fun w ↦ x + g (w - q x) := by
+    have := g.continuous_of_finiteDimensional
+    fun_prop
+  simpa using map_mem_closure hc hx fun w hw ↦ by simpa [hg'] using hw
+
+/-- **The closed convex hull of the union of finitely many polyhedral sets is polyhedral**, part of
+[R, Theorem 19.6][R], in every real topological vector space. The closure is needed: the convex hull
+of a line and a point outside of it is not closed. The book's formula for this set by convex
+combinations is not formalized. Some of the sets may be empty. -/
+theorem closure_convexHull_iUnion [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {ι : Type*}
+    [Finite ι] {C : ι → Set E} (hC : ∀ i, IsPolyhedralSet (C i)) :
+    IsPolyhedralSet (closure (convexHull ℝ (⋃ i, C i))) := by
+  obtain ⟨m, q, hq, h⟩ := exists_surjective_forall_eq_preimage hC
+  choose D hD h using h
+  rw [iUnion_congr h, ← preimage_iUnion, convexHull_preimage hq, closure_preimage hq]
+  exact (closure_convexHull_iUnion_aux hD).preimage q
+
+/-- The closed convex hull of the union of two polyhedral sets is polyhedral, special case of
+[R, Theorem 19.6][R], in every real topological vector space. -/
+theorem closure_convexHull_union [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C D : Set E}
+    (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D) :
+    IsPolyhedralSet (closure (convexHull ℝ (C ∪ D))) := by
+  rw [union_eq_iUnion]
+  exact closure_convexHull_iUnion (Bool.forall_bool.2 ⟨hD, hC⟩)
+
+/-- A cone that contains `q ⁻¹' D` and the kernel of `q` contains the preimage of the cone generated
+by `D`. -/
+private theorem mem_of_map_mem_hull {m : ℕ} {q : E →L[ℝ] Fin m → ℝ} (hq : Function.Surjective q)
+    {D : Set (Fin m → ℝ)} {K : PointedCone ℝ E} (hDK : q ⁻¹' D ⊆ K)
+    (hker : ∀ k, q k = 0 → k ∈ K) {x : E} (hx : q x ∈ PointedCone.hull ℝ D) : x ∈ K := by
+  have h : PointedCone.hull ℝ D ≤ K.map (q : E →ₗ[ℝ] Fin m → ℝ) :=
+    Submodule.span_le.2 fun w hw ↦ by
+      obtain ⟨y, rfl⟩ := hq w
+      exact ⟨y, hDK hw, rfl⟩
+  obtain ⟨y, hy, hyx : q y = q x⟩ := h hx
+  simpa using add_mem hy (hker (x - y) (by simp [hyx]))
+
+/-- **The closed convex cone generated by a nonempty polyhedral set is polyhedral**, part of
+[R, Theorem 19.7][R], in every real topological vector space. For the empty set the cone is `{0}`,
+which is polyhedral only in finite dimension, see `ConvexAnalysis.IsPolyhedralSet.closure_hull`. The
+book's formula for this cone as a union is not formalized. -/
+theorem closure_hull_of_nonempty [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C : Set E}
+    (hC : IsPolyhedralSet C) (hne : C.Nonempty) :
+    IsPolyhedralSet (closure (PointedCone.hull ℝ C : Set E)) := by
+  obtain ⟨m, q, hq, D, hD, rfl⟩ := hC.exists_surjective_eq_preimage
+  obtain ⟨x₀, hx₀⟩ := hne
+  suffices h : closure (PointedCone.hull ℝ (q ⁻¹' D) : Set E) =
+      q ⁻¹' closure (PointedCone.hull ℝ D : Set (Fin m → ℝ)) from
+    h ▸ (closure_hull hD).preimage q
+  refine Subset.antisymm (closure_minimal ?_ (isClosed_closure.preimage q.continuous)) ?_
+  · have h : PointedCone.hull ℝ (q ⁻¹' D) ≤ (PointedCone.hull ℝ D).comap (q : E →ₗ[ℝ] _) :=
+      Submodule.span_le.2 fun x hx ↦ PointedCone.subset_hull hx
+    exact fun x hx ↦ subset_closure (h hx)
+  · rw [← closure_preimage hq]
+    refine closure_minimal (fun x hx ↦ ?_) isClosed_closure
+    refine mem_of_map_mem_hull (K := Submodule.closure (PointedCone.hull ℝ (q ⁻¹' D))) hq
+      (PointedCone.subset_hull.trans subset_closure) (fun k hk ↦ ?_) hx
+    -- `t (x₀ + t⁻¹ k)` lies in the cone and tends to `k` for `t → 0`
+    have h1 : Tendsto (fun t : ℝ ↦ t • x₀ + k) (𝓝[>] 0) (𝓝 k) := by
+      have h : Continuous fun t : ℝ ↦ t • x₀ + k := by fun_prop
+      simpa using (h.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine mem_closure_of_tendsto h1 (eventually_mem_nhdsWithin.mono fun t ht ↦ ?_)
+    have ht' : (0 : ℝ) < t := ht
+    have h2 : t • x₀ + k = t • (x₀ + t⁻¹ • k) := by
+      rw [smul_add, smul_smul, mul_inv_cancel₀ ht'.ne', one_smul]
+    rw [h2]
+    exact PointedCone.smul_mem _ ht'.le (PointedCone.subset_hull (by simpa [hk] using hx₀))
+
+/-- **The convex cone generated by a polyhedral set that contains the origin is polyhedral**,
+[R, Corollary 19.7.1][R], in every dimension; in particular it is closed. -/
+theorem hull_of_zero_mem {C : Set E} (hC : IsPolyhedralSet C) (h0 : (0 : E) ∈ C) :
+    IsPolyhedralSet (PointedCone.hull ℝ C : Set E) := by
+  obtain ⟨m, q, hq, D, hD, rfl⟩ := hC.exists_surjective_eq_preimage
+  have h0' : (0 : Fin m → ℝ) ∈ D := by simpa using h0
+  convert (hull_of_zero_mem_aux hD h0').preimage q using 1
+  refine Subset.antisymm ?_ fun x hx ↦ mem_of_map_mem_hull hq PointedCone.subset_hull
+    (fun k hk ↦ PointedCone.subset_hull (by simpa [hk] using h0')) hx
+  have h : PointedCone.hull ℝ (q ⁻¹' D) ≤ (PointedCone.hull ℝ D).comap (q : E →ₗ[ℝ] _) :=
+    Submodule.span_le.2 fun x hx ↦ PointedCone.subset_hull hx
+  exact h
+
 end IsPolyhedralSet
 
-end Generators
+end Hulls
 
 section Bounded
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
 
-/-- **Polytopes**, the bounded case of [R, Theorem 19.1][R]: in finite dimension the bounded
-polyhedral sets are the convex hulls of finite sets. -/
+/-- **Polytopes**, special case of [R, Theorem 19.1][R] for bounded sets: in finite dimension the
+bounded polyhedral sets are the convex hulls of finite sets. -/
 theorem isPolyhedralSet_and_isBounded_iff_exists_finset [FiniteDimensional ℝ E] :
     IsPolyhedralSet C ∧ IsBounded C ↔ ∃ V : Finset E, C = convexHull ℝ (V : Set E) := by
   constructor
@@ -689,11 +989,23 @@ theorem isPolyhedralSet_and_isBounded_iff_exists_finset [FiniteDimensional ℝ E
     exact ⟨isPolyhedralSet_convexHull V.finite_toSet,
       isBounded_convexHull.2 V.finite_toSet.isBounded⟩
 
-/-- The convex hull of the union of two bounded polyhedral sets is polyhedral; no closure is needed.
--/
-theorem IsPolyhedralSet.convexHull_union [FiniteDimensional ℝ E] {D : Set E}
-    (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D) (hCb : IsBounded C) (hDb : IsBounded D) :
+/-- A nonempty bounded polyhedral set exists only in finite dimension: the common zeros of its
+functionals are directions of recession. -/
+theorem IsPolyhedralSet.finiteDimensional_of_isBounded (hC : IsPolyhedralSet C)
+    (hne : C.Nonempty) (hb : IsBounded C) : FiniteDimensional ℝ E := by
+  obtain ⟨m, q, -, D, -, rfl⟩ := hC.exists_surjective_eq_preimage
+  refine FiniteDimensional.of_injective (q : E →ₗ[ℝ] Fin m → ℝ)
+    (LinearMap.ker_eq_bot.1 (LinearMap.ker_eq_bot'.2 fun v (hv : q v = 0) ↦ ?_))
+  exact recessionCone_subset_singleton_of_isBounded hb hne fun x hx ↦ by simpa [hv] using hx
+
+/-- The convex hull of the union of two bounded polyhedral sets is polyhedral, in every dimension;
+no closure is needed. -/
+theorem IsPolyhedralSet.convexHull_union {D : Set E} (hC : IsPolyhedralSet C)
+    (hD : IsPolyhedralSet D) (hCb : IsBounded C) (hDb : IsBounded D) :
     IsPolyhedralSet (convexHull ℝ (C ∪ D)) := by
+  rcases C.eq_empty_or_nonempty with rfl | hne
+  · rwa [empty_union, hD.convex.convexHull_eq]
+  have := hC.finiteDimensional_of_isBounded hne hCb
   obtain ⟨V, rfl⟩ := isPolyhedralSet_and_isBounded_iff_exists_finset.1 ⟨hC, hCb⟩
   obtain ⟨W, rfl⟩ := isPolyhedralSet_and_isBounded_iff_exists_finset.1 ⟨hD, hDb⟩
   rw [convexHull_convexHull_union_left, convexHull_convexHull_union_right]
@@ -727,8 +1039,8 @@ theorem isPolyhedralSet_pointedCone_iff_dualFG :
     refine .of_finite (fun φ : s ↦ -(φ : E →L[ℝ] ℝ)) (fun _ ↦ 0) fun x ↦ ?_
     simp
 
-/-- In finite dimension a cone is a polyhedral set if and only if it is finitely generated, the case
-of cones of [R, Theorem 19.1][R]. -/
+/-- In finite dimension a cone is a polyhedral set if and only if it is finitely generated, special
+case of [R, Theorem 19.1][R] for cones. -/
 theorem isPolyhedralSet_pointedCone_iff_fg [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
     [T2Space E] [FiniteDimensional ℝ E] : IsPolyhedralSet (K : Set E) ↔ K.FG := by
   rw [isPolyhedralSet_pointedCone_iff_dualFG, PointedCone.fg_iff_dualFG (p := topDualPairing ℝ E)]

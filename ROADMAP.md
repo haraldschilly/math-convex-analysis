@@ -5367,25 +5367,40 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   dimension. It uses neither closedness nor Farkas' lemma, and nothing had to be restricted to `ℝ`.
   `PolyhedralSet.lean`: `IsPolyhedralSet` with constructors for half-spaces, equations, boxes, orthants, simplices, affine subspaces, intersections, products,
   preimages, translates and multiples; the theorem ([R, Theorem 19.1 (a) ⇔ (c)]); bounded sets and cones; linear images, where only the target must have finite
-  dimension ([R, Theorem 19.3]); sums in every dimension ([R, Corollary 19.3.2]); attained minima of linear functionals; recession cones from the inequalities and
+  dimension ([R, Theorem 19.3]); sums ([R, Corollary 19.3.2]); recession cones of images and sums; attained minima of linear functionals; recession cones from the inequalities and
   from the generators ([R, Theorem 19.5]); closed convex hulls of unions, generated cones ([R, Theorems 19.6, 19.7, Corollary 19.7.1]). A point is polyhedral iff the
-  space has finite dimension (`isPolyhedralSet_singleton_iff`), so finite dimension cannot be dropped.
+  space has finite dimension (`isPolyhedralSet_singleton_iff`), so finite dimension cannot be dropped from the theorem. The other results reduce to `ℝᵐ`
+  (`exists_surjective_forall_eq_preimage`: finitely many polyhedral sets are preimages under one continuous linear map onto `ℝᵐ`) and hold in every dimension.
   Bridges to `IsPolyhedralFun` through indicator, epigraph, sublevel sets and domain (`PolyhedralFunction.lean`); separation of polyhedral sets ([R, Corollary 19.3.3,
   Theorem 20.2], `PolyhedralSeparation.lean`); optimality conditions, sum rule and normal cones from package A for `IsPolyhedralSet`
-  (`PolyhedralOptimality.lean`); a concave function that is bounded below attains its minimum on a polyhedral set (`ConcaveSuccessiveApproximation.lean`).
+  (`PolyhedralOptimality.lean`); a function that is concave on a nonempty polyhedral set and bounded below on its half-lines
+  attains its minimum there, in every dimension ([R, Corollary 32.3.3], `ConcaveSuccessiveApproximation.lean`); finitely many extreme points, those of `conv V + cone U` lie in `V` (`PolyhedronVertices.lean`).
   **Changed statements**: `genPolyhedron` is gone, `convexHull ℝ V + PointedCone.hull ℝ U` is the only form of a set given by generators
-  (`ConcaveOn.exists_isMinOn_convexHull_add_hull_or` replaces `ConcaveOn.exists_isMinOn_genPolyhedron_or`);
+  (`ConcaveOn.exists_isMinOn_convexHull_add_hull_or` replaces `ConcaveOn.exists_isMinOn_genPolyhedron_or`; `convexHull_subset_genPolyhedron` is removed);
   `normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior` is now `normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior`, with the hypothesis on the set;
   `isClosed_setOf_exists_forall_le` (`HoffmanBound.lean`) has the same statement and is a corollary of `isPolyhedralSet_setOf_exists_forall_le`.
   **Left out**: the characterization by finitely many faces (package E); the formulas of [R, Theorems 19.6, 19.7] for the sets themselves; polars and functions (package C);
   [HT, Proposition IX.10, Corollary IX.3], which also need the extreme points of a polyhedron cut by a reverse convex constraint; facets, minimal descriptions,
   rational data and an executable elimination.
-  **Findings**: Section 19 of [R] was read completely and no false statement was found. The library's versions of [R, Corollaries 19.3.2, 19.3.3] hold in every dimension.
+  **Findings**: Section 19 of [R] was read completely and no false statement was found. The library's versions of [R, Corollaries 19.3.2, 19.3.3] and of
+  Theorems 19.6, 19.7 (nonempty sets) hold in every dimension; for sums, separation and generated cones this is known (Luan, Yao, Yen, arXiv:1705.06892), see `FINDINGS.md`.
   **Mathlib and other projects** (2026-12-27): Mathlib has `PointedCone.DualFG` and `Convexity.IsPolytope` (without a link to `convexHull`), but neither the theorem nor
   polyhedral sets, and no open pull request on them was found. TauCeti (`fg_iff_dualFG` over ordered fields, `IsConvexPolyhedron`), Mei, PaperLib and ReasBook ([R, Theorems
-  19.1–19.7] on `Fin n → ℝ`) have the theorem. Nothing adapted: our proof is of similar length and rests on Mathlib alone.
+  19.1–19.7] on `Fin n → ℝ`) have the theorem, PaperLib for rational polyhedra. Nothing adapted: our proof is of similar length and rests on Mathlib alone; the
+  statements were known from TauCeti and Mei and partly have the same form, which the module docstrings say.
+  Reviews: Claude (`research/m20/review-B-claude.md`) and Gemini (`research/gemini-reviews/review-M20B.md`) found no false or vacuous statement. Acted on: concavity
+  only on the set and every dimension for the concave minimum, now cited from [R]; the reduction to `ℝᵐ` as a lemma, and with it closed hulls of unions, generated cones and
+  hulls of bounded sets in every dimension; intersections and double duals of finitely generated cones in every dimension; unused instances, and
+  `recessionCone_convexHull_add_hull` without a topology; every multiple in finite dimension; the constructors for matrices, points, subspaces and `Set.pi`; recession cones of
+  images and sums; extreme points; tags of the citations, notes on other libraries, direct examples in `verify/NonVacuity.lean`. The rows of the reviews for package C are
+  noted there. The numbers of the results of [R] that Gemini could not check were compared with the book.
 - [ ] C. Polyhedral functions: images with attainment, conjugates, subdifferentials, attained infimal convolutions ([R, Theorems 19.2, 23.10,
   Corollaries 19.3.4, 20.1.1]); the value function of a linear program; strict complementarity (Goldman–Tucker).
+  From the reviews of B, to be proved here: a function with a polyhedral epigraph and one finite value never takes the value `⊥` (needed before
+  `isPolyhedralFun_iff_isPolyhedralSet_epigraph` applies to an image); the support function of `conv V + cone U`; the form of an `IsPolyhedralFun` by generators
+  ([R, Corollary 19.1.2]). Already checked by the reviewer: the epigraph of an image is the image of the epigraph under `A × id`, and the epigraph of the value function
+  of a linear program in standard form is polyhedral by `IsPolyhedralSet.image`. For infimal convolutions in infinite dimension compare Luan, Yao and Yen
+  (arXiv:1705.06892, Proposition 3.12); `exists_surjective_forall_eq_preimage` is the tool for such reductions.
 - [ ] D. Closedness of images, sums and infimal convolutions under recession conditions ([R, Theorems 9.1, 9.2, 20.3]) and existence of minimizers over
   closed and polyhedral sets ([R, Theorem 27.3]).
 - [ ] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
@@ -6760,8 +6775,8 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   technical phrases.
   **Polyhedral sets, for M20.** What is where: finitely generated cones (Carathéodory, closedness, Farkas) in
   `LinearProgramming.lean`; the nonhomogeneous Farkas lemma and the normal cone of a polyhedron in `PolyhedralDuality.lean`;
-  extreme points, for algebraic functionals, in `PolyhedronVertices.lean`; `conv V + cone U` as `genPolyhedron` in
-  `ConcaveSuccessiveApproximation.lean`; `bendersPolyhedron` in `Decomposition.lean`; the projection onto a polyhedron in
+  extreme points, for algebraic functionals, in `PolyhedronVertices.lean`; `conv V + cone U` as
+  `convexHull ℝ V + PointedCone.hull ℝ U` in `MinkowskiWeyl.lean` and `PolyhedralSet.lean` (since M20-B); `bendersPolyhedron` in `Decomposition.lean`; the projection onto a polyhedron in
   `DualProximalGradientExamples.lean`; the error bound in `HoffmanBound.lean`; `IsPolyhedralFun` in `PolyhedralFunction.lean`.
   Mathlib has `IsPolytope` (convex hulls of finite sets) and the cones `PointedCone.FG` and `PointedCone.DualFG`, but no
   predicate for polyhedral sets and no Minkowski–Weyl theorem. Recommended is the solution set of finitely many inequalities

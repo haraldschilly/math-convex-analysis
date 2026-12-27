@@ -1402,3 +1402,21 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun),
   [`subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralCalculus.lean#ConvexAnalysis.subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun),
   [`subdifferential_add_of_intrinsicInterior`](ConvexAnalysis/PolyhedralCalculus.lean#ConvexAnalysis.subdifferential_add_of_intrinsicInterior).
+- **Rockafellar, Corollaries 19.3.2 and 19.3.3** (sums and strong separation of polyhedral convex sets), and in the same way
+  Theorem 19.6 and Corollaries 19.7.1 and 32.3.3 and, for nonempty sets, Theorem 19.7 (closed convex hull of a union, generated cones,
+  concave minimum). The book works in `ℝⁿ` throughout, so this is a wider setting and no gap in the book. If polyhedral sets are given by
+  finitely many continuous linear functionals, the results hold in infinite-dimensional spaces, where the sum of two closed convex sets need not
+  be closed. The reason is that finitely many such sets are preimages of polyhedral sets under one continuous linear map onto some `ℝᵐ`; the
+  book's theorems are then applied there. Strong separation needs only Farkas' lemma for the inequalities. For sums, strong separation and
+  the generated cone this is known: Luan, Yao and Yen (*On some generalized polyhedral convex constructions*, Proposition 2.11, Corollary 2.14
+  and Proposition 2.18 in arXiv:1705.06892v1) prove it in locally convex Hausdorff spaces, the first two also if one of the two
+  sets is intersected with a closed affine subspace. The theorem of Minkowski and Weyl itself does not extend in this way:
+  a point is polyhedral only in finite dimension.
+  Lean: [`IsPolyhedralSet.add`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.IsPolyhedralSet.add),
+  [`IsPolyhedralSet.exists_le_lt_le_of_disjoint`](ConvexAnalysis/PolyhedralSeparation.lean#ConvexAnalysis.IsPolyhedralSet.exists_le_lt_le_of_disjoint),
+  [`exists_surjective_forall_eq_preimage`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.exists_surjective_forall_eq_preimage),
+  [`IsPolyhedralSet.closure_convexHull_iUnion`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.IsPolyhedralSet.closure_convexHull_iUnion),
+  [`IsPolyhedralSet.closure_hull_of_nonempty`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.IsPolyhedralSet.closure_hull_of_nonempty),
+  [`IsPolyhedralSet.hull_of_zero_mem`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.IsPolyhedralSet.hull_of_zero_mem),
+  [`ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow),
+  [`isPolyhedralSet_singleton_iff`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.isPolyhedralSet_singleton_iff).

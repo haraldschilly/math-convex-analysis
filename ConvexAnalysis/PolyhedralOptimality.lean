@@ -332,8 +332,8 @@ theorem subdifferential_add_convexIndicator_of_isPolyhedralSet [CompleteSpace H]
   obtain ⟨x₀, hx₀, h₀⟩ := h
   exact subdifferential_add_convexIndicator_setOf_inner_le hf a β hx₀ h₀ x
 
-/-- **Normal cone of the intersection with a polyhedron**, more general than the case of two sets,
-one of them polyhedral, in [R, Corollary 23.8.1][R]: if the polyhedron
+/-- **Normal cone of the intersection with a polyhedron**, more general than
+[R, Corollary 23.8.1][R] for two sets, one of them polyhedral: if the polyhedron
 `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` contains a relative interior point of the convex set `C`, then
 `N_{C ∩ P} x = N_C x + N_P x` for every `x`. For `N_P x` see `ConvexAnalysis.normalCone_polyhedron`.
 In [R] the space is `ℝⁿ`. -/
@@ -345,8 +345,8 @@ theorem normalCone_inter_setOf_inner_le (hC : Convex ℝ C) (a : κ → H) (β :
     subdifferential_add_convexIndicator_setOf_inner_le (convexFun_convexIndicator_iff.2 hC) a β
       (by rwa [effectiveDomain_convexIndicator]) h₀, subdifferential_convexIndicator]
 
-/-- **Normal cone of the intersection of a convex and a polyhedral set**, more general than the case
-of two sets, one of them polyhedral, in [R, Corollary 23.8.1][R]: `N_{C ∩ P} x = N_C x + N_P x` for
+/-- **Normal cone of the intersection of a convex and a polyhedral set**, more general than
+[R, Corollary 23.8.1][R] for two sets, one of them polyhedral: `N_{C ∩ P} x = N_C x + N_P x` for
 every `x` if the polyhedral set `P` in a Hilbert space contains a relative interior point of the
 convex set `C`. -/
 theorem normalCone_inter_of_isPolyhedralSet [CompleteSpace H] (hC : Convex ℝ C) {P : Set H}
@@ -356,9 +356,9 @@ theorem normalCone_inter_of_isPolyhedralSet [CompleteSpace H] (hC : Convex ℝ C
   obtain ⟨x₀, hx₀, h₀⟩ := h
   exact normalCone_inter_setOf_inner_le hC a β hx₀ h₀ x
 
-/-- **Normal cone of the intersection of two polyhedral sets**, more general than this case of
-[R, Corollary 23.8.1][R]: `N_{P ∩ Q} x = N_P x + N_Q x` for every `x` if the polyhedral sets `P` and
-`Q` in a Hilbert space have a common point. -/
+/-- **Normal cone of the intersection of two polyhedral sets**, more general than
+[R, Corollary 23.8.1][R] for two polyhedral sets: `N_{P ∩ Q} x = N_P x + N_Q x` for every `x` if the
+polyhedral sets `P` and `Q` in a Hilbert space have a common point. -/
 theorem normalCone_inter_of_isPolyhedralSet_of_isPolyhedralSet [CompleteSpace H] {P Q : Set H}
     (hP : IsPolyhedralSet P) (hQ : IsPolyhedralSet Q) (h : (P ∩ Q).Nonempty) (x : H) :
     normalCone (P ∩ Q) x = normalCone P x + normalCone Q x := by
