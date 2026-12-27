@@ -19,12 +19,13 @@ half-line in `C` already gives a direction of recession. The recession function
 `rec f d = ⨆ x ∈ dom f, f (x + d) - f x` of a proper function `f : E → EReal` is the function whose
 epigraph is the recession cone of the epigraph of `f`. With them, minimizers of a convex function
 exist in finite dimension under a condition at infinity weaker than coercivity: no direction of
-recession, or every direction of recession a direction of constancy.
+recession.
 
 ## Main definitions
 
 * `ConvexAnalysis.recessionCone C`: the recession cone `{d | ∀ x ∈ C, x + d ∈ C}` [BC], and
   `ConvexAnalysis.Convex.recessionPointedCone` for a convex `C`, as a `PointedCone`.
+* `ConvexAnalysis.Convex.linealitySpace`: the lineality space `rec C ∩ -rec C`, as a subspace.
 * `ConvexAnalysis.recessionFunction f`: the recession function
   `rec f d = ⨆ x ∈ dom f, f (x + d) - f x` [BC], written `f0⁺` in [R].
 
@@ -39,6 +40,11 @@ Recession cones:
   `ConvexAnalysis.Convex.isClosed_recessionCone` and `ConvexAnalysis.Convex.recessionCone_iInter`.
 * `ConvexAnalysis.Convex.isBounded_iff_recessionCone_subset`: in finite dimension a nonempty closed
   convex set is bounded iff `rec C = {0}`; in every normed space bounded sets have `rec C ⊆ {0}`.
+* `ConvexAnalysis.recessionCone_preimage_of_surjective`,
+  `ConvexAnalysis.Convex.recessionCone_preimage`, `ConvexAnalysis.Convex.recessionCone_inter`,
+  `ConvexAnalysis.recessionCone_prod`: preimages, intersections and products.
+* `ConvexAnalysis.Convex.exists_eq_preimage_mkQ`: a closed convex set is the preimage of a closed
+  convex set in the quotient by its lineality space.
 * `ConvexAnalysis.recessionCone_pointedCone` (`rec K = K` for a convex cone) and
   `ConvexAnalysis.recessionCone_setOf_forall_le` (solution sets of linear inequalities).
 
@@ -55,6 +61,9 @@ Recession functions, for proper `f`:
   epigraph; `ConvexAnalysis.ConvexFun.recessionFunction_eq_iSup` and
   `ConvexAnalysis.ConvexFun.tendsto_recessionFunction`: `rec f d` is the supremum and the limit of
   the difference quotients `(f (x + t • d) - f x) / t`.
+* `ConvexAnalysis.ConvexFun.recessionFunction_add`,
+  `ConvexAnalysis.ConvexFun.recessionFunction_sum`: `rec (f + g) = rec f + rec g`, if the domains
+  have a common point.
 * `ConvexAnalysis.ConvexFun.recessionCone_setOf_le`: all nonempty sublevel sets have the recession
   cone `{d | rec f d ≤ 0}`.
 * `ConvexAnalysis.ConvexFun.recessionFunction_eq_supportFunction`: `rec f = σ_{dom f*}`, and
@@ -68,9 +77,8 @@ Existence of minimizers:
   without coercivity**, in finite dimension, if `rec f d > 0` for every `d ≠ 0`; and
   `ConvexAnalysis.ConvexFun.recessionFunction_pos_iff`: this holds iff the set of minimizers is
   nonempty and bounded.
-* `ConvexAnalysis.ConvexFun.exists_isMinOn_of_recessionFunction_nonpos_imp`: in finite dimension,
-  a minimizer exists if every direction of recession is a direction of constancy,
-  `rec f d ≤ 0 → rec f (-d) ≤ 0`.
+* The existence of minimizers if every direction of recession is a direction of constancy, and over
+  closed and polyhedral sets, is in `ConvexAnalysis.ExistenceMinimizers`.
 
 ## Implementation notes
 
@@ -280,6 +288,125 @@ theorem Convex.recessionCone_iInter {ι : Sort*} {C : ι → Set E} (hC : ∀ i,
 
 end ClosedCone
 
+section Operations
+
+variable {E F : Type*} [AddCommGroup E] [AddCommGroup F]
+
+/-- The recession cone of a preimage under a surjective linear map `q` is the preimage of the
+recession cone, for every set `D`. For closed convex `D` surjectivity can be replaced by a nonempty
+preimage (`ConvexAnalysis.Convex.recessionCone_preimage`). -/
+theorem recessionCone_preimage_of_surjective [Module ℝ E] [Module ℝ F] {q : E →ₗ[ℝ] F}
+    (hq : Function.Surjective q) (D : Set F) :
+    recessionCone (q ⁻¹' D) = q ⁻¹' recessionCone D := by
+  ext d
+  simp only [mem_recessionCone, mem_preimage, map_add]
+  exact (hq.forall (p := fun y ↦ y ∈ D → y + q d ∈ D)).symm
+
+/-- The recession cone of the image of a nonempty set under an injective linear map is the image of
+the recession cone. Without injectivity a condition is needed, see
+`ConvexAnalysis.Convex.recessionCone_image`. -/
+theorem recessionCone_image_of_injective [Module ℝ E] [Module ℝ F] {j : E →ₗ[ℝ] F}
+    (hj : Function.Injective j) {S : Set E} (hS : S.Nonempty) :
+    recessionCone (j '' S) = j '' recessionCone S := by
+  refine Subset.antisymm (fun d hd ↦ ?_) ?_
+  · obtain ⟨s, hs⟩ := hS
+    obtain ⟨s', -, h⟩ := hd _ (mem_image_of_mem j hs)
+    have hu : j (s' - s) = d := by rw [map_sub, h, add_sub_cancel_left]
+    refine ⟨s' - s, fun x hx ↦ ?_, hu⟩
+    have := hd _ (mem_image_of_mem j hx)
+    rwa [← hu, ← map_add, hj.mem_set_image] at this
+  · rintro _ ⟨r, hr, rfl⟩ _ ⟨x, hx, rfl⟩
+    exact ⟨x + r, hr x hx, map_add j x r⟩
+
+/-- The recession cone of a product of two nonempty sets is the product of the recession cones. -/
+theorem recessionCone_prod {C : Set E} {D : Set F} (hC : C.Nonempty) (hD : D.Nonempty) :
+    recessionCone (C ×ˢ D) = recessionCone C ×ˢ recessionCone D := by
+  ext ⟨d, e⟩
+  obtain ⟨x, hx⟩ := hC
+  obtain ⟨y, hy⟩ := hD
+  simp only [mem_recessionCone, mem_prod, Prod.forall, Prod.mk_add_mk]
+  exact ⟨fun h ↦ ⟨fun z hz ↦ (h z y ⟨hz, hy⟩).1, fun z hz ↦ (h x z ⟨hx, hz⟩).2⟩,
+    fun h a b hab ↦ ⟨h.1 a hab.1, h.2 b hab.2⟩⟩
+
+open scoped Pointwise in
+/-- The recession cone of `-C` is `-rec C`. -/
+@[simp]
+theorem recessionCone_neg (C : Set E) : recessionCone (-C) = -recessionCone C := by
+  ext d
+  simp only [mem_recessionCone, Set.mem_neg]
+  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
+  · simpa [add_comm] using h (-x) (by simpa using hx)
+  · simpa [add_comm] using h (-x) hx
+
+/-- The recession cone of the intersection of two closed convex sets with a common point is the
+intersection of the recession cones, special case of [R, Corollary 8.3.3][R]. -/
+theorem Convex.recessionCone_inter [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] {C D : Set E} (hC : Convex ℝ C) (hCc : IsClosed C) (hD : Convex ℝ D)
+    (hDc : IsClosed D) (hne : (C ∩ D).Nonempty) :
+    recessionCone (C ∩ D) = recessionCone C ∩ recessionCone D := by
+  rw [inter_eq_iInter] at hne ⊢
+  rw [Convex.recessionCone_iInter (by simp [hC, hD]) (by simp [hCc, hDc]) hne, inter_eq_iInter]
+  exact iInter_congr fun b ↦ by cases b <;> rfl
+
+/-- The **lineality space** `rec C ∩ -rec C` of a convex set `C` as a subspace: the directions `d`
+for which `C` contains with every point `x` the line `x + ℝ d` [R, Section 8][R]. It is Mathlib's
+`PointedCone.lineal` of the recession cone. For `C = ∅` it is the whole space. -/
+noncomputable def Convex.linealitySpace [Module ℝ E] {C : Set E} (hC : Convex ℝ C) :
+    Submodule ℝ E :=
+  (Convex.recessionPointedCone hC).lineal
+
+/-- `d` lies in the lineality space of `C` iff `d` and `-d` are directions of recession. -/
+@[simp]
+theorem Convex.mem_linealitySpace [Module ℝ E] {C : Set E} (hC : Convex ℝ C) {d : E} :
+    d ∈ Convex.linealitySpace hC ↔ d ∈ recessionCone C ∧ -d ∈ recessionCone C :=
+  Iff.rfl
+
+/-- **Division by the lineality space**: a closed convex set `C` is the preimage of a closed convex
+set in the quotient by any subspace `K` of its lineality space. With
+`ConvexAnalysis.recessionCone_preimage_of_surjective` the directions of recession of `C` are those
+of the quotient set. In [R, Section 8][R] this is the decomposition `C = K + (C ∩ Kᗮ)`. -/
+theorem Convex.exists_eq_preimage_mkQ [Module ℝ E] [TopologicalSpace E] {C : Set E}
+    (hC : Convex ℝ C) (hCc : IsClosed C) {K : Submodule ℝ E} (hK : K ≤ Convex.linealitySpace hC) :
+    ∃ D : Set (E ⧸ K), Convex ℝ D ∧ IsClosed D ∧ C = K.mkQ ⁻¹' D := by
+  have h : C = K.mkQ ⁻¹' (K.mkQ '' C) := by
+    refine (subset_preimage_image _ _).antisymm ?_
+    rintro x ⟨y, hy, hxy⟩
+    have := (hK ((Submodule.Quotient.eq K).1 hxy.symm)).1 y hy
+    rwa [add_sub_cancel] at this
+  refine ⟨K.mkQ '' C, hC.linear_image K.mkQ, ?_, h⟩
+  rw [← K.isQuotientMap_mkQ.isClosed_preimage]
+  exact h ▸ hCc
+
+/-- The recession cone of a nonempty preimage of a closed convex set under a continuous linear map
+is the preimage of the recession cone [R, Corollary 8.3.4][R], in every dimension. -/
+theorem Convex.recessionCone_preimage [Module ℝ E] [Module ℝ F] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] {D : Set F} (hD : Convex ℝ D) (hDc : IsClosed D) (A : E →L[ℝ] F)
+    (hne : (A ⁻¹' D).Nonempty) : recessionCone (A ⁻¹' D) = A ⁻¹' recessionCone D := by
+  obtain ⟨x, hx⟩ := hne
+  ext d
+  have h := Convex.mem_recessionCone_iff_of_mem (d := d)
+    (hD.linear_preimage (A : E →ₗ[ℝ] F)) (hDc.preimage A.continuous) hx
+  refine h.trans (.trans ?_ (Convex.mem_recessionCone_iff_of_mem hD hDc hx (d := A d)).symm)
+  simp
+
+/-- The recession cone of a product of nonempty sets is the product of the recession cones. -/
+theorem recessionCone_univ_pi {ι : Type*} {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    {C : ∀ i, Set (E i)} (hC : ∀ i, (C i).Nonempty) :
+    recessionCone (univ.pi C) = univ.pi fun i ↦ recessionCone (C i) := by
+  classical
+  choose x hx using hC
+  ext d
+  simp only [mem_recessionCone, mem_univ_pi, Pi.add_apply]
+  refine ⟨fun h i y hy ↦ ?_, fun h y hy i ↦ h i _ (hy i)⟩
+  have := h (Function.update x i y) (fun j ↦ by
+    rcases eq_or_ne j i with rfl | hj
+    · simpa using hy
+    · simpa [hj] using hx j) i
+  simpa using this
+
+end Operations
+
 section Bounded
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
@@ -365,6 +492,20 @@ theorem IsProper.recessionFunction_nonpos_iff (hp : IsProper f) :
     recessionFunction f d ≤ 0 ↔ ∀ x, f (x + d) ≤ f x := by
   simpa using hp.recessionFunction_le_coe_iff (d := d) (η := 0)
 
+/-- A direction is no direction of recession of a proper `f`, `rec f d > 0`, iff `f` increases
+somewhere by the step `d`: `f x < f (x + d)` for some `x`. -/
+theorem IsProper.recessionFunction_pos_iff (hp : IsProper f) :
+    0 < recessionFunction f d ↔ ∃ x, f x < f (x + d) := by
+  simpa using hp.recessionFunction_nonpos_iff (d := d).not
+
+/-- The recession function of `f ∘ q` for a surjective linear map `q` is `rec f ∘ q`, for every
+`f`; compare [R, Theorem 9.5][R], where `q` is any linear map and `f` is closed and convex. -/
+theorem recessionFunction_comp_of_surjective {F : Type*} [AddCommGroup F] [Module ℝ E]
+    [Module ℝ F] {f : F → EReal} {q : E →ₗ[ℝ] F} (hq : Function.Surjective q) (d : E) :
+    recessionFunction (fun x ↦ f (q x)) d = recessionFunction f (q d) := by
+  simp only [recessionFunction, map_add]
+  exact hq.iSup_comp (g := fun y ↦ ⨆ _ : y ∈ effectiveDomain f, f (y + q d) - f y)
+
 /-- The epigraph of the recession function of a proper `f` is the recession cone of the epigraph
 of `f` [BC, Proposition 9.29][BC]; this is the definition of the recession function in
 [R, Section 8][R]. -/
@@ -395,6 +536,25 @@ theorem IsProper.bot_lt_recessionFunction (hp : IsProper f) (d : E) :
   have hr := EReal.coe_toReal (lt_top_iff_ne_top.1 hx) (hp.ne_bot x)
   rw [← hr, sub_eq_add_neg, EReal.bot_lt_add_iff, ← EReal.coe_neg]
   exact ⟨hp.bot_lt _, EReal.bot_lt_coe _⟩
+
+/-- The recession function of a proper function is subadditive, compare [R, Theorem 8.5][R]. -/
+theorem IsProper.recessionFunction_add_le (hp : IsProper f) (d e : E) :
+    recessionFunction f (d + e) ≤ recessionFunction f d + recessionFunction f e := by
+  have hd := (hp.bot_lt_recessionFunction d).ne'
+  have he := (hp.bot_lt_recessionFunction e).ne'
+  by_cases hd' : recessionFunction f d = ⊤
+  · rw [hd', EReal.top_add_of_ne_bot he]
+    exact le_top
+  by_cases he' : recessionFunction f e = ⊤
+  · rw [he', EReal.add_top_of_ne_bot hd]
+    exact le_top
+  rw [← EReal.coe_toReal hd' hd, ← EReal.coe_toReal he' he, ← EReal.coe_add]
+  change (d + e, _) ∈ epigraph (recessionFunction f)
+  rw [hp.epigraph_recessionFunction]
+  refine add_mem_recessionCone (d := (d, (recessionFunction f d).toReal))
+    (e := (e, (recessionFunction f e).toReal)) ?_ ?_ <;>
+  rw [← hp.epigraph_recessionFunction]
+  exacts [EReal.le_coe_toReal hd', EReal.le_coe_toReal he']
 
 /-- The recession function of a proper function is proper [R, Theorem 8.5][R]. -/
 theorem IsProper.isProper_recessionFunction (hp : IsProper f) : IsProper (recessionFunction f) :=
@@ -634,6 +794,99 @@ theorem ConvexFun.tendsto_recessionFunction (hf : ConvexFun f) (hlsc : LowerSemi
     exact lt_of_le_of_lt (le_iSup₂ (f := fun (t : ℝ) (_ : 0 < t) ↦
       ((t⁻¹ : ℝ) : EReal) * (f (x + t • d) - f x)) t ht) ha
 
+/-- **The recession function of a sum** [R, Theorem 9.3][R]: `rec (f + g) = rec f + rec g` for
+proper lower semicontinuous convex functions whose domains have a common point; in every dimension.
+-/
+theorem ConvexFun.recessionFunction_add {g : E → EReal} (hf : ConvexFun f)
+    (hlf : LowerSemicontinuous f) (hpf : IsProper f) (hg : ConvexFun g)
+    (hlg : LowerSemicontinuous g) (hpg : IsProper g)
+    (hx : (effectiveDomain f ∩ effectiveDomain g).Nonempty) (d : E) :
+    recessionFunction (fun x ↦ f x + g x) d = recessionFunction f d + recessionFunction g d := by
+  obtain ⟨x, hxf, hxg⟩ := hx
+  have hp : IsProper fun x ↦ f x + g x :=
+    ⟨fun y ↦ EReal.bot_lt_add_iff.2 ⟨hpf.bot_lt y, hpg.bot_lt y⟩, x, EReal.add_lt_top hxf.ne hxg.ne⟩
+  have h1 := (hf.add hg hpf.bot_lt).tendsto_recessionFunction (d := d)
+    (LowerSemicontinuous.add_ereal hlf hlg) hp (x := x) (EReal.add_lt_top hxf.ne hxg.ne)
+  have h2 := (EReal.continuousAt_add (p := (recessionFunction f d, recessionFunction g d))
+    (.inr (hpg.bot_lt_recessionFunction d).ne')
+    (.inl (hpf.bot_lt_recessionFunction d).ne')).tendsto.comp
+    ((hf.tendsto_recessionFunction (d := d) hlf hpf hxf).prodMk_nhds
+      (hg.tendsto_recessionFunction (d := d) hlg hpg hxg))
+  refine tendsto_nhds_unique h1 (h2.congr' ?_)
+  filter_upwards [eventually_gt_atTop 0] with t ht
+  have ha := hpf.bot_lt (x + t • d)
+  have hb := hpg.bot_lt (x + t • d)
+  have hr := EReal.coe_toReal hxf.ne (hpf.ne_bot x)
+  have hs := EReal.coe_toReal hxg.ne (hpg.ne_bot x)
+  have ht' : 0 < t⁻¹ := inv_pos.2 ht
+  simp only [Function.comp_apply, Pi.add_apply]
+  rw [← hr, ← hs]
+  generalize f (x + t • d) = a at ha ⊢
+  generalize g (x + t • d) = b at hb ⊢
+  have key : ∀ r : ℝ, ((t⁻¹ : ℝ) : EReal) * (⊤ - r) = ⊤ := fun r ↦ by
+    rw [EReal.top_sub_coe, EReal.coe_mul_top_of_pos ht']
+  induction a with
+  | bot => exact absurd rfl ha.ne
+  | top =>
+    rw [EReal.top_add_of_ne_bot hb.ne', ← EReal.coe_add, key, key, EReal.top_add_of_ne_bot]
+    induction b with
+    | bot => exact absurd rfl hb.ne
+    | top => rw [EReal.top_sub_coe, EReal.coe_mul_top_of_pos ht']; exact top_ne_bot
+    | coe b => exact_mod_cast EReal.coe_ne_bot _
+  | coe a =>
+    induction b with
+    | bot => exact absurd rfl hb.ne
+    | top =>
+      rw [EReal.add_top_of_ne_bot (EReal.coe_ne_bot a), ← EReal.coe_add, key, key,
+        EReal.add_top_of_ne_bot]
+      exact_mod_cast EReal.coe_ne_bot _
+    | coe b =>
+      norm_cast
+      ring
+
+/-- The recession function of `f + ι_C`: `rec f` on `rec C` and `⊤` outside, if `C` meets the domain
+of `f`; special case of [R, Theorem 9.3][R]. -/
+theorem ConvexFun.recessionFunction_add_convexIndicator {C : Set E} (hf : ConvexFun f)
+    (hlf : LowerSemicontinuous f) (hpf : IsProper f) (hC : Convex ℝ C) (hCc : IsClosed C)
+    (hx : (effectiveDomain f ∩ C).Nonempty) (d : E) :
+    recessionFunction (fun x ↦ f x + convexIndicator C x) d =
+      recessionFunction f d + convexIndicator (recessionCone C) d := by
+  have hne := hx.mono inter_subset_right
+  rw [hf.recessionFunction_add hlf hpf (convexFun_convexIndicator_iff.2 hC)
+    (lowerSemicontinuous_convexIndicator_iff.2 hCc) (isProper_convexIndicator_iff.2 hne)
+    (by rwa [effectiveDomain_convexIndicator]), recessionFunction_convexIndicator hne]
+
+/-- **The recession function of a finite sum** is the sum of the recession functions
+[R, Theorem 9.3][R], in every dimension. -/
+theorem ConvexFun.recessionFunction_sum {ι : Type*} {s : Finset ι} {f : ι → E → EReal}
+    (hf : ∀ i ∈ s, ConvexFun (f i)) (hl : ∀ i ∈ s, LowerSemicontinuous (f i))
+    (hp : ∀ i ∈ s, IsProper (f i)) (hx : ∃ x, ∀ i ∈ s, x ∈ effectiveDomain (f i)) (d : E) :
+    recessionFunction (fun x ↦ ∑ i ∈ s, f i x) d = ∑ i ∈ s, recessionFunction (f i) d := by
+  classical
+  obtain ⟨x, hx⟩ := hx
+  suffices h : ConvexFun (fun x ↦ ∑ i ∈ s, f i x) ∧ LowerSemicontinuous (fun x ↦ ∑ i ∈ s, f i x) ∧
+      IsProper (fun x ↦ ∑ i ∈ s, f i x) ∧ x ∈ effectiveDomain (fun x ↦ ∑ i ∈ s, f i x) ∧
+      recessionFunction (fun x ↦ ∑ i ∈ s, f i x) d = ∑ i ∈ s, recessionFunction (f i) d from
+    h.2.2.2.2
+  induction s using Finset.induction_on with
+  | empty =>
+    have h0 : ConvexFun fun _ : E ↦ (0 : EReal) := by
+      convert (convexFun_convexIndicator_iff (C := (univ : Set E))).2 convex_univ using 1
+      simp [funext_iff]
+    have hp0 : IsProper fun _ : E ↦ (0 : EReal) := ⟨fun _ ↦ EReal.bot_lt_zero, x, EReal.zero_lt_top⟩
+    simp only [Finset.sum_empty]
+    refine ⟨h0, lowerSemicontinuous_const, hp0, EReal.zero_lt_top, le_antisymm
+      (hp0.recessionFunction_nonpos_iff.2 fun _ ↦ le_rfl)
+      (hp0.recessionFunction_nonneg (m := 0) (fun _ ↦ le_rfl) d)⟩
+  | insert i s hi ih =>
+    simp only [Finset.mem_insert, forall_eq_or_imp] at hf hl hp hx
+    obtain ⟨h1, h2, h3, h4, h5⟩ := ih hf.2 hl.2 hp.2 hx.2
+    simp only [Finset.sum_insert hi]
+    have hlt := EReal.add_lt_top hx.1.ne (mem_effectiveDomain.1 h4).ne
+    exact ⟨hf.1.add h1 hp.1.bot_lt, LowerSemicontinuous.add_ereal hl.1 h2,
+      ⟨fun y ↦ EReal.bot_lt_add_iff.2 ⟨hp.1.bot_lt y, h3.bot_lt y⟩, x, hlt⟩, hlt,
+      h5 ▸ hf.1.recessionFunction_add hl.1 hp.1 h1 h2 h3 ⟨x, hx.1, h4⟩ d⟩
+
 end FunctionTopology
 
 section Existence
@@ -762,76 +1015,6 @@ theorem ConvexFun.recessionFunction_pos_iff (hf : ConvexFun f) (hlsc : LowerSemi
   refine ⟨⟨z, hz⟩, ?_⟩
   rw [setOf_isMinOn_eq hz, ← hp.coe_toReal_of_isMinOn hz]
   exact hf.isBounded_setOf_le hlsc hp h _
-
-/-- **Existence of minimizers when every direction of recession is a direction of constancy**
-[R, Theorem 27.1(b)][R]: in finite dimension, a proper lower semicontinuous convex function `f`
-such that `rec f d ≤ 0` implies `rec f (-d) ≤ 0` has a minimizer. Then `f` is constant along the
-subspace `K = {d | rec f d ≤ 0}`, its restriction to a complement of `K` has no direction of
-recession, and `ConvexAnalysis.ConvexFun.exists_isMinOn_of_recessionFunction_pos` applies to it.
-The hypothesis holds in particular if `rec f ≥ 0` and `rec f d = 0` implies `rec f (-d) = 0`. -/
-theorem ConvexFun.exists_isMinOn_of_recessionFunction_nonpos_imp (hf : ConvexFun f)
-    (hlsc : LowerSemicontinuous f) (hp : IsProper f)
-    (h : ∀ d, recessionFunction f d ≤ 0 → recessionFunction f (-d) ≤ 0) :
-    ∃ z, IsMinOn f univ z := by
-  have hK : ∀ d, recessionFunction f d ≤ 0 ↔ ∀ x, f (x + d) ≤ f x := fun d ↦
-    hp.recessionFunction_nonpos_iff
-  have hsmul : ∀ c : ℝ, 0 ≤ c → ∀ d, recessionFunction f d ≤ 0 →
-      recessionFunction f (c • d) ≤ 0 := by
-    intro c hc d hd
-    rcases hc.eq_or_lt with rfl | hc
-    · rw [zero_smul, hp.recessionFunction_zero]
-    · rw [hf.recessionFunction_smul hp hc.le]
-      calc (c : EReal) * recessionFunction f d ≤ c * 0 := (coe_mul_le_coe_mul_iff hc).2 hd
-        _ = 0 := mul_zero _
-  -- the constancy space of `f`
-  let K : Submodule ℝ E :=
-    { carrier := {d | recessionFunction f d ≤ 0}
-      add_mem' := fun {a b} ha hb ↦ (hK _).2 fun x ↦ by
-        rw [← add_assoc]
-        exact ((hK b).1 hb _).trans ((hK a).1 ha x)
-      zero_mem' := by
-        show recessionFunction f 0 ≤ 0
-        rw [hp.recessionFunction_zero]
-      smul_mem' := fun c d hd ↦ by
-        rcases le_or_gt 0 c with hc | hc
-        · exact hsmul c hc d hd
-        · have := hsmul (-c) (by linarith) (-d) (h d hd)
-          rwa [smul_neg, neg_smul, neg_neg] at this }
-  have hKeq : ∀ k ∈ K, ∀ x, f (x + k) = f x := fun k hk x ↦
-    le_antisymm ((hK k).1 hk x) (by simpa using (hK (-k)).1 (h k hk) (x + k))
-  obtain ⟨L, hKL⟩ := Submodule.exists_isCompl K
-  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
-  have hdec : ∀ y : E, ∃ l : L, f y = f l := by
-    intro y
-    have hy : y ∈ K ⊔ L := by rw [hKL.sup_eq_top]; exact Submodule.mem_top
-    obtain ⟨k, hk, l, hl, rfl⟩ := Submodule.mem_sup.1 hy
-    exact ⟨⟨l, hl⟩, by rw [add_comm]; exact hKeq k hk l⟩
-  -- the restriction of `f` to `L`
-  let g : L → EReal := fun y ↦ f y
-  have hgc : ConvexFun g := hf.comp_linearMap L.subtype
-  have hgl : LowerSemicontinuous g := hlsc.comp continuous_subtypeVal
-  have hgp : IsProper g := by
-    obtain ⟨x, hx⟩ := hp.nonempty_effectiveDomain
-    obtain ⟨l, hl⟩ := hdec x
-    refine ⟨fun y ↦ hp.bot_lt _, ⟨l, ?_⟩⟩
-    show f l < ⊤
-    rw [← hl]
-    exact hx
-  have hgrec : ∀ d : L, d ≠ 0 → 0 < recessionFunction g d := by
-    intro d hd
-    by_contra hneg
-    obtain ⟨y, hy⟩ := hgp.nonempty_effectiveDomain
-    have h1 := (hgc.recessionFunction_nonpos_iff hgl hgp hy).1 (not_lt.1 hneg)
-    have h2 : recessionFunction f d ≤ 0 :=
-      (hf.recessionFunction_nonpos_iff hlsc hp hy).2 fun t ht ↦ h1 t ht
-    have h3 : (d : E) ∈ K ⊓ L := ⟨h2, d.2⟩
-    rw [hKL.inf_eq_bot, Submodule.mem_bot] at h3
-    exact hd (Subtype.ext h3)
-  obtain ⟨z, hz⟩ := hgc.exists_isMinOn_of_recessionFunction_pos hgl hgp hgrec
-  refine ⟨z, isMinOn_univ_iff.2 fun y ↦ ?_⟩
-  obtain ⟨l, hl⟩ := hdec y
-  rw [hl]
-  exact isMinOn_univ_iff.1 hz l
 
 end NoRecession
 

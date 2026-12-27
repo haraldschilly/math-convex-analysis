@@ -47,6 +47,7 @@ hence closed.
 * `ConvexAnalysis.IsPolyhedralSet.recessionCone`,
   `ConvexAnalysis.recessionCone_convexHull_add_hull`: the recession cone, from the inequalities and
   from the generators; `ConvexAnalysis.IsPolyhedralSet.recessionCone_image`,
+  `ConvexAnalysis.IsPolyhedralSet.recessionCone_image_snd` (projections, in every dimension),
   `ConvexAnalysis.IsPolyhedralSet.recessionCone_add`: of images and sums.
 * `ConvexAnalysis.IsPolyhedralSet.closure_convexHull_iUnion`,
   `ConvexAnalysis.IsPolyhedralSet.closure_hull`, `ConvexAnalysis.IsPolyhedralSet.hull_of_zero_mem`:
@@ -716,6 +717,42 @@ theorem IsPolyhedralSet.recessionCone_add (hC : IsPolyhedralSet C) (hD : IsPolyh
       linarith [hy j]
   · rintro _ ⟨r, hr, s, hs, rfl⟩ _ ⟨x, hx, y, hy, rfl⟩
     exact ⟨x + r, hr x hx, y + s, hs y hy, add_add_add_comm x r y s⟩
+
+/-- **The recession cone of a projection** of a nonempty polyhedral set in a product `E × F` onto
+`F` is the projection of the recession cone, in every dimension. For a general linear map the target
+must have finite dimension in `ConvexAnalysis.IsPolyhedralSet.recessionCone_image`. -/
+theorem IsPolyhedralSet.recessionCone_image_snd [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
+    {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] {C : Set (E × F)} (hC : IsPolyhedralSet C) (hne : C.Nonempty) :
+    recessionCone (Prod.snd '' C) = Prod.snd '' recessionCone C := by
+  obtain ⟨m, q, hq, D, hD, rfl⟩ := hC.exists_surjective_eq_preimage
+  -- `y` is in the projection iff `q (0, y) ∈ D + W`, where `W` is the range of `x ↦ q (x, 0)`
+  set W := LinearMap.range ((q ∘L .inl ℝ E F : E →L[ℝ] Fin m → ℝ) : E →ₗ[ℝ] Fin m → ℝ)
+  have hW : IsPolyhedralSet (W : Set (Fin m → ℝ)) := isPolyhedralSet_submodule W
+  have hq' : ∀ x y, q (x, y) = q (x, 0) + q (0, y) := fun x y ↦ by simp [← map_add]
+  have key : ∀ S : Set (Fin m → ℝ),
+      Prod.snd '' (q ⁻¹' S) = (q ∘L .inr ℝ E F) ⁻¹' (S + (W : Set (Fin m → ℝ))) := fun S ↦ by
+    ext y
+    constructor
+    · rintro ⟨⟨x, y⟩, h, rfl⟩
+      exact ⟨q (x, y), h, q (-x, 0), ⟨-x, rfl⟩, by simp [← map_add]⟩
+    · rintro ⟨s, hs, _, ⟨x, rfl⟩, h : s + q (x, 0) = q (0, y)⟩
+      refine ⟨(-x, y), ?_, rfl⟩
+      have h1 : q (-x, y) = s := by
+        have h2 : q (-x, 0) = -q (x, 0) := by rw [← map_neg, Prod.neg_mk, neg_zero]
+        rw [hq', ← h, h2]
+        abel
+      rwa [mem_preimage, h1]
+  have hDW := hD.add hW
+  have hDne : D.Nonempty := hne.elim fun _ h ↦ ⟨_, h⟩
+  have h1 : ((q ∘L .inr ℝ E F) ⁻¹' (D + (W : Set (Fin m → ℝ)))).Nonempty :=
+    key D ▸ hne.image _
+  have h2 : recessionCone (W : Set (Fin m → ℝ)) = W :=
+    recessionCone_pointedCone (PointedCone.ofSubmodule W)
+  rw [key, Convex.recessionCone_preimage hDW.convex hDW.isClosed _ h1,
+    hD.recessionCone_add hW hDne ⟨0, W.zero_mem⟩, h2]
+  have h3 := recessionCone_preimage_of_surjective (q := (q : E × F →ₗ[ℝ] Fin m → ℝ)) hq D
+  exact (key _).symm.trans (congrArg (Prod.snd '' ·) h3.symm)
 
 end Factorization
 
