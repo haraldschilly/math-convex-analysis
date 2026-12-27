@@ -8,7 +8,6 @@ module
 public import ConvexAnalysis.ClarkeBanach
 public import ConvexAnalysis.Conjugate
 public import ConvexAnalysis.Hemicontinuity
-public import ConvexAnalysis.MaxRule
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
 /-!
@@ -21,8 +20,7 @@ of the convex function `f°(x; ·)`. It is the preimage of the dual-space versio
 inverse Riesz map. Most results of this file are derived from their dual-space versions in
 `ClarkeBanach.lean` through this bridge; the chain rules use that the Riesz map turns composition
 with `G'` into the adjoint `G'†`. Results specific to inner product spaces are the link with the
-subdifferential of convex analysis, gradients, the support function and the max rule, which uses
-the max rule of convex analysis (`MaxRule.lean`).
+subdifferential of convex analysis, gradients and the support function.
 
 ## Main definitions
 
@@ -85,9 +83,7 @@ The generalized directional derivative `f°` and regularity are in `ClarkeDeriv.
 the dual space (`ClarkeBanach.lean`), and transported here: membership through
 `ConvexAnalysis.clarkeSubdifferential_eq_preimage_toDualMap`, which needs no completeness, and
 images of sets through `ConvexAnalysis.clarkeSubdifferential_eq_image_toDual_symm`, which needs the
-Riesz representation theorem and hence a complete space. The max rule has no dual-space version yet:
-its proof needs the max rule of convex analysis in Hilbert space, and the convex hull is closed
-because the `∂_C (F i) x` are weakly compact (`ConvexAnalysis.isClosed_convexHull_iUnion`).
+Riesz representation theorem and hence a complete space.
 
 ## References
 
@@ -476,40 +472,19 @@ section Max
 
 variable {ι : Type*} [Finite ι] [Nonempty ι] {F : ι → H → ℝ}
 
-/-- **Max rule** for Clarke's generalized gradient [Clarke, Chapter 2][Clarke]: for finitely many
-`F i : H → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the convex hull of the `∂_C (F i) x`
-over the active indices, those with `F i x = ⨆ j, F j x` (complete `H`). -/
+/-- **Max rule** for Clarke's generalized gradient, part of [Clarke, Proposition 2.3.12][Clarke]:
+for finitely many `F i : H → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the convex hull of
+the `∂_C (F i) x` over the active indices, those with `F i x = ⨆ j, F j x` (complete `H`). -/
 theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
     (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
     clarkeSubdifferential (fun y ↦ ⨆ i, F i y) x ⊆
       convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferential (F i) x) := by
-  intro u hu
-  have hc : ∀ i, ContinuousAt (F i) x := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    hK.continuousOn.continuousAt hU
-  set I := {i // F i x = ⨆ j, F j x}
-  obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun j ↦ F j x)
-  have : Nonempty I := ⟨⟨i₀, hi₀⟩⟩
-  set G : I → H → EReal := fun i ↦ clarkeDeriv (F i) x
-  have hG : ∀ i, ConvexFun (G i) := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    convexFun_clarkeDeriv hU hK
-  have hGc : ∀ i, UpperSemicontinuousAt (G i) 0 := fun i ↦
-    let ⟨_, _, hU, hK⟩ := hF i
-    (continuous_clarkeDeriv hU hK).continuousAt.upperSemicontinuousAt
-  have hu' : u ∈ subdifferential (fun v ↦ ⨆ i, G i v) 0 := by
-    rw [mem_subdifferential, hasSubgradientAt_iff_of_eq_coe (r := 0) (by simp [G])]
-    intro v
-    simpa [G, iSup_subtype', real_inner_comm] using (hu v).trans (clarkeDeriv_iSup_le hc v)
-  rw [subdifferential_iSup_eq_convexHull (fun i _ ↦ hG i) hGc] at hu'
-  refine convexHull_mono ?_ hu'
-  simp only [iUnion_subset_iff]
-  intro i _ w hw
-  rw [← clarkeSubdifferential_eq_subdifferential] at hw
-  exact mem_iUnion₂.2 ⟨i.1, i.2, hw⟩
+  simp only [clarkeSubdifferential_eq_image_toDual_symm, ← image_iUnion₂]
+  exact (image_mono (clarkeSubdifferentialDual_iSup_subset hF)).trans_eq
+    ((toDual ℝ H).symm.toLinearEquiv.toLinearMap.restrictScalars ℝ |>.image_convexHull _)
 
-/-- **Max rule with equality** for regular functions [Clarke, Chapter 2][Clarke]: for finitely many
-`F i : H → ℝ` Lipschitz near `x` whose active members are regular at `x`,
+/-- **Max rule with equality** for regular functions [Clarke, Proposition 2.3.12][Clarke]: for
+finitely many `F i : H → ℝ` Lipschitz near `x` whose active members are regular at `x`,
 `∂_C (⨆ i, F i) x` is the convex hull of the `∂_C (F i) x` over the active indices, and
 `⨆ i, F i` is regular at `x` (`clarkeRegularAt_iSup`). -/
 theorem clarkeSubdifferential_iSup [CompleteSpace H]

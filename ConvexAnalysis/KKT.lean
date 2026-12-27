@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.ConvexAlternative
 public import ConvexAnalysis.FiniteSum
 public import ConvexAnalysis.Gradient
 public import Mathlib.Order.SaddlePoint
@@ -31,6 +32,12 @@ Lagrange multipliers under Slater's condition, the KKT conditions, and weak dual
   dual attainment, with no lower bound needed.
   `ConvexAnalysis.exists_neg_mem_subdifferential_valueFunction`: sensitivity, `-μ` is a subgradient
   at `0` of the value function of the perturbed problems `g i y ≤ u i`.
+* `ConvexAnalysis.exists_fritzJohnMultipliers_of_le`,
+  `ConvexAnalysis.exists_fritzJohn_of_isMinOn_of_convex`: **Fritz John conditions**, without
+  Slater's condition and with a multiplier `l ≥ 0` of the objective, which can be `0`;
+  `ConvexAnalysis.isMinOn_iff_isMinOn_iSup_option`: the solutions are the minimizers of the maximum
+  of `f₀ - p` and the `g i`, where `p` is the infimum of the problem. For Lipschitz data without
+  convexity see `ClarkeMultiplierRule.lean`.
 * `ConvexAnalysis.exists_kkt_of_isMinOn_of_convex`: **KKT conditions are necessary** under
   Slater's condition with an abstract convex constraint set `C` (compare
   [BC, Proposition 27.21][BC]): there are `μ ≥ 0`, subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` and
@@ -54,8 +61,8 @@ and the necessary KKT conditions with `A† ν` (`ConvexAnalysis.exists_kkt_of_i
 
 ## Implementation notes
 
-The multipliers come from separating `0` from the open convex set
-`{(t, s) ∈ ℝ × ℝ^ι | ∃ y ∈ C, f₀ y - p < t, g y < s}` in finite dimension; Slater's condition
+The multipliers come from a theorem of the alternative (`ConvexAlternative.lean`) for the convex
+functions `f₀ - p` and `g i`, which cannot all be negative at a point of `C`; Slater's condition
 makes the multiplier of `f₀` positive. The KKT conditions follow from the optimality condition
 for the Lagrangian on the constraint set and the sum rule for its continuous summands.
 
@@ -69,6 +76,7 @@ condition on `A` such as a finite-dimensional `K` is needed (`A = diag (1 / n)` 
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Chapters 19 and 27.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Section 3.7.
 * [S. Boyd, L. Vandenberghe, *Convex Optimization*][BV], Cambridge University Press, 2004, Chapter
   5.
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 28
@@ -76,8 +84,8 @@ condition on `A` such as a finite-dimensional `K` is needed (`A = diag (1 / n)` 
 
 ## Tags
 
-KKT conditions, Karush–Kuhn–Tucker conditions, Lagrange multipliers, Slater's condition,
-Lagrangian duality, weak duality, sensitivity, convex program
+KKT conditions, Karush–Kuhn–Tucker conditions, Fritz John conditions, Lagrange
+multipliers, Slater's condition, Lagrangian duality, weak duality, sensitivity, convex program
 -/
 
 @[expose] public section
@@ -91,16 +99,56 @@ section Multipliers
 
 variable {ι : Type*} [Fintype ι] {E : Type*} [AddCommGroup E] [Module ℝ E]
 
-/-- If `a + T c < 0` for all `T ≥ 0`, then `c ≤ 0`. -/
-private theorem nonpos_of_forall_add_mul_neg {a c : ℝ} (h : ∀ T : ℝ, 0 ≤ T → a + T * c < 0) :
-    c ≤ 0 := by
-  by_contra hc
-  rw [not_le] at hc
-  have h1 := h (|a| / c + 1) (by positivity)
-  have e : (|a| / c + 1) * c = |a| + c := by
-    rw [add_mul, div_mul_cancel₀ _ hc.ne', one_mul]
-  rw [e] at h1
-  linarith [neg_abs_le a]
+/-- **Fritz John multipliers for convex data**: if `p` is a lower bound of the convex `f₀` on
+`{y ∈ C | ∀ i, g i y ≤ 0}` for convex `g i` and a nonempty convex set `C`, then there are `l ≥ 0`
+and `μ ≥ 0` with `l + ∑ μ i = 1` and `l p ≤ l f₀ y + ∑ μ i g i y` for all `y ∈ C`. There is no
+constraint qualification, and `l = 0` is possible; `E` is any real vector space. Under Slater's
+condition `l > 0`, see `ConvexAnalysis.exists_lagrangeMultipliers_of_le`. -/
+theorem exists_fritzJohnMultipliers_of_le {f₀ : E → ℝ} {g : ι → E → ℝ} {C : Set E}
+    (hf₀ : ConvexOn ℝ C f₀) (hg : ∀ i, ConvexOn ℝ C (g i)) (hC : C.Nonempty)
+    {p : ℝ} (hp : ∀ y ∈ C, (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
+    ∃ (l : ℝ) (μ : ι → ℝ), 0 ≤ l ∧ (∀ i, 0 ≤ μ i) ∧ l + ∑ i, μ i = 1 ∧
+      ∀ y ∈ C, l * p ≤ l * f₀ y + ∑ i, μ i * g i y := by
+  obtain ⟨w, hw, hw1, h⟩ := ConvexOn.exists_weights_of_forall_exists_nonneg
+    (φ := fun i : Option ι ↦ i.elim (fun y ↦ f₀ y - p) g)
+    (Option.rec (hf₀.sub (concaveOn_const p hf₀.1)) hg) hC fun y hy ↦ by
+      by_contra! hneg
+      exact (hp y hy fun i ↦ (hneg (some i)).le).not_gt (sub_neg.1 (hneg none))
+  rw [Fintype.sum_option] at hw1
+  refine ⟨w none, fun i ↦ w (some i), hw none, fun i ↦ hw (some i), hw1, fun y hy ↦ ?_⟩
+  have := h y hy
+  rw [Fintype.sum_option] at this
+  simp only [Option.elim_none, Option.elim_some] at this
+  linarith
+
+omit [AddCommGroup E] [Module ℝ E] in
+/-- **A constrained problem as an unconstrained minimax problem**, more general than
+[Beck, Lemma 3.76][Beck]: if `p` is the infimum of `f₀` on `{y ∈ C | ∀ i, g i y ≤ 0}`, then the
+solutions of the problem are the minimizers over `C` of the maximum of `f₀ - p` and the `g i`. In
+Beck `C` is the whole space and the infimum is attained; no structure on `E` is used. -/
+theorem isMinOn_iff_isMinOn_iSup_option {f₀ : E → ℝ} {g : ι → E → ℝ} {C : Set E} {p : ℝ}
+    (hp : IsGLB (f₀ '' {y ∈ C | ∀ i, g i y ≤ 0}) p) {x : E} :
+    ((∀ i, g i x ≤ 0) ∧ IsMinOn f₀ {y ∈ C | ∀ i, g i y ≤ 0} x) ↔
+      IsMinOn (fun y ↦ ⨆ i : Option ι, i.elim (f₀ y - p) (g · y)) C x := by
+  set F : E → ℝ := fun y ↦ ⨆ i : Option ι, i.elim (f₀ y - p) (g · y)
+  have hF : ∀ y t, F y ≤ t ↔ f₀ y - p ≤ t ∧ ∀ i, g i y ≤ t := fun y t ↦ by
+    simp [F, ciSup_le_iff (finite_range _).bddAbove, Option.forall]
+  have hF0 : ∀ y ∈ C, 0 ≤ F y := fun y hy ↦ by
+    by_contra! hneg
+    obtain ⟨h1, h2⟩ := (hF y _).1 le_rfl
+    have := hp.1 ⟨y, ⟨hy, fun i ↦ (h2 i).trans hneg.le⟩, rfl⟩
+    linarith
+  constructor
+  · rintro ⟨hgx, hmin⟩ y hy
+    have h1 : f₀ x ≤ p := hp.2 (forall_mem_image.2 fun z hz ↦ hmin hz)
+    exact ((hF x 0).2 ⟨sub_nonpos.2 h1, hgx⟩).trans (hF0 y hy)
+  · intro hmin
+    have h1 : F x ≤ 0 := le_of_forall_pos_le_add fun ε hε ↦ by
+      obtain ⟨_, ⟨y, hy, rfl⟩, -, hlt⟩ := hp.exists_between (lt_add_of_pos_right p hε)
+      exact (hmin hy.1).trans
+        ((hF y _).2 ⟨by linarith, fun i ↦ (hy.2 i).trans (by linarith)⟩)
+    obtain ⟨h2, h3⟩ := (hF x 0).1 h1
+    exact ⟨h3, fun y hy ↦ (sub_nonpos.1 h2).trans (hp.1 ⟨y, hy, rfl⟩)⟩
 
 /-- **Lagrange multipliers under Slater's condition** [R, Corollary 28.2.1][R], [BV, Chapter 5][BV]:
 if `p` is a lower bound of the convex `f₀` on `{y ∈ C | ∀ i, g i y ≤ 0}` for convex `g i` and a
@@ -111,123 +159,23 @@ theorem exists_lagrangeMultipliers_of_le {f₀ : E → ℝ} {g : ι → E → �
     (hf₀ : ConvexOn ℝ C f₀) (hg : ∀ i, ConvexOn ℝ C (g i)) (hslater : ∃ z ∈ C, ∀ i, g i z < 0)
     {p : ℝ} (hp : ∀ y ∈ C, (∀ i, g i y ≤ 0) → p ≤ f₀ y) :
     ∃ μ : ι → ℝ, (∀ i, 0 ≤ μ i) ∧ ∀ y ∈ C, p ≤ f₀ y + ∑ i, μ i * g i y := by
-  classical
   obtain ⟨z, hzC, hzg⟩ := hslater
-  set S : Set (ℝ × (ι → ℝ)) := {q | ∃ y ∈ C, f₀ y - p < q.1 ∧ ∀ i, g i y < q.2 i} with hSdef
-  have hSopen : IsOpen S := by
-    have : S = ⋃ y ∈ C, Ioi (f₀ y - p) ×ˢ Set.pi univ (fun i ↦ Ioi (g i y)) := by
-      ext q
-      simp only [S, Set.mem_ofPred_eq, mem_iUnion, mem_prod, mem_Ioi, Set.mem_univ_pi, exists_prop]
-    rw [this]
-    exact isOpen_biUnion fun y _ ↦
-      isOpen_Ioi.prod (isOpen_set_pi finite_univ fun i _ ↦ isOpen_Ioi)
-  have hSconv : Convex ℝ S := by
-    rintro q ⟨y, hy, hy0, hyi⟩ q' ⟨y', hy', hy'0, hy'i⟩ a b ha hb hab
-    have hmix : ∀ r s t u : ℝ, r < t → s < u → a * r + b * s < a * t + b * u := by
-      intro r s t u hrt hsu
-      rcases ha.eq_or_lt with rfl | ha'
-      · rw [zero_add] at hab
-        subst hab
-        simpa using hsu
-      · have := mul_lt_mul_of_pos_left hrt ha'
-        have := mul_le_mul_of_nonneg_left hsu.le hb
-        linarith
-    refine ⟨a • y + b • y', hf₀.1 hy hy' ha hb hab, ?_, fun i ↦ ?_⟩
-    · have hc := hf₀.2 hy hy' ha hb hab
-      simp only [smul_eq_mul, Prod.fst_add, Prod.smul_fst] at hc ⊢
-      have := hmix _ _ _ _ hy0 hy'0
-      have e : a * (f₀ y - p) + b * (f₀ y' - p) = a * f₀ y + b * f₀ y' - p := by
-        linear_combination (-p) * hab
-      linarith
-    · have hc := (hg i).2 hy hy' ha hb hab
-      simp only [smul_eq_mul, Prod.snd_add, Prod.smul_snd, Pi.add_apply, Pi.smul_apply] at hc ⊢
-      linarith [hmix _ _ _ _ (hyi i) (hy'i i)]
-  have h0 : (0 : ℝ × (ι → ℝ)) ∉ S := by
-    rintro ⟨y, hy, hy0, hyi⟩
-    have := hp y hy fun i ↦ (hyi i).le
-    simp only [Prod.fst_zero] at hy0
-    linarith
-  obtain ⟨φ, hφ⟩ := geometric_hahn_banach_open_point hSconv hSopen h0
-  rw [map_zero] at hφ
-  have hφeq : ∀ t s, φ (t, s) = t * φ ((1 : ℝ), (0 : ι → ℝ)) +
-      ∑ i, s i * φ ((0 : ℝ), fun j ↦ if i = j then (1 : ℝ) else 0) := by
-    intro t s
-    have h1 : ((t, s) : ℝ × (ι → ℝ)) = t • ((1 : ℝ), (0 : ι → ℝ)) + ((0 : ℝ), s) :=
-      Prod.ext (by simp) (by funext i; simp)
-    rw [h1, map_add, map_smul, smul_eq_mul]
-    congr 1
-    have := LinearMap.pi_apply_eq_sum_univ
-      ((φ.comp (ContinuousLinearMap.inr ℝ ℝ (ι → ℝ))) : (ι → ℝ) →ₗ[ℝ] ℝ) s
-    simpa using this
-  have hS1 : ∀ y ∈ C, ∀ ε > 0, ((f₀ y - p + ε, fun i ↦ g i y + ε) : ℝ × (ι → ℝ)) ∈ S :=
-    fun y hy ε hε ↦ ⟨y, hy, by simp only; linarith, fun i ↦ by simp only; linarith⟩
-  set μ₀ := φ ((1 : ℝ), (0 : ι → ℝ)) with hμ₀def
-  set μ : ι → ℝ := fun i ↦ φ ((0 : ℝ), fun j ↦ if i = j then (1 : ℝ) else 0) with hμdef
-  set q₀ : ℝ × (ι → ℝ) := (f₀ z - p + 1, fun i ↦ g i z + 1)
-  have hmem : ∀ q : ℝ × (ι → ℝ), 0 ≤ q.1 → (∀ i, 0 ≤ q.2 i) → q₀ + q ∈ S := by
-    intro q hq1 hq2
-    refine ⟨z, hzC, ?_, fun i ↦ ?_⟩
-    · simp only [Prod.fst_add, q₀]
-      linarith
-    · simp only [Prod.snd_add, Pi.add_apply, q₀]
-      linarith [hq2 i]
-  have hμ₀le : μ₀ ≤ 0 := by
-    refine nonpos_of_forall_add_mul_neg (a := φ q₀) fun T hT ↦ ?_
-    have := hφ _ (hmem (T • ((1 : ℝ), (0 : ι → ℝ))) (by simpa using hT) (by simp))
-    rw [map_add, map_smul, smul_eq_mul] at this
-    exact this
-  have hμle : ∀ k, μ k ≤ 0 := by
-    intro k
-    refine nonpos_of_forall_add_mul_neg (a := φ q₀) fun T hT ↦ ?_
-    have := hφ _ (hmem (T • ((0 : ℝ), fun j ↦ if k = j then (1 : ℝ) else 0)) (by simp)
-      (fun i ↦ by simp only [Prod.smul_snd, Pi.smul_apply, smul_eq_mul]; split_ifs <;> simp [hT]))
-    rw [map_add, map_smul, smul_eq_mul] at this
-    exact this
-  have hlim : ∀ y ∈ C, (f₀ y - p) * μ₀ + ∑ i, g i y * μ i ≤ 0 := by
-    intro y hy
-    set A := (f₀ y - p) * μ₀ + ∑ i, g i y * μ i
-    set B := μ₀ + ∑ i, μ i
-    have hε : ∀ ε > 0, A + ε * B < 0 := fun ε hε ↦ by
-      have := hφ _ (hS1 y hy ε hε)
-      rw [hφeq] at this
-      have e : (f₀ y - p + ε) * μ₀ + ∑ i, (g i y + ε) * μ i = A + ε * B := by
-        simp only [A, B, add_mul, mul_add, Finset.sum_add_distrib, Finset.mul_sum]
-        ring
-      linarith
-    have hB : B ≤ 0 := add_nonpos hμ₀le (Finset.sum_nonpos fun i _ ↦ hμle i)
-    refine le_of_forall_pos_lt_add fun ε hε' ↦ ?_
-    -- `A < -δ B ≤ ε` for `δ = ε / (1 - B)`
-    have hne : 1 - B ≠ 0 := by linarith
-    have e : ε / (1 - B) - ε / (1 - B) * B = ε := by
-      rw [← mul_one_sub, div_mul_cancel₀ _ hne]
-    have hδ : 0 < ε / (1 - B) := div_pos hε' (by linarith)
-    linarith [hε _ hδ]
-  have hμ₀ : μ₀ < 0 := by
-    rcases hμ₀le.lt_or_eq with h | h
-    · exact h
-    have hz' := hlim z hzC
-    rw [h, mul_zero, zero_add] at hz'
-    have hterm : ∀ i, 0 ≤ g i z * μ i := fun i ↦ mul_nonneg_of_nonpos_of_nonpos (hzg i).le (hμle i)
-    have hs : ∑ i, g i z * μ i = 0 := le_antisymm hz' (Finset.sum_nonneg fun i _ ↦ hterm i)
-    have hzero : ∀ i, μ i = 0 := fun i ↦
-      (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hterm i).1 hs i
-        (Finset.mem_univ i))).resolve_left (hzg i).ne
-    have := hφ _ (hS1 z hzC 1 one_pos)
-    have e : ∑ i, (g i z + 1) * μ i = 0 := Finset.sum_eq_zero fun i _ ↦ by
-      rw [show μ i = 0 from hzero i, mul_zero]
-    rw [hφeq, h, e, mul_zero, add_zero] at this
-    exact absurd this (lt_irrefl _)
-  refine ⟨fun i ↦ μ i / μ₀, fun i ↦ div_nonneg_of_nonpos (hμle i) hμ₀.le, fun y hy ↦ ?_⟩
-  have h := hlim y hy
-  have e : ∑ i, μ i / μ₀ * g i y = (∑ i, g i y * μ i) / μ₀ := by
-    rw [Finset.sum_div]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  rw [e]
-  have : -(f₀ y - p) ≤ (∑ i, g i y * μ i) / μ₀ := by
-    rw [le_div_iff_of_neg hμ₀]
-    linarith
+  obtain ⟨l, μ, hl, hμ, hsum, h⟩ := exists_fritzJohnMultipliers_of_le hf₀ hg ⟨z, hzC⟩ hp
+  -- for `l = 0` the inequality fails at the Slater point
+  have hl0 : 0 < l := by
+    refine hl.lt_of_ne' fun h0 ↦ ?_
+    rw [h0, zero_add] at hsum
+    obtain ⟨i, -, hi⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.trans_ne one_ne_zero)
+    have h1 := h z hzC
+    rw [h0, zero_mul, zero_mul, zero_add] at h1
+    exact h1.not_gt (Finset.sum_neg' (fun j _ ↦
+      mul_nonpos_of_nonneg_of_nonpos (hμ j) (hzg j).le)
+      ⟨i, Finset.mem_univ i, mul_neg_of_pos_of_neg ((hμ i).lt_of_ne' hi) (hzg i)⟩)
+  refine ⟨fun i ↦ μ i / l, fun i ↦ div_nonneg (hμ i) hl, fun y hy ↦ ?_⟩
+  have h1 := h y hy
+  simp only [div_mul_eq_mul_div, ← Finset.sum_div]
+  rw [← sub_le_iff_le_add', le_div_iff₀ hl0]
   linarith
-
 
 /-- **Lagrange multipliers at a minimizer**: under Slater's condition, a minimizer `x` of `f₀` on
 `{y ∈ C | ∀ i, g i y ≤ 0}` has multipliers `μ ≥ 0` with `f₀ x ≤ f₀ y + ∑ μ i g i y` for all
@@ -472,6 +420,48 @@ theorem mem_subdifferential_add_sum_mul_iff (hf₀ : ConvexOn ℝ univ f₀)
       ((Set.mem_finsetSum _ _ _).2 ⟨fun i ↦ μ i • u i, fun {i} _ ↦ ?_, rfl⟩)
     rw [hmul]
     exact HasSubgradientAt.const_mul (hu i) (hμ i)
+
+/-- **Fritz John conditions for convex functions**, more general than
+[Beck, Theorem 3.77][Beck]: at a minimizer `x` of `f₀` on `{y ∈ C | ∀ i, g i y ≤ 0}` there are
+`l ≥ 0` and `μ ≥ 0` with `l + ∑ μ i = 1`, subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` and a normal
+vector `w ∈ N_C x` with `l • u₀ + ∑ μ i • u i + w = 0` and `μ i g i x = 0`. There is no constraint
+qualification, so `l = 0` is possible; under Slater's condition see
+`ConvexAnalysis.exists_kkt_of_isMinOn_of_convex`. Beck has a Euclidean space and no set `C`. -/
+theorem exists_fritzJohn_of_isMinOn_of_convex {C : Set H} (hC : Convex ℝ C)
+    (hf₀ : ConvexOn ℝ univ f₀) (hf₀c : Continuous f₀) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (hgc : ∀ i, Continuous (g i)) {x : H} (hxC : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
+    (hx : IsMinOn f₀ {y ∈ C | ∀ i, g i y ≤ 0} x) :
+    ∃ (l : ℝ) (μ : ι → ℝ) (u₀ : H) (u : ι → H) (w : H), 0 ≤ l ∧ (∀ i, 0 ≤ μ i) ∧
+      l + ∑ i, μ i = 1 ∧ (∀ i, μ i * g i x = 0) ∧
+        u₀ ∈ subdifferential (fun y ↦ (f₀ y : EReal)) x ∧
+          (∀ i, u i ∈ subdifferential (fun y ↦ (g i y : EReal)) x) ∧ w ∈ normalCone C x ∧
+            l • u₀ + ∑ i, μ i • u i + w = 0 := by
+  obtain ⟨l, μ, hl, hμ, hsum, h⟩ := exists_fritzJohnMultipliers_of_le (C := C) (p := f₀ x)
+    (hf₀.subset (subset_univ _) hC) (fun i ↦ (hg i).subset (subset_univ _) hC) ⟨x, hxC⟩
+    fun y hy hgy ↦ hx ⟨hy, hgy⟩
+  have hcs : ∀ i, μ i * g i x = 0 := fun i ↦ by
+    have hle : ∀ i, μ i * g i x ≤ 0 := fun i ↦ mul_nonpos_of_nonneg_of_nonpos (hμ i) (hgx i)
+    refine (Finset.sum_eq_zero_iff_of_nonpos fun i _ ↦ hle i).1
+      (le_antisymm (Finset.sum_nonpos fun i _ ↦ hle i) ?_) i (Finset.mem_univ i)
+    linarith [h x hxC]
+  -- the Lagrangian as a weighted sum over `Option ι`, with the weight `l` for the objective
+  set φ : Option ι → H → ℝ := fun i ↦ i.elim f₀ g
+  set m : Option ι → ℝ := fun i ↦ i.elim l μ
+  have hφ : ∀ i, ConvexOn ℝ univ (φ i) := Option.rec hf₀ hg
+  have hφc : ∀ i, Continuous (φ i) := Option.rec hf₀c hgc
+  have hm : ∀ i, 0 ≤ m i := Option.rec hl hμ
+  have h0 : ConvexOn ℝ univ fun _ : H ↦ (0 : ℝ) := convexOn_const 0 convex_univ
+  have hLmin : IsMinOn (fun y ↦ 0 + ∑ i, m i * φ i y) C x := fun y hy ↦ by
+    simpa [m, φ, Fintype.sum_option, hcs] using h y hy
+  obtain ⟨w, hw, hwN⟩ := (isMinOn_iff_exists_mem_subdifferential_coe_neg_mem_normalCone
+    (ConvexOn.add_sum_mul h0 hφ hm) (by fun_prop) hC hxC).1 hLmin
+  obtain ⟨u₀, u, hu₀, hu, rfl⟩ := (mem_subdifferential_add_sum_mul_iff h0 hφ hφc hm).1 hw
+  have hu₀' : u₀ = 0 := by
+    have : (fun _ : H ↦ ((0 : ℝ) : EReal)) = 0 := rfl
+    rwa [this, subdifferential_zero, mem_singleton_iff] at hu₀
+  refine ⟨l, μ, u none, fun i ↦ u (some i), _, hl, hμ, hsum, hcs, hu none, fun i ↦ hu (some i),
+    hwN, ?_⟩
+  simp [hu₀', Fintype.sum_option, m]
 
 /-- **KKT conditions with an abstract convex constraint set** `C`, necessary under Slater's
 condition (a point of `C` with `g i < 0`; no interior point of `C` is needed): there are `μ ≥ 0`,

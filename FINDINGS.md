@@ -1485,3 +1485,11 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsPolyhedralSet.isExposed`](ConvexAnalysis/Faces.lean#ConvexAnalysis.IsPolyhedralSet.isExposed),
   [`Convex.eq_convexHull_extremePoints_add_hull_extremeDirections`](ConvexAnalysis/MinkowskiTheorem.lean#ConvexAnalysis.Convex.eq_convexHull_extremePoints_add_hull_extremeDirections),
   [`isPolyhedralSet_iff_finite_setOf_isExtreme`](ConvexAnalysis/MinkowskiTheorem.lean#ConvexAnalysis.isPolyhedralSet_iff_finite_setOf_isExtreme).
+- **Clarke, Theorems 6.1.1 and 6.1.3, Proposition 6.3.1** (multiplier rule, Slater's condition). The results are correct as printed; the chapter assumes a closed set
+  `C` in a Banach space. The multiplier rule needs only that `C` is complete near the point, in a normed space. Without equality constraints the separated form
+  (Remark 6.1.2) holds for every set `C` in every normed space: the maximum of `f - f x` and the constraints has a local minimum over `C`, and the stationarity condition
+  and the max rule apply. In Slater's condition only the constraints active at the point must hold strictly. These are small extensions by known arguments; OptimizationDynamics has the case
+  without equalities under a descent direction, also for any set. We do not claim that they are new.
+  Lean: [`exists_multiplier_of_eventually_exists_le`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_multiplier_of_eventually_exists_le),
+  [`exists_fritzJohn_dual_of_inequalities`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_fritzJohn_dual_of_inequalities),
+  [`noAbnormalMultiplierAt_of_slater`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.noAbnormalMultiplierAt_of_slater).

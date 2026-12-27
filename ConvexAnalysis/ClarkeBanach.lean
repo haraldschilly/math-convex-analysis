@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.ClarkeRegular
+public import ConvexAnalysis.ConvexAlternative
 public import Mathlib.Analysis.Convex.Cone.Extension
 public import Mathlib.Analysis.Normed.Module.WeakDual
 public import Mathlib.LinearAlgebra.Isomorphisms
@@ -66,9 +67,11 @@ results from the ones here.
   `ConvexAnalysis.clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt`: equality if `g` is
   strictly differentiable; `ConvexAnalysis.clarkeSubdifferentialDual_sum_subset`,
   `ConvexAnalysis.clarkeSubdifferentialDual_sum_eq_of_clarkeRegularAt`: finite sums.
-* `ConvexAnalysis.clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup`,
-  `ConvexAnalysis.convexHull_subset_clarkeSubdifferentialDual_iSup`: one inclusion of the max rule
-  for regular functions, `convexHull (⋃ active i, ∂_C (F i) x) ⊆ ∂_C (⨆ i, F i) x`.
+* `ConvexAnalysis.clarkeSubdifferentialDual_iSup_subset`,
+  `ConvexAnalysis.clarkeSubdifferentialDual_iSup`: the **max rule**
+  `∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)`, with equality if the active `F i` are
+  regular; `ConvexAnalysis.exists_weights_of_mem_clarkeSubdifferentialDual_iSup`: the same with
+  weights on all indices.
 * `ConvexAnalysis.clarkeSubdifferentialDual_comp_subset_of_hasStrictFDerivAt`: the **chain rule**
   `∂_C (f ∘ G) x ⊆ ∂_C f (G x) ∘ G'`, and the linear case
   `ConvexAnalysis.clarkeSubdifferentialDual_comp_continuousLinearMap_subset`; equality for regular
@@ -89,9 +92,11 @@ Unlike most of the library, which works in real inner product spaces and represe
 as vectors, this file works in a real normed space, and the elements of `∂_C f x` are continuous
 linear functionals; the bridge lemmas in `Clarke.lean`
 (`ConvexAnalysis.clarkeSubdifferential_eq_preimage_toDualMap`,
-`ConvexAnalysis.clarkeSubdifferential_eq_image_toDual_symm`) relate the two. The max rule
-`∂_C (⨆ i, F i) x ⊆ convexHull (⋃ active i, ∂_C (F i) x)` is proved only in Hilbert space so far,
-through the max rule of convex analysis (`MaxRule.lean`).
+`ConvexAnalysis.clarkeSubdifferential_eq_image_toDual_symm`) relate the two.
+
+The weights of the max rule come from a theorem of the alternative for convex functions
+(`ConvexAnalysis.ConvexOn.exists_weights_of_forall_exists_nonneg`), applied to the functions
+`f°(x; ·) - ζ`. So the convex hull needs no closure, and no weak-* compactness is used.
 
 The Hahn–Banach lemmas are named after Mathlib's `exists_extension_of_le_sublinear`; `continuous`
 marks that they produce continuous linear functionals, which needs the bound `p v ≤ C ‖v‖`, as in
@@ -120,7 +125,7 @@ to `E*`. The sum rule is the case of the diagonal map `v ↦ (v, v)` into `E × 
 ## Tags
 
 Clarke generalized gradient, nonsmooth analysis, Hahn–Banach theorem, Banach–Alaoglu theorem, sum
-rule, chain rule
+rule, max rule, chain rule
 -/
 
 @[expose] public section
@@ -638,10 +643,11 @@ theorem clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup
   rw [clarkeDeriv_iSup hc hr v]
   exact (hξ v).trans (le_iSup₂ (f := fun i (_ : F i x = ⨆ j, F j x) ↦ clarkeDeriv (F i) x v) i hi)
 
-/-- One half of the **max rule with equality** [Clarke, Chapter 2][Clarke]: for finitely many `F i`
+/-- One half of the **max rule with equality**, part of [Clarke, Proposition 2.3.12][Clarke]: for
+finitely many `F i`
 continuous at `x` whose active members are regular, the convex hull of the `∂_C (F i) x` over the
-active indices lies in `∂_C (⨆ i, F i) x`. The other inclusion is proved in Hilbert space
-(`ConvexAnalysis.clarkeSubdifferential_iSup_subset`). -/
+active indices lies in `∂_C (⨆ i, F i) x`. The other inclusion is
+`ConvexAnalysis.clarkeSubdifferentialDual_iSup_subset`. -/
 theorem convexHull_subset_clarkeSubdifferentialDual_iSup (hc : ∀ i, ContinuousAt (F i) x)
     (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
     convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferentialDual (F i) x) ⊆
@@ -649,6 +655,149 @@ theorem convexHull_subset_clarkeSubdifferentialDual_iSup (hc : ∀ i, Continuous
   convexHull_min (iUnion₂_subset fun _ hi ↦
     clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup hc hr hi)
     (convex_clarkeSubdifferentialDual _ x)
+
+omit [Finite ι] in
+/-- **Max rule with weights** in normed spaces: for finitely many `F i : E → ℝ` Lipschitz near `x`,
+every element of `∂_C (⨆ i, F i) x` is a sum `∑ μ i • ξ i` with weights `μ i ≥ 0`, `∑ μ i = 1`, that
+vanish at the inactive indices, and with `ξ i ∈ ∂_C (F i) x`. -/
+theorem exists_weights_of_mem_clarkeSubdifferentialDual_iSup [Fintype ι]
+    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) {ζ : StrongDual ℝ E}
+    (hζ : ζ ∈ clarkeSubdifferentialDual (fun y ↦ ⨆ i, F i y) x) :
+    ∃ (μ : ι → ℝ) (ξ : ι → StrongDual ℝ E), (∀ i, 0 ≤ μ i) ∧ ∑ i, μ i = 1 ∧
+      (∀ i, F i x ≠ ⨆ j, F j x → μ i = 0) ∧ (∀ i, ξ i ∈ clarkeSubdifferentialDual (F i) x) ∧
+        ∑ i, μ i • ξ i = ζ := by
+  choose K U hU hK using hF
+  have hc : ∀ i, ContinuousAt (F i) x := fun i ↦ (hK i).continuousOn.continuousAt (hU i)
+  obtain ⟨i₀, hi₀⟩ := exists_eq_ciSup_of_finite (f := fun j ↦ F j x)
+  set I := {i // F i x = ⨆ j, F j x}
+  have : Nonempty I := ⟨⟨i₀, hi₀⟩⟩
+  have := Fintype.ofFinite I
+  set p : I → E → ℝ := fun i v ↦ (clarkeDeriv (F i) x v).toReal
+  have hp : ∀ i v, ((p i v : ℝ) : EReal) = clarkeDeriv (F i) x v := fun i v ↦
+    coe_toReal_clarkeDeriv (hU i) (hK i) v
+  -- weights `μ` with `ζ ≤ ∑ μ i f i°(x; ·)`, from the theorem of the alternative
+  obtain ⟨μ, hμ, hμ1, hμζ⟩ := ConvexOn.exists_weights_of_forall_exists_nonneg (C := univ)
+    (φ := fun (i : I) v ↦ p i v - ζ v)
+    (fun i ↦ (convexFun_coe_iff.1 (clarkeDeriv_eq_coe_toReal (hU i) (hK i) ▸
+      convexFun_clarkeDeriv (hU i) (hK i))).sub (ζ.toLinearMap.concaveOn convex_univ))
+    univ_nonempty fun v _ ↦ by
+      have h1 := (hζ v).trans (clarkeDeriv_iSup_le hc v)
+      rw [iSup_subtype'] at h1
+      obtain ⟨i, hi⟩ := exists_eq_ciSup_of_finite (f := fun i : I ↦ clarkeDeriv (F i) x v)
+      rw [← hi, ← hp, EReal.coe_le_coe_iff] at h1
+      exact ⟨i, sub_nonneg.2 h1⟩
+  have hζμ : ∀ v, ζ v ≤ ∑ i, μ i * p i v := fun v ↦ by
+    have := hμζ v (mem_univ v)
+    simp only [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hμ1, one_mul] at this
+    linarith
+  -- split `ζ` with the Hahn–Banach theorem on the product space
+  classical
+  obtain ⟨η, hη, hηζ⟩ := exists_continuous_le_sublinear_comp_eq
+    (p := fun w : I → E ↦ ∑ i, μ i * p i (w i)) (C := ∑ i, μ i * K i)
+    (fun c hc w ↦ by
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ ↦ ?_
+      simp only [p, Pi.smul_apply, clarkeDeriv_smul _ _ _ hc.le, EReal.toReal_mul,
+        EReal.toReal_coe]
+      ring)
+    (fun v w ↦ by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      rw [← mul_add]
+      refine mul_le_mul_of_nonneg_left (EReal.coe_le_coe_iff.1 ?_) (hμ i)
+      rw [EReal.coe_add, hp, hp, hp]
+      exact clarkeDeriv_add_le_add (hU i) (hK i) _ _)
+    (fun w ↦ by
+      rw [Finset.sum_mul]
+      refine Finset.sum_le_sum fun i _ ↦ ?_
+      rw [mul_assoc]
+      refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans
+        ((abs_toReal_clarkeDeriv_le (hU i) (hK i) _).trans ?_)) (hμ i)
+      gcongr
+      exact norm_le_pi_norm w i)
+    (LinearMap.pi fun _ ↦ LinearMap.id) ζ.toLinearMap hζμ
+  have hξ : ∀ i : I, ∃ ξ ∈ clarkeSubdifferentialDual (F i) x,
+      ∀ v, η (Pi.single i v) = μ i * ξ v := by
+    intro i
+    have h1 : ∀ v, η (Pi.single i v) ≤ μ i * p i v := fun v ↦ by
+      refine (hη _).trans_eq (Finset.sum_eq_single i (fun j _ hj ↦ ?_) (by simp)) |>.trans_eq ?_
+      · simp [p, Pi.single_eq_of_ne hj]
+      · simp
+    rcases (hμ i).eq_or_lt with h0 | h0
+    · obtain ⟨ξ, hξ⟩ := nonempty_clarkeSubdifferentialDual (hU i) (hK i)
+      refine ⟨ξ, hξ, fun v ↦ ?_⟩
+      have h2 := h1 v
+      have h3 := h1 (-v)
+      rw [Pi.single_neg, map_neg] at h3
+      rw [← h0, zero_mul] at h2 h3 ⊢
+      linarith
+    · refine ⟨(μ i)⁻¹ • η.comp (ContinuousLinearMap.single ℝ (fun _ : I ↦ E) i), fun v ↦ ?_,
+        fun v ↦ ?_⟩
+      · rw [← hp, EReal.coe_le_coe_iff]
+        simpa [inv_mul_le_iff₀ h0] using h1 v
+      · simp [mul_inv_cancel_left₀ h0.ne']
+  choose ξ hξF hξ using hξ
+  have e : ζ = ∑ i, μ i • ξ i := by
+    ext v
+    have h1 : η (fun _ ↦ v) = ζ v := hηζ v
+    rw [← h1, ← Finset.univ_sum_single (fun _ : I ↦ v), map_sum]
+    simp [hξ]
+  -- extend the weights by `0` to the inactive indices
+  choose ξ₀ hξ₀ using fun i ↦ nonempty_clarkeSubdifferentialDual (hU i) (hK i)
+  obtain ⟨m, hm, hm'⟩ : ∃ m : ι → ℝ × StrongDual ℝ E, (∀ i : I, m i = (μ i, ξ i)) ∧
+      ∀ i, F i x ≠ ⨆ j, F j x → m i = (0, ξ₀ i) :=
+    ⟨extend Subtype.val (fun i ↦ (μ i, ξ i)) fun i ↦ (0, ξ₀ i),
+      fun i ↦ Subtype.val_injective.extend_apply _ _ i,
+      fun i hi ↦ extend_apply' _ _ _ fun ⟨a, ha⟩ ↦ hi (ha ▸ a.2)⟩
+  have hr : ∀ i ∉ range (Subtype.val : I → ι), m i = (0, ξ₀ i) := fun i hi ↦
+    hm' i fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
+  refine ⟨Prod.fst ∘ m, Prod.snd ∘ m, fun i ↦ ?_, ?_, fun i hi ↦ by rw [comp_apply, hm' i hi],
+    fun i ↦ ?_, ?_⟩ <;> simp only [comp_apply]
+  · by_cases h : F i x = ⨆ j, F j x
+    · exact (hm ⟨i, h⟩).symm ▸ hμ ⟨i, h⟩
+    · rw [hm' i h]
+  · rw [← hμ1]
+    exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
+      (fun i hi ↦ congrArg Prod.fst (hr i hi)) fun i ↦ (congrArg Prod.fst (hm i)).symm).symm
+  · by_cases h : F i x = ⨆ j, F j x
+    · exact (hm ⟨i, h⟩).symm ▸ hξF ⟨i, h⟩
+    · rw [hm' i h]
+      exact hξ₀ i
+  · rw [e]
+    exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
+      (fun i hi ↦ by simp only [hr i hi, zero_smul]) fun i ↦ by simp only [hm i]).symm
+
+/-- **Max rule** in normed spaces, the inclusion of [Clarke, Proposition 2.3.12][Clarke]: for
+finitely many `F i : E → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the convex hull of the
+`∂_C (F i) x` over the active indices, those with `F i x = ⨆ j, F j x`. -/
+theorem clarkeSubdifferentialDual_iSup_subset
+    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U) :
+    clarkeSubdifferentialDual (fun y ↦ ⨆ i, F i y) x ⊆
+      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferentialDual (F i) x) := by
+  intro ζ hζ
+  have := Fintype.ofFinite ι
+  obtain ⟨μ, ξ, hμ, hμ1, hμ0, hξ, rfl⟩ :=
+    exists_weights_of_mem_clarkeSubdifferentialDual_iSup hF hζ
+  classical
+  rw [← Finset.sum_filter_of_ne (p := fun i ↦ F i x = ⨆ j, F j x) fun i _ h ↦ by_contra fun hi ↦
+    h (by rw [hμ0 i hi, zero_smul])]
+  refine (convex_convexHull ℝ _).sum_mem (fun i _ ↦ hμ i) ?_ fun i hi ↦
+    subset_convexHull ℝ _ (mem_iUnion₂.2 ⟨i, (Finset.mem_filter.1 hi).2, hξ i⟩)
+  rw [← hμ1]
+  exact Finset.sum_filter_of_ne fun i _ h ↦ by_contra fun hi ↦ h (hμ0 i hi)
+
+/-- **Max rule with equality** for regular functions [Clarke, Proposition 2.3.12][Clarke]: if the
+active `F i` are regular at `x`, then `∂_C (⨆ i, F i) x` is the convex hull of their `∂_C (F i) x`.
+-/
+theorem clarkeSubdifferentialDual_iSup
+    (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
+    (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
+    clarkeSubdifferentialDual (fun y ↦ ⨆ i, F i y) x =
+      convexHull ℝ (⋃ (i) (_ : F i x = ⨆ j, F j x), clarkeSubdifferentialDual (F i) x) :=
+  (clarkeSubdifferentialDual_iSup_subset hF).antisymm
+    (convexHull_subset_clarkeSubdifferentialDual_iSup (fun i ↦
+      let ⟨_, _, hU, hK⟩ := hF i
+      hK.continuousOn.continuousAt hU) hr)
 
 end Max
 

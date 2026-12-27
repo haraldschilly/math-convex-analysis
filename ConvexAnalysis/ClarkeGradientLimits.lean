@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.AbsoluteContinuity
 public import ConvexAnalysis.Clarke
 public import ConvexAnalysis.FenchelMoreau
+public import ConvexAnalysis.MaxRule
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun

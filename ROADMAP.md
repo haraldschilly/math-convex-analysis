@@ -5515,8 +5515,22 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   has the form by sequences in `ℝⁿ`; OptimizationDynamics adapts `BanachClarke`; ReasBook and optlib have only the contingent cone. Nothing was
   adapted. What was not found in the files read is in the module docstrings. No error was found in these passages of the book.
   Reviews: Claude (`research/m26/review-A-claude.md`) and Gemini (`research/gemini-reviews/review-M26A.md`); what was done is in the section on reviews below.
-- [ ] B. The Lagrange multiplier rule for Lipschitz data ([Clarke, Theorems 6.1.1, 6.1.3]), Fritz John conditions ([Beck, Theorem 3.77]),
-  normal multipliers under Slater and Mangasarian–Fromovitz.
+- [x] B. The Lagrange multiplier rule for Lipschitz data ([Clarke, Theorems 6.1.1, 6.1.3]), Fritz John conditions ([Beck, Theorem 3.77]),
+  normal multipliers under Slater and Mangasarian–Fromovitz. `ClarkeOuterChain.lean`: `N ∘ Φ + ψ` and `N' ∘ Φ + ψ` have the same generalized gradient at `u` for `Φ`
+  Lipschitz into any normed space and `N` strictly differentiable at `Φ u`; for real functions this is [Clarke, Theorem 2.3.9 (ii)]. `ConstraintResidual.lean`, without an objective, for C:
+  the Euclidean residual of `g i ≤ 0`, `h j = 0`; the approximate multiplier rule at a point that violates the constraints; near a point of `C` with a small residual there is a solution of the
+  (perturbed) constraints or an approximate unit multiplier; limits of approximate multipliers along any filter. `ClarkeMultiplierRule.lean`: the rule for several objectives and for one, for every `k` above
+  a Lipschitz constant of `(f, g, h)`, with `C` complete near `x`; the separated forms with `N_C x` in the dual and in Hilbert spaces; strictly differentiable data; `IsClarkeMultiplier` and
+  `NoAbnormalMultiplierAt`, from which `l = 1`; this qualification under a separated condition, a descent direction in the tangent cone, Slater ([Clarke, Proposition 6.3.1], only active constraints) and
+  Mangasarian–Fromovitz; without equalities the separated form for any set in any normed space, through minimax problems over a set; the translation to `IsKKTPoint`; `min y` s.t. `y² = 0` has only
+  multipliers with `l = 0`. `ConvexAlternative.lean`: a theorem of the alternative for convex functions in any real vector space (variant of [R, Theorem 21.1]); `KKT.lean` takes its multipliers from it and has now Fritz John
+  conditions ([Beck, Theorem 3.77], with a convex set) and [Beck, Lemma 3.76]; `ClarkeBanach.lean` has the max rule ([Clarke, Proposition 2.3.12]) in normed spaces, so that the one in Hilbert spaces no longer needs
+  `MaxRule.lean`. *Changes to the brief:* the objective is not a separate component of the residual but one more inequality; the convex Fritz John conditions follow from the alternative, not from
+  the multiplier rule, and need no topology for the multipliers. *Left out:* the alternate rule 6.2; maxima over infinite families (2.8.2); infinitely many constraints; the equivalence of the two forms for
+  smooth or convex data ([Clarke, Remark 6.1.2 (iv)]); functions that are differentiable but not strictly.
+  *Mathlib:* Lagrange multipliers for equalities with strict derivatives; no open pull request on Fritz John or KKT conditions or a theorem of the alternative. *Other projects* (statements read, nothing adapted):
+  OptimizationDynamics has KKT conditions for Lipschitz inequalities over any set under a descent direction (`ClarkeConstraints`) and with strictly differentiable independent equalities without a set (`ClarkeEqIneq`);
+  PaperLib has smooth Fritz John conditions and the max rule in the dual (`BanachClarke`). No rule with equalities that are only Lipschitz was found in the files read. No error was found in these passages of the books.
 - [ ] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
   generalized gradients of value functions ([Clarke, Theorem 6.5.2, Corollaries 1, 2]), the Robinson–Ursescu theorem ([Clarke, Theorem
   6.3.2]; to M25 if the package grows too large).
@@ -5541,7 +5555,7 @@ other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
+| Beck | 74% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A and M26-B, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
 | [R] | 43% of the theorems, corollaries and lemmas, 50% in Sections 1–32 (count of 2026-12-27, after M20, below; the older estimates by section weight were 50% and 55%) | closures of convex functions and their relative interiors (7.2.2–7.6, 6.8, 6.9); suprema, compositions, positively homogeneous hulls (9.4–9.7); convergence and Lipschitz bounds for families (Section 10); domains and level sets through conjugates (13.3–13.5, Section 14); gauges and polars of functions (Section 15); convex hulls of functions (17.1); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); systems of convex inequalities (Section 21); maxima of convex functions (32.1.1, 32.2.1, 32.4); directional derivatives (23.1–23.4, Sections 24, 25); bifunctions, saddle functions and minimax (Sections 29, 30, 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
@@ -5550,7 +5564,7 @@ other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
-| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
+| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule, calmness and value functions (6.2, 6.4–6.6); inverse functions (7.1) |
 
 ### Rockafellar, result by result
 
@@ -5597,11 +5611,12 @@ were searched for once more by statement: 13 results of the count went up (3.11,
 3.21, 3.22, 3.25, 4.23, 5.30, 8.2, 8.20 and 10.27 to part), and 10.29, counted as full before, is now there with its
 part (c) and with backtracking. Since M20-A (2026-12-27) 3.18, 3.40 and 4.15 are there in full,
 without lower semicontinuity; the table includes them, and the docking run after M20 compared the three with the book again.
+Since M26-B (2026-12-28) 3.76 and 3.77 are there in full, and the table includes them.
 
 | Chapter | theorems, lemmas, corollaries: full / part / open | covered | definitions, examples: full / part / open | covered, all |
 |---|---|---|---|---|
 | 2 | 16 / 1 / 1 | 92% | 7 / 4 / 7 | 71% |
-| 3 | 24 / 11 / 7 | 70% | 12 / 7 / 14 | 60% |
+| 3 | 26 / 11 / 5 | 75% | 12 / 7 / 14 | 63% |
 | 4 | 12 / 3 / 1 | 84% | 3 / 4 / 0 | 80% |
 | 5 | 9 / 3 / 2 | 75% | 4 / 5 / 6 | 59% |
 | 6 | 20 / 5 / 11 | 62% | 5 / 7 / 21 | 45% |
@@ -5614,11 +5629,11 @@ without lower semicontinuity; the table includes them, and the docking run after
 | 13 | 8 / 2 / 6 | 56% | 4 / 0 / 2 | 59% |
 | 14 | 7 / 0 / 2 | 78% | 3 / 0 / 0 | 83% |
 | 15 | 2 / 0 / 0 | 100% | 2 / 0 / 2 | 67% |
-| all | 177 / 45 / 52 | 73% | 61 / 43 / 80 | 62% |
+| all | 179 / 45 / 50 | 74% | 61 / 43 / 80 | 62% |
 
 Uncertainty: the numbers of results are exact (every number in each chapter is accounted for), the classification is a
-judgement by reading. With parts counted as nothing or as full the overall figure is 52% or 71%, for theorems, lemmas
-and corollaries 65% or 81%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts
+judgement by reading. With parts counted as nothing or as full the overall figure is 52% or 72%, for theorems, lemmas
+and corollaries 65% or 82%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts
 as full where the book lets `f` be smooth on the interior of its domain (mostly Chapter 10); a statement for Hilbert spaces
 counts as full where the book has a general norm only as a frame; and a definition counts as full if the notion is used
 under another name. The other way round, all examples have the same weight as theorems, although several are numerical
@@ -5634,7 +5649,7 @@ lines from 3.18 as it is since M20-A, but are not stated, so they still count as
   of a maximum without continuity (3.24; the library has the maximum for Clarke regular functions, by subdifferentials);
   the scalar chain rule (3.47) and explicit subdifferentials of compositions with norms and of the
   distance (3.44–3.56, several); the value function beyond its multipliers (3.57–3.59); the simplex (3.69, 3.70), medians
-  and location problems (3.64–3.66); Fritz John conditions (3.76, 3.77); infimal convolutions as conjugates (4.19);
+  and location problems (3.64–3.66); infimal convolutions as conjugates (4.19);
   bounded domains of conjugates of Lipschitz functions (4.23, where only the equivalence with bounded subgradients is there).
 - **Chapters 5 and 6**: Taylor's formula with a Hessian in between (5.10); smoothness of infimal convolutions (5.30, only for
   the Moreau envelope);

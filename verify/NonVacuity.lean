@@ -127,7 +127,16 @@ on `ℝ²` for `(u + v², v) = 0` from `(0, 1/50)` with `B₀ = [[1, 1/20], [1/2
 `exists_isMinOn_add_mul_sum_iff_of_linear` for `-y` there, `exists_isMinOn_add_mul_sum_of_linear`
 for `-|y|` on `[-1, 1]`, `IsLocalMinOn.exists_mem_clarkeSubdifferential_neg_mem_clarkeNormalCone`
 for `|p₁| + p₂` on the complement of the open unit disc; a set that is not regular is in the
-library, `not_clarkeRegularSetAt_axes`), `ClusterPoints` (`isConnected_setOf_mapClusterPt`, with the
+library, `not_clarkeRegularSetAt_axes`), `ClarkeOuterChain`, `ConstraintResidual`,
+`ClarkeMultiplierRule` (`clarkeSubdifferentialDual_comp_eq_smul_of_hasStrictDerivAt` for
+`(|y| + 1)²`; `IsLocalMinOn.exists_isClarkeMultiplier` for `min y` s.t. `y² = 0`, with only `l = 0`;
+`IsLocalMinOn.exists_kkt_dual` for `min x + |y|` s.t. `|x| - y = 0`; `IsLocalMinOn.exists_kkt` for
+`-x + 3 y` on the coordinate axes with `|x| ≤ 1`; `IsLocalMinOn.exists_kkt_of_slater` for `-y²` on
+`[0, 1]`; `exists_fritzJohn_dual_of_eventually_exists_le` for the objectives `y` and `-y`;
+`IsLocalMinOn.exists_weights_of_iSup` for `max y (-y)`), `ConvexAlternative` and `KKT`
+(`exists_fritzJohn_of_isMinOn_of_convex` for `min y` s.t. `y² ≤ 0`,
+`isMinOn_iff_isMinOn_iSup_option` for `min y²` s.t. `y ≥ 1`), `ClusterPoints`
+(`isConnected_setOf_mapClusterPt`, with the
 PALM iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`,
 `convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_le_two_mul_mul_sub_of_isMinOn`),
@@ -1997,6 +2006,338 @@ example : ∃ u ∈ clarkeSubdifferential (fun p : EuclideanSpace ℝ (Fin 2) �
     linarith [abs_add_le (|p 0| - |q 0|) (p 1 - q 1)]
 
 end ExactPenalization
+
+/-! ### `ConvexAlternative`, `ConstraintResidual`, `ClarkeOuterChain`, `ClarkeMultiplierRule` -/
+
+section MultiplierRule
+
+open Topology InnerProductSpace
+open scoped NNReal InnerProductSpace
+
+/-- The chain rule `clarkeSubdifferentialDual_comp_eq_smul_of_hasStrictDerivAt`:
+`∂_C (|y| + 1)² = 2 • ∂_C (|y| + 1)` at `0`. -/
+example : clarkeSubdifferentialDual ((· ^ 2) ∘ fun y : ℝ ↦ |y| + 1) 0 =
+    (2 : ℝ) • clarkeSubdifferentialDual (fun y : ℝ ↦ |y| + 1) 0 := by
+  refine clarkeSubdifferentialDual_comp_eq_smul_of_hasStrictDerivAt (K := 1) univ_mem
+    (LipschitzOnWith.of_dist_le_mul fun y _ z _ ↦ ?_) ?_
+  · simpa [Real.dist_eq] using abs_abs_sub_abs_le y z
+  · exact ((hasStrictDerivAt_id (|(0 : ℝ)| + 1)).pow 2).congr_deriv (by simp)
+
+/-- Fritz John conditions for convex functions (`exists_fritzJohn_of_isMinOn_of_convex`), without
+Slater's condition: for `min y` s.t. `y² ≤ 0` they force the multiplier `0` of the objective. -/
+example : ∃ (l : ℝ) (μ : Unit → ℝ), 0 ≤ l ∧ l + μ () = 1 ∧ l = 0 := by
+  have hsq : ConvexOn ℝ univ fun y : ℝ ↦ y ^ 2 := even_two.convexOn_pow
+  have hid : ConvexOn ℝ univ fun y : ℝ ↦ y := convexOn_id convex_univ
+  obtain ⟨l, μ, u₀, u, w, hl, -, hsum, -, hu₀, hu, hw, h0⟩ :=
+    exists_fritzJohn_of_isMinOn_of_convex (f₀ := fun y : ℝ ↦ y) (g := fun _ : Unit ↦ (· ^ 2))
+      (x := 0) convex_univ hid continuous_id (fun _ ↦ hsq)
+      (fun _ ↦ continuous_pow 2) (mem_univ _) (by simp) fun y hy ↦ by
+        have : y = 0 := pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm (hy.2 ()) (sq_nonneg y))
+        exact this.ge
+  refine ⟨l, μ, hl, by simpa using hsum, ?_⟩
+  rw [← clarkeSubdifferential_eq_subdifferential_coe hid continuousAt_id,
+    clarkeSubdifferential_eq_singleton_of_contDiffAt (f := fun y ↦ y) contDiffAt_id,
+    mem_singleton_iff] at hu₀
+  have hu' := hu ()
+  rw [← clarkeSubdifferential_eq_subdifferential_coe hsq (continuous_pow 2).continuousAt,
+    clarkeSubdifferential_eq_singleton_of_contDiffAt (f := fun y ↦ y ^ 2)
+      (contDiff_id.pow 2).contDiffAt,
+    mem_singleton_iff] at hu'
+  have h1 : u₀ = 1 := by rw [hu₀]; simp [gradient_eq_deriv']
+  have h2 : u () = 0 := by rw [hu']; simp [gradient_eq_deriv']
+  have h3 : w = 0 := by
+    have h4 : ∀ y : ℝ, w * y ≤ 0 := by simpa using hw
+    linarith [h4 1, h4 (-1)]
+  simpa [h1, h2, h3] using h0
+
+/-- The minimax form (`isMinOn_iff_isMinOn_iSup_option`): `1` minimizes `y²` over `y ≥ 1`, with
+value `1`, so it minimizes `max (y² - 1) (1 - y)` on the line. -/
+example : IsMinOn (fun y : ℝ ↦ ⨆ i : Option Unit, i.elim (y ^ 2 - 1) fun _ ↦ 1 - y) univ 1 := by
+  have hmin : IsMinOn (fun y : ℝ ↦ y ^ 2) {y ∈ univ | ∀ _ : Unit, 1 - y ≤ 0} 1 := fun y hy ↦ by
+    have := hy.2 ()
+    change (1 : ℝ) ^ 2 ≤ y ^ 2
+    nlinarith
+  refine (isMinOn_iff_isMinOn_iSup_option (g := fun (_ : Unit) y ↦ 1 - y) ⟨?_, ?_⟩).1
+    ⟨by simp, hmin⟩
+  · rintro _ ⟨y, hy, rfl⟩
+    simpa using hmin hy
+  · exact fun b hb ↦ hb ⟨1, by simp, by simp⟩
+
+/-- The multiplier rule (`IsLocalMinOn.exists_isClarkeMultiplier`) where no multiplier `1` of the
+objective exists (`isClarkeMultiplier_sq_iff`): `min y` s.t. `y² = 0`. -/
+example : ∃ (r : Empty → ℝ) (s : Unit → ℝ), s () ^ 2 = 1 ∧
+    IsClarkeMultiplier (fun y : ℝ ↦ y) (fun _ : Empty ↦ 0) (fun _ : Unit ↦ fun y ↦ y ^ 2) univ
+      1000 0 0 r s := by
+  have hL : LipschitzOnWith 3 (constraintMap (Sum.elim (fun _ : Unit ↦ fun y : ℝ ↦ y)
+      fun _ : Empty ↦ 0) fun _ : Unit ↦ fun y : ℝ ↦ y ^ 2) (Metric.ball 0 1) := by
+    refine lipschitzOnWith_constraintMap_iff.2 fun y hy z hz ↦ ?_
+    simp only [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, abs_lt] at hy hz
+    have h1 : (y + z) ^ 2 ≤ 4 := by nlinarith
+    simp only [Fintype.sum_sum_type, Finset.univ_unique, Finset.sum_singleton, Sum.elim_inl,
+      Finset.univ_eq_empty, Finset.sum_empty, add_zero, mul_pow, Real.dist_eq, sq_abs]
+    norm_num
+    nlinarith [mul_le_mul_of_nonneg_right h1 (sq_nonneg (y - z)), sq_nonneg (y - z)]
+  obtain ⟨l, r, s, H, hsum⟩ := IsLocalMinOn.exists_isClarkeMultiplier (k := 1000) (C := univ)
+    (x := (0 : ℝ)) (f := fun y ↦ y) (g := fun _ : Empty ↦ 0) (h := fun _ : Unit ↦ fun y ↦ y ^ 2)
+    (eventually_nhdsWithin_of_forall fun y hy ↦ by
+      have : y = 0 := by simpa using hy.2.2 ()
+      exact this.ge) (mem_univ _) (by simp) (by simp)
+    (IsClosed.exists_isComplete_inter isClosed_univ 0) (Metric.ball_mem_nhds 0 one_pos) hL
+    (by norm_num)
+  obtain rfl := isClarkeMultiplier_sq_iff.1 H
+  exact ⟨r, s, by simpa using hsum, H⟩
+
+theorem lipschitzWith_abs_fst : LipschitzWith 1 fun p : ℝ × ℝ ↦ |p.1| :=
+  .of_dist_le_mul fun p q ↦ by
+    simpa [Real.dist_eq, Prod.dist_eq] using .inl (abs_abs_sub_abs_le p.1 q.1)
+
+theorem lipschitzWith_abs_snd : LipschitzWith 1 fun p : ℝ × ℝ ↦ |p.2| :=
+  .of_dist_le_mul fun p q ↦ by
+    simpa [Real.dist_eq, Prod.dist_eq] using .inr (abs_abs_sub_abs_le p.2 q.2)
+
+theorem apply_neg_one_zero (η : StrongDual ℝ (ℝ × ℝ)) : η (-1, 0) = -η (1, 0) := by
+  rw [← map_neg, Prod.neg_mk, neg_zero]
+
+theorem apply_zero_neg_one (η : StrongDual ℝ (ℝ × ℝ)) : η (0, -1) = -η (0, 1) := by
+  rw [← map_neg, Prod.neg_mk, neg_zero]
+
+/-- Generalized gradients at `0` of `|x| + b (x, y)` on the plane, for a linear `b`. -/
+theorem apply_zero_one_of_mem_abs_fst {b : ℝ × ℝ →L[ℝ] ℝ} {ζ : StrongDual ℝ (ℝ × ℝ)}
+    (hζ : ζ ∈ clarkeSubdifferentialDual ((fun p : ℝ × ℝ ↦ |p.1|) + ⇑b) 0) :
+    |ζ (1, 0) - b (1, 0)| ≤ 1 ∧ ζ (0, 1) = b (0, 1) := by
+  rw [clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt b.hasStrictFDerivAt,
+    clarkeSubdifferentialDual_eq_of_convexOn ?_ (by fun_prop)] at hζ
+  · obtain ⟨η, hη, _, rfl, rfl⟩ := hζ
+    have h1 := hη (1, 0)
+    have h2 := hη (-1, 0)
+    have h3 := hη (0, 1)
+    have h4 := hη (0, -1)
+    simp at h1 h2 h3 h4
+    rw [apply_neg_one_zero] at h2
+    rw [apply_zero_neg_one] at h4
+    simp only [add_apply, add_sub_cancel_right, abs_le]
+    exact ⟨⟨by linarith, h1⟩, by linarith⟩
+  · exact (convexOn_norm (E := ℝ) convex_univ).comp_linearMap (LinearMap.fst ℝ ℝ ℝ)
+
+theorem apply_of_mem_abs_sub {ζ : StrongDual ℝ (ℝ × ℝ)}
+    (hζ : ζ ∈ clarkeSubdifferentialDual (fun p : ℝ × ℝ ↦ |p.1| - p.2) 0) :
+    |ζ (1, 0)| ≤ 1 ∧ ζ (0, 1) = -1 := by
+  have hh : (fun p : ℝ × ℝ ↦ |p.1| - p.2) =
+      (fun p : ℝ × ℝ ↦ |p.1|) + ⇑(-ContinuousLinearMap.snd ℝ ℝ ℝ) :=
+    funext fun p ↦ sub_eq_add_neg _ _
+  rw [hh] at hζ
+  obtain ⟨h1, h2⟩ := apply_zero_one_of_mem_abs_fst hζ
+  have e1 : (-ContinuousLinearMap.snd ℝ ℝ ℝ) (1, 0) = 0 := neg_zero
+  rw [e1, sub_zero] at h1
+  exact ⟨h1, h2⟩
+
+theorem exists_lipschitzOnWith_abs_sub :
+    ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : ℝ × ℝ), LipschitzOnWith K (fun p ↦ |p.1| - p.2) U :=
+  ⟨_, univ, univ_mem, (lipschitzWith_abs_fst.sub LipschitzWith.prod_snd).lipschitzOnWith⟩
+
+/-- The nonsmooth equality `|x| - y = 0` has no abnormal multiplier at the origin
+(`noAbnormalMultiplierAt_of_forall`). -/
+theorem noAbnormalMultiplierAt_abs_sub {k : ℝ} (hk : 0 ≤ k) :
+    NoAbnormalMultiplierAt (fun _ : Empty ↦ (0 : ℝ × ℝ → ℝ))
+      (fun _ : Unit ↦ fun p : ℝ × ℝ ↦ |p.1| - p.2) univ k 0 := by
+  refine noAbnormalMultiplierAt_of_forall hk (mem_univ _) (fun i ↦ i.elim)
+    (fun _ ↦ exists_lipschitzOnWith_abs_sub)
+    fun r s η ζ _ _ _ hζ hN ↦ ⟨Subsingleton.elim _ _, funext fun _ ↦ ?_⟩
+  rw [clarkeNormalConeDual_univ, mem_singleton_iff, neg_eq_zero] at hN
+  have h1 := congrArg (fun ξ : StrongDual ℝ (ℝ × ℝ) ↦ ξ (0, 1)) hN
+  simpa [(apply_of_mem_abs_sub (hζ ())).2] using h1
+
+/-- KKT conditions with a nonsmooth equality constraint (`IsLocalMinOn.exists_kkt_dual`): for
+`min x + |y|` s.t. `|x| - y = 0` the origin is the solution, and the multiplier of the equality is
+`1` or `-1`. -/
+example : ∃ s : ℝ, |s| = 1 ∧
+    ∃ ξ ∈ clarkeSubdifferentialDual (fun p : ℝ × ℝ ↦ p.1 + |p.2|) 0,
+      ∃ ζ ∈ clarkeSubdifferentialDual (fun p : ℝ × ℝ ↦ |p.1| - p.2) 0, ξ + s • ζ = 0 := by
+  have hfL : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : ℝ × ℝ), LipschitzOnWith K (fun p ↦ p.1 + |p.2|) U :=
+    ⟨_, univ, univ_mem, (LipschitzWith.prod_fst.add lipschitzWith_abs_snd).lipschitzOnWith⟩
+  have hfc : ConvexOn ℝ univ fun p : ℝ × ℝ ↦ p.1 + |p.2| :=
+    ((LinearMap.fst ℝ ℝ ℝ).convexOn convex_univ).add
+      ((convexOn_norm (E := ℝ) convex_univ).comp_linearMap (LinearMap.snd ℝ ℝ ℝ))
+  have hmin : IsLocalMinOn (fun p : ℝ × ℝ ↦ p.1 + |p.2|) {p ∈ univ |
+      (∀ _ : Empty, (0 : ℝ) ≤ 0) ∧ ∀ _ : Unit, |p.1| - p.2 = 0} 0 :=
+    eventually_nhdsWithin_of_forall fun p hp ↦ by
+      have h1 : |p.1| - p.2 = 0 := hp.2.2 ()
+      have h2 := neg_abs_le p.1
+      have h3 := le_abs_self p.2
+      simp only [Prod.fst_zero, Prod.snd_zero, abs_zero, add_zero]
+      linarith
+  obtain ⟨r, s, ξ, η, ζ, -, -, hξ, -, hζ, hN⟩ := IsLocalMinOn.exists_kkt_dual
+    (g := fun _ : Empty ↦ 0) (h := fun _ : Unit ↦ fun p : ℝ × ℝ ↦ |p.1| - p.2) hmin
+    (mem_univ _) (fun i ↦ i.elim) (by simp) (IsClosed.exists_isComplete_inter isClosed_univ 0) hfL
+    (fun i ↦ i.elim) (fun _ ↦ exists_lipschitzOnWith_abs_sub)
+    ((eventually_ge_atTop 0).mono fun _ ↦ noAbnormalMultiplierAt_abs_sub).frequently
+  rw [clarkeNormalConeDual_univ, mem_singleton_iff, neg_eq_zero] at hN
+  have h0 : ξ + s () • ζ () = 0 := by simpa using hN
+  obtain ⟨h1, h2⟩ := apply_of_mem_abs_sub (hζ ())
+  have h3 := congrArg (fun ξ : StrongDual ℝ (ℝ × ℝ) ↦ ξ (0, 1)) h0
+  have h4 := congrArg (fun ξ : StrongDual ℝ (ℝ × ℝ) ↦ ξ (1, 0)) h0
+  have hξ' := hξ
+  rw [clarkeSubdifferentialDual_eq_of_convexOn hfc (by fun_prop)] at hξ'
+  have h5 := hξ' (0, 1)
+  have h6 := hξ' (0, -1)
+  have h7 := hξ' (1, 0)
+  have h8 := hξ' (-1, 0)
+  simp [h2] at h3 h4 h5 h6 h7 h8
+  rw [apply_zero_neg_one] at h6
+  rw [apply_neg_one_zero] at h8
+  refine ⟨s (), le_antisymm (abs_le.2 ⟨by linarith, by linarith⟩) ?_, ξ, hξ, ζ (), hζ (), h0⟩
+  have h9 : |s ()| * |ζ () (1, 0)| = 1 := by
+    rw [← abs_mul, show s () * ζ () (1, 0) = -1 by linarith, abs_neg, abs_one]
+  nlinarith [abs_nonneg (s ())]
+
+/-- KKT conditions with a nonconvex set (`IsLocalMinOn.exists_kkt`,
+`noAbnormalMultiplierAt_of_clarkeDeriv_neg`): on the union `C` of the coordinate axes in the plane
+`(1, 0)` is a local minimizer of `-x + 3 y` subject to `|x| ≤ 1`. The multiplier is `1`, and the
+normal vector `(0, -3)` is not zero. -/
+example : ∃ r : ℝ, ∃ n ∈ clarkeNormalCone {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0}
+    !₂[1, 0], !₂[-1, 3] + r • !₂[1, 0] + n = 0 ∧ r = 1 ∧ n = !₂[0, -3] := by
+  set C := {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0}
+  set e : EuclideanSpace ℝ (Fin 2) := !₂[1, 0] with he
+  have hc : ∀ i : Fin 2, Continuous fun p : EuclideanSpace ℝ (Fin 2) ↦ p i := fun i ↦ by fun_prop
+  have hpos : ∀ᶠ p : EuclideanSpace ℝ (Fin 2) in 𝓝 e, 0 < p 0 :=
+    (hc 0).continuousAt.eventually_const_lt (by simp [e])
+  -- near `(1, 0)` the set is a line
+  have hC : 𝓝[C] e = 𝓝[((ℝ ∙ e : Submodule ℝ _) : Set (EuclideanSpace ℝ (Fin 2)))] e := by
+    refine nhdsWithin_eq_iff_eventuallyEqSet.2 (hpos.mono fun p hp ↦ ?_)
+    change (p 0 = 0 ∨ p 1 = 0) ↔ p ∈ ℝ ∙ e
+    rw [Submodule.mem_span_singleton]
+    refine ⟨fun h ↦ ⟨p 0, ?_⟩, ?_⟩
+    · ext i
+      fin_cases i
+      · simp [e]
+      · simpa [e] using (h.resolve_left hp.ne').symm
+    · rintro ⟨a, rfl⟩
+      simp [e]
+  have hf : HasStrictFDerivAt (fun p ↦ ⟪!₂[-1, 3], p⟫_ℝ) (innerSL ℝ !₂[(-1 : ℝ), 3]) e :=
+    (innerSL ℝ !₂[(-1 : ℝ), 3]).hasStrictFDerivAt
+  have hg : HasStrictFDerivAt (fun p : EuclideanSpace ℝ (Fin 2) ↦ |p 0| - 1) (innerSL ℝ e) e := by
+    refine ((innerSL ℝ e).hasStrictFDerivAt.sub_const 1).congr_of_eventuallyEq
+      (hpos.mono fun p hp ↦ ?_)
+    simp [e, PiLp.inner_apply, abs_of_pos hp]
+  have hin : ∀ p : EuclideanSpace ℝ (Fin 2), ⟪!₂[-1, 3], p⟫_ℝ = -p 0 + 3 * p 1 := fun p ↦ by
+    simp [PiLp.inner_apply, mul_comm]
+  have hclosed : IsClosed C := (isClosed_eq (hc 0) continuous_const).union
+    (isClosed_eq (hc 1) continuous_const)
+  have hcq : ∀ k : ℝ, 0 ≤ k → NoAbnormalMultiplierAt
+      (fun _ : Unit ↦ fun p : EuclideanSpace ℝ (Fin 2) ↦ |p 0| - 1)
+      (fun _ : Empty ↦ (0 : EuclideanSpace ℝ (Fin 2) → ℝ)) C k e := fun k hk ↦ by
+    refine noAbnormalMultiplierAt_of_clarkeDeriv_neg (h' := fun i ↦ i.elim) (v := -e) hk
+      (by simp [C, e]) (fun _ ↦ hg.exists_lipschitzOnWith) (fun i ↦ i.elim) ?_ (fun _ _ ↦ ?_)
+      (fun i ↦ i.elim) fun s _ ↦ Subsingleton.elim _ _
+    · rw [clarkeTangentCone_congr hC,
+        clarkeTangentCone_submodule _ (Submodule.mem_span_singleton_self e)]
+      exact subset_closure (Submodule.neg_mem _ (Submodule.mem_span_singleton_self e))
+    · rw [clarkeDeriv_eq_of_hasStrictFDerivAt hg]
+      exact EReal.coe_neg'.2 (by simp [e])
+  obtain ⟨r, s, u₀, u, w, n, -, -, hu₀, hu, -, hn, h0⟩ := IsLocalMinOn.exists_kkt (C := C) (x := e)
+    (f := fun p ↦ ⟪!₂[-1, 3], p⟫_ℝ)
+    (g := fun _ : Unit ↦ fun p : EuclideanSpace ℝ (Fin 2) ↦ |p 0| - 1)
+    (h := fun _ : Empty ↦ 0) (by
+      refine eventually_nhdsWithin_iff.2 (hpos.mono fun p hp h ↦ ?_)
+      have h1 : p 1 = 0 := h.1.resolve_left hp.ne'
+      have h2 : |p 0| - 1 ≤ 0 := h.2.1 ()
+      have h3 := le_abs_self (p 0)
+      simp only [hin, h1]
+      simp [e]
+      linarith) (by simp [C, e]) (by simp [e]) (fun i ↦ i.elim)
+    (IsClosed.exists_isComplete_inter hclosed e) hf.exists_lipschitzOnWith
+    (fun _ ↦ hg.exists_lipschitzOnWith) (fun i ↦ i.elim)
+    ((eventually_ge_atTop 0).mono hcq).frequently
+  rw [clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt hf, mem_singleton_iff] at hu₀
+  have hu' := hu ()
+  rw [clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt hg, mem_singleton_iff] at hu'
+  have hR : ∀ a : EuclideanSpace ℝ (Fin 2), (toDual ℝ _).symm (innerSL ℝ a) = a :=
+    fun a ↦ (toDual ℝ _).symm_apply_apply a
+  rw [hR] at hu₀ hu'
+  have h1 : !₂[-1, 3] + r () • e + n = 0 := by simpa [hu₀, hu'] using h0
+  -- the normal vector is orthogonal to the line
+  have h2 : n 0 = 0 := by
+    have h3 := hn
+    rw [clarkeNormalCone_congr hC,
+      clarkeNormalCone_submodule _ (Submodule.mem_span_singleton_self e)] at h3
+    simpa [e, PiLp.inner_apply] using
+      Submodule.mem_orthogonal _ _ |>.1 h3 e (Submodule.mem_span_singleton_self e)
+  have h3 := congrArg (fun p : EuclideanSpace ℝ (Fin 2) ↦ p 0) h1
+  have h4 := congrArg (fun p : EuclideanSpace ℝ (Fin 2) ↦ p 1) h1
+  simp [e, h2] at h3 h4
+  refine ⟨r (), n, hn, h1, by linarith, ?_⟩
+  ext i
+  fin_cases i
+  · simpa using h2
+  · simp
+    linarith
+
+/-- KKT conditions under Slater's condition with a nonconvex objective
+(`IsLocalMinOn.exists_kkt_of_slater`): `1` minimizes `-y²` over `y ≥ 0` with `y - 1 ≤ 0`. -/
+example : ∃ r : ℝ, 0 ≤ r ∧ ∃ n ∈ clarkeNormalCone (Ici (0 : ℝ)) 1, -2 + r + n = 0 := by
+  have hf : HasStrictDerivAt (fun y : ℝ ↦ -y ^ 2) (-2) 1 :=
+    (((hasStrictDerivAt_id (1 : ℝ)).pow 2).neg).congr_deriv (by simp)
+  have hg : HasStrictDerivAt (fun y : ℝ ↦ y - 1) 1 1 := (hasStrictDerivAt_id (1 : ℝ)).sub_const 1
+  have hR : ∀ a : ℝ, (toDual ℝ ℝ).symm (.toSpanSingleton ℝ a) = a := fun a ↦ by
+    refine (toDual ℝ ℝ).symm_apply_eq.2 (ContinuousLinearMap.ext_ring ?_)
+    simp
+  obtain ⟨r, u₀, u, n, hr, -, hu₀, hu, hn, h0⟩ := IsLocalMinOn.exists_kkt_of_slater
+    (f := fun y : ℝ ↦ -y ^ 2) (g := fun _ : Unit ↦ fun y ↦ y - 1) (C := Ici 0) (x := 1)
+    (eventually_nhdsWithin_of_forall fun y hy ↦ by
+      have h1 : 0 ≤ y := hy.1
+      have h2 : y - 1 ≤ 0 := hy.2 ()
+      change -(1 : ℝ) ^ 2 ≤ -y ^ 2
+      nlinarith) (by simp) (by simp) hf.hasStrictFDerivAt.exists_lipschitzOnWith (convex_Ici 0)
+    (fun _ ↦ (convexOn_id convex_univ).sub (concaveOn_const 1 convex_univ))
+    (fun _ ↦ by fun_prop) ⟨0, by simp, by simp⟩
+  have hu' := hu ()
+  rw [clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt hf.hasStrictFDerivAt,
+    mem_singleton_iff] at hu₀
+  rw [clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt hg.hasStrictFDerivAt,
+    mem_singleton_iff] at hu'
+  rw [hR] at hu₀ hu'
+  exact ⟨r (), hr (), n, hn, by simpa [hu₀, hu'] using h0⟩
+
+/-- Fritz John conditions for two objectives (`exists_fritzJohn_dual_of_eventually_exists_le`): no
+point is better than `0` for both `y` and `-y`, and the two multipliers are equal. -/
+example : ∃ l : Bool → ℝ, l true = l false ∧ l true ^ 2 + l false ^ 2 = 1 := by
+  set F : Bool → StrongDual ℝ ℝ := fun a ↦ bif a then .id ℝ ℝ else -.id ℝ ℝ
+  obtain ⟨l, r, s, ξ, η, ζ, -, -, -, hsum, hξ, -, -, hN⟩ :=
+    exists_fritzJohn_dual_of_eventually_exists_le (F := fun a ↦ ⇑(F a)) (x := (0 : ℝ))
+      (g := fun _ : Empty ↦ 0) (h := fun _ : Empty ↦ 0) (mem_univ _) (by simp) (by simp)
+      (.of_forall fun y ↦ (le_total 0 y).elim (fun h ↦ ⟨true, by simpa [F] using h⟩)
+        fun h ↦ ⟨false, by simpa [F] using h⟩)
+      (IsClosed.exists_isComplete_inter isClosed_univ 0)
+      (fun a ↦ (F a).hasStrictFDerivAt.exists_lipschitzOnWith) (fun i ↦ i.elim) fun i ↦ i.elim
+  simp only [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt
+    (F _).hasStrictFDerivAt, mem_singleton_iff] at hξ
+  refine ⟨l, ?_, by simpa using hsum⟩
+  have h1 := congrArg (· (1 : ℝ)) (by simpa [hξ] using hN :
+    -(l false • F false) + -(l true • F true) = 0)
+  simp [F] at h1
+  linarith
+
+/-- Stationarity for a minimax problem (`IsLocalMinOn.exists_weights_of_iSup`):
+`|y| = max y (-y)` at its minimizer `0` has the weights `1/2`, `1/2`. -/
+example : ∃ μ : Bool → ℝ, μ true = 1 / 2 ∧ μ false = 1 / 2 := by
+  set F : Bool → StrongDual ℝ ℝ := fun a ↦ bif a then .id ℝ ℝ else -.id ℝ ℝ
+  obtain ⟨μ, ξ, -, hsum, -, hξ, hN⟩ := IsLocalMinOn.exists_weights_of_iSup
+    (φ := fun a ↦ ⇑(F a)) (C := univ) (x := (0 : ℝ)) (.of_forall fun y ↦ by
+      have hb : BddAbove (range fun a ↦ F a y) := (finite_range _).bddAbove
+      have h1 := le_ciSup hb true
+      have h2 := le_ciSup hb false
+      simp only [F, Bool.cond_true, Bool.cond_false, ContinuousLinearMap.id_apply,
+        neg_apply] at h1 h2
+      simp only [map_zero, ciSup_const]
+      linarith) (mem_univ _) fun a ↦ (F a).hasStrictFDerivAt.exists_lipschitzOnWith
+  simp only [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt
+    (F _).hasStrictFDerivAt, mem_singleton_iff] at hξ
+  have h1 := congrArg (· (1 : ℝ)) (by simpa [hξ] using hN :
+    -(μ false • F false) + -(μ true • F true) = 0)
+  simp [F] at h1 hsum
+  exact ⟨μ, by linarith, by linarith⟩
+
+end MultiplierRule
 
 /-! ### `Cocoercive` -/
 

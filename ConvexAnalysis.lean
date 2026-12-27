@@ -23,6 +23,7 @@ import ConvexAnalysis.MonotoneOperator
 import ConvexAnalysis.MoreauEnvelope
 import ConvexAnalysis.Gradient
 import ConvexAnalysis.KKT
+import ConvexAnalysis.ConvexAlternative
 import ConvexAnalysis.LagrangeDual
 import ConvexAnalysis.Hemicontinuity
 import ConvexAnalysis.Nash
@@ -253,3 +254,6 @@ import ConvexAnalysis.ExistenceMinimizers
 import ConvexAnalysis.ExactPenalization
 import ConvexAnalysis.ClarkeTangentCone
 import ConvexAnalysis.ClarkeNormalCone
+import ConvexAnalysis.ClarkeOuterChain
+import ConvexAnalysis.ConstraintResidual
+import ConvexAnalysis.ClarkeMultiplierRule

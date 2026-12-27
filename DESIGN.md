@@ -328,6 +328,12 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   function and by sequences are theorems. `clarkeNormalConeDual C x` (in the dual) and `clarkeNormalCone C x` (vectors of an inner
   product space) are its polars with the condition `x ∈ C`, as for `normalCone`. `ClarkeRegularSetAt C x` is regularity of the set,
   `ClarkeRegularAt f x` that of a function. The contingent cone is always Mathlib's.
+- Problems with Lipschitz data have the constraints `y ∈ C`, `g i y ≤ 0` (`i : ι`), `h j y = 0` (`j : κ`) with two finite index
+  types, and all multipliers `l`, `r i`, `s j` enter with a plus sign, as for convex programs; `isKKTPoint_iff_isClarkeMultiplier`
+  translates to the smooth programs with `c i ≥ 0`. Lipschitz constants of the whole system refer to `constraintMap g h`, with
+  the Euclidean norm; an objective is one more inequality (`Sum.elim`). The rules assume `∃ V ∈ 𝓝 x, IsComplete (C ∩ V)`, which
+  holds for closed sets in complete spaces (`IsClosed.exists_isComplete_inter`). The constraint qualification is
+  `NoAbnormalMultiplierAt g h C k x`; the classical conditions are theorems that imply it for every `k ≥ 0`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`
