@@ -49,14 +49,17 @@ a closed convex and a polyhedral set, so everything follows from
 `ConvexAnalysis.IsPolyhedralSet.recessionCone_image_inter`.
 
 The functions `f` are proper, as in the book. The recession function of the library is
-`rec f d = ⨆ x ∈ dom f, f (x + d) - f x`; for proper `f` its epigraph is the recession cone of the
-epigraph of `f`, which is the definition of the book. For improper functions the two differ, and we
-make no statement about them: the constant `⊤` has recession function `⊥` here. A polyhedral `g` may
-be the constant `⊤`, but the condition then fails. Dually, the lower semicontinuity and attainment
+`rec f d = ⨆ x ∈ dom f, f (x + d) - f x`. Its epigraph is the recession cone of the epigraph of `f`
+(`ConvexAnalysis.epigraph_recessionFunction`), also for improper `f`, where the book does not define
+it; the constant `⊤` has the recession function `⊥`. A polyhedral `g` may be the constant `⊤`, but
+the condition then fails. Dually, the lower semicontinuity and attainment
 of infimal convolutions under conditions on the domains of the conjugates are in
 `ConvexAnalysis.PolyhedralDualQualification` and `ConvexAnalysis.SriQualification`.
 
-The domain is finite-dimensional (`ProperSpace`): the proof uses the compactness of bounded closed
+The domain is finite-dimensional, stated as `[ProperSpace E]`; Lean finds this instance for every
+normed space with `[FiniteDimensional ℝ E]`. The target `F` carries a topology only where the
+statement speaks of lower semicontinuity: for the other statements the proof replaces `F` by the
+quotient `E ⧸ ker A`. The proof uses the compactness of bounded closed
 sets. Already for sets this cannot be dropped, see the notes of `ConvexAnalysis.Closedness`. For
 polyhedral functions no condition and no finite dimension are needed
 (`ConvexAnalysis.PolyhedralImage`).
@@ -91,17 +94,37 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 private def imageSet (f g : E → EReal) (A : E →ₗ[ℝ] F) : Set (F × ℝ) :=
   {p | ∃ x, A x = p.1 ∧ f x + g x ≤ p.2}
 
-private theorem iInf_le_coe_iff [TopologicalSpace F] (hc : IsClosed (imageSet f g A)) (y : F)
+private theorem iInf_le_coe_iff {y : F} (hc : IsClosed {t : ℝ | (y, t) ∈ imageSet f g A})
     (r : ℝ) : ⨅ (x) (_ : A x = y), f x + g x ≤ r ↔ ∃ x, A x = y ∧ f x + g x ≤ r := by
   rw [iInf_subtype', iInf_le_coe_iff_of_isClosed]
   · simp
-  · convert hc.preimage (f := fun t : ℝ ↦ (y, t)) (by fun_prop) using 1
+  · convert hc using 1
     ext t
     simp [imageSet]
 
-private theorem epigraph_eq [TopologicalSpace F] (hc : IsClosed (imageSet f g A)) :
+private theorem epigraph_eq (hc : ∀ y, IsClosed {t : ℝ | (y, t) ∈ imageSet f g A}) :
     epigraph (fun y ↦ ⨅ (x) (_ : A x = y), f x + g x) = imageSet f g A :=
-  ext fun p ↦ iInf_le_coe_iff hc p.1 p.2
+  ext fun p ↦ iInf_le_coe_iff (hc p.1) p.2
+
+private theorem isClosed_fiber [TopologicalSpace F]
+    (hc : IsClosed (imageSet f g A)) (y : F) : IsClosed {t : ℝ | (y, t) ∈ imageSet f g A} :=
+  hc.preimage (f := fun t : ℝ ↦ (y, t)) (by fun_prop)
+
+private theorem map_eq_iff_mkQ (x x₀ : E) :
+    A x = A x₀ ↔ (LinearMap.ker A).mkQ x = (LinearMap.ker A).mkQ x₀ := by
+  rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, LinearMap.mem_ker, map_sub,
+    sub_eq_zero]
+
+/-- Without a topology on `F`, the quotient by the kernel of `A` takes the place of `F`. -/
+private theorem isClosed_fiber_of_mkQ (hc : IsClosed (imageSet f g (LinearMap.ker A).mkQ)) (y : F) :
+    IsClosed {t : ℝ | (y, t) ∈ imageSet f g A} := by
+  by_cases hy : y ∈ range A
+  · obtain ⟨x₀, rfl⟩ := hy
+    simpa only [imageSet, mem_ofPred_eq, fun x ↦ map_eq_iff_mkQ (A := A) x x₀] using
+      isClosed_fiber hc ((LinearMap.ker A).mkQ x₀)
+  · rw [show {t : ℝ | (y, t) ∈ imageSet f g A} = ∅ from
+      eq_empty_of_forall_notMem fun t ⟨x, hx, _⟩ ↦ hy ⟨x, hx⟩]
+    exact isClosed_empty
 
 /-- `(x, s, t) ↦ (A x, s + t)` -/
 private def sumMap (A : E →ₗ[ℝ] F) : E × ℝ × ℝ →ₗ[ℝ] F × ℝ :=
@@ -125,19 +148,19 @@ private theorem image_sumMap (hf : ∀ x, f x ≠ ⊥) (hg : ∀ x, g x ≠ ⊥)
     rw [EReal.coe_sub]
     exact (EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).2 h2
 
-private theorem recessionCone_fst (hf : IsProper f) :
+private theorem recessionCone_fst (f : E → EReal) :
     recessionCone {p : E × ℝ × ℝ | f p.1 ≤ p.2.1} = {p | recessionFunction f p.1 ≤ p.2.1} := by
   have h := recessionCone_preimage_of_surjective
     (q := LinearMap.id.prodMap (LinearMap.fst ℝ ℝ ℝ) (M := E))
     (fun p ↦ ⟨(p.1, p.2, 0), rfl⟩) (epigraph f)
-  rwa [← hf.epigraph_recessionFunction] at h
+  rwa [← epigraph_recessionFunction] at h
 
-private theorem recessionCone_snd (hg : IsProper g) :
+private theorem recessionCone_snd (g : E → EReal) :
     recessionCone {p : E × ℝ × ℝ | g p.1 ≤ p.2.2} = {p | recessionFunction g p.1 ≤ p.2.2} := by
   have h := recessionCone_preimage_of_surjective
     (q := LinearMap.id.prodMap (LinearMap.snd ℝ ℝ ℝ) (M := E))
     (fun p ↦ ⟨(p.1, 0, p.2), rfl⟩) (epigraph g)
-  rwa [← hg.epigraph_recessionFunction] at h
+  rwa [← epigraph_recessionFunction] at h
 
 /-- The condition of the theorems excludes `g = ⊤`, whose recession function is `⊥`. -/
 private theorem isProper_of_condition (hf : IsProper f) (hg : IsPolyhedralFun g)
@@ -151,13 +174,13 @@ private theorem isProper_of_condition (hf : IsProper f) (hg : IsPolyhedralFun g)
   rw [h0, le_bot_iff] at this
   exact (hf.bot_lt_recessionFunction _).ne' this
 
-private theorem condition (hpf : IsProper f) (hpg : IsProper g)
+private theorem condition
     (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
       recessionFunction f (-d) ≤ recessionFunction g d) :
     ∀ d ∈ recessionCone {p : E × ℝ × ℝ | g p.1 ≤ p.2.2},
       d ∈ recessionCone {p : E × ℝ × ℝ | f p.1 ≤ p.2.1} → sumMap A d = 0 →
         -d ∈ recessionCone {p : E × ℝ × ℝ | f p.1 ≤ p.2.1} := by
-  rw [recessionCone_fst hpf, recessionCone_snd hpg]
+  rw [recessionCone_fst, recessionCone_snd]
   rintro ⟨d, s, t⟩ (ht : _ ≤ (t : EReal)) (hs : _ ≤ (s : EReal)) h0
   obtain ⟨h1 : A d = 0, h2 : s + t = 0⟩ := Prod.mk.inj h0
   obtain rfl : t = -s := by linarith
@@ -188,22 +211,30 @@ private theorem recessionCone_imageSet (hf : ConvexFun f) (hlf : LowerSemicontin
   have hpg := isProper_of_condition hpf hg h
   rw [← image_sumMap hpf.ne_bot hpg.ne_bot, ← image_sumMap
     (fun x ↦ (hpf.bot_lt_recessionFunction x).ne') (fun x ↦ (hpg.bot_lt_recessionFunction x).ne'),
-    ← recessionCone_fst hpf, ← recessionCone_snd hpg]
+    ← recessionCone_fst, ← recessionCone_snd]
   refine (isPolyhedralSet_snd hg).recessionCone_image_inter (convex_fst hf) (isClosed_fst hlf) _
-    ?_ (condition hpf hpg h)
+    ?_ (condition h)
   rw [← image_nonempty (f := sumMap A), image_sumMap hpf.ne_bot hpg.ne_bot]
   obtain ⟨x, hx⟩ := hx
   exact ⟨(A x, (f x + g x).toReal), x, rfl, EReal.le_coe_toReal hx.ne⟩
 
-variable [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [T2Space F]
-
-private theorem isClosed_imageSet (hf : ConvexFun f) (hlf : LowerSemicontinuous f)
+private theorem isClosed_imageSet [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] [T2Space F] (hf : ConvexFun f) (hlf : LowerSemicontinuous f)
     (hpf : IsProper f) (hg : IsPolyhedralFun g)
     (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
       recessionFunction f (-d) ≤ recessionFunction g d) : IsClosed (imageSet f g A) := by
   rw [← image_sumMap hpf.ne_bot fun x ↦ (hg.bot_lt x).ne']
   exact (isPolyhedralSet_snd hg).isClosed_image_inter (convex_fst hf) (isClosed_fst hlf) _
-    (condition hpf (isProper_of_condition hpf hg h) h)
+    (condition h)
+
+private theorem isClosed_imageSet_mkQ (hf : ConvexFun f) (hlf : LowerSemicontinuous f)
+    (hpf : IsProper f) (hg : IsPolyhedralFun g)
+    (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
+      recessionFunction f (-d) ≤ recessionFunction g d) :
+    IsClosed (imageSet f g (LinearMap.ker A).mkQ) := by
+  have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
+  have : IsClosed (LinearMap.ker A : Set E) := Submodule.isClosed_of_finiteDimensional _
+  exact isClosed_imageSet hf hlf hpf hg fun d hd ↦ h d (by simpa using hd)
 
 /-- **The image of a convex function under a linear map is lower semicontinuous** if directions in
 the kernel along which `f + g` recedes are harmless, more general than [R, Theorem 9.2][R]. Here `f`
@@ -213,29 +244,26 @@ d = 0` and `rec f d + rec g d ≤ 0`, then `rec f (-d) ≤ rec g d`. It is one-s
 of `rec g (-d)`. For `g = 0` it is the condition of the book. It cannot hold for `g = ⊤`, whose
 recession function is `⊥`; so it implies that `g` is proper. The domains of `f` and `g` need not
 meet; then the image is the constant `⊤`. -/
-theorem ConvexFun.lowerSemicontinuous_iInf_image_add (hf : ConvexFun f)
+theorem ConvexFun.lowerSemicontinuous_iInf_image_add [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] [T2Space F] (hf : ConvexFun f)
     (hlf : LowerSemicontinuous f) (hpf : IsProper f) (hg : IsPolyhedralFun g)
     (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
       recessionFunction f (-d) ≤ recessionFunction g d) :
     LowerSemicontinuous fun y ↦ ⨅ (x) (_ : A x = y), f x + g x := by
   have hc := isClosed_imageSet hf hlf hpf hg h
-  rw [ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph, epigraph_eq hc]
+  rw [ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph, epigraph_eq (isClosed_fiber hc)]
   exact hc
 
-/-- The image of `f + g` under `A` never takes the value `⊥`, under the condition of
-`ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_image_add`. With
-`ConvexAnalysis.ConvexFun.exists_eq_iInf_image_add` this says that `f + g` is bounded below on every
-fiber of `A`. -/
-theorem ConvexFun.bot_lt_iInf_image_add (hf : ConvexFun f)
-    (hlf : LowerSemicontinuous f) (hpf : IsProper f) (hg : IsPolyhedralFun g)
-    (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
+private theorem bot_lt_aux [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
+    [T2Space F] (hf : ConvexFun f) (hlf : LowerSemicontinuous f) (hpf : IsProper f)
+    (hg : IsPolyhedralFun g) (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
       recessionFunction f (-d) ≤ recessionFunction g d) (y : F) :
     ⊥ < ⨅ (x) (_ : A x = y), f x + g x := by
   rw [bot_lt_iff_ne_bot]
   intro hbot
   have hc := isClosed_imageSet hf hlf hpf hg h
   have hmem : ∀ r : ℝ, (y, r) ∈ imageSet f g A := fun r ↦
-    (iInf_le_coe_iff hc y r).1 (hbot ▸ bot_le)
+    (iInf_le_coe_iff (isClosed_fiber hc y) r).1 (hbot ▸ bot_le)
   obtain ⟨x, -, hx⟩ := hmem 0
   have hcv : Convex ℝ (imageSet f g A) := by
     rw [← image_sumMap hpf.ne_bot fun x ↦ (hg.bot_lt x).ne']
@@ -251,6 +279,24 @@ theorem ConvexFun.bot_lt_iInf_image_add (hf : ConvexFun f)
   rw [add_neg_cancel, hpf.recessionFunction_zero] at h3
   exact absurd (h3.trans ((add_le_add le_rfl (h d hd (hd1.trans h2.le))).trans hd1)) h2.not_ge
 
+/-- The image of `f + g` under `A` never takes the value `⊥`, under the condition of
+`ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_image_add`. With
+`ConvexAnalysis.ConvexFun.exists_eq_iInf_image_add` this says that `f + g` is bounded below on every
+fiber of `A`. -/
+theorem ConvexFun.bot_lt_iInf_image_add (hf : ConvexFun f)
+    (hlf : LowerSemicontinuous f) (hpf : IsProper f) (hg : IsPolyhedralFun g)
+    (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
+      recessionFunction f (-d) ≤ recessionFunction g d) (y : F) :
+    ⊥ < ⨅ (x) (_ : A x = y), f x + g x := by
+  by_cases hy : y ∈ range A
+  · obtain ⟨x₀, rfl⟩ := hy
+    have := FiniteDimensional.of_locallyCompactSpace ℝ (E := E)
+    have : IsClosed (LinearMap.ker A : Set E) := Submodule.isClosed_of_finiteDimensional _
+    simp_rw [fun x ↦ map_eq_iff_mkQ (A := A) x x₀]
+    exact bot_lt_aux hf hlf hpf hg (fun d hd ↦ h d (by simpa using hd)) _
+  · rw [iInf₂_eq_top.2 fun x hx ↦ absurd ⟨x, hx⟩ hy]
+    exact bot_lt_top
+
 /-- **The infimum over a fiber is attained**, more general than [R, Theorem 9.2][R]: under the
 condition of `ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_image_add`, the function `f + g` has
 a minimizer on `{x | A x = y}` for every `y` in the range of `A`. For the other `y` the fiber is
@@ -260,13 +306,13 @@ theorem ConvexFun.exists_eq_iInf_image_add (hf : ConvexFun f)
     (h : ∀ d, A d = 0 → recessionFunction f d + recessionFunction g d ≤ 0 →
       recessionFunction f (-d) ≤ recessionFunction g d) {y : F} (hy : y ∈ range A) :
     ∃ x, A x = y ∧ f x + g x = ⨅ (x) (_ : A x = y), f x + g x := by
-  have hc := isClosed_imageSet hf hlf hpf hg h
+  have hc := isClosed_fiber_of_mkQ (isClosed_imageSet_mkQ hf hlf hpf hg h) y
   have hbot := hf.bot_lt_iInf_image_add hlf hpf hg h y
   by_cases htop : ⨅ (x) (_ : A x = y), f x + g x = ⊤
   · obtain ⟨x, hx⟩ := hy
     exact ⟨x, hx, (top_le_iff.1 (htop.symm.trans_le (iInf₂_le x hx))).trans htop.symm⟩
   have hr := EReal.coe_toReal htop hbot.ne'
-  obtain ⟨x, hx, hxr⟩ := (iInf_le_coe_iff hc y _).1 hr.ge
+  obtain ⟨x, hx, hxr⟩ := (iInf_le_coe_iff hc _).1 hr.ge
   exact ⟨x, hx, (hxr.trans hr.le).antisymm (iInf₂_le x hx)⟩
 
 /-- **The recession function of an image is the image of the recession function**, more general than
@@ -279,19 +325,17 @@ theorem ConvexFun.recessionFunction_iInf_image_add (hf : ConvexFun f)
       recessionFunction f (-d) ≤ recessionFunction g d) (hx : ∃ x, f x + g x < ⊤) :
     recessionFunction (fun y ↦ ⨅ (x) (_ : A x = y), f x + g x) =
       fun z ↦ ⨅ (d) (_ : A d = z), recessionFunction f d + recessionFunction g d := by
-  have hc := isClosed_imageSet hf hlf hpf hg h
-  have hcv : Convex ℝ (imageSet f g A) := by
+  have hc := isClosed_imageSet_mkQ hf hlf hpf hg h
+  have hcv : Convex ℝ (imageSet f g (LinearMap.ker A).mkQ) := by
     rw [← image_sumMap hpf.ne_bot fun x ↦ (hg.bot_lt x).ne']
     exact ((isPolyhedralSet_snd hg).convex.inter (convex_fst hf)).linear_image _
-  have hp : IsProper fun y ↦ ⨅ (x) (_ : A x = y), f x + g x :=
-    ⟨hf.bot_lt_iInf_image_add hlf hpf hg h,
-      hx.elim fun x hx ↦
-        ⟨A x, (iInf₂_le (f := fun x' (_ : A x' = A x) ↦ f x' + g x') x rfl).trans_lt hx⟩⟩
-  have h1 := recessionCone_imageSet hf hlf hpf hg h hx
-  have hc' : IsClosed (imageSet (recessionFunction f) (recessionFunction g) A) :=
-    h1 ▸ Convex.isClosed_recessionCone hcv hc
+  have hc' : IsClosed (imageSet (recessionFunction f) (recessionFunction g)
+      (LinearMap.ker A).mkQ) := by
+    rw [← recessionCone_imageSet hf hlf hpf hg (fun d hd ↦ h d (by simpa using hd)) hx]
+    exact Convex.isClosed_recessionCone hcv hc
   refine epigraph_injective ?_
-  rw [hp.epigraph_recessionFunction, epigraph_eq hc, epigraph_eq hc', h1]
+  rw [epigraph_recessionFunction, epigraph_eq (isClosed_fiber_of_mkQ hc),
+    epigraph_eq (isClosed_fiber_of_mkQ hc'), recessionCone_imageSet hf hlf hpf hg h hx]
 
 end Main
 
@@ -300,16 +344,14 @@ end Main
 section Image
 
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E]
-  [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [ContinuousSMul ℝ F] [T2Space F] {f : E → EReal}
+  [AddCommGroup F] [Module ℝ F] {f : E → EReal}
 
 omit [NormedSpace ℝ E] [ProperSpace E] in
 private theorem recessionFunction_zero_fun (d : E) :
-    recessionFunction (fun _ : E ↦ (0 : EReal)) d = 0 := by
-  simp [recessionFunction]
+    recessionFunction (fun _ : E ↦ (0 : EReal)) d = 0 :=
+  recessionFunction_const 0 d
 
-omit [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] [T2Space F]
-  [ProperSpace E] in
+omit [ProperSpace E] in
 private theorem condition_zero {A : E →ₗ[ℝ] F}
     (h : ∀ d, A d = 0 → recessionFunction f d ≤ 0 → recessionFunction f (-d) ≤ 0) :
     ∀ d, A d = 0 → recessionFunction f d + recessionFunction (fun _ : E ↦ (0 : EReal)) d ≤ 0 →
@@ -321,10 +363,11 @@ private theorem isPolyhedralFun_zero : IsPolyhedralFun fun _ : E ↦ (0 : EReal)
   isPolyhedralFun_const 0
 
 /-- **The image of a proper lower semicontinuous convex function under a linear map is lower
-semicontinuous** [R, Theorem 9.2][R], if `rec f (-d) ≤ 0` for every `d` in the kernel with
+semicontinuous**, part of [R, Theorem 9.2][R], if `rec f (-d) ≤ 0` for every `d` in the kernel with
 `rec f d ≤ 0`. The space `E` is finite-dimensional; the target is any Hausdorff topological vector
 space. In particular the condition holds if `rec f d > 0` for all `d ≠ 0` in the kernel. -/
-theorem ConvexFun.lowerSemicontinuous_iInf_image (hf : ConvexFun f) (hlf : LowerSemicontinuous f)
+theorem ConvexFun.lowerSemicontinuous_iInf_image [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul ℝ F] [T2Space F] (hf : ConvexFun f) (hlf : LowerSemicontinuous f)
     (hpf : IsProper f) (A : E →ₗ[ℝ] F)
     (h : ∀ d, A d = 0 → recessionFunction f d ≤ 0 → recessionFunction f (-d) ≤ 0) :
     LowerSemicontinuous fun y ↦ ⨅ (x) (_ : A x = y), f x := by
@@ -391,25 +434,49 @@ theorem ConvexFun.lowerSemicontinuous_iInf_prodMk (hf : ConvexFun Φ)
   simpa only [LinearMap.snd_apply, iInf_snd_eq] using
     hf.lowerSemicontinuous_iInf_image hlf hpf (.snd ℝ E F) (condition_snd h)
 
-/-- Partial minimization preserves properness, special case of [R, Theorem 9.2][R], under the
-condition of `ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_prodMk`. -/
-theorem ConvexFun.isProper_iInf_prodMk (hf : ConvexFun Φ)
-    (hlf : LowerSemicontinuous Φ) (hpf : IsProper Φ)
-    (h : ∀ d, recessionFunction Φ (d, 0) ≤ 0 → recessionFunction Φ (-d, 0) ≤ 0) :
-    IsProper fun y ↦ ⨅ x, Φ (x, y) := by
-  simpa only [LinearMap.snd_apply, iInf_snd_eq] using
-    hf.isProper_iInf_image hlf hpf (.snd ℝ E F) (condition_snd h)
-
+omit [ProperSpace F] in
 /-- The infimum in a partial minimization is attained for every `y`, special case of
 [R, Theorem 9.2][R], under the condition of
-`ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_prodMk`. -/
+`ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_prodMk`. The space `F` may have any dimension. -/
 theorem ConvexFun.exists_eq_iInf_prodMk (hf : ConvexFun Φ)
     (hlf : LowerSemicontinuous Φ) (hpf : IsProper Φ)
     (h : ∀ d, recessionFunction Φ (d, 0) ≤ 0 → recessionFunction Φ (-d, 0) ≤ 0) (y : F) :
     ∃ x, Φ (x, y) = ⨅ x, Φ (x, y) := by
-  obtain ⟨⟨x, y'⟩, rfl : y' = y, hx⟩ := hf.exists_eq_iInf_image hlf hpf (.snd ℝ E F)
-    (condition_snd h) (y := y) ⟨(0, y), rfl⟩
-  exact ⟨x, hx.trans (iInf_snd_eq Φ _)⟩
+  by_cases hy : ∃ x₀, Φ (x₀, y) < ⊤
+  · obtain ⟨x₀, hx₀⟩ := hy
+    -- `Φ (·, y)` has the directions of recession of `Φ` in `E × {0}`
+    have hc : ConvexFun fun x ↦ Φ (x, y) := by
+      change Convex ℝ (epigraph _)
+      convert hf.affine_preimage (((LinearMap.inl ℝ E F).prodMap .id).toAffineMap
+        + AffineMap.const ℝ (E × ℝ) ((0, y), 0)) using 1
+      ext p
+      simp
+    have hl : LowerSemicontinuous fun x ↦ Φ (x, y) := hlf.comp (by fun_prop)
+    have hp : IsProper fun x ↦ Φ (x, y) := ⟨fun x ↦ hpf.bot_lt _, x₀, hx₀⟩
+    have hr : ∀ d, recessionFunction (fun x ↦ Φ (x, y)) d ≤ 0 ↔ recessionFunction Φ (d, 0) ≤ 0 :=
+      fun d ↦ by
+        rw [hc.recessionFunction_nonpos_iff hl hp (x := x₀) hx₀,
+          hf.recessionFunction_nonpos_iff hlf hpf (x := (x₀, y)) hx₀]
+        simp
+    obtain ⟨x, -, hx⟩ := hc.exists_eq_iInf_image hl hp (0 : E →ₗ[ℝ] ℝ)
+      (fun d _ hd ↦ (hr _).2 (h d ((hr d).1 hd))) (y := 0) ⟨0, rfl⟩
+    exact ⟨x, by simpa using hx⟩
+  · simp only [not_exists, not_lt, top_le_iff] at hy
+    exact ⟨0, by simp [hy]⟩
+
+omit [ProperSpace F] in
+/-- Partial minimization preserves properness, special case of [R, Theorem 9.2][R], under the
+condition of `ConvexAnalysis.ConvexFun.lowerSemicontinuous_iInf_prodMk`. The space `F` may have any
+dimension. -/
+theorem ConvexFun.isProper_iInf_prodMk (hf : ConvexFun Φ)
+    (hlf : LowerSemicontinuous Φ) (hpf : IsProper Φ)
+    (h : ∀ d, recessionFunction Φ (d, 0) ≤ 0 → recessionFunction Φ (-d, 0) ≤ 0) :
+    IsProper fun y ↦ ⨅ x, Φ (x, y) := by
+  refine ⟨fun y ↦ ?_, ?_⟩
+  · obtain ⟨x, hx⟩ := hf.exists_eq_iInf_prodMk hlf hpf h y
+    exact hx ▸ hpf.bot_lt _
+  · obtain ⟨⟨x, y⟩, hx⟩ := hpf.nonempty_effectiveDomain
+    exact ⟨y, (iInf_le (fun x ↦ Φ (x, y)) x).trans_lt hx⟩
 
 /-- The recession function of `y ↦ ⨅ x, Φ (x, y)` is `e ↦ ⨅ d, rec Φ (d, e)`, special case of
 [R, Theorem 9.2][R], under the condition of
@@ -479,9 +546,9 @@ variable [ProperSpace E]
 section Polyhedral
 
 /-- **The infimal convolution of a closed and a polyhedral convex function is lower
-semicontinuous**, sharper than [R, Corollary 9.2.1][R] for these two functions: if `rec f d + rec g
-(-d) ≤ 0`, only `rec f (-d) ≤ rec g (-d)` is asked, and nothing of `rec g d`. The condition of the
-book, `rec f (-d) + rec g d ≤ 0`, implies it, since `0 ≤ rec g d + rec g (-d)`. -/
+semicontinuous**, variant of [R, Corollary 9.2.1][R] for a closed and a polyhedral function: if
+`rec f d + rec g (-d) ≤ 0`, only `rec f (-d) ≤ rec g (-d)` is asked, and nothing of `rec g d`. The
+condition of the book, `rec f (-d) + rec g d ≤ 0`, implies it, since `0 ≤ rec g d + rec g (-d)`. -/
 theorem ConvexFun.lowerSemicontinuous_infimalConvolution_of_isPolyhedralFun (hf : ConvexFun f)
     (hlf : LowerSemicontinuous f) (hpf : IsProper f) (hg : IsPolyhedralFun g)
     (h : ∀ d, recessionFunction f d + recessionFunction g (-d) ≤ 0 →
@@ -684,9 +751,9 @@ omit [ProperSpace E] in
 private theorem sumLin_apply (z : ι → E) : sumLin ι E z = ∑ i, z i := by simp [sumLin]
 
 /-- **The infimal convolution of finitely many closed proper convex functions is lower
-semicontinuous** [R, Corollary 9.2.1][R], if for all `z` with sum `0` and `∑ i, rec (f i) (z i) ≤ 0`
-also `∑ i, rec (f i) (-z i) ≤ 0`. The index set may be empty: the function is then the indicator of
-`{0}`. -/
+semicontinuous**, part of [R, Corollary 9.2.1][R], if for all `z` with sum `0` and
+`∑ i, rec (f i) (z i) ≤ 0` also `∑ i, rec (f i) (-z i) ≤ 0`. The index set may be empty: the
+function is then the indicator of `{0}`. -/
 theorem lowerSemicontinuous_iInf_sum (hf : ∀ i, ConvexFun (f i))
     (hl : ∀ i, LowerSemicontinuous (f i)) (hp : ∀ i, IsProper (f i))
     (h : ∀ z : ι → E, ∑ i, z i = 0 → ∑ i, recessionFunction (f i) (z i) ≤ 0 →

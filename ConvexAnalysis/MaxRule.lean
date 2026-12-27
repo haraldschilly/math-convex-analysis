@@ -73,9 +73,9 @@ that touch at `0` (both active) give `∂(max) 0 = ℝ²`, but the hull is a lin
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Theorem 17.18 (the max formula) and Theorem 18.5 (the max
   rule, of Dubovitskii and Milyutin).
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 17.1
-  (Carathéodory's theorem) and 17.2, and Theorem 23.4 (the max formula). Section 23 has no rule
-  for the subdifferential of a maximum.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Corollary
+  9.8.2, Theorems 17.1 (Carathéodory's theorem) and 17.2, and Theorem 23.4 (the max formula).
+  Section 23 has no rule for the subdifferential of a maximum.
 
 ## Tags
 
@@ -179,9 +179,10 @@ theorem isCompact_convexJoin {s t : Set E} (hs : IsCompact s) (ht : IsCompact t)
   rw [h]
   exact (isCompact_Icc.prod (hs.prod ht)).image (by fun_prop)
 
-/-- The convex hull of the union of finitely many compact convex sets is compact, in any real
-topological vector space. By induction on the number of sets: the convex hull of `s ∪ t` is the
-convex join of the convex hulls (`convexHull_union`), and `isCompact_convexJoin`. -/
+/-- The convex hull of the union of finitely many compact convex sets is compact, more general than
+[R, Corollary 9.8.2][R]: here in any real topological vector space. By induction on the number of
+sets: the convex hull of `s ∪ t` is the convex join of the convex hulls (`convexHull_union`), and
+`isCompact_convexJoin`. -/
 theorem isCompact_convexHull_iUnion {ι : Type*} [Finite ι] {K : ι → Set E}
     (hK : ∀ i, IsCompact (K i)) (hKc : ∀ i, Convex ℝ (K i)) :
     IsCompact (convexHull ℝ (⋃ i, K i)) := by

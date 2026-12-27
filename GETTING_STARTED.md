@@ -149,6 +149,7 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
 |---|---|---|
 | a point solves a linear program `A x ≤ b`, `x ≥ 0` | `lp_le_isMaxOn_and_isMinOn_of_eq` | a feasible dual point with the same value; for `A x ≥ b` use `lp_ge_isMinOn_and_isMaxOn_of_eq`, for `A x = b` `lp_isMinOn_and_isMaxOn_of_eq` |
 | a linear program has a solution and a dual solution | `exists_lp_le_strong_duality`, `exists_lp_strong_duality` | feasible, and the objective is bounded |
+| a minimizer exists on an unbounded set | `ConvexOn.exists_isMinOn_of_isPolyhedralSet`, `ConvexOn.exists_isMinOn_of_isClosed` | finite dimension, and a condition on the directions of recession of the set; with a bounded sublevel set use `LowerSemicontinuousOn.exists_isMinOn_of_isBounded`, for `φ (L x)` with a linear `L` see `Examples/ExistenceOfSolutions.lean` |
 | a point solves a lasso problem | `isMinOn_lasso_iff` | the weight is `≥ 0`; an equivalence |
 | a point minimizes a convex function without constraints | `IsProper.zero_mem_subdifferential_iff`, `ConvexOn.isMinOn_of_hasGradientAt_eq_zero` | the first needs no convexity |
 | … on a convex set `C` | `ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientAt` | convex on `C`, a gradient at `x`; with a subgradient use `isMinOn_of_mem_subdifferential_neg_mem_normalCone` |

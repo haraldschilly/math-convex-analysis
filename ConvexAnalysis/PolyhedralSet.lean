@@ -721,9 +721,9 @@ theorem IsPolyhedralSet.recessionCone_add (hC : IsPolyhedralSet C) (hD : IsPolyh
 /-- **The recession cone of a projection** of a nonempty polyhedral set in a product `E × F` onto
 `F` is the projection of the recession cone, in every dimension. For a general linear map the target
 must have finite dimension in `ConvexAnalysis.IsPolyhedralSet.recessionCone_image`. -/
-theorem IsPolyhedralSet.recessionCone_image_snd [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-    {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-    [ContinuousSMul ℝ F] {C : Set (E × F)} (hC : IsPolyhedralSet C) (hne : C.Nonempty) :
+theorem IsPolyhedralSet.recessionCone_image_snd {F : Type*} [AddCommGroup F] [Module ℝ F]
+    [TopologicalSpace F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F] {C : Set (E × F)}
+    (hC : IsPolyhedralSet C) (hne : C.Nonempty) :
     recessionCone (Prod.snd '' C) = Prod.snd '' recessionCone C := by
   obtain ⟨m, q, hq, D, hD, rfl⟩ := hC.exists_surjective_eq_preimage
   -- `y` is in the projection iff `q (0, y) ∈ D + W`, where `W` is the range of `x ↦ q (x, 0)`

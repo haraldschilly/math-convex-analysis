@@ -330,13 +330,8 @@ theorem exists_neg_mem_subdifferential_valueFunction {f₀ : E → ℝ} {g : ι 
 /-- For `μ ≥ 0`, the Lagrangian `f₀ + ∑ μ i g i` of convex inequality constraints is convex. -/
 theorem ConvexOn.add_sum_mul {f₀ : E → ℝ} {g : ι → E → ℝ} {s : Set E} (hf₀ : ConvexOn ℝ s f₀)
     (hg : ∀ i, ConvexOn ℝ s (g i)) {μ : ι → ℝ} (hμ : ∀ i, 0 ≤ μ i) :
-    ConvexOn ℝ s fun y ↦ f₀ y + ∑ i, μ i * g i y := by
-  have : (fun y ↦ f₀ y + ∑ i, μ i * g i y) = f₀ + ∑ i, fun y ↦ μ i * g i y := by
-    funext y
-    simp [Finset.sum_apply]
-  rw [this]
-  exact hf₀.add (Finset.sum_induction _ (ConvexOn ℝ s) (fun _ _ h₁ h₂ ↦ h₁.add h₂)
-    (convexOn_const 0 hf₀.1) fun i _ ↦ by simpa [smul_eq_mul] using (hg i).smul (hμ i))
+    ConvexOn ℝ s fun y ↦ f₀ y + ∑ i, μ i * g i y :=
+  hf₀.add (convexOn_finsetSum hf₀.1 fun i _ ↦ (hg i).smul (hμ i))
 
 end Multipliers
 

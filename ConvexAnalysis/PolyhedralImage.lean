@@ -482,43 +482,30 @@ theorem IsPolyhedralFun.recessionFunction (hP : IsPolyhedralFun P)
     (hne : (effectiveDomain P).Nonempty) : IsPolyhedralFun (recessionFunction P) := by
   have hp : IsProper P := ⟨hP.bot_lt, hne⟩
   rw [isPolyhedralFun_iff_isPolyhedralSet_epigraph hp.bot_lt_recessionFunction,
-    hp.epigraph_recessionFunction]
+    epigraph_recessionFunction]
   exact hP.isPolyhedralSet_epigraph.recessionCone
 
 /-- **The recession function of the image of a polyhedral function** under a linear map is the image
 of the recession function. This is the conclusion of [R, Theorem 9.2][R], where the function is
 closed and convex and a condition on its recession directions takes the place of polyhedrality. The
-image is assumed to have one finite value. -/
+image may take the value `⊥`. -/
 theorem IsPolyhedralFun.recessionFunction_iInf_image [FiniteDimensional ℝ K]
-    (hP : IsPolyhedralFun P) (A : H →ₗ[ℝ] K) {y₀ : K} (hbot : ⨅ (x) (_ : A x = y₀), P x ≠ ⊥)
-    (htop : ⨅ (x) (_ : A x = y₀), P x ≠ ⊤) :
+    (hP : IsPolyhedralFun P) (A : H →ₗ[ℝ] K) (hne : (effectiveDomain P).Nonempty) :
     ConvexAnalysis.recessionFunction (fun y ↦ ⨅ (x) (_ : A x = y), P x) =
       fun z ↦ ⨅ (d) (_ : A d = z), ConvexAnalysis.recessionFunction P d := by
-  have hne : (effectiveDomain P).Nonempty := by
-    obtain ⟨x, hx⟩ := iInf_lt_iff.1 (lt_top_iff_ne_top.2 htop)
-    exact ⟨x, (iInf_lt_iff.1 hx).elim fun _ h ↦ h⟩
-  have hp : IsProper P := ⟨hP.bot_lt, hne⟩
-  have hp' : IsProper fun y ↦ ⨅ (x) (_ : A x = y), P x :=
-    ⟨(hP.iInf_image A hbot htop).bot_lt, y₀, lt_top_iff_ne_top.2 htop⟩
   refine epigraph_injective ?_
-  rw [hp'.epigraph_recessionFunction, epigraph_iInf_image hP.isPolyhedralSet_epigraph,
+  rw [epigraph_recessionFunction, epigraph_iInf_image hP.isPolyhedralSet_epigraph,
     epigraph_iInf_image (hP.recessionFunction hne).isPolyhedralSet_epigraph,
-    hp.epigraph_recessionFunction,
+    epigraph_recessionFunction,
     hP.isPolyhedralSet_epigraph.recessionCone_image (nonempty_epigraph hne)]
 
 /-- **The recession function of a partial minimum** of a polyhedral function is the partial minimum
-of the recession function, in every dimension. The partial minimum is assumed to have one finite
-value. For closed convex functions see `ConvexAnalysis.ConvexFun.recessionFunction_iInf_prodMk`. -/
+of the recession function, in every dimension; it may take the value `⊥`. For closed convex
+functions see `ConvexAnalysis.ConvexFun.recessionFunction_iInf_prodMk`. -/
 theorem IsPolyhedralFun.recessionFunction_iInf_prodMk {Φ : H × K → EReal} (hΦ : IsPolyhedralFun Φ)
-    {y₀ : K} (hbot : ⨅ x, Φ (x, y₀) ≠ ⊥) (htop : ⨅ x, Φ (x, y₀) ≠ ⊤) :
+    (hne : (effectiveDomain Φ).Nonempty) :
     ConvexAnalysis.recessionFunction (fun y ↦ ⨅ x, Φ (x, y)) =
       fun e ↦ ⨅ d, ConvexAnalysis.recessionFunction Φ (d, e) := by
-  have hne : (effectiveDomain Φ).Nonempty := by
-    obtain ⟨x, hx⟩ := iInf_lt_iff.1 (lt_top_iff_ne_top.2 htop)
-    exact ⟨_, hx⟩
-  have hp : IsProper Φ := ⟨hΦ.bot_lt, hne⟩
-  have hp' : IsProper fun y ↦ ⨅ x, Φ (x, y) :=
-    ⟨(hΦ.iInf_prodMk hbot htop).bot_lt, y₀, lt_top_iff_ne_top.2 htop⟩
   -- the epigraph is a projection of the epigraph of `Φ`, after moving the brackets
   set e : H × K × ℝ →L[ℝ] (H × K) × ℝ := ((ContinuousLinearMap.fst ℝ H (K × ℝ)).prod
     (.fst ℝ K ℝ ∘L .snd ℝ H (K × ℝ))).prod (.snd ℝ K ℝ ∘L .snd ℝ H (K × ℝ))
@@ -528,39 +515,27 @@ theorem IsPolyhedralFun.recessionFunction_iInf_prodMk {Φ : H × K → EReal} (h
     ext ⟨y, t⟩
     simp [e, iInf_prodMk_le_coe_iff hΨ]
   refine epigraph_injective ?_
-  rw [hp'.epigraph_recessionFunction, key hΦ.isPolyhedralSet_epigraph,
+  rw [epigraph_recessionFunction, key hΦ.isPolyhedralSet_epigraph,
     (hΦ.isPolyhedralSet_epigraph.preimage e).recessionCone_image_snd
       ((nonempty_epigraph hne).preimage he),
-    key (hΦ.recessionFunction hne).isPolyhedralSet_epigraph, hp.epigraph_recessionFunction]
+    key (hΦ.recessionFunction hne).isPolyhedralSet_epigraph, epigraph_recessionFunction]
   exact congrArg (Prod.snd '' ·)
     (recessionCone_preimage_of_surjective (q := (e : H × K × ℝ →ₗ[ℝ] (H × K) × ℝ)) he _)
 
 /-- **The recession function of the infimal convolution of two polyhedral functions** is the infimal
 convolution of the recession functions, in every dimension. This is the conclusion of
 [R, Corollary 9.2.1][R], where the functions are closed and convex, with a condition on their
-recession directions. The infimal convolution is assumed to have one finite value. -/
+recession directions. The infimal convolution may take the value `⊥`. -/
 theorem IsPolyhedralFun.recessionFunction_infimalConvolution (hf : IsPolyhedralFun f)
-    (hg : IsPolyhedralFun g) {x₀ : H} (hbot : ConvexAnalysis.infimalConvolution f g x₀ ≠ ⊥)
-    (htop : ConvexAnalysis.infimalConvolution f g x₀ ≠ ⊤) :
+    (hg : IsPolyhedralFun g) (hf' : (effectiveDomain f).Nonempty)
+    (hg' : (effectiveDomain g).Nonempty) :
     ConvexAnalysis.recessionFunction (ConvexAnalysis.infimalConvolution f g) =
       ConvexAnalysis.infimalConvolution (ConvexAnalysis.recessionFunction f)
         (ConvexAnalysis.recessionFunction g) := by
-  obtain ⟨y, hy : f y + g (x₀ - y) < ⊤⟩ := iInf_lt_iff.1 (lt_top_iff_ne_top.2 htop)
-  have hf' : (effectiveDomain f).Nonempty := ⟨y, lt_top_iff_ne_top.2 fun h : f y = ⊤ ↦ by
-    rw [h, EReal.top_add_of_ne_bot (hg.bot_lt _).ne'] at hy
-    exact lt_irrefl _ hy⟩
-  have hg' : (effectiveDomain g).Nonempty :=
-    ⟨x₀ - y, lt_top_iff_ne_top.2 fun h : g (x₀ - y) = ⊤ ↦ by
-      rw [h, EReal.add_top_of_ne_bot (hf.bot_lt _).ne'] at hy
-      exact lt_irrefl _ hy⟩
-  have hpf : IsProper f := ⟨hf.bot_lt, hf'⟩
-  have hpg : IsProper g := ⟨hg.bot_lt, hg'⟩
-  have hp : IsProper (ConvexAnalysis.infimalConvolution f g) :=
-    ⟨(hf.infimalConvolution hg hbot htop).bot_lt, x₀, lt_top_iff_ne_top.2 htop⟩
   refine epigraph_injective ?_
-  rw [hp.epigraph_recessionFunction, hf.epigraph_infimalConvolution hg,
+  rw [epigraph_recessionFunction, hf.epigraph_infimalConvolution hg,
     (hf.recessionFunction hf').epigraph_infimalConvolution (hg.recessionFunction hg'),
-    hpf.epigraph_recessionFunction, hpg.epigraph_recessionFunction,
+    epigraph_recessionFunction, epigraph_recessionFunction,
     hf.isPolyhedralSet_epigraph.recessionCone_add hg.isPolyhedralSet_epigraph
       (nonempty_epigraph hf') (nonempty_epigraph hg')]
 

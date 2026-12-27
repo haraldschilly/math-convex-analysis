@@ -30,7 +30,8 @@ Images:
   intersection of a polyhedral and a closed convex set is closed** if every
   `d ∈ rec P ∩ rec C` with `A d = 0` satisfies `-d ∈ rec C`, and
   `ConvexAnalysis.IsPolyhedralSet.recessionCone_image_inter`: its recession cone is
-  `A '' (rec P ∩ rec C)`. All other results of the file are derived from these two.
+  `A '' (rec P ∩ rec C)`. The other results on images, sums and convex hulls and the conditions for
+  strong separation are derived from these two.
 * `ConvexAnalysis.Convex.isClosed_image`, `ConvexAnalysis.Convex.recessionCone_image` and
   `ConvexAnalysis.Convex.closure_image`: the case of one set.
 
@@ -42,26 +43,33 @@ Sums and differences:
   (`ConvexAnalysis.recessionCone_sum`).
 
 Strong separation:
-* `ConvexAnalysis.exists_le_lt_le_of_isClosed_sub`: disjoint convex sets with a closed difference
-  are strongly separated, in every locally convex space;
+* `ConvexAnalysis.zero_notMem_closure_sub_iff_exists_le_lt_le`: **two convex sets are strongly
+  separated iff `0` is not in the closure of their difference**, in every locally convex space;
+  `ConvexAnalysis.exists_le_lt_le_of_isClosed_sub`: disjoint sets with a closed difference;
 * `ConvexAnalysis.IsPolyhedralSet.exists_le_lt_le_of_disjoint_of_isClosed` and
   `ConvexAnalysis.Convex.exists_le_lt_le_of_disjoint`: the conditions on the recession cones.
 
 Convex hulls of finite unions:
 * `ConvexAnalysis.closure_convexHull_iUnion_eq_iUnion` and
-  `ConvexAnalysis.recessionCone_closure_convexHull_iUnion`: the closure and its recession cone;
-* `ConvexAnalysis.isClosed_convexHull_iUnion_of_recessionCone_eq`: the hull is closed if all sets
-  have the same recession cone.
+  `ConvexAnalysis.recessionCone_closure_convexHull_iUnion`: the closure and its recession cone,
+  where polyhedral members are exempt from the condition;
+* `ConvexAnalysis.isClosed_convexHull_iUnion_of_recessionCone_eq` and
+  `ConvexAnalysis.recessionCone_convexHull_iUnion_of_recessionCone_eq`: if all sets have the same
+  recession cone, the hull is closed and has this recession cone. For compact sets see
+  `ConvexAnalysis.isCompact_convexHull_iUnion`.
+* `ConvexAnalysis.Convex.isClosed_homogenizationCone` and
+  `ConvexAnalysis.IsPolyhedralSet.homogenizationCone`: the cone over a closed convex set is closed,
+  and over a polyhedral set polyhedral; both in every dimension.
 
 ## Implementation notes
 
 **Proof.** If no common direction of recession other than `0` is sent to `0`, then the points of the
 set with values in a bounded set form a bounded set, and compactness gives the claim. In general let
 `K` be the lineality space of `C` and `q` the map to the quotient `E ⧸ K`. Then
-`C` is the preimage of a closed convex set `D` (`ConvexAnalysis.Convex.exists_eq_preimage_mkQ`), the
-image `Q` of `P` under `(A, q)` is polyhedral, and `A '' (P ∩ C)` is the projection of
-`Q ∩ (F × D)`, for which the first case applies. The polyhedral set `P` is not divided, only mapped;
-so nothing is needed about its lineality space.
+`C` is the preimage of the closed convex set `D = q '' C`
+(`ConvexAnalysis.Convex.preimage_mkQ_image_mkQ`), the image `Q` of `P` under `(A, q)` is polyhedral,
+and `A '' (P ∩ C)` is the projection of `Q ∩ (F × D)`, for which the first case applies. The
+polyhedral set `P` is not divided, only mapped; so nothing is needed about its lineality space.
 
 **The empty set.** The recession cone of `∅` is the whole space here, while [R, Section 8][R]
 defines it for nonempty sets only. The theorems on closedness hold for empty sets, those on
@@ -205,10 +213,12 @@ private theorem image_inter_aux (hP : IsPolyhedralSet P) (hC : Convex ℝ C) (hC
   -- divide by the lineality space `K` of `C`
   set K := Convex.linealitySpace hC
   have : IsClosed (K : Set E) := K.isClosed_of_finiteDimensional
-  obtain ⟨D, hD, hDc, hCD⟩ := Convex.exists_eq_preimage_mkQ hC hCc (K := K) le_rfl
-  have hrec : ∀ d, d ∈ recessionCone C ↔ K.mkQ d ∈ recessionCone D := fun d ↦ by
-    conv_lhs => rw [hCD, recessionCone_preimage_of_surjective K.mkQ_surjective]
-    rfl
+  set D := K.mkQ '' C
+  have hD : Convex ℝ D := hC.linear_image K.mkQ
+  have hDc : IsClosed D := Convex.isClosed_image_mkQ hC hCc le_rfl
+  have hCD : K.mkQ ⁻¹' D = C := Convex.preimage_mkQ_image_mkQ hC le_rfl
+  have hrec : ∀ d, d ∈ recessionCone C ↔ K.mkQ d ∈ recessionCone D := fun d ↦
+    (Convex.mkQ_mem_recessionCone_image_iff hC le_rfl).symm
   set Φ := A₀.prod K.mkQ
   have hΦP := hP.image Φ
   set M : Set ((Fin _ → ℝ) × (E ⧸ K)) := Φ '' P ∩ Prod.snd ⁻¹' D
@@ -228,7 +238,7 @@ private theorem image_inter_aux (hP : IsPolyhedralSet P) (hC : Convex ℝ C) (hC
       exact ⟨x, ⟨hx, (hS x).2 hx'⟩, rfl⟩
     · rintro ⟨x, ⟨hx, hx'⟩, rfl⟩
       exact ⟨Φ x, ⟨⟨x, hx, rfl⟩, (hS x).1 hx'⟩, rfl⟩
-  have hM1 : Prod.fst '' M = A₀ '' (P ∩ C) := hMim P C D fun x ↦ by rw [hCD]; rfl
+  have hM1 : Prod.fst '' M = A₀ '' (P ∩ C) := hMim P C D fun x ↦ by rw [← mem_preimage, hCD]
   have hMne : M.Nonempty := by
     rw [← image_nonempty (f := Prod.fst), hM1]
     exact hne.image _
@@ -493,6 +503,20 @@ theorem closure_sum_of_recessionCone (hC : ∀ i, Convex ℝ (C i))
 
 end Family
 
+omit [NormedSpace ℝ E] [ProperSpace E] in
+/-- The condition for two sets, as the condition for the family `cond b C D` over `Bool`. -/
+private theorem bool_condition (h : ∀ d ∈ recessionCone C, -d ∈ recessionCone D →
+      -d ∈ recessionCone C ∧ d ∈ recessionCone D) :
+    ∀ z : Bool → E, (∀ b, z b ∈ recessionCone (cond b C D)) → ∑ b, z b = 0 →
+      ∀ b ∉ (∅ : Set Bool), -z b ∈ recessionCone (cond b C D) := by
+  intro z hz h0 b _
+  rw [Fintype.sum_bool] at h0
+  have h1 : z false = -z true := eq_neg_of_add_eq_zero_right h0
+  have h2 := h (z true) (hz true) (h1 ▸ hz false)
+  cases b
+  · simpa [h1] using h2.2
+  · exact h2.1
+
 /-- **The sum of two closed convex sets is closed**, more general than [R, Corollary 9.1.2][R], if
 opposite directions of recession, `d ∈ rec C` and `-d ∈ rec D`, are lineality directions of both
 sets. The book asks that there are none except `0`. This is [R, Corollary 9.1.1][R] for two
@@ -501,13 +525,15 @@ theorem Convex.isClosed_add (hC : Convex ℝ C) (hCc : IsClosed C) (hD : Convex 
     (hDc : IsClosed D) (h : ∀ d ∈ recessionCone C, -d ∈ recessionCone D →
       -d ∈ recessionCone C ∧ d ∈ recessionCone D) : IsClosed (C + D) := by
   rw [show C + D = ∑ b : Bool, cond b C D by simp]
-  refine isClosed_sum_of_recessionCone (J := ∅) (by simp) (by simp [*]) fun z hz h0 b _ ↦ ?_
-  rw [Fintype.sum_bool] at h0
-  have h1 : z false = -z true := eq_neg_of_add_eq_zero_right h0
-  have h2 := h (z true) (hz true) (h1 ▸ hz false)
-  cases b
-  · simpa [h1] using h2.2
-  · exact h2.1
+  exact isClosed_sum_of_recessionCone (by simp) (by simp [*]) (bool_condition h)
+
+/-- The difference of two closed convex sets is closed, variant of [R, Corollary 9.1.1][R], if the
+common directions of recession are lineality directions of both sets. -/
+theorem Convex.isClosed_sub (hC : Convex ℝ C) (hCc : IsClosed C) (hD : Convex ℝ D)
+    (hDc : IsClosed D) (h : ∀ d ∈ recessionCone C, d ∈ recessionCone D →
+      -d ∈ recessionCone C ∧ -d ∈ recessionCone D) : IsClosed (C - D) := by
+  rw [sub_eq_add_neg]
+  exact Convex.isClosed_add hC hCc hD.neg hDc.neg (by simpa using h)
 
 /-- The recession cone of the sum of two nonempty closed convex sets is the sum of the recession
 cones, more general than [R, Corollary 9.1.2][R], under the condition of
@@ -517,15 +543,8 @@ theorem Convex.recessionCone_add (hC : Convex ℝ C) (hCc : IsClosed C) (hD : Co
     (h : ∀ d ∈ recessionCone C, -d ∈ recessionCone D →
       -d ∈ recessionCone C ∧ d ∈ recessionCone D) :
     recessionCone (C + D) = recessionCone C + recessionCone D := by
-  have := recessionCone_sum (C := fun b : Bool ↦ cond b C D) (J := ∅) (by simp) (by simp [*])
-    (by simp [*]) fun z hz h0 b _ ↦ ?_
-  · simpa using this
-  rw [Fintype.sum_bool] at h0
-  have h1 : z false = -z true := eq_neg_of_add_eq_zero_right h0
-  have h2 := h (z true) (hz true) (h1 ▸ hz false)
-  cases b
-  · simpa [h1] using h2.2
-  · exact h2.1
+  simpa using recessionCone_sum (C := fun b : Bool ↦ cond b C D) (by simp) (by simp [*])
+    (by simp [*]) (bool_condition h)
 
 end Sum
 
@@ -533,32 +552,56 @@ end Sum
 
 section Separation
 
+/-- **Two convex sets are strongly separated by a continuous linear functional iff `0` is not in the
+closure of their difference**, more general than [R, Theorem 11.4][R]: here in every locally convex
+space, and the sets may be empty. In a normed space `0 ∉ closure (C - D)` means that the distance of
+the sets is positive. -/
+theorem zero_notMem_closure_sub_iff_exists_le_lt_le {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
+    {C D : Set E} (hC : Convex ℝ C) (hD : Convex ℝ D) :
+    (0 : E) ∉ closure (C - D) ↔
+      ∃ (w : E →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ C, w x ≤ γ) ∧ ∀ x ∈ D, δ ≤ w x := by
+  constructor
+  · intro h
+    rcases C.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
+    · exact ⟨0, -1, 0, by norm_num, by simp, by simp⟩
+    rcases D.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
+    · exact ⟨0, 0, 1, by norm_num, by simp, by simp⟩
+    obtain ⟨w, u, h1, h2⟩ := geometric_hahn_banach_closed_point (hC.sub hD).closure
+      isClosed_closure h
+    rw [map_zero] at h2
+    have h3 : ∀ x ∈ C, ∀ y ∈ D, w x < u + w y := fun x hx y hy ↦ by
+      have := h1 _ (subset_closure (sub_mem_sub hx hy))
+      rw [map_sub] at this
+      linarith
+    have hne : (w '' C).Nonempty := ⟨_, mem_image_of_mem w hx₀⟩
+    have hle : ∀ y ∈ D, sSup (w '' C) ≤ u + w y := fun y hy ↦
+      csSup_le hne (by rintro _ ⟨x, hx, rfl⟩; exact (h3 x hx y hy).le)
+    refine ⟨w, sSup (w '' C), sSup (w '' C) - u, by linarith, fun x hx ↦
+      le_csSup ⟨u + w y₀, ?_⟩ (mem_image_of_mem w hx), fun y hy ↦ by linarith [hle y hy]⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact (h3 x hx y₀ hy₀).le
+  · rintro ⟨w, γ, δ, hγδ, h1, h2⟩ h0
+    have h : closure (C - D) ⊆ {x | w x ≤ γ - δ} :=
+      closure_minimal (by
+        rintro _ ⟨x, hx, y, hy, rfl⟩
+        simpa using sub_le_sub (h1 x hx) (h2 y hy)) (isClosed_le w.continuous continuous_const)
+    have : w 0 ≤ γ - δ := h h0
+    rw [map_zero] at this
+    linarith
+
 /-- **Strong separation**: two disjoint convex sets with a closed difference are strongly separated
-by a continuous linear functional, special case of [R, Theorem 11.4][R] in a locally convex space:
-there the difference only has to keep away from `0`. The sets may be empty. -/
+by a continuous linear functional; the case of
+`ConvexAnalysis.zero_notMem_closure_sub_iff_exists_le_lt_le` that the conditions on the recession
+cones lead to. The sets may be empty. -/
 theorem exists_le_lt_le_of_isClosed_sub {E : Type*} [AddCommGroup E] [Module ℝ E]
     [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [LocallyConvexSpace ℝ E]
     {C D : Set E} (hC : Convex ℝ C) (hD : Convex ℝ D) (hcl : IsClosed (C - D))
     (h : Disjoint C D) :
     ∃ (w : E →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ C, w x ≤ γ) ∧ ∀ x ∈ D, δ ≤ w x := by
-  rcases C.eq_empty_or_nonempty with rfl | ⟨x₀, hx₀⟩
-  · exact ⟨0, -1, 0, by norm_num, by simp, by simp⟩
-  rcases D.eq_empty_or_nonempty with rfl | ⟨y₀, hy₀⟩
-  · exact ⟨0, 0, 1, by norm_num, by simp, by simp⟩
-  obtain ⟨w, u, h1, h2⟩ := geometric_hahn_banach_closed_point (hC.sub hD) hcl (x := 0)
-    fun ⟨x, hx, y, hy, hxy⟩ ↦ h.le_bot ⟨hx, sub_eq_zero.1 hxy ▸ hy⟩
-  rw [map_zero] at h2
-  have h3 : ∀ x ∈ C, ∀ y ∈ D, w x < u + w y := fun x hx y hy ↦ by
-    have := h1 _ (sub_mem_sub hx hy)
-    rw [map_sub] at this
-    linarith
-  have hne : (w '' C).Nonempty := ⟨_, mem_image_of_mem w hx₀⟩
-  have hle : ∀ y ∈ D, sSup (w '' C) ≤ u + w y := fun y hy ↦
-    csSup_le hne (by rintro _ ⟨x, hx, rfl⟩; exact (h3 x hx y hy).le)
-  refine ⟨w, sSup (w '' C), sSup (w '' C) - u, by linarith, fun x hx ↦
-    le_csSup ⟨u + w y₀, ?_⟩ (mem_image_of_mem w hx), fun y hy ↦ by linarith [hle y hy]⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact (h3 x hx y₀ hy₀).le
+  refine (zero_notMem_closure_sub_iff_exists_le_lt_le hC hD).1 ?_
+  rw [hcl.closure_eq]
+  exact fun ⟨x, hx, y, hy, hxy⟩ ↦ h.le_bot ⟨hx, sub_eq_zero.1 hxy ▸ hy⟩
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] {P C D : Set E}
 
@@ -580,10 +623,8 @@ theorem Convex.exists_le_lt_le_of_disjoint (hC : Convex ℝ C) (hCc : IsClosed C
     (hD : Convex ℝ D) (hDc : IsClosed D) (hd : Disjoint C D)
     (h : ∀ d ∈ recessionCone C, d ∈ recessionCone D →
       -d ∈ recessionCone C ∧ -d ∈ recessionCone D) :
-    ∃ (w : E →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ C, w x ≤ γ) ∧ ∀ x ∈ D, δ ≤ w x := by
-  refine exists_le_lt_le_of_isClosed_sub hC hD ?_ hd
-  rw [sub_eq_add_neg]
-  exact Convex.isClosed_add hC hCc hD.neg hDc.neg (by simpa using h)
+    ∃ (w : E →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ C, w x ≤ γ) ∧ ∀ x ∈ D, δ ≤ w x :=
+  exists_le_lt_le_of_isClosed_sub hC hD (Convex.isClosed_sub hC hCc hD hDc h) hd
 
 end Separation
 
@@ -593,11 +634,12 @@ section Homogenization
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {C : Set E}
 
-/-- The cone over `{1} × C` with its limits: the pairs `(t, x)` with `t ≥ 0` and
-`x ∈ t C + rec C`, for a nonempty convex set `C`. For `t > 0` this is `x ∈ t C`, for `t = 0` it is
-`x ∈ rec C`. For closed `C` the cone is closed
-(`ConvexAnalysis.Convex.isClosed_homogenizationCone`), so that it is the closure of the cone
-generated by `{1} × C` [R, Theorem 8.2][R]. -/
+/-- The cone of the pairs `(t, x)` with `t ≥ 0` and `x ∈ t C + rec C`, for a nonempty convex set
+`C`, in the sense of [R, Theorem 8.2][R]. For `t > 0` this is `x ∈ t C`, for `t = 0` it is
+`x ∈ rec C`; so the cone generated by `{1} × C` is completed by the directions of recession. For
+closed `C` the cone is closed (`ConvexAnalysis.Convex.isClosed_homogenizationCone`). In the book it
+is then the closure of the cone generated by `{1} × C`; that this cone is dense is not stated here.
+-/
 noncomputable def Convex.homogenizationCone (hC : Convex ℝ C) (hne : C.Nonempty) :
     PointedCone ℝ (ℝ × E) where
   carrier := {p | 0 ≤ p.1 ∧ p.2 ∈ p.1 • C + recessionCone C}
@@ -669,24 +711,54 @@ theorem Convex.isClosed_homogenizationCone [TopologicalSpace E] [IsTopologicalAd
   have : 0 ≤ s.1 * max p.1 0 := mul_nonneg s.2 (le_max_right _ _)
   positivity
 
+/-- The cone over a nonempty polyhedral set is polyhedral, in every dimension: for
+`C = {x | ∀ j, c j x ≤ d j}` it consists of the `(t, x)` with `t ≥ 0` and `c j x ≤ d j t` for all
+`j`. -/
+theorem IsPolyhedralSet.homogenizationCone [TopologicalSpace E] (hC : IsPolyhedralSet C)
+    (hne : C.Nonempty) :
+    IsPolyhedralSet (Convex.homogenizationCone hC.convex hne : Set (ℝ × E)) := by
+  have hcv := hC.convex
+  change IsPolyhedralSet (Convex.homogenizationCone hcv hne : Set (ℝ × E))
+  obtain ⟨n, c, d, rfl⟩ := hC
+  convert (isPolyhedralSet_setOf_le (-ContinuousLinearMap.fst ℝ ℝ E) 0).inter
+    (isPolyhedralSet_setOf_forall_le
+      (fun j ↦ c j ∘L .snd ℝ ℝ E - d j • ContinuousLinearMap.fst ℝ ℝ E) 0) using 1
+  ext ⟨t, x⟩
+  have hr := recessionCone_setOf_forall_le (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) d hne
+  simp only [ContinuousLinearMap.coe_coe] at hr
+  suffices h : 0 ≤ t ∧ x ∈ t • {x | ∀ j, c j x ≤ d j} + {v | ∀ j, c j v ≤ 0} ↔
+      0 ≤ t ∧ ∀ j, c j x ≤ d j * t by
+    simpa [Convex.mem_homogenizationCone, hr] using h
+  refine and_congr_right fun ht ↦ ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨_, ⟨y, hy, rfl⟩, r, hr, rfl⟩ j
+    have h1 := mul_le_mul_of_nonneg_left (hy j) ht
+    have h2 : c j r ≤ 0 := hr j
+    simp only [map_add, map_smul, smul_eq_mul]
+    linarith
+  · rcases ht.eq_or_lt with rfl | ht
+    · exact ⟨0, by simp [zero_smul_set hne], x, fun j ↦ by simpa using h j, zero_add x⟩
+    · refine ⟨x, (mem_smul_set_iff_inv_smul_mem₀ ht.ne' _ _).2 fun j ↦ ?_, 0, by simp, add_zero x⟩
+      rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ ht, mul_comm t]
+      exact h j
+
 end Homogenization
 
 section ConvexHull
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [ProperSpace E] {ι : Type*}
-  [Fintype ι] {C : ι → Set E}
+  [Fintype ι] {C : ι → Set E} {J : Set ι}
 
 /-- For nonempty closed convex sets as in `closure_convexHull_iUnion_eq_iUnion`, the sum of the
 cones over the sets is closed, with the direction of recession `(0, d)` for `d ∈ Σ rec C i`. -/
-private theorem isClosed_sum_homogenizationCone (hC : ∀ i, Convex ℝ (C i))
-    (hCc : ∀ i, IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
+private theorem isClosed_sum_homogenizationCone (hJ : ∀ i ∈ J, IsPolyhedralSet (C i))
+    (hC : ∀ i, Convex ℝ (C i)) (hCc : ∀ i, IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
     (h : ∀ z : ι → E, (∀ i, z i ∈ recessionCone (C i)) → ∑ i, z i = 0 →
-      ∀ i, -z i ∈ recessionCone (C i)) :
+      ∀ i ∉ J, -z i ∈ recessionCone (C i)) :
     IsClosed (∑ i, (Convex.homogenizationCone (hC i) (hne i) : Set (ℝ × E))) := by
-  refine isClosed_sum_of_recessionCone (J := ∅) (by simp) (fun i _ ↦
+  refine isClosed_sum_of_recessionCone (fun i hi ↦ (hJ i hi).homogenizationCone (hne i)) (fun i _ ↦
     ⟨PointedCone.convex _, Convex.isClosed_homogenizationCone (hC i) (hCc i) (hne i)⟩) ?_
   simp only [recessionCone_pointedCone, SetLike.mem_coe]
-  intro z hz h0 i _
+  intro z hz h0 i hi
   have h1 : ∀ i, (z i).1 = 0 := by
     have := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ (hz i).1).1
       (by simpa [Prod.fst_sum] using congrArg Prod.fst h0)
@@ -695,7 +767,14 @@ private theorem isClosed_sum_homogenizationCone (hC : ∀ i, Convex ℝ (C i))
     simpa [h1, zero_smul_set (hne i)] using (hz i).2
   refine ⟨by simp [h1], ?_⟩
   simpa [h1, zero_smul_set (hne i)] using
-    h (fun i ↦ (z i).2) h2 (by simpa [Prod.snd_sum] using congrArg Prod.snd h0) i
+    h (fun i ↦ (z i).2) h2 (by simpa [Prod.snd_sum] using congrArg Prod.snd h0) i hi
+
+omit [ProperSpace E] [Fintype ι] in
+private theorem convex_and_isClosed (hC : ∀ i ∈ J, IsPolyhedralSet (C i))
+    (hC' : ∀ i ∉ J, Convex ℝ (C i) ∧ IsClosed (C i)) (i : ι) : Convex ℝ (C i) ∧ IsClosed (C i) := by
+  by_cases hi : i ∈ J
+  · exact ⟨(hC i hi).convex, (hC i hi).isClosed⟩
+  · exact hC' i hi
 
 omit [ProperSpace E] in
 private theorem one_mem_sum_iff (hC : ∀ i, Convex ℝ (C i)) (hne : ∀ i, (C i).Nonempty) (x : E) :
@@ -726,19 +805,23 @@ private theorem sum_mem_recessionCone {D : Set E} {s : Finset ι} {r : ι → E}
   Finset.sum_induction _ (· ∈ recessionCone D) (fun _ _ ↦ add_mem_recessionCone)
     (zero_mem_recessionCone D) hr
 
-/-- **The closed convex hull of a finite union** [R, Theorem 9.8][R]: for nonempty closed convex
-sets `C i`, such that directions of recession with sum `0` are lineality directions, the closure of
-the convex hull of the union consists of the sums `∑ i, (t i • C i + rec (C i))` with convex weights
-`t`. For `t i > 0` the term is `t i • C i`, for `t i = 0` it is `rec (C i)`. -/
-theorem closure_convexHull_iUnion_eq_iUnion (hC : ∀ i, Convex ℝ (C i))
-    (hCc : ∀ i, IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
+/-- **The closed convex hull of a finite union**, more general than [R, Theorem 9.8][R]: let the
+`C i` be nonempty closed convex sets, polyhedral for `i ∈ J`, such that directions of recession
+`z i` of `C i` with sum `0` are lineality directions of `C i` for `i ∉ J`. Then the closure of the
+convex hull of the union consists of the sums `∑ i, (t i • C i + rec (C i))` with convex weights
+`t`. For `t i > 0` the term is `t i • C i`, for `t i = 0` it is `rec (C i)`. With `J = ∅` it is the
+result of the book. -/
+theorem closure_convexHull_iUnion_eq_iUnion (hC : ∀ i ∈ J, IsPolyhedralSet (C i))
+    (hC' : ∀ i ∉ J, Convex ℝ (C i) ∧ IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
     (h : ∀ z : ι → E, (∀ i, z i ∈ recessionCone (C i)) → ∑ i, z i = 0 →
-      ∀ i, -z i ∈ recessionCone (C i)) :
+      ∀ i ∉ J, -z i ∈ recessionCone (C i)) :
     closure (convexHull ℝ (⋃ i, C i)) =
       ⋃ (t : ι → ℝ) (_ : (∀ i, 0 ≤ t i) ∧ ∑ i, t i = 1),
         ∑ i, (t i • C i + recessionCone (C i)) := by
   classical
-  have hcl := isClosed_sum_homogenizationCone hC hCc hne h
+  have hcc := convex_and_isClosed hC hC'
+  have hcl := isClosed_sum_homogenizationCone hC (fun i ↦ (hcc i).1) (fun i ↦ (hcc i).2) hne h
+  replace hC := fun i ↦ (hcc i).1
   refine Subset.antisymm ?_ ?_
   · have e : (⋃ (t : ι → ℝ) (_ : (∀ i, 0 ≤ t i) ∧ ∑ i, t i = 1),
         ∑ i, (t i • C i + recessionCone (C i))) =
@@ -769,22 +852,25 @@ theorem closure_convexHull_iUnion_eq_iUnion (hC : ∀ i, Convex ℝ (C i))
         subset_convexHull ℝ _ (mem_iUnion_of_mem i (hc i))))
 
 /-- The recession cone of the closed convex hull of a finite union is the sum of the recession
-cones, part of [R, Theorem 9.8][R], under the condition of
+cones, more general than [R, Theorem 9.8][R] in the same way as
 `ConvexAnalysis.closure_convexHull_iUnion_eq_iUnion`. -/
-theorem recessionCone_closure_convexHull_iUnion [Nonempty ι] (hC : ∀ i, Convex ℝ (C i))
-    (hCc : ∀ i, IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
+theorem recessionCone_closure_convexHull_iUnion [Nonempty ι] (hC : ∀ i ∈ J, IsPolyhedralSet (C i))
+    (hC' : ∀ i ∉ J, Convex ℝ (C i) ∧ IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
     (h : ∀ z : ι → E, (∀ i, z i ∈ recessionCone (C i)) → ∑ i, z i = 0 →
-      ∀ i, -z i ∈ recessionCone (C i)) :
+      ∀ i ∉ J, -z i ∈ recessionCone (C i)) :
     recessionCone (closure (convexHull ℝ (⋃ i, C i))) = ∑ i, recessionCone (C i) := by
   classical
-  have hcl := isClosed_sum_homogenizationCone hC hCc hne h
+  have hcc := convex_and_isClosed hC hC'
+  have hcl := isClosed_sum_homogenizationCone hC (fun i ↦ (hcc i).1) (fun i ↦ (hcc i).2) hne h
+  have h5 := closure_convexHull_iUnion_eq_iUnion hC hC' hne h
+  replace hC := fun i ↦ (hcc i).1
   refine Subset.antisymm (fun d hd ↦ ?_) fun d hd ↦ ?_
   · obtain ⟨x, hx⟩ := hne (Classical.arbitrary ι)
     have hx' := subset_closure (subset_convexHull ℝ _ (mem_iUnion_of_mem _ hx))
     have h1 : ∀ n : ℕ, ((n + 1 : ℝ)⁻¹, (n + 1 : ℝ)⁻¹ • x + d) ∈
         ∑ i, (Convex.homogenizationCone (hC i) (hne i) : Set (ℝ × E)) := fun n ↦ by
       have h2 := nsmul_mem_recessionCone hd (n + 1) x hx'
-      rw [closure_convexHull_iUnion_eq_iUnion hC hCc hne h, ← one_mem_sum_iff hC hne,
+      rw [h5, ← one_mem_sum_iff hC hne,
         mem_fintype_sum] at h2
       obtain ⟨g, hg, hgx⟩ := h2
       have hn : ((n : ℝ) + 1) ≠ 0 := n.cast_add_one_ne_zero
@@ -810,54 +896,92 @@ theorem recessionCone_closure_convexHull_iUnion [Nonempty ι] (hC : ∀ i, Conve
   · obtain ⟨r, hr, rfl⟩ := (mem_fintype_sum _ _).1 hd
     exact sum_mem_recessionCone fun i _ ↦ recessionCone_subset_closure hne hC i (hr i)
 
+omit [NormedSpace ℝ E] [ProperSpace E] in
+private theorem neg_mem_of_sum_eq_zero {K : Set E} (hK : ∀ i, recessionCone (C i) = K) (z : ι → E)
+    (hz : ∀ i, z i ∈ recessionCone (C i)) (h0 : ∑ i, z i = 0) :
+    ∀ i ∉ (∅ : Set ι), -z i ∈ recessionCone (C i) := fun i _ ↦ by
+  classical
+  have h1 : -z i = ∑ k ∈ Finset.univ.erase i, z k := by
+    rw [neg_eq_iff_add_eq_zero, Finset.add_sum_erase _ _ (Finset.mem_univ i), h0]
+  rw [h1]
+  exact sum_mem_recessionCone fun k _ ↦ hK i ▸ hK k ▸ hz k
+
 private theorem isClosed_convexHull_aux {K : Set E} (hC : ∀ i, Convex ℝ (C i))
     (hCc : ∀ i, IsClosed (C i)) (hne : ∀ i, (C i).Nonempty)
     (hK : ∀ i, recessionCone (C i) = K) : IsClosed (convexHull ℝ (⋃ i, C i)) := by
   classical
   refine isClosed_of_closure_subset ?_
-  rw [closure_convexHull_iUnion_eq_iUnion hC hCc hne fun z hz h0 i ↦ ?_]
-  · simp only [iUnion_subset_iff]
-    rintro t ht x hx
-    obtain ⟨g, hg, rfl⟩ := (mem_fintype_sum _ _).1 hx
-    choose y hy r hr hyr using hg
-    choose c hc hcy using hy
-    -- the directions of recession are absorbed by one set with a positive weight
-    obtain ⟨j, hj⟩ : ∃ j, 0 < t j := by
-      by_contra! h
-      have := Finset.sum_nonpos fun i (_ : i ∈ Finset.univ) ↦ h i
-      linarith [ht.2]
-    have hr' : (t j)⁻¹ • ∑ i, r i ∈ recessionCone (C j) :=
-      Convex.smul_mem_recessionCone (hC j)
-        (sum_mem_recessionCone fun i _ ↦ hK j ▸ hK i ▸ hr i) (inv_nonneg.2 hj.le)
-    have e : ∑ i, g i = ∑ i, t i • (c i + if i = j then (t j)⁻¹ • ∑ i, r i else 0) := by
-      simp_rw [← hyr, ← hcy, smul_add, Finset.sum_add_distrib]
-      simp [hj.ne']
-    rw [e]
-    refine (convex_convexHull ℝ _).sum_mem (fun i _ ↦ ht.1 i) ht.2 fun i _ ↦
-      subset_convexHull ℝ _ (mem_iUnion_of_mem i ?_)
-    split_ifs with hi
-    · subst hi
-      exact hr' _ (hc i)
-    · simpa using hc i
-  · have h1 : -z i = ∑ k ∈ Finset.univ.erase i, z k := by
-      rw [neg_eq_iff_add_eq_zero, Finset.add_sum_erase _ _ (Finset.mem_univ i), h0]
-    rw [h1]
-    exact sum_mem_recessionCone fun k _ ↦ hK i ▸ hK k ▸ hz k
+  rw [closure_convexHull_iUnion_eq_iUnion (by simp) (fun i _ ↦ ⟨hC i, hCc i⟩) hne
+    (neg_mem_of_sum_eq_zero hK)]
+  simp only [iUnion_subset_iff]
+  rintro t ht x hx
+  obtain ⟨g, hg, rfl⟩ := (mem_fintype_sum _ _).1 hx
+  choose y hy r hr hyr using hg
+  choose c hc hcy using hy
+  -- the directions of recession are absorbed by one set with a positive weight
+  obtain ⟨j, hj⟩ : ∃ j, 0 < t j := by
+    by_contra! h
+    have := Finset.sum_nonpos fun i (_ : i ∈ Finset.univ) ↦ h i
+    linarith [ht.2]
+  have hr' : (t j)⁻¹ • ∑ i, r i ∈ recessionCone (C j) :=
+    Convex.smul_mem_recessionCone (hC j)
+      (sum_mem_recessionCone fun i _ ↦ hK j ▸ hK i ▸ hr i) (inv_nonneg.2 hj.le)
+  have e : ∑ i, g i = ∑ i, t i • (c i + if i = j then (t j)⁻¹ • ∑ i, r i else 0) := by
+    simp_rw [← hyr, ← hcy, smul_add, Finset.sum_add_distrib]
+    simp [hj.ne']
+  rw [e]
+  refine (convex_convexHull ℝ _).sum_mem (fun i _ ↦ ht.1 i) ht.2 fun i _ ↦
+    subset_convexHull ℝ _ (mem_iUnion_of_mem i ?_)
+  split_ifs with hi
+  · subst hi
+    exact hr' _ (hc i)
+  · simpa using hc i
+
+private theorem iUnion_eq_iUnion_nonempty {α ι : Type*} (C : ι → Set α) :
+    ⋃ i, C i = ⋃ i : {i // (C i).Nonempty}, C i := by
+  ext x
+  simp only [mem_iUnion, Subtype.exists, exists_prop]
+  exact exists_congr fun i ↦ ⟨fun h ↦ ⟨⟨x, h⟩, h⟩, fun h ↦ h.2⟩
 
 /-- **The convex hull of a finite union of closed convex sets with the same recession cone is
-closed** [R, Corollary 9.8.1][R]. Empty sets are allowed. In particular this holds for compact
-convex sets ([R, Corollary 9.8.2][R]). -/
+closed**, part of [R, Corollary 9.8.1][R]. Empty sets are allowed. The recession cone is in
+`ConvexAnalysis.recessionCone_convexHull_iUnion_of_recessionCone_eq`. For compact convex sets the
+hull is compact, in every topological vector space
+(`ConvexAnalysis.isCompact_convexHull_iUnion`). -/
 theorem isClosed_convexHull_iUnion_of_recessionCone_eq {ι : Type*} [Finite ι] {C : ι → Set E}
     {K : Set E} (hC : ∀ i, Convex ℝ (C i)) (hCc : ∀ i, IsClosed (C i))
     (hK : ∀ i, (C i).Nonempty → recessionCone (C i) = K) :
     IsClosed (convexHull ℝ (⋃ i, C i)) := by
   have := Fintype.ofFinite {i // (C i).Nonempty}
-  have e : ⋃ i, C i = ⋃ i : {i // (C i).Nonempty}, C i := by
-    ext x
-    simp only [mem_iUnion, Subtype.exists, exists_prop]
-    exact exists_congr fun i ↦ ⟨fun h ↦ ⟨⟨x, h⟩, h⟩, fun h ↦ h.2⟩
-  rw [e]
+  rw [iUnion_eq_iUnion_nonempty]
   exact isClosed_convexHull_aux (fun i ↦ hC i) (fun i ↦ hCc i) (fun i ↦ i.2) fun i ↦ hK i i.2
+
+/-- **The convex hull of a finite union of closed convex sets with the same recession cone `K` has
+the recession cone `K`**, part of [R, Corollary 9.8.1][R]. Empty sets are allowed, but not all sets
+may be empty. -/
+theorem recessionCone_convexHull_iUnion_of_recessionCone_eq {ι : Type*} [Finite ι] {C : ι → Set E}
+    {K : Set E} (hC : ∀ i, Convex ℝ (C i)) (hCc : ∀ i, IsClosed (C i))
+    (hK : ∀ i, (C i).Nonempty → recessionCone (C i) = K) (hne : ∃ i, (C i).Nonempty) :
+    recessionCone (convexHull ℝ (⋃ i, C i)) = K := by
+  classical
+  have := Fintype.ofFinite {i // (C i).Nonempty}
+  obtain ⟨j, hj⟩ := hne
+  have : Nonempty {i // (C i).Nonempty} := ⟨⟨j, hj⟩⟩
+  have hK' : ∀ i : {i // (C i).Nonempty}, recessionCone (C i) = K := fun i ↦ hK i i.2
+  rw [← (isClosed_convexHull_iUnion_of_recessionCone_eq hC hCc hK).closure_eq,
+    iUnion_eq_iUnion_nonempty, recessionCone_closure_convexHull_iUnion
+      (C := fun i : {i // (C i).Nonempty} ↦ C i) (J := ∅) (by simp)
+      (fun i _ ↦ ⟨hC i, hCc i⟩) (fun i ↦ i.2) (neg_mem_of_sum_eq_zero hK')]
+  refine Subset.antisymm (fun d hd ↦ ?_) fun d hd ↦ ?_
+  · obtain ⟨r, hr, rfl⟩ := (mem_fintype_sum _ _).1 hd
+    rw [← hK j hj]
+    exact sum_mem_recessionCone fun i _ ↦ (hK j hj).symm ▸ hK' i ▸ hr i
+  · refine (mem_fintype_sum _ _).2 ⟨Pi.single ⟨j, hj⟩ d, fun i ↦ ?_, by simp⟩
+    rcases eq_or_ne i ⟨j, hj⟩ with rfl | hi
+    · rw [Pi.single_eq_same]
+      exact (hK j hj).symm ▸ hd
+    · rw [Pi.single_eq_of_ne hi]
+      exact zero_mem_recessionCone _
 
 end ConvexHull
 

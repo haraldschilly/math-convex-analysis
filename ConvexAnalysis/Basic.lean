@@ -512,6 +512,14 @@ theorem ConvexFun.sum {ι : Type*} {s : Finset ι} {f : ι → E → EReal}
     (fun _ _ hφ hψ ↦ ⟨hφ.1.add hψ.1 hφ.2, fun x ↦ EReal.bot_lt_add_iff.2 ⟨hφ.2 x, hψ.2 x⟩⟩)
     ⟨convexFun_zero, fun _ ↦ EReal.bot_lt_zero⟩ fun i hi ↦ ⟨hf i hi, hbot i hi⟩).1
 
+/-- A finite sum of real valued convex functions on a convex set is convex. Mathlib has the sum of
+two functions, `ConvexOn.add`, and no version for finite sums (searched 2026-12-27). -/
+theorem convexOn_finsetSum {ι : Type*} {t : Finset ι} {s : Set E} {f : ι → E → ℝ}
+    (hs : Convex ℝ s) (hf : ∀ i ∈ t, ConvexOn ℝ s (f i)) :
+    ConvexOn ℝ s fun x ↦ ∑ i ∈ t, f i x := by
+  simpa only [Finset.sum_fn] using Finset.sum_induction f (ConvexOn ℝ s)
+    (fun _ _ h₁ h₂ ↦ h₁.add h₂) (convexOn_const 0 hs) hf
+
 /-- The effective domain of a convex function is convex. -/
 theorem ConvexFun.convex_effectiveDomain {f : E → EReal} (hf : ConvexFun f) :
     Convex ℝ (effectiveDomain f) := by
