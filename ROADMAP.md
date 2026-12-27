@@ -5129,7 +5129,7 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     - consensus of several functions (Claude, 8 (c)): it needs the diagonal map with its adjoint and a statement for each
       function, which is not short.
 - [x] the docking pass (sixth run, see Reviews) and a count of what the library has of Beck (see the coverage
-  section). The next upload of the paper to aiXiv follows after M26, as the author decided.
+  section).
 
 ## M27. Semialgebraic functions and rates under a Kurdyka–Łojasiewicz exponent
 
@@ -5751,7 +5751,7 @@ thresholding, the KL theorem, Kurdyka and oka (C3, C4, G7, C8); omitted hypothes
 semialgebraic problems (C5–C7, G2–G4); the steps for matrix factorization (G5); the fifth statement that needs its context
 (G9); cuts, to 57 pages (C9, G10). Not adopted: a table for the false statements (G10), whose smaller items are merged and
 shortened instead; Kurdyka is still cited for the monotonicity theorem, which is part of his Lemma 2 (against G7).
-Version 1.8 (2026-12-27, tag `paper-v1.8`, reviewed by Claude and Gemini; not on aiXiv) describes it at commit `6b94c2b` (M0–M21 and M27 with the eighth
+Version 1.8 (2026-12-27, tag `paper-v1.8`, reviewed by Claude and Gemini; version 8 of aiXiv:2611.03751) describes it at commit `6b94c2b` (M0–M21 and M27 with the eighth
 docking run and its review): a section on polyhedral convexity (calculus with polyhedral terms, the theorem of Minkowski and Weyl, polyhedral
 functions, the value of a linear program, closedness and existence of minimizers, extreme points), which also takes over
 the rules with relative interiors; the five results of M20 under weaker hypotheses; what other projects have of these topics; the
