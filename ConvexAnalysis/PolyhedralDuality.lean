@@ -38,6 +38,8 @@ but no continuity of `f₀`; in finite dimension
   form**: on a nonempty polyhedron `{y | ∀ k, ⟪a k, y⟫ ≤ β k}`, `⟪c, ·⟫ ≤ δ` iff `c = ∑ λ k • a k`
   for some `λ ≥ 0` with `∑ λ k β k ≤ δ`; `ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_le`
   for linear functionals on a real vector space.
+* `ConvexAnalysis.convex_setOf_forall_le`, `ConvexAnalysis.isClosed_setOf_forall_le`: polyhedra
+  are convex, and closed for continuous functionals.
 * `ConvexAnalysis.normalCone_polyhedron`: the **normal cone of a polyhedron** at `x` is generated
   by the active `a k`.
 * `ConvexAnalysis.exists_le_lagrangian_of_le_of_affine`: **strong Lagrangian duality with dual
@@ -387,6 +389,13 @@ theorem convex_setOf_forall_le (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ
     Convex ℝ {x : E | ∀ k, ℓ k x ≤ β k} := by
   simp only [ofPred_forall]
   exact convex_iInter fun k ↦ convex_halfSpace_le (ℓ k).isLinear _
+
+/-- A polyhedron `{x | ∀ k, a k x ≤ b k}` is closed if the functionals `a k` are continuous; the
+index type need not be finite. -/
+theorem isClosed_setOf_forall_le {κ F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    (a : κ → F →L[ℝ] ℝ) (b : κ → ℝ) : IsClosed {x : F | ∀ k, a k x ≤ b k} := by
+  simp only [ofPred_forall]
+  exact isClosed_iInter fun k ↦ isClosed_le (a k).continuous continuous_const
 
 /-- **Strong Lagrangian duality with dual attainment under the refined Slater condition** on a
 real vector space, for affine constraints `ℓ k y ≤ β k` with linear functionals `ℓ k`; the form

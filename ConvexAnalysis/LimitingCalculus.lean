@@ -284,7 +284,10 @@ variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteS
   [CompleteSpace K] {g : K → EReal} {F : H → K} {F' : H →L[ℝ] K} {v : K}
 
 /-- A surjective bounded linear map between Hilbert spaces has a bounded linear right inverse: the
-inverse of its restriction to the orthogonal complement of the kernel. -/
+inverse of its restriction to the orthogonal complement of the kernel. Mathlib has this for
+a finite-dimensional target, `ContinuousLinearMap.exists_rightInverse_of_surjective`, and, for
+Banach spaces, a right inverse that need not be linear,
+`ContinuousLinearMap.exists_nonlinearRightInverse_of_surjective`. -/
 theorem exists_rightInverse_of_surjective (hF : Function.Surjective F') :
     ∃ R : K →L[ℝ] H, F' ∘L R = ContinuousLinearMap.id ℝ K := by
   have : CompleteSpace F'.ker := F'.isClosed_ker.completeSpace_coe

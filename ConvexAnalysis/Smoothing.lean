@@ -480,8 +480,7 @@ theorem norm_gradient_nesterovSmoothing_sub_le [CompleteSpace E] [CompleteSpace 
     hσ hμ y
   rw [gradient_nesterovSmoothing hφ hd hσ hμ hp hpmax,
     gradient_nesterovSmoothing hφ hd hσ hμ hq hqmax, ← map_sub]
-  have h1 := (ContinuousLinearMap.adjoint A).le_opNorm (p - q)
-  rw [LinearIsometryEquiv.norm_map] at h1
+  have h1 := norm_adjoint_apply_le A (p - q)
   have h2 := mul_norm_sub_le_of_isMaxOn (strongConvexOn_add_mul hφ hd hμ.le) hp hpmax hq hqmax
   have h3 : ‖A x - A y‖ ≤ ‖A‖ * ‖x - y‖ := by rw [← map_sub]; exact A.le_opNorm _
   have hμσ := mul_pos hμ hσ

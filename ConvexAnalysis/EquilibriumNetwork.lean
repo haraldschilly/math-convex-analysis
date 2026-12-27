@@ -840,8 +840,7 @@ theorem IsFirmlyNonexpansive.adjoint [CompleteSpace H] (hD : IsFirmlyNonexpansiv
   intro u v
   rw [← map_sub]
   refine (key _ (u - v)).2 ?_
-  have h1 := (ContinuousLinearMap.adjoint N).le_opNorm (u - v)
-  rw [LinearIsometryEquiv.norm_map] at h1
+  have h1 := norm_adjoint_apply_le N (u - v)
   have h2 : ‖ContinuousLinearMap.adjoint N (u - v)‖ ≤ ‖u - v‖ :=
     h1.trans (by nlinarith [norm_nonneg (u - v)])
   rw [hN'] at h2

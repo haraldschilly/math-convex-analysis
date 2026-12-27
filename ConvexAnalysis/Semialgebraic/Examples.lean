@@ -150,7 +150,9 @@ theorem isSemialgebraic_setOf_rank_le (r : ℕ) :
   simp only [matrix_rank_le_iff_exists_mul]
   semialg
 
-/-- The matrices of rank at most `r` form a closed set. -/
+/-- The matrices of rank at most `r` form a closed set. Mathlib has this for continuous linear maps:
+`isOpen_setOfPred_nat_le_rank` says that the maps of rank at least `n` form an open set. The proof
+transfers it to matrices. -/
 theorem isClosed_setOf_rank_le (r : ℕ) : IsClosed {X : Matrix m k ℝ | X.rank ≤ r} := by
   classical
   let L : Matrix m k ℝ →ₗ[ℝ] (k → ℝ) →L[ℝ] (m → ℝ) :=

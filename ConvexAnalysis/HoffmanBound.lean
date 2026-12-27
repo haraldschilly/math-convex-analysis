@@ -125,14 +125,9 @@ private theorem exists_hoffman_of_complete [Fintype ι] {W : Type*} [NormedAddCo
       (∀ i, ⟪a i, x⟫_ℝ ≤ b i + r) → ∃ y, (∀ i, ⟪a i, y⟫_ℝ ≤ b i) ∧ ‖x - y‖ ≤ κ * r := by
   obtain ⟨κ, hκ, h⟩ := exists_sum_abs_le_mul_norm_sum_smul a
   refine ⟨κ, hκ, fun b ⟨z, hz⟩ x r hr hx ↦ ?_⟩
-  set C : Set W := {y | ∀ i, ⟪a i, y⟫_ℝ ≤ b i} with hC
-  have hCc : IsClosed C := by
-    rw [hC, ofPred_forall]
-    exact isClosed_iInter fun i ↦
-      isClosed_le (continuous_const.inner continuous_id) continuous_const
-  have hCv : Convex ℝ C := by
-    rw [hC, ofPred_forall]
-    exact convex_iInter fun i ↦ convex_halfSpace_le (innerₗ W (a i)).isLinear _
+  set C : Set W := {y | ∀ i, ⟪a i, y⟫_ℝ ≤ b i}
+  have hCc : IsClosed C := isClosed_setOf_forall_le (fun i ↦ innerSL ℝ (a i)) b
+  have hCv : Convex ℝ C := convex_setOf_forall_le (fun i ↦ innerₗ W (a i)) b
   obtain ⟨y, hy, hxy⟩ : ∃ y ∈ C, x - y ∈ normalCone C y := by
     obtain ⟨y, hy, hxy⟩ := exists_norm_eq_iInf_of_complete_convex ⟨z, hz⟩ hCc.isComplete hCv x
     refine ⟨y, hy, hy, fun w hw ↦ ?_⟩

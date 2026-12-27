@@ -45,6 +45,7 @@ differentiability every subgradient of any function is the gradient.
   chain rule `∇(ℓ ∘ N) x = J† ∇ℓ (N x)`) and
   `ConvexAnalysis.HasGradientAt.hasDerivAt_apply_add_smul` (the derivative along a ray): calculus
   rules for gradients, which Mathlib does not state.
+* `ConvexAnalysis.norm_adjoint_apply_le`: `‖T† v‖ ≤ ‖T‖ ‖v‖`.
 * `ConvexAnalysis.add_inner_add_norm_sub_sq_div_le_of_forall_le`: the gradient inequality
   strengthened by `‖f' y - f' x‖² / (2 L)` under the descent inequality with constant `L`.
 * `ConvexAnalysis.hasSubgradientAt_coe_of_hasGradientAt`: the gradient of a differentiable convex

@@ -31,9 +31,10 @@ problems it is not needed (`SparseLeastSquares.lean`).
   rate.
 * `ConvexAnalysis.proxGrad_exists_tendsto_of_isSemialgebraic`: **the proximal gradient method**.
 * `ConvexAnalysis.projectedGradient_exists_tendsto_of_isSemialgebraic`: **the projected gradient
-  method** on closed semialgebraic sets, for example sets of sparse vectors or of matrices of
-  bounded rank (`ConvexAnalysis.isSemialgebraic_setOf_rank_le`,
-  `ConvexAnalysis.isClosed_setOf_rank_le`). Iterates exist from every start,
+  method** on closed semialgebraic sets, for example sets of sparse vectors
+  (`ConvexAnalysis.isClosed_setOf_card_nonzeroIndices_le`) or of matrices of bounded rank
+  (`ConvexAnalysis.isSemialgebraic_setOf_rank_le`, `ConvexAnalysis.isClosed_setOf_rank_le`).
+  Iterates exist from every start,
   `ConvexAnalysis.exists_projectedGradient_seq`.
 * `ConvexAnalysis.palm_exists_tendsto_of_isSemialgebraic`: **PALM**.
 * `ConvexAnalysis.exists_palm_forall_not_isBounded_range`: bounded sublevel sets of `f` and `g`

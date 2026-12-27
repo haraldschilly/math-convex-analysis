@@ -134,13 +134,11 @@ theorem lowerSemicontinuous (hP : IsPolyhedralFun P) : LowerSemicontinuous P := 
   intro x y hy
   obtain ⟨t, hyt, htx⟩ := EReal.lt_iff_exists_real_btwn.1 hy
   have h1 : IsClosed {x | P x ≤ t} := by
-    have : {x | P x ≤ t} = (⋂ i, {x | a i x - b i ≤ t}) ∩ ⋂ j, {x | c j x ≤ d j} := by
+    have : {x | P x ≤ t} = {x | ∀ i, a i x ≤ t + b i} ∩ {x | ∀ j, c j x ≤ d j} := by
       ext x
       simp [h]
     rw [this]
-    exact (isClosed_iInter fun i ↦
-      isClosed_le ((a i).continuous.sub continuous_const) continuous_const).inter
-      (isClosed_iInter fun j ↦ isClosed_le (c j).continuous continuous_const)
+    exact (isClosed_setOf_forall_le a _).inter (isClosed_setOf_forall_le c d)
   filter_upwards [h1.isOpen_compl.mem_nhds (show x ∈ {x | P x ≤ t}ᶜ from not_le.2 htx)] with w hw
   exact hyt.trans (not_le.1 hw)
 

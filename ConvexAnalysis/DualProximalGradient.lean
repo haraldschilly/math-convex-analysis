@@ -208,8 +208,8 @@ theorem StrongConvexFun.norm_apply_sub_apply_le (hf : StrongConvexFun σ f) (hσ
     (hu' : HasSubgradientAt f ((A†) v') u') : ‖A u - A u'‖ ≤ ‖A‖ ^ 2 / σ * ‖v - v'‖ := by
   have h1 := hf.norm_sub_le_of_hasSubgradientAt hσ hu hu'
   have h2 : ‖(A†) v - (A†) v'‖ ≤ ‖A‖ * ‖v - v'‖ := by
-    rw [← map_sub, ← LinearIsometryEquiv.norm_map ContinuousLinearMap.adjoint A]
-    exact (A†).le_opNorm _
+    rw [← map_sub]
+    exact norm_adjoint_apply_le A _
   calc ‖A u - A u'‖ ≤ ‖A‖ * ‖u - u'‖ := by
         rw [← map_sub]
         exact A.le_opNorm _

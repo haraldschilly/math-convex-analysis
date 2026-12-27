@@ -290,10 +290,8 @@ theorem eventually_forall_le_polyhedron {B : E → F →L[ℝ] ℝ} {c : E → �
       hline v fun k ↦ congrFun hv k)
   have : ProperSpace F := FiniteDimensional.proper_real F
   -- the recession directions of norm one form a compact set, on which `B x₀` is positive
-  have hK : IsCompact ({u : F | ∀ k, b k u ≤ 0} ∩ Metric.sphere 0 1) := by
-    refine (isCompact_sphere 0 1).inter_left ?_
-    simp only [ofPred_forall]
-    exact isClosed_iInter fun k ↦ isClosed_le (b k).continuous continuous_const
+  have hK : IsCompact ({u : F | ∀ k, b k u ≤ 0} ∩ Metric.sphere 0 1) :=
+    (isCompact_sphere 0 1).inter_left (isClosed_setOf_forall_le b fun _ ↦ 0)
   have hpos : ∀ u ∈ {u : F | ∀ k, b k u ≤ 0} ∩ Metric.sphere 0 1, 0 < B x₀ u := by
     rintro u ⟨hu, hu1⟩
     have hu0 : u ≠ 0 := by

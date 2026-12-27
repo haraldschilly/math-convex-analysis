@@ -32,7 +32,8 @@ method is **iterative hard thresholding**. In both cases the limit is a local mi
 * `ConvexAnalysis.iterativeHardThresholding_exists_forall_le_pow`: the constraint `|supp x| ≤ s`;
   the limit is a local minimizer on the constraint set. If it has fewer than `s` nonzero entries, it
   solves the normal equation and is a global minimizer.
-* `ConvexAnalysis.exists_iterativeHardThresholding_seq`: iterates exist from every start.
+* `ConvexAnalysis.exists_iterativeHardThresholding_seq`: iterates exist from every start, since the
+  sparse vectors form a closed set (`ConvexAnalysis.isClosed_setOf_card_nonzeroIndices_le`).
 * `ConvexAnalysis.isLocalMin_leastSquares_add_nonzeroIndices`: when a point that solves the normal
   equations on its support is a local minimizer.
 * `ConvexAnalysis.exists_forall_leastSquares_sub_le`: a global Polyak–Łojasiewicz inequality for
@@ -199,6 +200,15 @@ theorem eventually_nonzeroIndices_subset (w : EuclideanSpace ℝ ι) :
 theorem lowerSemicontinuous_comp_nonzeroIndices {p : Finset ι → EReal} (hp : Monotone p) :
     LowerSemicontinuous fun x : EuclideanSpace ℝ ι ↦ p (nonzeroIndices x) :=
   fun w _ hc ↦ (eventually_nonzeroIndices_subset w).mono fun _ hx ↦ hc.trans_le (hp hx)
+
+/-- The vectors with at most `s` nonzero entries form a closed set. -/
+theorem isClosed_setOf_card_nonzeroIndices_le (s : ℕ) :
+    IsClosed {x : EuclideanSpace ℝ ι | (nonzeroIndices x).card ≤ s} := by
+  have h := (lowerSemicontinuous_comp_nonzeroIndices (ι := ι)
+    (p := fun S ↦ ((S.card : ℝ) : EReal)) fun S T hST ↦
+      EReal.coe_le_coe_iff.2 (Nat.cast_le.2 (Finset.card_le_card hST))).isClosed_preimage
+        ((s : ℝ) : EReal)
+  simpa only [preimage, mem_Iic, EReal.coe_le_coe_iff, Nat.cast_le] using h
 
 /-- A Fréchet subgradient of `h x + p (nonzeroIndices x)` agrees with the gradient of `h` in the
 coordinates where `x` is not zero, for every function `p` of index sets. -/
@@ -682,13 +692,9 @@ theorem exists_iterativeHardThresholding_seq (s : ℕ) (A : EuclideanSpace ℝ �
     (γ : ℕ → ℝ) (x₀ : EuclideanSpace ℝ ι) : ∃ x : ℕ → EuclideanSpace ℝ ι, x 0 = x₀ ∧
       ∀ k, (nonzeroIndices (x (k + 1))).card ≤ s ∧ ∀ y, (nonzeroIndices y).card ≤ s →
         ‖x (k + 1) - (x k - γ k • A.adjoint (A (x k) - b))‖ ≤
-          ‖y - (x k - γ k • A.adjoint (A (x k) - b))‖ := by
-  have hcl : IsClosed {y : EuclideanSpace ℝ ι | (nonzeroIndices y).card ≤ s} := by
-    refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun w hw ↦ ?_)
-    filter_upwards [eventually_nonzeroIndices_subset w] with y hy h
-    exact hw ((Finset.card_le_card hy).trans h)
-  exact exists_projectedGradient_seq hcl ⟨0, by simp [nonzeroIndices]⟩ γ
-    (fun y ↦ A.adjoint (A y - b)) x₀
+          ‖y - (x k - γ k • A.adjoint (A (x k) - b))‖ :=
+  exists_projectedGradient_seq (isClosed_setOf_card_nonzeroIndices_le s)
+    ⟨0, by simp [nonzeroIndices]⟩ γ (fun y ↦ A.adjoint (A y - b)) x₀
 
 end Main
 

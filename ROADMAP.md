@@ -5213,7 +5213,10 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   polyhedral functions or error bounds, in the pinned version or in open pull requests. PaperLib has Hoffman's bound for
   inequalities in finite dimension, and for equations at points of the polyhedron (`exists_hoffman_bound_inter_affine`); its
   `IsPolyhedralConvexFun` is the notion here for proper functions; `RestartedFastGradient.lean` has quadratic growth of least
-  squares on compact polyhedra and a linear rate of a restarted accelerated method. Nothing adapted.
+  squares on compact polyhedra and a linear rate of a restarted accelerated method. `PolyhedralQuadraticPGD.lean` (missed at
+  first, found by a review of the paper) has linear rates of the values and iterates of the projected gradient method for convex
+  quadratic functions on nonempty polyhedra in finite dimension, for `α ‖Q‖ < 2` and if a minimizer exists. New here are the
+  terms `h (A x) + P x`, with the lasso, and the existence of minimizers for least squares. Nothing adapted.
   **Reviews** by Claude (`research/m27/review-B-claude.md`) and Gemini (`research/gemini-reviews/review-M27B.md`): no false or
   vacuous statement. Changed after them: a false remark on a constant in a docstring; the descriptions of PaperLib; existence of
   minimizers, so that nonnegative least squares needs no assumption on solutions; the rate for `h (A x) + P x`; more
@@ -6642,13 +6645,14 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
 - 2026-12-27, seventh run of the `mathlib-sync` skill, on M27 (the files written or changed since `bd39a42`): Mathlib
   stays at `affbfc3`. Master was 35 commits ahead, with nothing that we use or track. All twelve tracked PRs are open;
   #44900 (conic Carathéodory) is new in the table of `DESIGN.md`. **Mathlib**: of the new theorems whose statements use only
-  Mathlib's notions, 18 general ones were tried with `exact?`: 17 were not found, and the search for the closedness of the
-  matrices of rank at most `r` stopped at the heartbeat limit. Private lemmas and steps replaced by Mathlib's:
+  Mathlib's notions, 18 general ones were tried with `exact?`: 17 were not found. For the closedness of the matrices of rank at
+  most `r` the search stopped at the heartbeat limit; Mathlib has it for continuous linear maps
+  (`isOpen_setOfPred_nat_le_rank`), and ours transfers it to matrices. Private lemmas and steps replaced by Mathlib's:
   `EReal.add_ne_top_iff_ne_top₂` (finite terms of a finite sum; also in `InfimalConvolution.lean`),
   `ContinuousLinearMap.orthogonal_range` with `Submodule.sub_starProjection_mem_orthogonal` (the normal equation in
   `SparseLeastSquares.lean`).
   **Proved once** instead of several times:
-  - `‖T† v‖ ≤ ‖T‖ ‖v‖` is the new `norm_adjoint_apply_le` (`Gradient.lean`), used in five other files.
+  - `‖T† v‖ ≤ ‖T‖ ‖v‖` is the new `norm_adjoint_apply_le` (`Gradient.lean`), used in eight other files.
   - Strong convexity at a midpoint for `h (A x) + P x` is the new `StrongConvexOn.mul_norm_sub_sq_le_of_midpoint`
     (`PolyhedralFunction.lean`), behind the existence of minimizers and the growth in `KLPolyhedral.lean`.
   - `exists_projectedGradient_seq` moved from `SemialgebraicDescent.lean` to `PALM.lean`;
@@ -6664,7 +6668,11 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   statements differ: the recursions of `KLRates.lean` (a real exponent and nonnegative sequences) and those of
   `NonEuclideanGradient.lean`, `LineSearchRates.lean` and their neighbours (other constants, or no condition on the sign);
   the geometric ones already use Mathlib's `le_geom`. Also `StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn` (growth at a
-  minimizer) and `exists_rightInverse_of_surjective` (Hilbert spaces, infinite-dimensional target). The closedness of the matrices of
+  minimizer) and `exists_rightInverse_of_surjective` (Hilbert spaces; Mathlib has a finite-dimensional target, or a
+  nonlinear right inverse between Banach spaces). Two short private lemmas also stay: `tendsto_of_forall_norm_sub_le_pow`
+  (`SparseLeastSquares.lean`), a one-line proof through Mathlib, where `ConvergesRLinearly.tendsto` would need the import of
+  `ConvergenceRates.lean`; and `isBigO_pow_of_le` (`KLRates.lean`), which gives `=O` for sequences nonnegative from `N` on, where
+  `exists_forall_le_mul_pow_of_add` gives one constant for all `k`, without a sign, in a later file. The closedness of the matrices of
   bounded rank and of the sparse vectors is proved once each.
   The text comparison with the reference texts found in the changed files only titles, marked quotations and common
   technical phrases.
@@ -6677,7 +6685,14 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   predicate for polyhedral sets and no Minkowski–Weyl theorem. Recommended is the solution set of finitely many inequalities
   `c j x ≤ d j` with **continuous** functionals, indexed by `Fin n`, with a constructor for finite index types: such sets are
   closed in every dimension, and the definition matches `IsPolyhedralFun`. The survey for M20 came to the same definition
-  (`research/m20/survey.md`, Section 5). The first lemmas are closedness and convexity, which are proved inline in
-  `DualProximalGradientExamples.lean` and `HoffmanBound.lean`; the lemmas for algebraic functionals apply by coercion.
+  (`research/m20/survey.md`, Section 5). The first lemmas exist for explicit families in `PolyhedralDuality.lean`:
+  `convex_setOf_forall_le` (algebraic functionals) and `isClosed_setOf_forall_le` (continuous ones, any index type); the
+  lemmas for algebraic functionals apply by coercion.
   Checks after the changes: build with `--wfail`, sources, axioms, `NonVacuity.lean`, examples, website and the docstring
   and unused-argument linters pass; the vacuity scan of the 16 changed modules has no hit.
+  An independent review confirmed that no statement got weaker; its findings were leftovers. Acted on: the new
+  `isClosed_setOf_forall_le` replaces five inline proofs, and `convex_setOf_forall_le` two; `norm_adjoint_apply_le` replaces
+  three more proofs of the bound; the new `isClosed_setOf_card_nonzeroIndices_le` (sparse vectors) follows from
+  `lowerSemicontinuous_comp_nonzeroIndices`; the comparisons with Mathlib and the lemmas left as they are, above. These two
+  theorems are the only change in the public statements. The library now has 190395 lines. All checks of the run were
+  repeated and pass; the vacuity scan covers the 14 changed modules.

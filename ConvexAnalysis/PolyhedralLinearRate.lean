@@ -42,11 +42,23 @@ the descent estimates `ConvexAnalysis.forwardBackward_isDescentSeqTo` hold in Hi
 
 Not formalized: the explicit constants and variable steps of [BolteNguyenPeypouquetSuter2017].
 
-optlib has the sublinear rates of the proximal gradient method for the lasso, PaperLib
-(`google-deepmind/formal-papers`, `RestartedFastGradient.lean`) a linear rate of an accelerated
-gradient method with restarts for functions with quadratic growth on a closed convex set, with the
-example of least squares on compact polyhedra. A linear rate of ISTA was found in neither. Nothing
-is adapted from them.
+PaperLib (`google-deepmind/formal-papers`, commit a83cc06) has the projected gradient method for
+convex quadratic functions `⟪Q x, x⟫ / 2 - ⟪r, x⟫` on a nonempty polyhedron in finite dimension
+(`Optimization/FirstOrder/PolyhedralQuadraticPGD.lean`). For steps `α > 0` with `α ‖Q‖ < 2`, and if
+a minimizer exists, the distance of the values to the minimum is at most `q ^ k` times the initial
+one for a start in the polyhedron (`exists_polyhedralQuad_qlinear_obj`), and the iterates from any
+start converge to a minimizer with `C q ^ k` (`exists_mem_polyhedralQuadOptSet_rlinear`). It also
+shows that the method can diverge for larger steps. Here the function is `h (A x) + P x` with a
+locally strongly convex `h` and any polyhedral `P`, so that the lasso and logistic regression are
+included; with `Q = A† A` and `P` the indicator of the polyhedron minus `⟪r, ·⟫` it contains those
+quadratic functions. For least squares plus `P` the existence of a minimizer is proved from a lower
+bound of the values. The iterates are in finite dimension in both; here `A` may map into any Hilbert
+space. The bound for the values has a constant `C` here and none there.
+
+PaperLib also has a linear rate of an accelerated gradient method with restarts for functions with
+quadratic growth on a closed convex set, with the example of least squares on compact polyhedra
+(`RestartedFastGradient.lean`), and optlib the sublinear rates of the proximal gradient method for
+the lasso. A linear rate of ISTA was found in neither. Nothing is adapted from them.
 
 ## References
 

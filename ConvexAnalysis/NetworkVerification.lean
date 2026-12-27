@@ -1,5 +1,5 @@
 /-
-Copyright (b) 2026 Harald Schilly. All rights reserved.
+Copyright (c) 2026 Harald Schilly. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: Harald Schilly, Claude Opus 5.5
 -/

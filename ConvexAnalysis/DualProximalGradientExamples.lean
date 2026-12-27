@@ -176,14 +176,9 @@ theorem exists_dual_projection_polyhedron (a : κ → H) (β : κ → ℝ) (d : 
       xs = prox (convexIndicator {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k}) d ∧ (∀ k, ys k ≤ 0) ∧
         (∀ k, ys k * (⟪a k, xs⟫_ℝ - β k) = 0) ∧ (∀ k, ⟪a k, xs⟫_ℝ ≤ β k) ∧
           xs = ∑ k, ys k • a k + d := by
-  set S := {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k} with hS
-  have hSeq : S = ⋂ k, {x | ⟪a k, x⟫_ℝ ≤ β k} := by
-    ext x
-    simp [hS]
-  have hconv : Convex ℝ S := hSeq ▸ convex_iInter fun k ↦
-    convex_halfSpace_le (innerSL ℝ (a k)).toLinearMap.isLinear (β k)
-  have hcl : IsClosed S := hSeq ▸ isClosed_iInter fun k ↦
-    isClosed_le (by fun_prop) continuous_const
+  set S := {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k}
+  have hconv : Convex ℝ S := convex_setOf_forall_le (fun k ↦ innerₗ H (a k)) β
+  have hcl : IsClosed S := isClosed_setOf_forall_le (fun k ↦ innerSL ℝ (a k)) β
   obtain ⟨h1, h2⟩ := (Convex.prox_convexIndicator_eq_iff hconv hcl hne (x := d)).1 rfl
   set p := prox (convexIndicator S) d
   have h3 : d - p ∈ normalCone S p := mem_normalCone.2 ⟨h1, h2⟩

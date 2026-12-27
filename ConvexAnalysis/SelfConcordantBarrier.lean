@@ -845,17 +845,16 @@ theorem closure_ofPred_forall_inner_lt {ι : Type*} (a : ι → H) (b : ι → �
     (h : ∃ x, ∀ i, ⟪a i, x⟫_ℝ < b i) :
     closure {x | ∀ i, ⟪a i, x⟫_ℝ < b i} = {x | ∀ i, ⟪a i, x⟫_ℝ ≤ b i} := by
   obtain ⟨x₀, h0⟩ := h
-  refine Subset.antisymm (closure_minimal (fun x hx i ↦ (hx i).le) ?_) fun y hy ↦ ?_
-  · simp only [ofPred_forall]
-    exact isClosed_iInter fun i ↦ isClosed_le (by fun_prop) continuous_const
-  · have ht : Tendsto (fun s : ℝ ↦ y + s • (x₀ - y)) (𝓝[>] 0) (𝓝 y) := by
-      have : Continuous fun s : ℝ ↦ y + s • (x₀ - y) := by fun_prop
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-    refine mem_closure_of_tendsto ht ?_
-    filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs i
-    simp only [inner_add_right, inner_smul_right, inner_sub_right]
-    nlinarith [mul_pos hs.1 (sub_pos.2 (h0 i)),
-      mul_nonneg (sub_nonneg.2 hs.2.le) (sub_nonneg.2 (hy i))]
+  refine Subset.antisymm (closure_minimal (fun x hx i ↦ (hx i).le)
+    (isClosed_setOf_forall_le (fun i ↦ innerSL ℝ (a i)) b)) fun y hy ↦ ?_
+  have ht : Tendsto (fun s : ℝ ↦ y + s • (x₀ - y)) (𝓝[>] 0) (𝓝 y) := by
+    have : Continuous fun s : ℝ ↦ y + s • (x₀ - y) := by fun_prop
+    simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto ht ?_
+  filter_upwards [Ioo_mem_nhdsGT one_pos] with s hs i
+  simp only [inner_add_right, inner_smul_right, inner_sub_right]
+  nlinarith [mul_pos hs.1 (sub_pos.2 (h0 i)),
+    mul_nonneg (sub_nonneg.2 hs.2.le) (sub_nonneg.2 (hy i))]
 
 omit [CompleteSpace H] in
 /-- **Two conventions**: for the linear objective `⟪c, ·⟫` over a polyhedron, `t` times the barrier
