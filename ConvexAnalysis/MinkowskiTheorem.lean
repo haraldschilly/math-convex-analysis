@@ -67,6 +67,10 @@ points alone, without semicontinuity.
   since such a combination takes only finitely many values of `(n + 1) * x n`. For the faces, `{0}`
   has two faces, and it is polyhedral only in finite dimension
   (`ConvexAnalysis.isPolyhedralSet_singleton_iff`).
+* **Finitely many faces in infinite dimension.** In locally convex Hausdorff spaces
+  [Luan–Yao–Yen, Theorems 2.4 and 2.6][LuanYaoYen2018] characterize the intersections of polyhedral
+  sets with closed affine subspaces: among the closed convex sets with a relative interior point
+  they are those with finitely many faces. This is not formalized here.
 * **"Without lines"** is the hypothesis `∀ x d, (∀ t : ℝ, x + t • d ∈ C) → d = 0`, which can be
   checked on `C` itself.
 * **The form of [R, Theorem 18.5][R].** The book takes convex hulls of sets of points and
@@ -106,6 +110,8 @@ points alone, without semicontinuity.
 
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 18, 19 and
   32.
+* [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
+  constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
 
 ## Tags
 

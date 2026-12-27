@@ -73,6 +73,11 @@ linear inequalities, and the extreme directions of a convex set.
   cone `{0} × [0, ∞)` and, being strictly convex, no half-line as a face.
 * Not formalized: the lattice of faces, facets, and the partition of a convex set into the relative
   interiors of its faces ([R, Theorem 18.2][R]).
+* That a polyhedral set has finitely many faces in every dimension is known in locally convex
+  Hausdorff spaces: [Luan–Yao–Yen, Theorem 2.4][LuanYaoYen2018] has this and that the nonempty
+  faces are exposed, also for intersections with closed affine subspaces. The proof there writes
+  each face with some inequalities as equations, so that it is polyhedral. The proofs here were
+  found independently.
 * Mathlib (2026-12-27) has `IsExtreme`, `IsExposed`, `Set.extremePoints` and `PointedCone.IsFaceOf`,
   and `extremePoints_convexHull_subset` for the extreme points of a convex hull, but no result on
   the faces of polyhedra or of sets `conv V + cone U`. Of the open pull requests, #46264 (extreme
@@ -86,6 +91,8 @@ linear inequalities, and the extreme directions of a convex set.
 ## References
 
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 18 and 19.
+* [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
+  constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
 
 ## Tags
 

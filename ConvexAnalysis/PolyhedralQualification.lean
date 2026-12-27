@@ -79,8 +79,14 @@ primal value is `⊥`, weak duality gives the claims; otherwise `f > ⊥`, and i
 `y ↦ inf {f x | A x = y}`. It assumes that `K` has finite dimension, in part (ii) also `H`, and that
 `f` is proper and lower semicontinuous, but its argument does not use the lower semicontinuity, and
 condition (a) of [R, Theorem 31.1][R] has no such hypothesis either; for `f + g` in finite dimension
-see also [R, Theorems 20.1 and 23.8][R]. What goes beyond this argument is that `K`, and in part
-(ii) `H`, may have infinite dimension, and that `f` may take the value `⊥` in part (i).
+see also [R, Theorems 20.1 and 23.8][R]. For part (i), the results
+here go beyond this argument in that `K` may have infinite dimension and `f` the value `⊥`.
+
+For part (ii), two polyhedral functions, `H` and `K` may have infinite dimension here as well, but
+this is known in substance: duality with an attained dual value follows from
+[Luan–Yao, Theorems 3.1 and 5.3][LuanYao2019], on generalized polyhedral problems in locally convex
+Hausdorff spaces, applied on `H × K` to `(x, y) ↦ f x + g y` and the graph of `A`; if the primal
+value is `⊥`, weak duality is enough. The proofs here were found independently.
 
 [R, Theorem 31.1][R] has, for polyhedral `g`, also a dual condition (b) that gives primal
 attainment, with the remark that its closedness assumption is superfluous. That holds for the
@@ -102,6 +108,8 @@ a polyhedral case. No code is taken from them.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Definition 6.9, Theorem 15.23, Proposition 15.24 and
   Fact 15.25.
+* [N. N. Luan, J.-C. Yao, *Generalized polyhedral convex optimization problems*][LuanYao2019],
+  J. Global Optim. 75 (2019), 789–811.
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 4.15.
 
 ## Tags
