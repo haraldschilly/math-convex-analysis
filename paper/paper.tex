@@ -9,33 +9,33 @@
 %   1.4 7cf633a (M0-M18): 168 files, 142,778 lines | 1.5 b2f6849 (M0-M19): 193 files, 160,682 lines, 7,284 theorems
 %   1.6 bd39a42 (M0-M19, M21): 215 files, 178,521 lines, 8,065 theorems
 %   1.7 d9d51cf (M0-M19, M21, M27): 236 files, 190,395 lines, 8,565 theorems
-% Version 1.8 describes commit 9d0e6e8 (27 December 2026, 20:59 CET; M0-M21, M27, the eighth docking run), built
-% with Lean v4.38.0-rc2 and Mathlib affbfc3. Statistics, taken from git at 9d0e6e8 with a script that reproduces the numbers
+% Version 1.8 describes commit 6b94c2b (27 December 2026, 22:09 CET; M0-M21, M27, the eighth docking run and its review), built
+% with Lean v4.38.0-rc2 and Mathlib affbfc3. Statistics, taken from git at 6b94c2b with a script that reproduces the numbers
 % of files, lines, theorems and definitions and the rows of Table 1 of version 1.7:
-%   files:        git ls-tree -r --name-only 9d0e6e8 ConvexAnalysis/ | wc -l  -> 252
-%   lines:        the sum of `wc -l` over these files -> 201,430 ("about 201,400")
-%   theorems:     lines matching `(private|protected|...)* (theorem|lemma) ` after removing comments -> 9,114
+%   files:        git ls-tree -r --name-only 6b94c2b ConvexAnalysis/ | wc -l  -> 252
+%   lines:        the sum of `wc -l` over these files -> 201,493 ("about 201,500")
+%   theorems:     lines matching `(private|protected|...)* (theorem|lemma) ` after removing comments -> 9,115
 %                 (721 private); def/structure/instance/abbrev/class/inductive -> 989. Examples/ is not counted.
 %   per topic:    Table 1, with the grouping of 1.7 and a new row for the 16 new files: Closedness, ClosednessFunctions,
 %     ExistenceMinimizers, Faces, LinearProgramValue, MinkowskiTheorem, MinkowskiWeyl, PolyhedralCalculus,
 %     PolyhedralConjugate, PolyhedralDualQualification, PolyhedralImage, PolyhedralOptimality, PolyhedralQualification,
 %     PolyhedralSeparation, PolyhedralSet, StrictComplementarity. (PolyhedralFunction and HoffmanBound stay in the row on
 %     nonconvex analysis, PolyhedralDuality in the one on duality, PolyhedronVertices in the one on concave minimization.)
-%   commits: 500 (git rev-list --count 9d0e6e8), all with a Co-Authored-By trailer for the AI system
-%   NonVacuity: 893 `example`s (grep -c '^\s*example'); main statements named in module docstrings: 4,344, of
-%     these used in NonVacuity.lean: about 790 (791 by a new script, matching full names or name suffixes outside comments; it gives 697 at
+%   commits: 509 (git rev-list --count 6b94c2b), all with a Co-Authored-By trailer for the AI system
+%   NonVacuity: 893 `example`s (grep -c '^\s*example'); main statements named in module docstrings: 4,343, of
+%     these used in NonVacuity.lean: about 790 (790 by a new script, matching full names or name suffixes outside comments; it gives 697 at
 %     d9d51cf, where version 1.7 has 690)
 %   FINDINGS.md: entries (lines `- **`) per section: 21 false, 5 context, 43 gaps, 55 weaker hypotheses
 %   reviews of M20: 5 packages, each by Claude and Gemini: 10 (research/m20, research/gemini-reviews)
-%   CI numbers: from the Lean build and docs workflow runs for 9d0e6e8, or for a later commit with the same Lean files. They
+%   CI numbers: from the Lean build and docs workflow runs for 6b94c2b, or for a later commit with the same Lean files. They
 %     are the macros \ci... below. AFTER THE PUSH: replace the values, which are still those of version 1.7.
 % Count of the results of [R] (ROADMAP.md, "Rockafellar, result by result", 27 December 2026):
 \newcommand{\rcAll}{470}     % theorems, corollaries and lemmas in Sections 1-39
-\newcommand{\rcFull}{152}
-\newcommand{\rcPart}{93}
-\newcommand{\rcOpen}{225}
-\newcommand{\rcPercent}{42}
-\newcommand{\rcRange}{32--52}   % parts counted as nothing or as full
+\newcommand{\rcFull}{148}
+\newcommand{\rcPart}{104}
+\newcommand{\rcOpen}{218}
+\newcommand{\rcPercent}{43}
+\newcommand{\rcRange}{31--54}   % parts counted as nothing or as full
 \newcommand{\rcFirst}{391}   % results in Sections 1-32
 \newcommand{\rcFirstPercent}{50}
 % Numbers from CI: OLD VALUES, runs of 2026-12-27 on commit 6734519 (version 1.7); to be replaced.
@@ -265,7 +265,7 @@
   false as stated in textbooks of Bauschke and Combettes, Beck, Nocedal and Wright, Nesterov, Horst and Tuy, and Neumaier,
   several of them in steps that look obvious, and in two research papers, a false explanatory remark in a third, and gaps
   in textbook proofs. The library,
-  about 201{,}400 lines, was written by an AI system, Claude Opus~5.5 and~5.6, with five files adapted in part from the
+  about 201{,}500 lines, was written by an AI system, Claude Opus~5.5 and~5.6, with five files adapted in part from the
   project oka; the human author set the goals, and
   independent review agents of two model families, Claude and Google's Gemini, checked the statements. We describe this
   workflow, what the reviews found, and what the proof checker does and does not guarantee.
@@ -343,7 +343,7 @@ that are false as stated, gaps in proofs and a gap in a definition of a research
 \paragraph{Availability.}
 The library is available under the Apache-2.0 license at
 \url{https://github.com/haraldschilly/math-convex-analysis}. This paper describes commit
-\texttt{9d0e6e8} (27 December 2026), built with Lean \texttt{v4.38.0-rc2} and Mathlib
+\texttt{6b94c2b} (27 December 2026), built with Lean \texttt{v4.38.0-rc2} and Mathlib
 \texttt{affbfc3}. The website \url{https://dev.harald.schil.ly/math-convex-analysis/} has the
 README, the roadmap, the design notes, the index of cited results, the API documentation generated by doc-gen4, and a declaration map made with LeanViz (by Keith Adler, MIT license). The README lists the
 commands that build the library and run the checks of Section~\ref{sec:checks}; continuous integration runs them on every push.
@@ -364,13 +364,13 @@ statement.
     \toprule
     Topic & Files & Lines & Thms & Main results \\
     \midrule
-    Convex functions, subdifferentials & 19 & 11{,}919 & 690 &
+    Convex functions, subdifferentials & 19 & 11{,}923 & 690 &
       continuity, sandwich theorem, sum, chain and max rules, $\varepsilon$-subdifferentials,
       uniform convexity, recession, generalized interiors, Legendre functions \\
-    Conjugation, duality, optimality & 12 & 7{,}382 & 372 &
+    Conjugation, duality, optimality & 12 & 7{,}398 & 373 &
       Fenchel--Moreau, Fenchel--Rockafellar and Attouch--Br\'ezis under the \texttt{sri} condition,
       polar cones, KKT, Farkas, LP duality, smooth nonlinear programs \\
-    Polyhedra, closedness, faces & 16 & 10{,}659 & 499 &
+    Polyhedra, closedness, faces & 16 & 10{,}713 & 500 &
       calculus with polyhedral terms, Minkowski--Weyl, polyhedral functions, value of a linear program, closed images and
       sums, existence of minimizers, extreme points \\
     Linear and quadratic programming & 6 & 6{,}849 & 335 &
@@ -399,7 +399,7 @@ statement.
       eigenvalues, singular values, Fan's and von Neumann's inequalities, Eckart--Young \\
     Nonsmooth analysis & 7 & 3{,}669 & 224 &
       Ekeland, Caristi, Clarke's generalized gradient, limits of gradients \\
-    Nonconvex analysis, error bounds & 12 & 8{,}883 & 359 &
+    Nonconvex analysis, error bounds & 12 & 8{,}872 & 358 &
       limiting subdifferentials, Kurdyka--{\L}ojasiewicz property, exponents and rates, PALM, Hoffman's bound,
       linear convergence for the lasso \\
     Semialgebraic sets and problems & 13 & 6{,}664 & 317 &
@@ -424,7 +424,7 @@ statement.
       Bauer's principle, convex envelopes, outer approximation, cuts, decomposition, d.c.\
       programming \\
     \midrule
-    Total & 252 & 201{,}430 & 9{,}114 & \\
+    Total & 252 & 201{,}493 & 9{,}115 & \\
     \bottomrule
   \end{tabularx}
   \caption{The library by topic. ``Thms'' counts the \texttt{theorem} and \texttt{lemma} declarations,
@@ -3176,7 +3176,7 @@ main gap is block proximal gradient methods (Chapter~11).
 
 The same count for the \rcAll{} theorems, corollaries and lemmas of~\cite{R} on 27 December 2026 gives \rcFull{} in full, \rcPart{}
 in part and \rcOpen{} open, which is \rcPercent\,\% (range \rcRange\,\%), and \rcFirstPercent\,\% of the \rcFirst{} results in Sections~1--32. It
-is coarser: results that no docstring cites were compared mostly by name and topic. Sections~19 (polyhedral convexity)
+is coarser: results that no docstring cites were compared mostly by name and topic. A review of a sample of 55 results found four classified wrongly, each by one step; the figures are those after the corrections. Sections~19 (polyhedral convexity)
 and~26 (Legendre functions) are covered best; the main gaps are saddle functions, minimax theory and bifunctions
 (Sections~29, 30 and~33--39), systems of convex inequalities (Section~21) and gauges (Section~15).
 
@@ -3199,8 +3199,8 @@ statements and proofs and wrote the docstrings
 and the documentation files. The human author set the goals and made the decisions that the roadmap
 records: the scope, the reference texts and the setting, the choice of milestones and work packages from the
 AI system's proposals, the naming of the AI system as co-author, and the procedures described below. He obtained the texts
-against which the citations were checked. Every file header names both authors, and all 500 commits of the
-library history up to \texttt{9d0e6e8} carry a co-author line for the AI system.
+against which the citations were checked. Every file header names both authors, and all 509 commits of the
+library history up to \texttt{6b94c2b} carry a co-author line for the AI system.
 
 The human author did not read every formal statement. Whether a statement matches its docstring and the cited source was checked by the review agents, not by a human.
 

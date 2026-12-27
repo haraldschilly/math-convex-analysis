@@ -5475,7 +5475,7 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   the proof of [R, Theorem 18.5] in TauCeti has the same structure as ours, see `MinkowskiTheorem.lean`.
   Reviews: Claude (`research/m20/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M20E.md`); what was done is in the section on reviews below.
 - [x] the docking pass (eighth run, see Reviews), and a count of what the library has of [R] (see the coverage section).
-- [ ] the paper: version 1.8 is written (see Paper); its review and release are open.
+- [ ] the paper: version 1.8 is written and reviewed by Claude and Gemini (see Paper); the numbers from CI and the release are open.
 
 **What the milestone has:** the exact calculus and duality with polyhedral terms (A), polyhedral sets with the theorem of Minkowski and Weyl (B), polyhedral functions, their conjugates and the
 value function of a linear program, strict complementarity (C), closed images and sums and existence of minimizers from recession conditions (D), faces, extreme points and relative interiors (E). Together with these
@@ -5734,12 +5734,19 @@ thresholding, the KL theorem, Kurdyka and oka (C3, C4, G7, C8); omitted hypothes
 semialgebraic problems (C5–C7, G2–G4); the steps for matrix factorization (G5); the fifth statement that needs its context
 (G9); cuts, to 57 pages (C9, G10). Not adopted: a table for the false statements (G10), whose smaller items are merged and
 shortened instead; Kurdyka is still cited for the monotonicity theorem, which is part of his Lemma 2 (against G7).
-Version 1.8 (2026-12-27, draft, not yet reviewed or tagged) describes it at commit `9d0e6e8` (M0–M21 and M27 with the eighth
-docking run): a section on polyhedral convexity (calculus with polyhedral terms, the theorem of Minkowski and Weyl, polyhedral
+Version 1.8 (2026-12-27, reviewed by Claude and Gemini, not yet tagged) describes it at commit `6b94c2b` (M0–M21 and M27 with the eighth
+docking run and its review): a section on polyhedral convexity (calculus with polyhedral terms, the theorem of Minkowski and Weyl, polyhedral
 functions, the value of a linear program, closedness and existence of minimizers, extreme points), which also takes over
 the rules with relative interiors; the five results of M20 under weaker hypotheses; what other projects have of these topics; the
-count of the results of [R] (macros `\rc…`). Shortened, to keep it at 60 pages: the paragraphs on oka, PaperLib and optlib, the design chapter, the
+count of the results of [R] (macros `\rc…`). Shortened: the paragraphs on oka, PaperLib and optlib, the design chapter, the
 smaller entries on gaps. The macros `\ci…` still hold the values of version 1.7; they are set after the CI run for this state.
+Reviewed by Claude (`research/m20/review-paper18-claude.md`, 1–10) and Gemini (`research/gemini-reviews/review-paper18.md`, 1–12).
+Neither found a false theorem. Changed after them: the credits for polyhedral results in infinite dimension, also in `FINDINGS.md` and
+seven module docstrings (faces, duality and the sum rule for two polyhedral functions, and primal attainment are known from Luan–Yao–Yen
+2018 and Luan–Yao 2019 or follow from their theorems); what PaperLib, TauCeti and ReasBook have of these topics; the local formula for
+polyhedral functions is sharper than [R, Theorem 23.10], not the same; nine books instead of seven; definitions and conventions in the
+section on polyhedral convexity. Cuts, from 60 to 58 pages: repetitions between that section and the one on the literature, one listing,
+repeated accounts of false statements, one place per project in the related work, history of the repository.
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
