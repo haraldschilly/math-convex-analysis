@@ -5219,7 +5219,7 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   constructions for both predicates; the corrected global form of Corollary 6 (ii) as a theorem; values with `q^(2k)`; the exact
   constant for affine maps, sums of two blocks, and minima in finite dimension without subgradients (`HasKLExponent.iInf_of_nonneg`,
   useful for package E).
-- [x] C. Semialgebraic sets and the Tarski–Seidenberg theorem. Done (2026-12-27), five files in `ConvexAnalysis/Semialgebraic/`, adapted
+- [x] C. Semialgebraic sets and the Tarski–Seidenberg theorem. Done (2026-12-27), six files in `ConvexAnalysis/Semialgebraic/`, adapted
   in part from `chrisflav/oka` (commit 60e2b61, Apache-2.0, no NOTICE file; authors, source and changes in the file headers).
   **The port** was feasible: the files needed (sign diagrams, pseudo-division, semialgebraic sets, formulas; without the
   one-variable theory) compile unchanged against our Mathlib, with deprecation warnings only. Mathlib now has one of their lemmas
@@ -5228,18 +5228,24 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   elements of the coefficient ring determine the sign diagram of a family of polynomials; statements and proofs of the source.
   `Basic.lean`: `IsSemialgebraic S` for sets in any real vector space, with polynomials in linear functionals in place of
   coordinates, so that one definition serves for `ℝ`, `ι → ℝ`, `EuclideanSpace ℝ ι`, matrices and products (the source has `ι → ℝ` and
-  separate notions for `ℝ`); Boolean operations, polynomial preimages, projections along finite-dimensional spaces, linear
-  images; equivalence with the usual definition in `ι → ℝ`; the integers are not semialgebraic.
+  separate notions for `ℝ`); Boolean operations, products, polynomial preimages, projections along spaces of any dimension, linear
+  images in finite dimension; equivalence with the usual definition in `ι → ℝ` for finite `ι`, and the form with polynomials in one variable for `ℝ`;
+  invariance under a subspace of finite codimension, so that points are semialgebraic only in finite dimension; the integers are not semialgebraic.
   `Definable.lean`: rules for connectives and quantifiers, semialgebraic maps `IsSemialgebraicFun` with `fun_prop`, the tactic `semialg`;
-  compositions, algebraic operations, `√`, inner products and norms, definition by cases, infimum and supremum over a parameter, distance to
-  a semialgebraic set (Attouch–Bolte–Svaiter, Lemma 2.3).
+  compositions, linear and polynomial maps, sums, products, definition by cases. What `semialg` does not support is listed there.
+  `Functions.lean`: quotients, `√`, matrix operations, inner products, norms (class `SemialgebraicNorm`: Euclidean, supremum and Frobenius
+  norms), infimum and supremum over a parameter, distance to a semialgebraic set (Attouch–Bolte–Svaiter, Lemma 2.3), closure and interior.
   `Examples.lean`: balls, spheres, vectors with at most `s` nonzero entries, matrices of rank at most `r`, the `ℓ¹` norm and its epigraph.
-  The set of `(t, x, v)` with `v` a Fréchet subgradient of `f` at `x` and `f x = t`, which package E needs, is one call of `semialg`
-  (`verify/NonVacuity.lean`).
-  **Left out**: extended-valued functions (package E), subsets of the line, monotonicity and choice (package D), rational powers, closure and
-  interior, real closed fields other than `ℝ`, bounds on the number of polynomials.
+  `verify/NonVacuity.lean` tests the tactic on the ε-δ description of the Fréchet subgradients of one concrete real-valued function, written
+  out by hand. The same for `frechetSubdifferential` of a function with values in `EReal` is not in the library; it is the first item of package E.
+  **Left out**: extended-valued functions (package E), subsets of the line, monotonicity and choice (package D), rational powers, real closed
+  fields other than `ℝ`, bounds on the number of polynomials.
   **Mathlib**: no semialgebraic sets and no Tarski–Seidenberg theorem in the pinned version or in open pull requests; #41112–#41116 on criteria
   for quantifier elimination are still open. PaperLib and TauCeti have semialgebraic sets; nothing adapted from them.
+  **Reviews** by Claude (`research/m27/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M27C.md`): no false or
+  vacuous statement, the definition confirmed. Changed after them: a false remark on infinite dimension; projections, quantifiers,
+  compositions and infima without hypotheses on the dimension; rules for linear maps, matrices and further norms; products, closure,
+  interior, suprema; more formulas for `semialg` and a clear error message; citations; shorter proofs.
 - [ ] D. Semialgebraic functions of one variable, semialgebraic choice.
 - [ ] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM.
 - [ ] a docking pass and the paper, as the order of the plan asks for it.

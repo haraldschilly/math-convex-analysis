@@ -308,7 +308,8 @@ with a zero vector among the inequalities; `IsPolyhedralFun.hasKLExponent_comp_a
 `nonnegLeastSquares_exists_forall_le_pow` for `(x₁ + x₂ - 1)² / 2` over `x ≥ 0`,
 `IsPolyhedralFun.exists_isMinOn_quadratic_add` with a singular matrix; the logistic loss plus `ℓ¹`:
 the exponent for arbitrary data, and `IsPolyhedralFun.exists_forall_le_pow_comp_add`),
-`Semialgebraic.Basic`, `Semialgebraic.Definable` and `Semialgebraic.Examples` (with
+`Semialgebraic.Basic`, `Semialgebraic.Definable`, `Semialgebraic.Functions` and
+`Semialgebraic.Examples` (with
 `Semialgebraic.SignDiagram` and `Semialgebraic.ParametricSignDiagram`, which `Basic` uses:
 `IsSemialgebraic.image_fst` for the hyperbola, `isSemialgebraic_pi_iff_exists_biUnion` for the open
 disc, `semialg` for the set of approximate Fréchet subgradients of a nonconvex function,
@@ -19764,7 +19765,7 @@ example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
 
 end KLPolyhedral
 
-/-! ### `Semialgebraic.Basic`, `Semialgebraic.Definable` and `Semialgebraic.Examples` -/
+/-! ### `Semialgebraic`: `Basic`, `Definable`, `Functions` and `Examples` -/
 
 section Semialgebraic
 
@@ -19818,6 +19819,52 @@ example : IsSemialgebraic {X : Matrix (Fin 2) (Fin 3) ℝ | X.rank ≤ 1 ∧ ∀
 example (A : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] ℝ × ℝ) :
     IsSemialgebraic (A '' Metric.closedBall 0 1) :=
   (isSemialgebraic_closedBall 0 1).image_linearMap A
+
+/-- **Least squares with a penalty and with constraints** (`semialg`): the epigraph over a
+polyhedron. -/
+example (A : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2))
+    (b : EuclideanSpace ℝ (Fin 2)) (C : Matrix (Fin 4) (Fin 3) ℝ) (d : Fin 4 → ℝ) :
+    IsSemialgebraic {p : EuclideanSpace ℝ (Fin 3) × ℝ |
+      C.mulVec p.1 ≤ d ∧ ‖A p.1 - b‖ ^ 2 / 2 + ∑ i, |p.1 i| ≤ p.2} := by
+  semialg
+
+open scoped Matrix.Norms.Frobenius in
+/-- **Matrix factorization** with the Frobenius norm. -/
+example (X : Matrix (Fin 2) (Fin 3) ℝ) :
+    IsSemialgebraicFun fun p : Matrix (Fin 2) (Fin 1) ℝ × Matrix (Fin 1) (Fin 3) ℝ ↦
+      ‖p.1 * p.2 - X‖ ^ 2 := by
+  fun_prop
+
+/-- Intervals, `∃!`, functions defined by cases, and the supremum norm in one formula. -/
+example : IsSemialgebraic {x : Fin 2 → ℝ | (∃! t, t ∈ Icc (0 : ℝ) 1 ∧ t ^ 2 = x 0) ∧
+    (if 0 ≤ x 0 then x 1 else -x 1) < ‖x‖} := by
+  semialg
+
+/-- A relation used with its variables in another order, and a derived function of a semialgebraic
+set in a formula. -/
+example (P : ℝ → ℝ → Prop) (hP : IsSemialgebraic {p : ℝ × ℝ | P p.1 p.2}) (S : Set (ℝ × ℝ))
+    (hS : IsSemialgebraic S) :
+    IsSemialgebraic {p : ℝ × ℝ | P p.2 p.1 ∧ sInf {t | (p.1, t) ∈ S} < p.2} := by
+  semialg
+
+/-- **Projection along a space of infinite dimension** (`IsSemialgebraic.image_fst`): the set of all
+`t` with `t < x 0 ^ 2` for a sequence `x`. -/
+example : IsSemialgebraic (Prod.fst '' {p : ℝ × (ℕ → ℝ) | p.1 < p.2 0 ^ 2}) :=
+  IsSemialgebraic.image_fst <| (show IsSemialgebraic {q : ℝ × ℝ | q.1 < q.2 ^ 2} by
+    semialg).preimage_linearMap
+      ((LinearMap.id (R := ℝ) (M := ℝ)).prodMap (LinearMap.proj (φ := fun _ : ℕ ↦ ℝ) 0))
+
+/-- In the space of all sequences a point is not semialgebraic (`isSemialgebraic_singleton_iff`). -/
+example : ¬ IsSemialgebraic ({0} : Set (ℕ → ℝ)) := fun h ↦ by
+  have := isSemialgebraic_singleton_iff.1 h
+  have hli := Pi.linearIndependent_single_one ℕ ℝ
+  exact not_finite_iff_infinite.2 inferInstance hli.finite
+
+/-- The closure of a semialgebraic set (`IsSemialgebraic.closure`), used in a formula. -/
+example (S : Set (ℝ × ℝ)) (hS : IsSemialgebraic S) :
+    IsSemialgebraic {p : ℝ × ℝ | p ∈ closure S ∧ p ∉ S} := by
+  have := hS.closure
+  semialg
 
 /-- Not every set is semialgebraic (`not_isSemialgebraic_range_intCast`), so the floor function is
 not semialgebraic: its fixed points are the integers. -/

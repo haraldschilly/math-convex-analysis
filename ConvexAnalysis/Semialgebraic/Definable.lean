@@ -8,7 +8,7 @@ Adapted from the project oka (https://github.com/chrisflav/oka, Apache License 2
 commit 60e2b6115f79362c3e0f96899499808f451c494d, file
 `Oka/Geometry/RealAlgebraic/Semialgebraic/Definable.lean`.
 Changes: the rules for connectives and quantifiers and the idea of the tactic `semialg` follow the
-source; quantifiers over any finite-dimensional space instead of `ℝ` and `κ → ℝ`; atomic formulas
+source; quantifiers over any vector space instead of `ℝ` and `κ → ℝ`; atomic formulas
 between semialgebraic functions, proved by `fun_prop`, instead of polynomial functions with a
 tactic of their own; everything on semialgebraic functions is new.
 -/
@@ -17,8 +17,6 @@ module
 public import ConvexAnalysis.Semialgebraic.Basic
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
-public import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Semialgebraic functions and first-order descriptions of semialgebraic sets
@@ -26,8 +24,8 @@ public import Mathlib.Analysis.Real.Sqrt
 A map `f : V → W` between real vector spaces is *semialgebraic* if its graph is a semialgebraic
 subset of `V × W`. By the Tarski–Seidenberg theorem every set `{x | φ x}` is semialgebraic whose
 description `φ` is built from inequalities and equations between semialgebraic functions and from
-membership in semialgebraic sets by `∧`, `∨`, `¬`, `→`, `↔` and by quantifiers over
-finite-dimensional spaces and finite types. The tactic `semialg` proves this by following the
+membership in semialgebraic sets by `∧`, `∨`, `¬`, `→`, `↔` and by quantifiers over vector spaces
+and finite types. The tactic `semialg` proves this by following the
 formula, and `fun_prop` proves that the functions in it are semialgebraic.
 
 ## Main definitions
@@ -38,28 +36,39 @@ formula, and `fun_prop` proves that the functions in it are semialgebraic.
 
 * Rules for sets `{x | φ x}`: `ConvexAnalysis.IsSemialgebraic.ofPred_and` and the like for the
   connectives, `ConvexAnalysis.IsSemialgebraic.ofPred_exists`,
-  `ConvexAnalysis.IsSemialgebraic.ofPred_forall` for quantifiers over a finite-dimensional space,
+  `ConvexAnalysis.IsSemialgebraic.ofPred_forall` for quantifiers over a vector space,
   `ConvexAnalysis.IsSemialgebraic.ofPred_lt` and the like for atomic formulas.
 * `ConvexAnalysis.IsSemialgebraicFun.comp`: compositions of semialgebraic maps are semialgebraic;
   `ConvexAnalysis.IsSemialgebraic.preimage`, `ConvexAnalysis.IsSemialgebraic.image`: preimages and
   images of semialgebraic sets under them.
-* Semialgebraic functions: linear and polynomial maps, sums, products, quotients, absolute values,
-  maxima and minima, square roots, inner products and norms, functions defined by cases.
-* `ConvexAnalysis.IsSemialgebraicFun.sInf`, `ConvexAnalysis.IsSemialgebraicFun.iInf`: the infimum
-  over a parameter in a finite-dimensional space is a semialgebraic function;
-  `ConvexAnalysis.IsSemialgebraic.isSemialgebraicFun_infDist`: the distance to a semialgebraic set.
+* Semialgebraic functions: linear and polynomial maps, sums, products, powers, functions defined by
+  cases. `Functions.lean` has quotients, roots, norms, matrix operations, infima and suprema.
+* `ConvexAnalysis.IsSemialgebraicFun.finiteDimensional`: a semialgebraic map has values in a
+  finite-dimensional space.
 
 ## Implementation notes
 
 `semialg` applies one rule after the other. A quantifier over `y : W` replaces the space `V` by
-`V × W`, so the variables are nested pairs, and `fun_prop` sees through the projections. It leaves
-the atomic formulas it cannot prove as goals. To use that a set `S` or a function `f` is
-semialgebraic, have the fact in the local context; `fun_prop` also uses lemmas with its attribute.
-Sets like `{(x, y) | ‖x - y‖ < 1}` have to be written as `{p | ‖p.1 - p.2‖ < 1}`.
+`V × W`, so the variables are nested pairs, and `fun_prop` sees through the projections. It unfolds
+membership in intervals, balls, products, images, ranges and finite sets, Boolean operations of
+sets, `∃!`, and `≤` between families. It leaves the atomic formulas it cannot prove as goals; if not
+even the first step is possible, it fails with a hint.
 
-Values must be in a finite-dimensional space, since a map with values in a space of infinite
-dimension has a graph described by infinitely many equations. An infimum in `ℝ` that does not exist
-is `0` by convention; the theorems on infima hold with this convention.
+To use that a set, a relation or a function is semialgebraic, have the fact in the local context, as
+`IsSemialgebraic S`, `IsSemialgebraic {p | P p.1 p.2}`, `IsSemialgebraic {p | p.2 ∈ C p.1}` or
+`IsSemialgebraicFun f`. Such facts also apply to other arguments than those of the hypothesis, for
+example to `P y x`. `fun_prop` also uses lemmas with its attribute.
+
+What `semialg` does not support:
+* **Relations with three or more arguments.** Write them as `(x, y, z) ∈ S` with a set `S`.
+* **Closure, interior, and other sets with a theorem of their own.** Put the fact into the context
+  first: `have := hS.closure`.
+* **Natural numbers**: quantifiers over `ℕ`, inequalities in `ℕ` such as `card ≤ s` (cast them to
+  `ℝ`), and exponents that depend on the point.
+* **Constrained infima** `⨅ y ∈ C, f x y` and `⨅ y : C, f x y`. Write `sInf (f x '' C)`; the first
+  form is another number in `ℝ` in general, as an infimum over the empty set is `0`.
+* **Propositions defined by `if … then … else …`.** Terms defined in this way are supported.
+* Finite suprema `Finset.sup'`, real exponents `x ^ (1 / 2 : ℝ)` (write `√x`), values in `EReal`.
 
 The project oka has the rules for connectives and quantifiers in coordinates `ι → ℝ`, with a tactic
 of the same name, atomic formulas between polynomials, and semialgebraic functions `ℝ → ℝ` only.
@@ -87,10 +96,22 @@ namespace ConvexAnalysis
 variable {V W E : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module ℝ W]
   [AddCommGroup E] [Module ℝ E]
 
-/-- A map between real vector spaces is *semialgebraic* if its graph is a semialgebraic set. -/
+/-- A map between real vector spaces is *semialgebraic* if its graph is a semialgebraic set
+(part of [ABS, Definition 2.1][AttouchBolteSvaiter2013], for maps with values in a vector space).
+The source also has functions with values in `ℝ ∪ {+∞}` and set-valued maps; this definition does
+not cover them. The space of values has finite dimension
+(`ConvexAnalysis.IsSemialgebraicFun.finiteDimensional`). -/
 @[fun_prop]
 def IsSemialgebraicFun (f : V → W) : Prop :=
   IsSemialgebraic {p : V × W | f p.1 = p.2}
+
+/-- A semialgebraic map has values in a finite-dimensional space, because its graph over one point
+is a point. So the rules below need no hypothesis on the dimension of a space of values. -/
+theorem IsSemialgebraicFun.finiteDimensional {f : V → W} (hf : IsSemialgebraicFun f) :
+    FiniteDimensional ℝ W := by
+  have h := hf.preimage_linearMap (LinearMap.inr ℝ V W)
+  rw [show LinearMap.inr ℝ V W ⁻¹' {p | f p.1 = p.2} = {f 0} from ext fun w ↦ eq_comm] at h
+  exact isSemialgebraic_singleton_iff.1 h
 
 /-! ### Connectives and quantifiers -/
 
@@ -128,14 +149,14 @@ theorem ofPred_const (p : Prop) : IsSemialgebraic {_x : V | p} := by
   · simpa [hp] using IsSemialgebraic.univ (V := V)
   · simpa [hp] using IsSemialgebraic.empty (V := V)
 
-/-- **Existential quantifiers** over a finite-dimensional space: the Tarski–Seidenberg theorem. -/
-theorem ofPred_exists [FiniteDimensional ℝ W] {P : V → W → Prop}
+/-- **Existential quantifiers** over a vector space: the Tarski–Seidenberg theorem. -/
+theorem ofPred_exists {P : V → W → Prop}
     (h : IsSemialgebraic {p : V × W | P p.1 p.2}) : IsSemialgebraic {x | ∃ y, P x y} := by
   refine (congrArg _ (ext fun x ↦ ?_)).mp h.image_fst
   simp
 
-/-- **Universal quantifiers** over a finite-dimensional space. -/
-theorem ofPred_forall [FiniteDimensional ℝ W] {P : V → W → Prop}
+/-- **Universal quantifiers** over a vector space. -/
+theorem ofPred_forall {P : V → W → Prop}
     (h : IsSemialgebraic {p : V × W | P p.1 p.2}) : IsSemialgebraic {x | ∀ y, P x y} := by
   simpa only [not_exists, not_not] using
     (ofPred_exists (P := fun x y ↦ ¬ P x y) h.ofPred_not).ofPred_not
@@ -151,6 +172,18 @@ theorem ofPred_exists_finite {α : Sort*} [Finite α] {P : V → α → Prop}
     (h : ∀ a, IsSemialgebraic {x | P x a}) : IsSemialgebraic {x | ∃ a, P x a} := by
   simpa only [not_forall, not_not] using
     (ofPred_forall_finite (P := fun x a ↦ ¬ P x a) fun a ↦ (h a).ofPred_not).ofPred_not
+
+/-- Universal quantifiers over the elements of a finite set. -/
+theorem ofPred_forall_mem_finset {α : Type*} (s : Finset α) {P : V → α → Prop}
+    (h : ∀ a ∈ s, IsSemialgebraic {x | P x a}) : IsSemialgebraic {x | ∀ a ∈ s, P x a} := by
+  simpa only [Subtype.forall] using
+    ofPred_forall_finite (P := fun x (a : s) ↦ P x a) fun a ↦ h a a.2
+
+/-- Existential quantifiers over the elements of a finite set. -/
+theorem ofPred_exists_mem_finset {α : Type*} (s : Finset α) {P : V → α → Prop}
+    (h : ∀ a ∈ s, IsSemialgebraic {x | P x a}) : IsSemialgebraic {x | ∃ a ∈ s, P x a} := by
+  simpa only [Subtype.exists, exists_prop] using
+    ofPred_exists_finite (P := fun x (a : s) ↦ P x a) fun a ↦ h a a.2
 
 /-- The set where two polynomial maps into a finite-dimensional space agree is semialgebraic. -/
 theorem ofPred_eq_of_mem_polyFun [FiniteDimensional ℝ W] {f g : V → W}
@@ -178,14 +211,12 @@ theorem isSemialgebraicFun_of_mem_polyFun [FiniteDimensional ℝ W] {f : V → W
 /-- Polynomial functions are semialgebraic. -/
 theorem isSemialgebraicFun_of_mem_polyFun_real {f : V → ℝ} (hf : f ∈ polyFun V) :
     IsSemialgebraicFun f :=
-  isSemialgebraicFun_of_mem_polyFun fun l ↦ comp_mem_polyFun
-    (p := fun t ↦ l t) (g := f)
-    (fun l' ↦ by
-      have : (fun v ↦ l' (f v)) = fun v ↦ f v * l' 1 := by
-        funext v
-        rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-      rw [this]
-      exact mul_mem hf (const_mem_polyFun _)) (linear_mem_polyFun l)
+  isSemialgebraicFun_of_mem_polyFun fun l ↦ by
+    have : (fun v ↦ l (f v)) = fun v ↦ f v * l 1 := by
+      funext v
+      rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+    rw [this]
+    exact mul_mem hf (const_mem_polyFun _)
 
 /-- Linear maps into a finite-dimensional space are semialgebraic. -/
 theorem _root_.ConvexAnalysis.LinearMap.isSemialgebraicFun [FiniteDimensional ℝ W]
@@ -197,6 +228,12 @@ theorem _root_.ConvexAnalysis.LinearMap.isSemialgebraicFun [FiniteDimensional �
 theorem isSemialgebraicFun_eval {ι : Type*} (q : MvPolynomial ι ℝ) :
     IsSemialgebraicFun fun x : ι → ℝ ↦ MvPolynomial.eval x q :=
   isSemialgebraicFun_of_mem_polyFun_real (eval_mem_polyFun (fun i ↦ LinearMap.proj i) q)
+
+/-- The evaluation of a polynomial in one variable is semialgebraic. -/
+@[fun_prop]
+theorem isSemialgebraicFun_polynomial_eval (q : Polynomial ℝ) :
+    IsSemialgebraicFun fun x : ℝ ↦ q.eval x :=
+  isSemialgebraicFun_of_mem_polyFun_real (mem_polyFun_real_iff.2 ⟨q, fun _ ↦ rfl⟩)
 
 /-- The identity is semialgebraic. -/
 @[fun_prop]
@@ -212,7 +249,7 @@ theorem isSemialgebraicFun_const [FiniteDimensional ℝ W] (w : W) :
 namespace IsSemialgebraic
 
 /-- The preimage of a semialgebraic set under a semialgebraic map is semialgebraic. -/
-theorem preimage [FiniteDimensional ℝ W] {T : Set W} (hT : IsSemialgebraic T) {f : V → W}
+theorem preimage {T : Set W} (hT : IsSemialgebraic T) {f : V → W}
     (hf : IsSemialgebraicFun f) : IsSemialgebraic (f ⁻¹' T) := by
   refine (congrArg _ (ext fun x ↦ ?_)).mp
     (ofPred_exists (P := fun x y ↦ f x = y ∧ y ∈ T)
@@ -220,16 +257,22 @@ theorem preimage [FiniteDimensional ℝ W] {T : Set W} (hT : IsSemialgebraic T) 
   simp
 
 /-- The image of a semialgebraic set under a semialgebraic map is semialgebraic. -/
-theorem image [FiniteDimensional ℝ V] {S : Set V} (hS : IsSemialgebraic S) {f : V → W}
+theorem image {S : Set V} (hS : IsSemialgebraic S) {f : V → W}
     (hf : IsSemialgebraicFun f) : IsSemialgebraic (f '' S) := by
   refine (congrArg _ (ext fun x ↦ ?_)).mp
     ((hS.preimage_linearMap (LinearMap.fst ℝ V W)).inter hf).image_snd
   simp
 
 /-- Membership of a semialgebraic function in a semialgebraic set. -/
-theorem ofPred_mem [FiniteDimensional ℝ W] {T : Set W} (hT : IsSemialgebraic T) {f : V → W}
+theorem ofPred_mem {T : Set W} (hT : IsSemialgebraic T) {f : V → W}
     (hf : IsSemialgebraicFun f) : IsSemialgebraic {x | f x ∈ T} :=
   hT.preimage hf
+
+/-- Membership of a semialgebraic function in a finite set. -/
+theorem ofPred_mem_finset (s : Finset W) {f : V → W} (hf : IsSemialgebraicFun f) :
+    IsSemialgebraic {x | f x ∈ s} :=
+  have := hf.finiteDimensional
+  (Set.Finite.isSemialgebraic s.finite_toSet).preimage hf
 
 end IsSemialgebraic
 
@@ -237,7 +280,7 @@ namespace IsSemialgebraicFun
 
 /-- The composition of semialgebraic maps is semialgebraic. -/
 @[fun_prop]
-theorem comp [FiniteDimensional ℝ W] {g : W → E} {f : V → W}
+theorem comp {g : W → E} {f : V → W}
     (hg : IsSemialgebraicFun g) (hf : IsSemialgebraicFun f) :
     IsSemialgebraicFun fun v ↦ g (f v) := by
   have h1 : IsSemialgebraic {p : (V × E) × W | f p.1.1 = p.2} :=
@@ -250,9 +293,35 @@ theorem comp [FiniteDimensional ℝ W] {g : W → E} {f : V → W}
   simp
 
 /-- A linear map applied to a semialgebraic map. -/
-theorem linearMap_comp [FiniteDimensional ℝ W] [FiniteDimensional ℝ E] (A : W →ₗ[ℝ] E)
-    {f : V → W} (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ A (f v) :=
+@[fun_prop]
+theorem linearMap_comp [FiniteDimensional ℝ E] (A : W →ₗ[ℝ] E) {f : V → W}
+    (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ A (f v) :=
   (LinearMap.isSemialgebraicFun A).comp hf
+
+/-- A linear equivalence applied to a semialgebraic map. -/
+@[fun_prop]
+theorem linearEquiv_comp (A : W ≃ₗ[ℝ] E) {f : V → W} (hf : IsSemialgebraicFun f) :
+    IsSemialgebraicFun fun v ↦ A (f v) :=
+  have := hf.finiteDimensional
+  have := A.finiteDimensional
+  hf.linearMap_comp A.toLinearMap
+
+/-- A continuous linear map applied to a semialgebraic map. -/
+@[fun_prop]
+theorem continuousLinearMap_comp [TopologicalSpace W] [TopologicalSpace E] [FiniteDimensional ℝ E]
+    (A : W →L[ℝ] E) {f : V → W} (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ A (f v) :=
+  hf.linearMap_comp A.toLinearMap
+
+/-- A continuous linear equivalence applied to a semialgebraic map. -/
+@[fun_prop]
+theorem continuousLinearEquiv_comp [TopologicalSpace W] [TopologicalSpace E] (A : W ≃L[ℝ] E)
+    {f : V → W} (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ A (f v) :=
+  hf.linearEquiv_comp A.toLinearEquiv
+
+/-- A semialgebraic map after a linear map, between spaces of any dimension. -/
+theorem comp_linearMap {f : V → W} (hf : IsSemialgebraicFun f) (A : E →ₗ[ℝ] V) :
+    IsSemialgebraicFun fun v ↦ f (A v) :=
+  hf.preimage_linearMap (A.prodMap (LinearMap.id (R := ℝ) (M := W)))
 
 /-- Pairs of semialgebraic maps are semialgebraic. -/
 @[fun_prop]
@@ -267,15 +336,31 @@ theorem prodMk {f : V → W} {g : V → E} (hf : IsSemialgebraicFun f)
 
 /-- The first component of a semialgebraic map. -/
 @[fun_prop]
-theorem fst [FiniteDimensional ℝ W] [FiniteDimensional ℝ E] {f : V → W × E}
-    (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ (f v).1 :=
+theorem fst {f : V → W × E} (hf : IsSemialgebraicFun f) :
+    IsSemialgebraicFun fun v ↦ (f v).1 :=
+  have := hf.finiteDimensional
+  have : FiniteDimensional ℝ W := .of_surjective (LinearMap.fst ℝ W E) Prod.fst_surjective
   hf.linearMap_comp (LinearMap.fst ℝ W E)
 
 /-- The second component of a semialgebraic map. -/
 @[fun_prop]
-theorem snd [FiniteDimensional ℝ W] [FiniteDimensional ℝ E] {f : V → W × E}
-    (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ (f v).2 :=
+theorem snd {f : V → W × E} (hf : IsSemialgebraicFun f) :
+    IsSemialgebraicFun fun v ↦ (f v).2 :=
+  have := hf.finiteDimensional
+  have : FiniteDimensional ℝ E := .of_surjective (LinearMap.snd ℝ W E) Prod.snd_surjective
   hf.linearMap_comp (LinearMap.snd ℝ W E)
+
+/-- The first projection is semialgebraic if its values are in a finite-dimensional space. -/
+@[fun_prop]
+theorem _root_.ConvexAnalysis.isSemialgebraicFun_fst [FiniteDimensional ℝ V] :
+    IsSemialgebraicFun fun p : V × W ↦ p.1 :=
+  LinearMap.isSemialgebraicFun (LinearMap.fst ℝ V W)
+
+/-- The second projection is semialgebraic if its values are in a finite-dimensional space. -/
+@[fun_prop]
+theorem _root_.ConvexAnalysis.isSemialgebraicFun_snd [FiniteDimensional ℝ W] :
+    IsSemialgebraicFun fun p : V × W ↦ p.2 :=
+  LinearMap.isSemialgebraicFun (LinearMap.snd ℝ V W)
 
 variable {ι : Type*} [Finite ι] {X : ι → Type*} [∀ i, AddCommGroup (X i)] [∀ i, Module ℝ (X i)]
 
@@ -294,6 +379,13 @@ theorem _root_.ConvexAnalysis.isSemialgebraicFun_pi {f : V → ∀ i, X i}
     (hf i).preimage_linearMap ((LinearMap.id (R := ℝ) (M := V)).prodMap (LinearMap.proj i)))
   simp [funext_iff]
 
+/-- A vector `![a, b, …]` with semialgebraic entries is semialgebraic. -/
+@[fun_prop]
+theorem vecCons {n : ℕ} {f : V → W} {g : V → Fin n → W} (hf : IsSemialgebraicFun f)
+    (hg : IsSemialgebraicFun g) : IsSemialgebraicFun fun v ↦ Matrix.vecCons (f v) (g v) :=
+  have := hf.finiteDimensional
+  isSemialgebraicFun_pi fun i ↦ i.cases hf fun j ↦ (isSemialgebraicFun_apply j).comp hg
+
 /-- The entries of a semialgebraic matrix function are semialgebraic. -/
 theorem matrix_elem {m n : Type*} [Finite m] [Finite n] {f : V → Matrix m n ℝ}
     (hf : IsSemialgebraicFun f) (i : m) (j : n) : IsSemialgebraicFun fun v ↦ f v i j :=
@@ -302,27 +394,25 @@ theorem matrix_elem {m n : Type*} [Finite m] [Finite n] {f : V → Matrix m n �
 /-- The coordinates of a semialgebraic map into `EuclideanSpace ℝ ι`, `WithLp 2 (H × K)` or a
 similar space, as a map into the underlying space. -/
 @[fun_prop]
-theorem ofLp {p : ENNReal} [FiniteDimensional ℝ W] {f : V → WithLp p W}
+theorem ofLp {p : ENNReal} {f : V → WithLp p W}
     (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ WithLp.ofLp (f v) :=
-  hf.linearMap_comp (WithLp.linearEquiv p ℝ W).toLinearMap
+  hf.linearEquiv_comp (WithLp.linearEquiv p ℝ W)
 
 /-- A semialgebraic map into `W` as a map into `WithLp p W`, for example `EuclideanSpace ℝ ι`. -/
 @[fun_prop]
-theorem toLp {p : ENNReal} [FiniteDimensional ℝ W] {f : V → W}
+theorem toLp {p : ENNReal} {f : V → W}
     (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ WithLp.toLp p (f v) :=
-  hf.linearMap_comp (WithLp.linearEquiv p ℝ W).symm.toLinearMap
+  hf.linearEquiv_comp (WithLp.linearEquiv p ℝ W).symm
 
 /-- The first component of a semialgebraic map into `WithLp p (W × E)`. -/
 @[fun_prop]
-theorem withLp_fst {p : ENNReal} [FiniteDimensional ℝ W] [FiniteDimensional ℝ E]
-    {f : V → WithLp p (W × E)} (hf : IsSemialgebraicFun f) :
+theorem withLp_fst {p : ENNReal} {f : V → WithLp p (W × E)} (hf : IsSemialgebraicFun f) :
     IsSemialgebraicFun fun v ↦ (f v).fst :=
   hf.ofLp.fst
 
 /-- The second component of a semialgebraic map into `WithLp p (W × E)`. -/
 @[fun_prop]
-theorem withLp_snd {p : ENNReal} [FiniteDimensional ℝ W] [FiniteDimensional ℝ E]
-    {f : V → WithLp p (W × E)} (hf : IsSemialgebraicFun f) :
+theorem withLp_snd {p : ENNReal} {f : V → WithLp p (W × E)} (hf : IsSemialgebraicFun f) :
     IsSemialgebraicFun fun v ↦ (f v).snd :=
   hf.ofLp.snd
 
@@ -330,7 +420,7 @@ end IsSemialgebraicFun
 
 /-! ### Algebraic operations -/
 
-/-- A bilinear map between finite-dimensional spaces is semialgebraic. -/
+/-- A bilinear map `V → W → E` is semialgebraic if `V` and `E` are finite-dimensional. -/
 theorem _root_.ConvexAnalysis.LinearMap.isSemialgebraicFun₂ [FiniteDimensional ℝ V]
     [FiniteDimensional ℝ E] (B : V →ₗ[ℝ] W →ₗ[ℝ] E) :
     IsSemialgebraicFun fun p : V × W ↦ B p.1 p.2 := by
@@ -350,34 +440,37 @@ namespace IsSemialgebraicFun
 
 section Module
 
-variable [FiniteDimensional ℝ W] {f g : V → W}
+variable {f g : V → W}
 
 /-- Sums of semialgebraic maps are semialgebraic. -/
 @[fun_prop]
 theorem add (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
     IsSemialgebraicFun fun v ↦ f v + g v :=
+  have := hf.finiteDimensional
   (hf.prodMk hg).linearMap_comp (LinearMap.fst ℝ W W + LinearMap.snd ℝ W W)
 
 /-- Negatives of semialgebraic maps are semialgebraic. -/
 @[fun_prop]
 theorem neg (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ -f v :=
-  hf.linearMap_comp (-LinearMap.id)
+  hf.linearEquiv_comp (LinearEquiv.neg ℝ)
 
 /-- Differences of semialgebraic maps are semialgebraic. -/
 @[fun_prop]
 theorem sub (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
     IsSemialgebraicFun fun v ↦ f v - g v :=
+  have := hf.finiteDimensional
   (hf.prodMk hg).linearMap_comp (LinearMap.fst ℝ W W - LinearMap.snd ℝ W W)
 
 /-- Products of a semialgebraic function and a semialgebraic map are semialgebraic. -/
 @[fun_prop]
 theorem smul {c : V → ℝ} (hc : IsSemialgebraicFun c) (hf : IsSemialgebraicFun f) :
     IsSemialgebraicFun fun v ↦ c v • f v :=
+  have := hf.finiteDimensional
   (LinearMap.isSemialgebraicFun₂ (LinearMap.lsmul ℝ W)).comp (hc.prodMk hf)
 
 /-- Finite sums of semialgebraic maps are semialgebraic. -/
 @[fun_prop]
-theorem finset_sum {α : Type*} (s : Finset α) {f : α → V → W}
+theorem finset_sum [FiniteDimensional ℝ W] {α : Type*} (s : Finset α) {f : α → V → W}
     (hf : ∀ a ∈ s, IsSemialgebraicFun (f a)) : IsSemialgebraicFun fun v ↦ ∑ a ∈ s, f a v := by
   classical
   induction s using Finset.induction_on with
@@ -387,8 +480,9 @@ theorem finset_sum {α : Type*} (s : Finset α) {f : α → V → W}
     exact (hf a (Finset.mem_insert_self a s)).add
       (ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb))
 
-omit [FiniteDimensional ℝ W] in
-/-- A map defined by cases is semialgebraic if the condition and both maps are. -/
+/-- A map defined by cases is semialgebraic if the condition and both maps are. (`fun_prop` needs a
+discharger for the condition: `fun_prop (disch := semialg)`, or `semialg`.) -/
+@[fun_prop]
 theorem ite {P : V → Prop} [DecidablePred P] (hP : IsSemialgebraic {v | P v})
     (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
     IsSemialgebraicFun fun v ↦ if P v then f v else g v := by
@@ -433,9 +527,10 @@ end IsSemialgebraicFun
 
 namespace IsSemialgebraic
 
-/-- Equations between semialgebraic maps into a finite-dimensional space. -/
-theorem ofPred_eq [FiniteDimensional ℝ W] {f g : V → W} (hf : IsSemialgebraicFun f)
+/-- Equations between semialgebraic maps. -/
+theorem ofPred_eq {f g : V → W} (hf : IsSemialgebraicFun f)
     (hg : IsSemialgebraicFun g) : IsSemialgebraic {x | f x = g x} := by
+  have := hf.finiteDimensional
   refine (congrArg _ (ext fun x ↦ ?_)).mp
     ((IsSemialgebraic.singleton (0 : W)).preimage (hf.sub hg))
   simp [sub_eq_zero]
@@ -456,216 +551,91 @@ theorem ofPred_le (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
 
 end IsSemialgebraic
 
-/-- One step of the tactic `semialg`. -/
-macro (name := semialgStep) "semialg_step" : tactic => `(tactic| first
-  | with_reducible assumption
-  | with_reducible exact IsSemialgebraic.ofPred_const _
-  | with_reducible apply IsSemialgebraic.ofPred_and
-  | with_reducible apply IsSemialgebraic.ofPred_or
-  | with_reducible apply IsSemialgebraic.ofPred_not
-  | (with_reducible apply IsSemialgebraic.ofPred_forall_finite; intro)
-  | (with_reducible apply IsSemialgebraic.ofPred_exists_finite; intro)
-  | with_reducible apply IsSemialgebraic.ofPred_imp
-  | with_reducible apply IsSemialgebraic.ofPred_iff
-  | with_reducible apply IsSemialgebraic.ofPred_exists
-  | with_reducible apply IsSemialgebraic.ofPred_forall
-  | ((with_reducible refine IsSemialgebraic.ofPred_lt ?_ ?_) <;> fun_prop)
-  | ((with_reducible refine IsSemialgebraic.ofPred_le ?_ ?_) <;> fun_prop)
-  | ((with_reducible refine IsSemialgebraic.ofPred_eq ?_ ?_) <;> fun_prop)
-  | ((with_reducible refine IsSemialgebraic.ofPred_mem (by assumption) ?_); fun_prop))
+namespace IsSemialgebraic
+
+/-- A set as the set of its points, so that `semialg` can unfold what membership means. -/
+theorem of_ofPred_mem {S : Set V} (h : IsSemialgebraic {x | x ∈ S}) : IsSemialgebraic S :=
+  h
+
+/-- A semialgebraic predicate of a semialgebraic map. -/
+theorem ofPred_pred {R : W → Prop} (hR : IsSemialgebraic {y | R y}) {f : V → W}
+    (hf : IsSemialgebraicFun f) : IsSemialgebraic {x | R (f x)} :=
+  hR.preimage hf
+
+/-- A semialgebraic relation between two semialgebraic maps. -/
+theorem ofPred_rel {R : W → E → Prop} (hR : IsSemialgebraic {p : W × E | R p.1 p.2}) {f : V → W}
+    {g : V → E} (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
+    IsSemialgebraic {x | R (f x) (g x)} :=
+  hR.preimage (hf.prodMk hg)
+
+/-- Membership in a set that depends on a parameter, both given by semialgebraic maps. -/
+theorem ofPred_mem_family {C : W → Set E} (hC : IsSemialgebraic {p : W × E | p.2 ∈ C p.1})
+    {f : V → W} {g : V → E} (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
+    IsSemialgebraic {x | g x ∈ C (f x)} :=
+  hC.preimage (hf.prodMk hg)
+
+end IsSemialgebraic
 
 /-- `semialg` proves that a set `{x | φ x}` in a real vector space is semialgebraic by following the
-formula `φ`: connectives, quantifiers over finite-dimensional spaces and finite types, inequalities
-and equations between semialgebraic functions (proved by `fun_prop`), membership in sets that are
-semialgebraic by a hypothesis. It leaves the parts that it cannot prove as goals, and fails if no
-rule applies. -/
-macro (name := semialg) "semialg" : tactic => `(tactic| semialg_step <;> repeat' semialg_step)
+formula `φ`: connectives, quantifiers over vector spaces, finite types and finite sets, equations
+and inequalities between semialgebraic functions, membership in intervals, balls, finite sets and
+sets that are semialgebraic by a hypothesis. It also proves `IsSemialgebraicFun f`, by `fun_prop`
+with `semialg` for the conditions of functions defined by cases and for the sets in an infimum. It
+leaves the parts of a formula that it cannot prove as goals, and fails with a hint if no rule
+applies. What it does not support is listed in the implementation notes of `Definable.lean`. -/
+syntax (name := semialg) "semialg" : tactic
 
-/-! ### Further functions -/
+/-- One step of the tactic `semialg`. -/
+syntax (name := semialgStep) "semialg_step" : tactic
 
-namespace IsSemialgebraicFun
+macro_rules
+  | `(tactic| semialg_step) => `(tactic| first
+    | with_reducible assumption
+    | with_reducible exact IsSemialgebraic.ofPred_const _
+    | with_reducible apply IsSemialgebraic.ofPred_and
+    | with_reducible apply IsSemialgebraic.ofPred_or
+    | with_reducible apply IsSemialgebraic.ofPred_not
+    | (with_reducible apply IsSemialgebraic.ofPred_forall_mem_finset; intro _ _)
+    | (with_reducible apply IsSemialgebraic.ofPred_exists_mem_finset; intro _ _)
+    | (with_reducible apply IsSemialgebraic.ofPred_forall_finite; intro)
+    | (with_reducible apply IsSemialgebraic.ofPred_exists_finite; intro)
+    | with_reducible apply IsSemialgebraic.ofPred_imp
+    | with_reducible apply IsSemialgebraic.ofPred_iff
+    | with_reducible apply IsSemialgebraic.ofPred_exists
+    | with_reducible apply IsSemialgebraic.ofPred_forall
+    | ((with_reducible refine IsSemialgebraic.ofPred_lt ?_ ?_) <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_le ?_ ?_) <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_eq ?_ ?_) <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_mem (by assumption) ?_)
+        <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_mem_finset _ ?_)
+        <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_mem_family (by assumption) ?_ ?_)
+        <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_rel (by assumption) ?_ ?_)
+        <;> fun_prop (disch := semialg))
+    | ((with_reducible refine IsSemialgebraic.ofPred_pred (by assumption) ?_)
+        <;> fun_prop (disch := semialg))
+    | simp only [mem_ofPred_eq, mem_inter_iff, mem_union, mem_compl_iff, mem_sdiff, mem_univ,
+        mem_empty_iff_false, mem_insert_iff, mem_singleton_iff, mem_prod, mem_iInter, mem_iUnion,
+        mem_image, mem_range, mem_preimage, mem_Icc, mem_Ico, mem_Ioc, mem_Ioo, mem_Ici, mem_Ioi,
+        mem_Iic, mem_Iio, Metric.mem_ball, Metric.mem_closedBall, mem_sphere_iff_norm,
+        Finset.mem_coe, ExistsUnique, Pi.le_def, Prod.le_def]
+    | (with_reducible refine IsSemialgebraic.of_ofPred_mem ?_
+       simp only [mem_inter_iff, mem_union, mem_compl_iff, mem_sdiff, mem_univ,
+        mem_empty_iff_false, mem_insert_iff, mem_singleton_iff, mem_prod, mem_iInter, mem_iUnion,
+        mem_image, mem_range, mem_preimage, mem_Icc, mem_Ico, mem_Ioc, mem_Ioo, mem_Ici, mem_Ioi,
+        mem_Iic, mem_Iio, Metric.mem_ball, Metric.mem_closedBall, mem_sphere_iff_norm,
+        Finset.mem_coe])
+    | fun_prop (disch := semialg))
 
-variable {f g : V → ℝ}
-
-/-- The reciprocal of a semialgebraic function is semialgebraic. -/
-@[fun_prop]
-protected theorem inv (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ (f v)⁻¹ := by
-  refine IsSemialgebraicFun.comp (g := fun t : ℝ ↦ t⁻¹) ?_ hf
-  have : IsSemialgebraic {p : ℝ × ℝ | p.1 = 0 ∧ p.2 = 0 ∨ p.1 * p.2 = 1} := by semialg
-  refine (congrArg _ (ext fun p ↦ ?_)).mp this
-  simp only [mem_ofPred_eq]
-  constructor
-  · rintro (⟨h1, h2⟩ | h)
-    · simp [h1, h2]
-    · exact inv_eq_of_mul_eq_one_right h
-  · intro h
-    by_cases h1 : p.1 = 0
-    · exact .inl ⟨h1, by rw [← h, h1, inv_zero]⟩
-    · exact .inr (by rw [← h, mul_inv_cancel₀ h1])
-
-/-- Quotients of semialgebraic functions are semialgebraic. -/
-@[fun_prop]
-protected theorem div (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
-    IsSemialgebraicFun fun v ↦ f v / g v := by
-  simpa only [div_eq_mul_inv] using hf.mul hg.inv
-
-/-- Maxima of semialgebraic functions are semialgebraic. -/
-@[fun_prop]
-protected theorem max (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
-    IsSemialgebraicFun fun v ↦ max (f v) (g v) := by
-  classical
-  simpa only [max_def] using ite (IsSemialgebraic.ofPred_le hf hg) hg hf
-
-/-- Minima of semialgebraic functions are semialgebraic. -/
-@[fun_prop]
-protected theorem min (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
-    IsSemialgebraicFun fun v ↦ min (f v) (g v) := by
-  classical
-  simpa only [min_def] using ite (IsSemialgebraic.ofPred_le hf hg) hf hg
-
-/-- Absolute values of semialgebraic functions are semialgebraic. -/
-@[fun_prop]
-protected theorem abs (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ |f v| :=
-  hf.max hf.neg
-
-/-- Square roots of semialgebraic functions are semialgebraic. -/
-@[fun_prop]
-protected theorem sqrt (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ √(f v) := by
-  refine IsSemialgebraicFun.comp (g := fun t : ℝ ↦ √t) ?_ hf
-  have : IsSemialgebraic {p : ℝ × ℝ | p.2 * p.2 = p.1 ∧ 0 ≤ p.2 ∨ p.1 < 0 ∧ p.2 = 0} := by
-    semialg
-  refine (congrArg _ (ext fun p ↦ ?_)).mp this
-  exact Real.sqrt_eq_cases.symm
-
-section InnerProductSpace
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
-
-/-- Inner products of semialgebraic maps are semialgebraic. -/
-@[fun_prop]
-protected theorem inner {f g : V → H} (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
-    IsSemialgebraicFun fun v ↦ inner ℝ (f v) (g v) := by
-  have := (LinearMap.isSemialgebraicFun₂ (innerₗ H)).comp (hf.prodMk hg)
-  simpa using this
-
-/-- Norms of semialgebraic maps into an inner product space are semialgebraic. -/
-@[fun_prop]
-protected theorem norm {f : V → H} (hf : IsSemialgebraicFun f) :
-    IsSemialgebraicFun fun v ↦ ‖f v‖ := by
-  simpa only [norm_eq_sqrt_real_inner] using (hf.inner hf).sqrt
-
-/-- Distances between semialgebraic maps into an inner product space are semialgebraic. -/
-@[fun_prop]
-protected theorem dist {f g : V → H} (hf : IsSemialgebraicFun f) (hg : IsSemialgebraicFun g) :
-    IsSemialgebraicFun fun v ↦ dist (f v) (g v) := by
-  simpa only [dist_eq_norm] using (hf.sub hg).norm
-
-end InnerProductSpace
-
-/-! ### Infima over a parameter -/
-
-/-- **The infimum of a semialgebraic family of sets of real numbers** is a semialgebraic function of
-the parameter. Where the set is empty or not bounded below, `sInf` is `0` by convention. -/
-protected theorem sInf {S : V → Set ℝ} (hS : IsSemialgebraic {p : V × ℝ | p.2 ∈ S p.1}) :
-    IsSemialgebraicFun fun v ↦ sInf (S v) := by
-  have hglb : IsSemialgebraic {p : V × ℝ | IsGLB (S p.1) p.2} := by
-    have h1 : IsSemialgebraic {p : (V × ℝ) × ℝ | p.2 ∈ S p.1.1} :=
-      hS.preimage_linearMap ((LinearMap.fst ℝ V ℝ ∘ₗ LinearMap.fst ℝ (V × ℝ) ℝ).prod
-        (LinearMap.snd ℝ (V × ℝ) ℝ))
-    have h2 : IsSemialgebraic {p : ((V × ℝ) × ℝ) × ℝ | p.2 ∈ S p.1.1.1} :=
-      hS.preimage_linearMap ((LinearMap.fst ℝ V ℝ ∘ₗ LinearMap.fst ℝ (V × ℝ) ℝ ∘ₗ
-        LinearMap.fst ℝ ((V × ℝ) × ℝ) ℝ).prod (LinearMap.snd ℝ ((V × ℝ) × ℝ) ℝ))
-    have r1 : IsSemialgebraicFun fun p : (V × ℝ) × ℝ ↦ p.1.2 :=
-      LinearMap.isSemialgebraicFun (LinearMap.snd ℝ V ℝ ∘ₗ LinearMap.fst ℝ (V × ℝ) ℝ)
-    have r2 : IsSemialgebraicFun fun p : (V × ℝ) × ℝ ↦ p.2 :=
-      LinearMap.isSemialgebraicFun (LinearMap.snd ℝ (V × ℝ) ℝ)
-    have r3 : IsSemialgebraicFun fun p : ((V × ℝ) × ℝ) × ℝ ↦ p.1.2 :=
-      LinearMap.isSemialgebraicFun (LinearMap.snd ℝ (V × ℝ) ℝ ∘ₗ
-        LinearMap.fst ℝ ((V × ℝ) × ℝ) ℝ)
-    have r4 : IsSemialgebraicFun fun p : ((V × ℝ) × ℝ) × ℝ ↦ p.2 :=
-      LinearMap.isSemialgebraicFun (LinearMap.snd ℝ ((V × ℝ) × ℝ) ℝ)
-    have : IsSemialgebraic {p : V × ℝ | (∀ t, t ∈ S p.1 → p.2 ≤ t) ∧
-        ∀ s, (∀ t, t ∈ S p.1 → s ≤ t) → s ≤ p.2} := by
-      semialg
-    exact this
-  have hnot : IsSemialgebraic {p : V × ℝ | ∃ t, IsGLB (S p.1) t} :=
-    IsSemialgebraic.ofPred_exists (hglb.preimage_linearMap
-      ((LinearMap.fst ℝ V ℝ ∘ₗ LinearMap.fst ℝ (V × ℝ) ℝ).prod (LinearMap.snd ℝ (V × ℝ) ℝ)))
-  have hzero : IsSemialgebraic {p : V × ℝ | p.2 = 0} :=
-    IsSemialgebraic.ofPred_eq_zero_of_mem_polyFun (linear_mem_polyFun (LinearMap.snd ℝ V ℝ))
-  refine (congrArg _ (ext fun p ↦ ?_)).mp
-    (hglb.ofPred_or (hnot.ofPred_not.ofPred_and hzero))
-  simp only [mem_ofPred_eq]
-  by_cases h : ∃ t, IsGLB (S p.1) t
-  · obtain ⟨t, ht⟩ := h
-    have hne : (S p.1).Nonempty := by
-      by_contra hempty
-      have h0 := not_nonempty_iff_eq_empty.1 hempty
-      rw [h0, isGLB_empty_iff] at ht
-      exact not_isTop t ht
-    have hiff : IsGLB (S p.1) p.2 ↔ sInf (S p.1) = p.2 :=
-      ⟨fun h ↦ (Real.isGLB_sInf hne ht.bddBelow).unique h,
-        fun h ↦ h ▸ Real.isGLB_sInf hne ht.bddBelow⟩
-    rw [hiff]
-    exact ⟨fun h ↦ h.elim id fun h ↦ absurd ⟨t, ht⟩ h.1, .inl⟩
-  · have h0 : sInf (S p.1) = 0 := by
-      rcases (S p.1).eq_empty_or_nonempty with he | hne
-      · rw [he, Real.sInf_empty]
-      · exact Real.sInf_of_not_bddBelow fun hb ↦ h ⟨_, Real.isGLB_sInf hne hb⟩
-    rw [h0]
-    exact ⟨fun h' ↦ h'.elim (fun h' ↦ absurd ⟨_, h'⟩ h) fun h' ↦ h'.2.symm,
-      fun h' ↦ .inr ⟨h, h'.symm⟩⟩
-
-variable [FiniteDimensional ℝ V] [FiniteDimensional ℝ W]
-
-/-- **The infimum over a parameter** in a finite-dimensional space: if `(v, w) ↦ f v w` is
-semialgebraic, so is `v ↦ ⨅ w, f v w`. Where `f v` is not bounded below, the value is `0` by
-convention. -/
-@[fun_prop]
-protected theorem iInf {f : V → W → ℝ} (hf : IsSemialgebraicFun fun p : V × W ↦ f p.1 p.2) :
-    IsSemialgebraicFun fun v ↦ ⨅ w, f v w := by
-  refine IsSemialgebraicFun.sInf (S := fun v ↦ range (f v)) ?_
-  have : IsSemialgebraicFun fun q : (V × ℝ) × W ↦ f q.1.1 q.2 :=
-    hf.comp (f := fun q : (V × ℝ) × W ↦ (q.1.1, q.2)) (by fun_prop)
-  have : IsSemialgebraic {p : V × ℝ | ∃ w, f p.1 w = p.2} := by semialg
-  exact this
-
-/-- The supremum over a parameter in a finite-dimensional space. Where `f v` is not bounded above,
-the value is `0` by convention. -/
-@[fun_prop]
-protected theorem iSup {f : V → W → ℝ} (hf : IsSemialgebraicFun fun p : V × W ↦ f p.1 p.2) :
-    IsSemialgebraicFun fun v ↦ ⨆ w, f v w := by
-  have h (v : V) : ⨆ w, f v w = -⨅ w, -f v w := by
-    rw [_root_.iInf, Real.sInf_def, neg_neg, _root_.iSup]
-    congr 1
-    ext t
-    simp
-  simpa only [h] using (IsSemialgebraicFun.iInf (f := fun v w ↦ -f v w) hf.neg).neg
-
-/-- The infimum over a parameter with constraints: if `f` and the set of pairs `(v, w)` with
-`w ∈ C v` are semialgebraic, so is `v ↦ inf {f v w | w ∈ C v}`. Where this set is empty or not
-bounded below, the value is `0` by convention. -/
-protected theorem sInf_image {f : V → W → ℝ} (hf : IsSemialgebraicFun fun p : V × W ↦ f p.1 p.2)
-    {C : V → Set W} (hC : IsSemialgebraic {p : V × W | p.2 ∈ C p.1}) :
-    IsSemialgebraicFun fun v ↦ sInf (f v '' C v) := by
-  refine IsSemialgebraicFun.sInf (S := fun v ↦ f v '' C v) ?_
-  have h1 : IsSemialgebraicFun fun q : (V × ℝ) × W ↦ f q.1.1 q.2 :=
-    hf.comp (f := fun q : (V × ℝ) × W ↦ (q.1.1, q.2)) (by fun_prop)
-  have h2 : IsSemialgebraic {q : (V × ℝ) × W | q.2 ∈ C q.1.1} :=
-    hC.preimage (f := fun q : (V × ℝ) × W ↦ (q.1.1, q.2)) (by fun_prop)
-  have : IsSemialgebraic {p : V × ℝ | ∃ w, w ∈ C p.1 ∧ f p.1 w = p.2} := by semialg
-  exact this
-
-end IsSemialgebraicFun
-
-/-- **The distance to a semialgebraic set** in a finite-dimensional inner product space is a
-semialgebraic function (variant of [ABS, Lemma 2.3][AttouchBolteSvaiter2013], which is on the square
-of the distance). For the empty set it is `0` by convention. -/
-theorem IsSemialgebraic.isSemialgebraicFun_infDist {H : Type*} [NormedAddCommGroup H]
-    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {S : Set H} (hS : IsSemialgebraic S) :
-    IsSemialgebraicFun fun x ↦ Metric.infDist x S := by
-  have := IsSemialgebraicFun.sInf_image (f := fun x y : H ↦ dist x y) (C := fun _ ↦ S)
-    (by fun_prop) (hS.preimage_linearMap (LinearMap.snd ℝ H H))
-  simpa only [Metric.infDist_eq_iInf, sInf_image'] using this
+macro_rules
+  | `(tactic| semialg) => `(tactic| first
+    | (semialg_step <;> repeat' semialg_step)
+    | fail "semialg: no rule applies to this goal. It must have the form\n  \
+        IsSemialgebraic {x | φ x} with a first-order formula φ, or IsSemialgebraicFun f.\n\
+        Facts about sets, relations and functions that occur in it (for example\n  \
+        IsSemialgebraic S, IsSemialgebraic (closure S), IsSemialgebraicFun f) must be in the \
+        context.")
 
 end ConvexAnalysis

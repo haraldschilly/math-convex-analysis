@@ -18,6 +18,7 @@ public import ConvexAnalysis.Semialgebraic.ParametricSignDiagram
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Dual.Defs
+public import Mathlib.RingTheory.Finiteness.Cofinite
 public import Mathlib.RingTheory.MvPolynomial.Basic
 
 /-!
@@ -31,8 +32,8 @@ the usual one: a finite union of sets given by one polynomial equation and finit
 polynomial inequalities.
 
 Semialgebraic sets are closed under Boolean operations and under preimages of linear and polynomial
-maps. By the **Tarski–Seidenberg theorem** they are also closed under projections along a
-finite-dimensional space, hence under linear images.
+maps. By the **Tarski–Seidenberg theorem** they are also closed under projections, hence under
+linear images in finite-dimensional spaces.
 
 ## Main definitions
 
@@ -42,12 +43,18 @@ finite-dimensional space, hence under linear images.
 ## Main statements
 
 * `ConvexAnalysis.IsSemialgebraic.image_fst`: the **Tarski–Seidenberg theorem**, the projection of a
-  semialgebraic subset of `V × W` to `V` is semialgebraic if `W` is finite-dimensional;
-  `ConvexAnalysis.IsSemialgebraic.image_linearMap` for linear maps.
+  semialgebraic subset of `V × W` to `V` is semialgebraic;
+  `ConvexAnalysis.IsSemialgebraic.image_linearMap` for linear maps into a finite-dimensional space.
+* `ConvexAnalysis.IsSemialgebraic.prod`: products of semialgebraic sets. (`Functions.lean` has
+  closure and interior.)
 * `ConvexAnalysis.isSemialgebraic_pi_iff`, `ConvexAnalysis.isSemialgebraic_pi_iff_exists_biUnion`:
-  subsets of `ι → ℝ` described by `MvPolynomial ι ℝ`, by signs and in the usual form.
+  subsets of `ι → ℝ`, `ι` finite, described by `MvPolynomial ι ℝ`, by signs and in the usual form;
+  `ConvexAnalysis.isSemialgebraic_real_iff`: subsets of `ℝ` described by `Polynomial ℝ`.
 * `ConvexAnalysis.isSemialgebraic_euclideanSpace_iff`: subsets of `EuclideanSpace ℝ ι` as subsets of
   `ι → ℝ`; `ConvexAnalysis.isSemialgebraic_preimage_linearEquiv_iff` for any linear coordinates.
+* `ConvexAnalysis.IsSemialgebraic.exists_cofg_forall_add_mem_iff`: a semialgebraic set is invariant
+  under translations by a subspace of finite codimension;
+  `ConvexAnalysis.isSemialgebraic_singleton_iff`: points are semialgebraic only in finite dimension.
 * `ConvexAnalysis.not_isSemialgebraic_range_intCast`: the integers are not a semialgebraic subset
   of `ℝ`.
 
@@ -63,8 +70,14 @@ The elimination of one real variable is the theorem of Cohen and Hörmander
 (`ConvexAnalysis.SignDiagram.exists_signMatch_of_signsAgree`), applied to polynomials in one
 variable over the ring of polynomials in linear functionals on `V`.
 
-`V` may have infinite dimension as long as nothing is projected out of it; `MvPolynomial` with an
-infinite index type gives the same kind of sets, with finitely many variables in each.
+The space `V` may have infinite dimension, but the notion is then narrow and purely algebraic. Only
+finitely many linear functionals occur in the description of a semialgebraic set, so it is a union
+of cosets of a subspace of finite codimension: points and balls are not semialgebraic. The
+functionals need not be continuous. In `ι → ℝ` with `ι` infinite there are linear functionals that
+are not linear combinations of coordinates, so more sets are semialgebraic than `MvPolynomial ι ℝ`
+describes. The same invariance reduces a projection along any space to one along a
+finite-dimensional space, so that `ConvexAnalysis.IsSemialgebraic.image_fst` needs no hypothesis on
+the dimension.
 
 **Mathlib** has first-order logic, real closed fields and Sturm's theorem, but no semialgebraic
 sets and no Tarski–Seidenberg theorem, and no open pull request has them (searched for
@@ -194,7 +207,10 @@ theorem mem_polyFun_real_iff {p : ℝ → ℝ} :
 /-- A set `S` in a real vector space is *semialgebraic* if the signs of finitely many polynomial
 functions decide membership in `S`. In `ι → ℝ` with `ι` finite, and so in every finite-dimensional
 space with linear coordinates, this is the usual notion
-(`ConvexAnalysis.isSemialgebraic_pi_iff_exists_biUnion`). -/
+(`ConvexAnalysis.isSemialgebraic_pi_iff_exists_biUnion`). In a space of infinite dimension such a
+set is invariant under a subspace of finite codimension
+(`ConvexAnalysis.IsSemialgebraic.exists_cofg_forall_add_mem_iff`), so bounded nonempty sets are not
+semialgebraic there. -/
 def IsSemialgebraic (S : Set V) : Prop :=
   ∃ F : Set (V → ℝ), F.Finite ∧ F ⊆ polyFun V ∧
     ∀ x y, (∀ p ∈ F, SignType.sign (p x) = SignType.sign (p y)) → x ∈ S → y ∈ S
@@ -276,6 +292,11 @@ theorem preimage_linearMap {T : Set W} (hT : IsSemialgebraic T) (A : V →ₗ[�
     IsSemialgebraic (A ⁻¹' T) :=
   hT.preimage_of_mem_polyFun fun l ↦ linear_mem_polyFun (l ∘ₗ A)
 
+/-- The product of two semialgebraic sets is semialgebraic. -/
+protected theorem prod (hS : IsSemialgebraic S) {T : Set W} (hT : IsSemialgebraic T) :
+    IsSemialgebraic (S ×ˢ T) :=
+  (hS.preimage_linearMap (LinearMap.fst ℝ V W)).inter (hT.preimage_linearMap (LinearMap.snd ℝ V W))
+
 end IsSemialgebraic
 
 /-- Linear coordinates do not change which sets are semialgebraic. -/
@@ -290,6 +311,36 @@ theorem isSemialgebraic_preimage_linearEquiv_iff (e : V ≃ₗ[ℝ] W) {T : Set 
 theorem isSemialgebraic_euclideanSpace_iff {ι : Type*} {S : Set (EuclideanSpace ℝ ι)} :
     IsSemialgebraic S ↔ IsSemialgebraic {x : ι → ℝ | WithLp.toLp 2 x ∈ S} :=
   (isSemialgebraic_preimage_linearEquiv_iff (WithLp.linearEquiv 2 ℝ (ι → ℝ)).symm).symm
+
+/-! ### Invariance under a subspace of finite codimension -/
+
+/-- A polynomial function is invariant under translations by a subspace of finite codimension. -/
+theorem exists_cofg_forall_add_eq_of_mem_polyFun {p : V → ℝ} (hp : p ∈ polyFun V) :
+    ∃ N : Submodule ℝ V, N.CoFG ∧ ∀ x, ∀ n ∈ N, p (x + n) = p x := by
+  induction hp using Algebra.adjoin_induction with
+  | mem _ h =>
+    obtain ⟨l, rfl⟩ := h
+    exact ⟨LinearMap.ker l, .ker l, fun x n hn ↦ by simp [LinearMap.mem_ker.1 hn]⟩
+  | algebraMap r => exact ⟨⊤, .top, fun _ _ _ ↦ rfl⟩
+  | add _ _ _ _ h₁ h₂ =>
+    obtain ⟨N₁, hN₁, h₁⟩ := h₁
+    obtain ⟨N₂, hN₂, h₂⟩ := h₂
+    exact ⟨N₁ ⊓ N₂, hN₁.inf hN₂, fun x n hn ↦ by simp [h₁ x n hn.1, h₂ x n hn.2]⟩
+  | mul _ _ _ _ h₁ h₂ =>
+    obtain ⟨N₁, hN₁, h₁⟩ := h₁
+    obtain ⟨N₂, hN₂, h₂⟩ := h₂
+    exact ⟨N₁ ⊓ N₂, hN₁.inf hN₂, fun x n hn ↦ by simp [h₁ x n hn.1, h₂ x n hn.2]⟩
+
+/-- **A semialgebraic set is invariant under a subspace of finite codimension**: finitely many
+linear functionals decide membership. This says something only if `V` has infinite dimension. -/
+theorem IsSemialgebraic.exists_cofg_forall_add_mem_iff {S : Set V} (hS : IsSemialgebraic S) :
+    ∃ N : Submodule ℝ V, N.CoFG ∧ ∀ x, ∀ n ∈ N, x + n ∈ S ↔ x ∈ S := by
+  obtain ⟨F, hF, hp, h⟩ := hS
+  choose! N hN hinv using fun p (hpF : p ∈ F) ↦ exists_cofg_forall_add_eq_of_mem_polyFun (hp hpF)
+  refine ⟨sInf (N '' F), .sInf_of_finite (hF.image N) (forall_mem_image.2 hN), fun x n hn ↦ ?_⟩
+  have hsign (p : V → ℝ) (hpF : p ∈ F) : p (x + n) = p x :=
+    hinv p hpF x n (Submodule.mem_sInf.1 hn _ (mem_image_of_mem N hpF))
+  exact ⟨h _ _ fun p hpF ↦ by rw [hsign p hpF], h _ _ fun p hpF ↦ by rw [hsign p hpF]⟩
 
 /-! ### The Tarski–Seidenberg theorem -/
 
@@ -360,26 +411,41 @@ private theorem exists_fin {n : ℕ} {S : Set (V × (Fin n → ℝ))} (hS : IsSe
       change (v, Matrix.vecCons (Matrix.vecHead y) (Matrix.vecTail y)) ∈ S
       rwa [Matrix.cons_head_tail]
 
-/-- **The Tarski–Seidenberg theorem** (more general than
-[ABS, Theorem 2.2][AttouchBolteSvaiter2013], which is for `ℝⁿ⁺¹ → ℝⁿ`): the projection of a
-semialgebraic subset of `V × W` to `V` is semialgebraic if `W` is finite-dimensional. -/
-theorem image_fst [FiniteDimensional ℝ W] {S : Set (V × W)} (hS : IsSemialgebraic S) :
-    IsSemialgebraic (Prod.fst '' S) := by
+/-- Elimination of a vector in a finite-dimensional space. -/
+private theorem exists_of_finiteDimensional [FiniteDimensional ℝ W] {S : Set (V × W)}
+    (hS : IsSemialgebraic S) : IsSemialgebraic {v | ∃ w, (v, w) ∈ S} := by
   let e := (finBasis ℝ W).equivFun
   have := (hS.preimage_linearMap
     ((LinearMap.id (R := ℝ) (M := V)).prodMap e.symm.toLinearMap)).exists_fin
+  refine (congrArg _ (ext fun v ↦ ?_)).mp this
+  exact (e.symm.surjective.exists (p := fun w ↦ (v, w) ∈ S)).symm
+
+/-- **The Tarski–Seidenberg theorem** (more general than
+[ABS, Theorem 2.2][AttouchBolteSvaiter2013], which is for `ℝⁿ⁺¹ → ℝⁿ`): the projection of a
+semialgebraic subset of `V × W` to `V` is semialgebraic. The spaces may have infinite dimension. -/
+theorem image_fst {S : Set (V × W)} (hS : IsSemialgebraic S) :
+    IsSemialgebraic (Prod.fst '' S) := by
+  -- only the class of `w` in a finite-dimensional quotient matters; `s` picks a representative
+  obtain ⟨N, hN, h⟩ := hS.exists_cofg_forall_add_mem_iff
+  let L : W →ₗ[ℝ] (V × W) ⧸ N := N.mkQ ∘ₗ LinearMap.inr ℝ V W
+  obtain ⟨s, hs⟩ := L.rangeRestrict.exists_rightInverse_of_surjective L.range_rangeRestrict
+  have := (hS.preimage_linearMap
+    ((LinearMap.id (R := ℝ) (M := V)).prodMap s)).exists_of_finiteDimensional
   refine (congrArg _ (ext fun v ↦ ?_)).mp this
   constructor
   · rintro ⟨y, hy⟩
     exact ⟨_, hy, rfl⟩
   · rintro ⟨⟨v, w⟩, hw, rfl⟩
-    refine ⟨e w, ?_⟩
-    change (v, e.symm (e w)) ∈ S
-    rwa [LinearEquiv.symm_apply_apply]
+    refine ⟨L.rangeRestrict w, ?_⟩
+    have hL : L (s (L.rangeRestrict w)) = L w :=
+      congrArg Subtype.val (LinearMap.congr_fun hs (L.rangeRestrict w))
+    have hn : ((0 : V), s (L.rangeRestrict w) - w) ∈ N := by
+      have : L (s (L.rangeRestrict w) - w) = 0 := by rw [map_sub, hL, sub_self]
+      exact (Submodule.Quotient.mk_eq_zero N).1 this
+    simpa using (h (v, w) _ hn).2 hw
 
-/-- The projection of a semialgebraic subset of `V × W` to the second factor is semialgebraic if `V`
-is finite-dimensional. -/
-theorem image_snd [FiniteDimensional ℝ V] {S : Set (V × W)} (hS : IsSemialgebraic S) :
+/-- The projection of a semialgebraic subset of `V × W` to the second factor is semialgebraic. -/
+theorem image_snd {S : Set (V × W)} (hS : IsSemialgebraic S) :
     IsSemialgebraic (Prod.snd '' S) := by
   have := (hS.preimage_linearMap (LinearEquiv.prodComm ℝ W V).toLinearMap).image_fst
   refine (congrArg _ (ext fun w ↦ ?_)).mp this
@@ -402,9 +468,9 @@ theorem _root_.ConvexAnalysis.Set.Finite.isSemialgebraic [FiniteDimensional ℝ 
   have := hS.to_subtype
   simpa using IsSemialgebraic.iUnion fun x : S ↦ IsSemialgebraic.singleton (x : V)
 
-/-- The image of a semialgebraic set under a linear map between finite-dimensional spaces is
-semialgebraic. -/
-theorem image_linearMap [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] {S : Set V}
+/-- The image of a semialgebraic set under a linear map into a finite-dimensional space is
+semialgebraic. (A line in a space of infinite dimension is not semialgebraic.) -/
+theorem image_linearMap [FiniteDimensional ℝ W] {S : Set V}
     (hS : IsSemialgebraic S) (A : V →ₗ[ℝ] W) : IsSemialgebraic (A '' S) := by
   have h := ((hS.preimage_linearMap (LinearMap.fst ℝ V W)).inter
     ((IsSemialgebraic.singleton (0 : W)).preimage_linearMap
@@ -414,7 +480,33 @@ theorem image_linearMap [FiniteDimensional ℝ V] [FiniteDimensional ℝ W] {S :
 
 end IsSemialgebraic
 
-/-! ### Comparison with the usual definition in `ι → ℝ` -/
+/-- **Points are semialgebraic only in finite dimension.** -/
+theorem isSemialgebraic_singleton_iff {v : V} :
+    IsSemialgebraic ({v} : Set V) ↔ FiniteDimensional ℝ V := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ .singleton v⟩
+  obtain ⟨N, hN, h⟩ := h.exists_cofg_forall_add_mem_iff
+  have : N = ⊥ := (Submodule.eq_bot_iff N).2 fun n hn ↦ by simpa using (h v n hn).2 rfl
+  exact (Module.Finite.iff_cofg_bot ℝ V).1 (this ▸ hN)
+
+/-! ### Comparison with the usual definition in `ι → ℝ` and in `ℝ` -/
+
+/-- A subset of `ℝ` is semialgebraic if and only if the signs of finitely many polynomials in one
+variable decide membership. -/
+theorem isSemialgebraic_real_iff {S : Set ℝ} :
+    IsSemialgebraic S ↔ ∃ F : Finset (Polynomial ℝ), ∀ x y : ℝ,
+      (∀ q ∈ F, SignType.sign (q.eval x) = SignType.sign (q.eval y)) → x ∈ S → y ∈ S := by
+  classical
+  constructor
+  · rintro ⟨F, hF, hp, h⟩
+    choose! q hq using fun p (hpF : p ∈ F) ↦ mem_polyFun_real_iff.1 (hp hpF)
+    refine ⟨hF.toFinset.image q, fun x y hxy hx ↦ h x y (fun p hpF ↦ ?_) hx⟩
+    rw [hq p hpF, hq p hpF]
+    exact hxy _ (Finset.mem_image_of_mem _ (hF.mem_toFinset.2 hpF))
+  · rintro ⟨F, h⟩
+    refine ⟨(fun q x ↦ Polynomial.eval x q) '' F, F.finite_toSet.image _, ?_, fun x y hxy hx ↦
+      h x y (fun q hq ↦ hxy _ (mem_image_of_mem _ hq)) hx⟩
+    rintro _ ⟨q, -, rfl⟩
+    exact mem_polyFun_real_iff.2 ⟨q, fun _ ↦ rfl⟩
 
 /-- A subset of `ι → ℝ` is semialgebraic if and only if the signs of finitely many multivariate
 polynomials decide membership. -/
@@ -507,23 +599,22 @@ theorem isSemialgebraic_pi_iff_exists_biUnion {ι : Type*} [Finite ι] {S : Set 
 polynomials all signs are constant. -/
 theorem not_isSemialgebraic_range_intCast :
     ¬ IsSemialgebraic (range ((↑) : ℤ → ℝ)) := by
-  rintro ⟨F, hF, hp, h⟩
-  choose! q hq using fun p (hpF : p ∈ F) ↦ mem_polyFun_real_iff.1 (hp hpF)
-  have hfin : (⋃ p ∈ F, {x | q p ≠ 0 ∧ (q p).IsRoot x}).Finite := by
-    refine hF.biUnion fun p _ ↦ ?_
-    by_cases h0 : q p = 0
+  rw [isSemialgebraic_real_iff]
+  rintro ⟨F, h⟩
+  have hfin : (⋃ q ∈ F, {x | q ≠ 0 ∧ q.IsRoot x}).Finite := by
+    refine F.finite_toSet.biUnion fun q _ ↦ ?_
+    by_cases h0 : q = 0
     · simp [h0]
     · exact (Polynomial.finite_setOfPred_isRoot h0).subset fun x hx ↦ hx.2
   obtain ⟨M, hM⟩ := hfin.bddAbove
   obtain ⟨n, hn⟩ := exists_int_gt M
   have hmem : (n : ℝ) + 1 / 2 ∈ range ((↑) : ℤ → ℝ) := by
-    refine h n _ (fun p hpF ↦ ?_) ⟨n, rfl⟩
-    rw [hq p hpF, hq p hpF]
-    by_cases h0 : q p = 0
+    refine h n _ (fun q hq ↦ ?_) ⟨n, rfl⟩
+    by_cases h0 : q = 0
     · simp [h0]
     refine Polynomial.sign_eval_eq_of_forall_ne_zero fun x hx hroot ↦ ?_
     rw [uIcc_of_le (by linarith)] at hx
-    exact absurd (hM (mem_biUnion hpF ⟨h0, hroot⟩)) (not_le.2 (hn.trans_le hx.1))
+    exact absurd (hM (mem_biUnion hq ⟨h0, hroot⟩)) (not_le.2 (hn.trans_le hx.1))
   obtain ⟨m, hm⟩ := hmem
   have h2 : (2 * m : ℝ) = 2 * n + 1 := by rw [hm]; ring
   have : 2 * m = 2 * n + 1 := by exact_mod_cast h2

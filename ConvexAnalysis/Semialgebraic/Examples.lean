@@ -5,16 +5,17 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.Semialgebraic.Definable
+public import ConvexAnalysis.Semialgebraic.Functions
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
 /-!
 # Semialgebraic sets and functions of optimization
 
 Balls and spheres, sparse vectors, matrices of bounded rank, the `ℓ¹` norm and the number of nonzero
-entries are semialgebraic. These are the constraints and penalties to which the convergence theory
-under the Kurdyka–Łojasiewicz inequality is usually applied
-([ABS, Section 2.2][AttouchBolteSvaiter2013]).
+entries are semialgebraic. Such constraints and penalties are typical applications of the
+convergence theory under the Kurdyka–Łojasiewicz inequality; least
+squares with the number of nonzero entries as penalty is
+[ABS, Example 5.4][AttouchBolteSvaiter2013].
 
 ## Main statements
 
@@ -37,7 +38,7 @@ with quantifiers over spaces of matrices.
 
 * [H. Attouch, J. Bolte, B. F. Svaiter, *Convergence of descent methods for semi-algebraic and tame
   problems: proximal algorithms, forward–backward splitting, and regularized Gauss–Seidel
-  methods*][AttouchBolteSvaiter2013], Math. Program. 137 (2013), 91–129, Section 2.2.
+  methods*][AttouchBolteSvaiter2013], Math. Program. 137 (2013), 91–129, Section 5.3.
 
 ## Tags
 
@@ -57,18 +58,15 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDim
 /-- Closed balls in a finite-dimensional inner product space are semialgebraic. -/
 theorem isSemialgebraic_closedBall (x : H) (r : ℝ) :
     IsSemialgebraic (Metric.closedBall x r) := by
-  have : IsSemialgebraic {y | dist y x ≤ r} := by semialg
-  exact this
+  semialg
 
 /-- Open balls in a finite-dimensional inner product space are semialgebraic. -/
 theorem isSemialgebraic_ball (x : H) (r : ℝ) : IsSemialgebraic (Metric.ball x r) := by
-  have : IsSemialgebraic {y | dist y x < r} := by semialg
-  exact this
+  semialg
 
 /-- Spheres in a finite-dimensional inner product space are semialgebraic. -/
 theorem isSemialgebraic_sphere (x : H) (r : ℝ) : IsSemialgebraic (Metric.sphere x r) := by
-  have : IsSemialgebraic {y | dist y x = r} := by semialg
-  exact this
+  semialg
 
 end Balls
 
@@ -81,8 +79,7 @@ theorem isSemialgebraicFun_card_support :
     IsSemialgebraicFun fun x : EuclideanSpace ℝ ι ↦
       ((Finset.univ.filter fun i ↦ x i ≠ 0).card : ℝ) := by
   simp only [Finset.natCast_card_filter]
-  exact IsSemialgebraicFun.finset_sum _ fun i _ ↦
-    IsSemialgebraicFun.ite (by semialg) (by fun_prop) (by fun_prop)
+  semialg
 
 /-- The vectors with at most `s` nonzero entries form a semialgebraic set. -/
 theorem isSemialgebraic_setOf_card_support_le (s : ℕ) :
@@ -119,16 +116,8 @@ theorem matrix_rank_le_iff_exists_mul {K : Type*} [Field K] {X : Matrix m k K} {
       rwa [Matrix.rank_eq_finrank_range_toLin X (Pi.basisFun K m) (Pi.basisFun K k),
         Matrix.toLin_eq_toLin', Matrix.toLin'_apply'] at h
     -- the range embeds in `Kʳ`, with a left inverse
-    obtain ⟨g, hg⟩ : ∃ g : LinearMap.range L →ₗ[K] (Fin r → K), Function.Injective g := by
-      let b := finBasis K (LinearMap.range L)
-      let e : (Fin (finrank K (LinearMap.range L)) → K) →ₗ[K] (Fin r → K) :=
-        LinearMap.pi fun i ↦ if h : i.1 < finrank K (LinearMap.range L) then
-          LinearMap.proj ⟨i.1, h⟩ else 0
-      have he : Function.Injective e := by
-        intro x y hxy
-        funext i
-        simpa [e] using congrFun hxy (Fin.castLE hL i)
-      exact ⟨e ∘ₗ b.equivFun.toLinearMap, he.comp b.equivFun.injective⟩
+    obtain ⟨g, hg⟩ := (finrank_le_iff_exists_linearMap (R := K) (M := LinearMap.range L)
+      (M' := Fin r → K)).1 (by simpa using hL)
     obtain ⟨p, hp⟩ := g.exists_leftInverse_of_injective (LinearMap.ker_eq_bot.2 hg)
     refine ⟨LinearMap.toMatrix' ((LinearMap.range L).subtype ∘ₗ p),
       LinearMap.toMatrix' (g ∘ₗ L.rangeRestrict), ?_⟩
@@ -143,7 +132,7 @@ theorem matrix_rank_le_iff_exists_mul {K : Type*} [Field K] {X : Matrix m k K} {
 /-- The matrices of rank at most `r` form a semialgebraic set. -/
 theorem isSemialgebraic_setOf_rank_le (r : ℕ) :
     IsSemialgebraic {X : Matrix m k ℝ | X.rank ≤ r} := by
-  simp only [matrix_rank_le_iff_exists_mul, ← Matrix.ext_iff, Matrix.mul_apply]
+  simp only [matrix_rank_le_iff_exists_mul]
   semialg
 
 end Rank

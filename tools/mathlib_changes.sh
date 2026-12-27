@@ -19,7 +19,7 @@ new=${2:-$(git -C "$M" rev-parse HEAD)}
 
 # Directories of the Mathlib modules imported by the library, plus areas where new results are likely to matter.
 mapfile -t dirs < <(
-  { grep -hoE '^(public )?import Mathlib(\.[A-Za-z0-9_]+)+' ConvexAnalysis/*.lean \
+  { grep -rhoE --include='*.lean' '^(public )?import Mathlib(\.[A-Za-z0-9_]+)+' ConvexAnalysis \
       | sed -E 's/^(public )?import //; s/\./\//g; s/\/[^/]+$//'
     printf '%s\n' Mathlib/Analysis/Convex Mathlib/Geometry/Convex Mathlib/Analysis/InnerProductSpace \
       Mathlib/Analysis/LocallyConvex Mathlib/Topology/Semicontinuous Mathlib/Data/EReal Mathlib/Optimization

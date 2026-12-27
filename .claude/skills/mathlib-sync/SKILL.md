@@ -103,7 +103,7 @@ keep the statement and derive it.
   got weaker. Fix its findings.
 - Record: in `DESIGN.md`, section 7, changes to the list and the tracked PRs; in
   `ROADMAP.md`, a Reviews entry with the Mathlib commits (old..new), what was replaced, removed or
-  derived, line counts before and after (`wc -l ConvexAnalysis/*.lean`), and what was left and why;
+  derived, line counts before and after (`find ConvexAnalysis -name '*.lean' -exec cat {} + | wc -l`), and what was left and why;
   `CONTENTS.md` if file contents changed.
 - Commit (phase 1 separately from the rest) and check CI.
 

@@ -51,15 +51,18 @@ of the family, determines the sign diagram of the family with `p` added.
 
 ## Implementation notes
 
-The statements and proofs are those of the project oka (see the file header), which follows
-Hörmander, *The Analysis of Linear Partial Differential Operators II*, Appendix A.2, and Bochnak,
-Coste and Roy [BochnakCosteRoy1998], Chapter 1. Between two neighbouring points of a finite set
-that contains the roots of `p'`, the polynomial `p` is strictly monotone; so it has at most one root
-there, and the signs of `p` at the two points and of `p'` between them decide whether it has one.
+The statements and proofs are those of the project oka (see the file header). As its sources, oka
+names Appendix A.2 of Hörmander's book [Hormander2005] and Section 1.4 of the book of Bochnak, Coste
+and Roy [BochnakCosteRoy1998]; these numbers are taken from there. Between two
+neighbouring points of a finite set that contains the roots of `p'`, the polynomial `p` is strictly
+monotone; so it has at most one root there, and the signs of `p` at the two points and of `p'`
+between them decide whether it has one.
 Mathlib has Sturm's theorem, but no sign diagrams of families.
 
 ## References
 
+* [L. Hörmander, *The Analysis of Linear Partial Differential Operators II*][Hormander2005],
+  Springer, 2005.
 * [J. Bochnak, M. Coste, M.-F. Roy, *Real Algebraic Geometry*][BochnakCosteRoy1998], Springer, 1998,
   Chapter 1.
 

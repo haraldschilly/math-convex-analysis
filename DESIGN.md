@@ -159,9 +159,12 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `proxGrad_` (the `forwardBackward_` results are for convex `g` with single-valued steps).
 - Semialgebraic sets `IsSemialgebraic (S : Set V)` live in any real vector space `V`: finitely many polynomials in linear
   functionals decide membership by their signs. So `ℝ`, `ι → ℝ`, `EuclideanSpace ℝ ι`, matrices and products need no
-  separate notions and no coordinates; in `ι → ℝ` it is the usual definition
+  separate notions and no coordinates; in `ι → ℝ` with `ι` finite it is the usual definition
   (`isSemialgebraic_pi_iff_exists_biUnion`). A semialgebraic map `IsSemialgebraicFun f` has a semialgebraic graph; its rules
   have the attribute `fun_prop`, and the tactic `semialg` proves `IsSemialgebraic {x | φ x}` along a first-order formula `φ`.
+  The dimension is a hypothesis only where it is needed: projections and
+  quantifiers do without it, and a semialgebraic map has values in a finite-dimensional space
+  (`IsSemialgebraicFun.finiteDimensional`).
 - Smooth nonlinear programs follow [NW]: one family `c : ι → H → ℝ` with equality indices `E : Set ι` and
   `c i ≥ 0` otherwise, the Lagrangian `nlpLagrangian f c λ = f - ∑ λ i c i` (the convex KKT files use `g i ≤ 0` and
   `+ μ i g i`), Mathlib's `posTangentConeAt` as tangent cone, gradients in the cones and constraint qualifications,
