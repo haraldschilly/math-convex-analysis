@@ -1,0 +1,37 @@
+FIRST RULE: only the shell commands listed at the end are allowed, one per call, no python, no cd, no `;` or `&&`. Any other
+command ends the run without a result. Prefer your file viewing and search tools to shell commands.
+
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M20-D: commits b39d8b5 and 9d419b1 (`git show --stat 9d419b1`, `git diff ecda873 9d419b1`): closedness of
+images and sums of closed convex sets, partial infima and infimal convolutions of convex functions, existence of minimizers.
+New files: ConvexAnalysis/Closedness.lean, ClosednessFunctions.lean, ExistenceMinimizers.lean,
+Examples/ExistenceOfSolutions.lean. Changed: Recession.lean, PolyhedralSet.lean, PolyhedralImage.lean, verify/NonVacuity.lean,
+FINDINGS.md, ROADMAP.md (item M20-D), CONTENTS.md, GETTING_STARTED.md and others. The brief is research/m20/package-D.md, the
+background research/m20/survey.md (a survey, not a source). The conventions are in AGENTS.md, DESIGN.md and
+research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. The theorem on A '' (P ∩ C) with P polyhedral and C closed convex: is the condition right, minimal, one-sided as stated; empty
+   sets; the formula for the recession cone; finite dimension; against Rockafellar, Theorems 9.1, 20.3, Corollaries 9.1.1, 9.1.2.
+2. Sums, separation, closed convex hulls of finite unions (Theorem 9.8): hypotheses, empty members, polyhedral members.
+3. Functions: partial infima, sums f + g with g polyhedral, infimal convolutions, recession functions of the results: values top and
+   bottom, attainment, the condition rec f (-d) <= rec g d, against Theorems 9.2, 9.3 and corollaries.
+4. Existence of minimizers over closed convex sets and polyhedra (Theorem 27.3, Corollary 27.3.1), extended and real-valued
+   versions: are the hypotheses minimal and checkable by a user? exists_isMinOn_add_of_isPolyhedralFun_of_le asks for affinity
+   wherever rec f d < top: is that needed?
+5. API and names, duplication between the extended and real-valued versions, with Recession.lean and with Mathlib; what package E
+   in research/m20/ will need. Did statements of existing theorems change?
+6. The example file: readable for a newcomer?
+7. Documentation: FINDINGS entry, claims beyond what is proved, tags at citations, sources, ROADMAP, CONTENTS and DESIGN text.
+   Mark as "unverified" what needs the books.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
