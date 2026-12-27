@@ -3516,7 +3516,7 @@ Later milestones (each written out when it is next; for the order see the plan a
 - M25. Set-valued analysis II ([RW, Chapters 9–13]): Aubin property and metric regularity, the calculus of limiting
   subdifferentials, piecewise linear-quadratic functions, graphical convergence, prox-regularity.
 - M26. Clarke's calculus for sets and vector maps: tangent and normal cones, generalized Jacobians, the multiplier
-  rule, calmness and value functions (Clarke, Chapters 2, 6).
+  rule, calmness and value functions (Clarke, Chapters 2, 6); planned below in the section M26.
 - M27. O-minimal geometry: semialgebraic and tame functions have the KL property, so that M16's KL theorems apply to
   concrete problems; KL rates under a Łojasiewicz exponent.
 - M28. Interior-point methods in Nesterov's general form beyond M18, conic duality, the excessive gap technique
@@ -5129,7 +5129,7 @@ Beck works in finite-dimensional spaces; the statements here are for Hilbert or 
     - consensus of several functions (Claude, 8 (c)): it needs the diagonal map with its adjoint and a statement for each
       function, which is not short.
 - [x] the docking pass (sixth run, see Reviews) and a count of what the library has of Beck (see the coverage
-  section). The next version of the paper follows after M26, as the author decided.
+  section). The next upload of the paper to aiXiv follows after M26, as the author decided.
 
 ## M27. Semialgebraic functions and rates under a Kurdyka–Łojasiewicz exponent
 
@@ -5485,6 +5485,34 @@ Theorem 20.5 (polyhedral sets are locally simplicial).
 
 **Open:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem for families without a common direction of recession ([R, Section 21]; Mathlib has it for finite and for compact families), the lattice of faces, Straszewicz' theorem (Mathlib
 pull requests #45046, #44369), [R, Theorems 6.8, 6.9, 9.4–9.7, 18.2, 18.4, 18.6–18.8, 20.4, 20.5, Corollaries 18.7.1, 20.2.1, 32.3.2], rational and integer polyhedra, the nonconvex theorem of Frank and Wolfe, and that the cone over a set without lines contains no line.
+
+## M26. Clarke's calculus for sets and vector maps
+
+The survey of 2026-12-27 (`research/m26/survey.md`) compares the library with [Clarke, Chapters 2, 6, Section 7.1] and other Lean projects.
+The aim is first-order theory for nonsmooth problems with equalities, inequalities and a closed set. Tangent and normal cones, generalized
+Jacobians and the inverse function theorem exist in PaperLib and OptimizationDynamics (Apache-2.0); the multiplier rule with Lipschitz
+equalities was not found there. Its proof here uses Ekeland's principle and a chain rule for a strictly differentiable outer function
+instead of the max rule over infinite families, and works in Banach spaces. Tangent cones are defined by neighborhoods, normal cones by
+polarity in the dual, Jacobians by limits of derivatives in finite dimension. Briefs in `research/m26/`; one package after another, two
+reviews for each.
+
+- [ ] A. Tangent and normal cones of sets: definition by neighborhoods, by the distance function and by sequences; convex sets; exact
+  penalization ([Clarke, 2.4.2–2.4.5]).
+- [ ] B. The Lagrange multiplier rule for Lipschitz data ([Clarke, Theorems 6.1.1, 6.1.3]), Fritz John conditions ([Beck, Theorem 3.77]),
+  normal multipliers under Slater and Mangasarian–Fromovitz.
+- [ ] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
+  generalized gradients of value functions ([Clarke, Theorem 6.5.2, Corollaries 1, 2]), the Robinson–Ursescu theorem ([Clarke, Theorem
+  6.3.2]; to M25 if the package grows too large).
+- [ ] E. Generalized Jacobians: scalarization, independence of null sets, mean value theorem, chain rule ([Clarke, 2.6.1–2.6.6]); the
+  inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]).
+- [ ] D. Geometry of sets: sublevel sets, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
+  cones from limiting normals ([RW, Theorem 6.28, Exercise 6.38]).
+- [ ] The docking pass and the update of the paper.
+
+**Left out:** integral functionals and general maxima ([Clarke, 2.7, 2.8]), the calculus of extended-valued functions beyond sets ([Clarke,
+2.9], M24), limiting normal cones and coderivatives as a theory (M24, M25), the alternate multiplier rule and the second-order bounds
+([Clarke, 6.2, 6.6.2–6.6.4]), dynamic optimization ([Clarke, Chapters 3–5]). Possible later, outside this
+milestone: semismooth Newton methods, which can build on E.
 
 ## Coverage of the reference texts
 
