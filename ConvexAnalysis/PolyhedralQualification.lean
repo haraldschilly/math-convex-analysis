@@ -88,7 +88,8 @@ see also [R, Theorems 20.1 and 23.8][R]. What goes beyond this argument is that 
 attainment, with the remark that its closedness assumption is superfluous. That holds for the
 polyhedral function, which is closed anyway, but not for the other one: on `ℝ` let `f 0 = 1`,
 `f x = 0` for `x > 0` and `f x = ⊤` for `x < 0`, and let `g` be the indicator function of `{0}`;
-then the primal value is `1` and the dual value `0`. This part of the theorem is not treated here.
+then the primal value is `1` and the dual value `0`. The dual conditions are in
+`ConvexAnalysis.PolyhedralDualQualification`.
 
 Mathlib (master, 2026-12-27) has no conjugates or subdifferentials of extended-valued functions. The
 open pull request #47864 proposes the Fenchel–Moreau theorem and subdifferentials, without

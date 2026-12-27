@@ -39,7 +39,8 @@ hence closed.
 * `ConvexAnalysis.isPolyhedralSet_pointedCone_iff_fg`,
   `ConvexAnalysis.isPolyhedralSet_pointedCone_iff_dualFG`: polyhedral cones.
 * **`ConvexAnalysis.IsPolyhedralSet.image`**, **`ConvexAnalysis.IsPolyhedralSet.add`**: images and
-  sums.
+  sums; `ConvexAnalysis.IsPolyhedralSet.image_snd`, `ConvexAnalysis.IsPolyhedralSet.image_fst`:
+  projections of a product, in every dimension.
 * `ConvexAnalysis.exists_surjective_forall_eq_preimage`: the reduction to finite dimension.
 * `ConvexAnalysis.IsPolyhedralSet.exists_isMinOn`: a linear functional bounded below attains its
   minimum.
@@ -583,6 +584,34 @@ theorem isPolyhedralSet_setOf_exists_forall_le {ι X : Type*} [Finite ι] [AddCo
     (fun i ↦ ℓ i ∘ₗ LinearMap.fst ℝ X (ι → ℝ) - LinearMap.proj i ∘ₗ LinearMap.snd ℝ X (ι → ℝ))
     fun _ ↦ 0 using 1
   ext b
+  simp
+
+/-- **The projection of a polyhedral set in a product `E × F` onto `F` is polyhedral**, in every
+dimension. This is part of [R, Theorem 19.3][R] for the linear map `(x, y) ↦ y`; for a general
+linear map the target must have finite dimension (`ConvexAnalysis.IsPolyhedralSet.image`). -/
+theorem IsPolyhedralSet.image_snd {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    {C : Set (E × F)} (hC : IsPolyhedralSet C) : IsPolyhedralSet (Prod.snd '' C) := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  -- `y` is in the projection iff `c j (x, 0) ≤ d j - c j (0, y)` has a solution `x`
+  convert (isPolyhedralSet_setOf_exists_forall_le
+    fun j ↦ (c j : E × F →ₗ[ℝ] ℝ) ∘ₗ LinearMap.inl ℝ E F).preimage_add_const
+      (.pi fun j ↦ -(c j ∘L .inr ℝ E F)) d using 1
+  ext y
+  have h : ∀ j x, c j (x, y) = c j (x, 0) + c j (0, y) := fun j x ↦ by
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  simp only [mem_image, mem_ofPred_eq, Prod.exists, exists_eq_right]
+  refine exists_congr fun x ↦ forall_congr' fun j ↦ ?_
+  have h' : (ContinuousLinearMap.pi fun j ↦ -(c j ∘L .inr ℝ E F)) y j = -c j (0, y) := rfl
+  rw [Pi.add_apply, h', h]
+  change _ ↔ c j (x, 0) ≤ _
+  constructor <;> intro _ <;> linarith
+
+/-- The projection of a polyhedral set in a product `E × F` onto `E` is polyhedral, in every
+dimension; see `ConvexAnalysis.IsPolyhedralSet.image_snd`. -/
+theorem IsPolyhedralSet.image_fst {F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    {C : Set (E × F)} (hC : IsPolyhedralSet C) : IsPolyhedralSet (Prod.fst '' C) := by
+  convert (hC.preimage (.prod (.snd ℝ F E) (.fst ℝ F E))).image_snd using 1
+  ext x
   simp
 
 /-- A linear functional that is bounded below on a nonempty polyhedral set attains its minimum

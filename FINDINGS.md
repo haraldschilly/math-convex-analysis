@@ -1420,3 +1420,18 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsPolyhedralSet.hull_of_zero_mem`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.IsPolyhedralSet.hull_of_zero_mem),
   [`ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow`](ConvexAnalysis/ConcaveSuccessiveApproximation.lean#ConvexAnalysis.ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow),
   [`isPolyhedralSet_singleton_iff`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.isPolyhedralSet_singleton_iff).
+- **Rockafellar, Corollary 19.3.4, Theorem 23.10 and the polyhedral cases of Corollaries 20.1.1 and 31.2.1** (infimal convolution, local
+  structure, primal solutions). Again the book works in `ℝⁿ`, and this is a wider setting and no gap. In every real Hilbert space the infimal
+  convolution of two polyhedral functions is polyhedral and attained if one value is finite, the subdifferential is the convex hull of the active slopes
+  plus the cone of the active constraints, and the directional derivative is polyhedral. If `f` and `g` are both polyhedral and the dual problem
+  of `inf_x f x + g (A x)` is feasible, the primal value is attained and equal to the dual value; here the conjugates need not be polyhedral, so
+  the proof goes through the value function `v ↦ inf_x f x + g (A x + v)`. The first three statements, except for the attainment, on which we found
+  nothing there, are known: Luan, Yao and Yen (arXiv:1705.06892v1, Proposition 3.12, Theorems 4.14 and 3.9), in locally convex Hausdorff spaces. Conjugates
+  of polyhedral functions, images under general linear maps and polyhedral subdifferentials do need finite dimension.
+  Lean: [`IsPolyhedralFun.infimalConvolution`](ConvexAnalysis/PolyhedralImage.lean#ConvexAnalysis.IsPolyhedralFun.infimalConvolution),
+  [`IsPolyhedralFun.exists_infimalConvolution_eq_add`](ConvexAnalysis/PolyhedralImage.lean#ConvexAnalysis.IsPolyhedralFun.exists_infimalConvolution_eq_add),
+  [`subdifferential_eq_convexHull_add_hull`](ConvexAnalysis/PolyhedralConjugate.lean#ConvexAnalysis.subdifferential_eq_convexHull_add_hull),
+  [`IsPolyhedralFun.supportFunction_subdifferential`](ConvexAnalysis/PolyhedralConjugate.lean#ConvexAnalysis.IsPolyhedralFun.supportFunction_subdifferential),
+  [`exists_add_comp_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralDualQualification.lean#ConvexAnalysis.exists_add_comp_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun),
+  [`isPolyhedralFun_fenchelConjugate_zero_iff`](ConvexAnalysis/PolyhedralConjugate.lean#ConvexAnalysis.isPolyhedralFun_fenchelConjugate_zero_iff),
+  [`isPolyhedralFun_iInf_image_zero_iff`](ConvexAnalysis/PolyhedralImage.lean#ConvexAnalysis.isPolyhedralFun_iInf_image_zero_iff).
