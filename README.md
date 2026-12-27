@@ -90,6 +90,9 @@ has the plan, what is done and what is open; [`DESIGN.md`](DESIGN.md) the choice
   by result, on a Mathlib version fixed per branch. This library is organized by topic across several books, on current
   Mathlib, and covers part of the same results; the module docstrings and [`FINDINGS.md`](FINDINGS.md) say where the two
   overlap or differ.
+- [oka](https://github.com/chrisflav/oka) (Hoshi, Koizumi, Merten; Apache-2.0) formalizes complex analytic geometry and
+  has the Tarski–Seidenberg theorem on the way. The files in `ConvexAnalysis/Semialgebraic/` that are adapted from it name
+  the source, the commit, the authors and the changes in their headers.
 - [TorchLean](https://arxiv.org/abs/2602.22631) formalizes neural networks in Lean 4 with a PyTorch-style API:
   execution, reverse-mode differentiation, and interval and affine bound propagation, proved sound for its own
   computation-graph semantics, with certificate checkers that run as compiled code (runtime floats for VNN-COMP).

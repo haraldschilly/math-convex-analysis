@@ -115,6 +115,11 @@ import ConvexAnalysis.KLPolyhedral
 import ConvexAnalysis.PolyhedralFunction
 import ConvexAnalysis.PolyhedralLinearRate
 import ConvexAnalysis.KLRates
+import ConvexAnalysis.Semialgebraic.SignDiagram
+import ConvexAnalysis.Semialgebraic.ParametricSignDiagram
+import ConvexAnalysis.Semialgebraic.Basic
+import ConvexAnalysis.Semialgebraic.Definable
+import ConvexAnalysis.Semialgebraic.Examples
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants
 import ConvexAnalysis.Lasso

@@ -157,6 +157,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   of Bolte–Sabach–Teboulle) and the partial gradients as the blocks of `Φ'`; proximal gradient iterates for
   nonconvex `g` are hypotheses `IsProxAt (γ k g) (x (k + 1)) (x k - γ k • f' (x k))`, and their results have the prefix
   `proxGrad_` (the `forwardBackward_` results are for convex `g` with single-valued steps).
+- Semialgebraic sets `IsSemialgebraic (S : Set V)` live in any real vector space `V`: finitely many polynomials in linear
+  functionals decide membership by their signs. So `ℝ`, `ι → ℝ`, `EuclideanSpace ℝ ι`, matrices and products need no
+  separate notions and no coordinates; in `ι → ℝ` it is the usual definition
+  (`isSemialgebraic_pi_iff_exists_biUnion`). A semialgebraic map `IsSemialgebraicFun f` has a semialgebraic graph; its rules
+  have the attribute `fun_prop`, and the tactic `semialg` proves `IsSemialgebraic {x | φ x}` along a first-order formula `φ`.
 - Smooth nonlinear programs follow [NW]: one family `c : ι → H → ℝ` with equality indices `E : Set ι` and
   `c i ≥ 0` otherwise, the Lagrangian `nlpLagrangian f c λ = f - ∑ λ i c i` (the convex KKT files use `g i ≤ 0` and
   `+ μ i g i`), Mathlib's `posTangentConeAt` as tangent cone, gradients in the cones and constraint qualifications,
@@ -321,7 +326,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   verified computation through the concrete theorems of the library).
 - Code follows Mathlib's style guide and documentation guidelines, and every public declaration has a docstring.
 - File headers name the authors, `Harald Schilly, Claude Opus 5.5` (see `README.md`, "Use of AI"); code adapted
-  from another library names its source and authors.
+  from another library names its source and authors. Where whole files are adapted (`Semialgebraic/`, from the project
+  oka), the header also keeps their copyright line and says which commit it is and what was changed.
 
 ## 7. Relation to Mathlib
 

@@ -12,6 +12,8 @@
 % reproduces all numbers of version 1.5 at b2f6849:
 %   files:        git ls-tree --name-only HEAD ConvexAnalysis/ | wc -l  -> 215
 %   lines:        cat ConvexAnalysis/*.lean | wc -l                     -> 178,521 ("about 178,500")
+%     After bd39a42 there are subdirectories (Semialgebraic/); count with
+%       git ls-tree -r --name-only HEAD ConvexAnalysis/ | wc -l  and  find ConvexAnalysis -name '*.lean' -exec cat {} + | wc -l
 %   theorems:     lines matching `(private|protected|...)* (theorem|lemma) ` after removing comments -> 8,065
 %                 (595 private); def/structure/instance/abbrev/class/inductive -> 953. Examples/ is not counted.
 %   per topic:    Table 1, with the grouping of 1.5 and these files added: EssentiallySmooth, LegendreFunction,

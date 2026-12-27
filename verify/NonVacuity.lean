@@ -308,6 +308,12 @@ with a zero vector among the inequalities; `IsPolyhedralFun.hasKLExponent_comp_a
 `nonnegLeastSquares_exists_forall_le_pow` for `(x₁ + x₂ - 1)² / 2` over `x ≥ 0`,
 `IsPolyhedralFun.exists_isMinOn_quadratic_add` with a singular matrix; the logistic loss plus `ℓ¹`:
 the exponent for arbitrary data, and `IsPolyhedralFun.exists_forall_le_pow_comp_add`),
+`Semialgebraic.Basic`, `Semialgebraic.Definable` and `Semialgebraic.Examples` (with
+`Semialgebraic.SignDiagram` and `Semialgebraic.ParametricSignDiagram`, which `Basic` uses:
+`IsSemialgebraic.image_fst` for the hyperbola, `isSemialgebraic_pi_iff_exists_biUnion` for the open
+disc, `semialg` for the set of approximate Fréchet subgradients of a nonconvex function,
+`IsSemialgebraicFun.iInf`, `IsSemialgebraic.isSemialgebraicFun_infDist` for sparse vectors and for
+matrices of rank one),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
 `|x| ^ (3/2)` with superlinearly convergent values and iterates:
@@ -19757,5 +19763,71 @@ example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
     · exact ContinuousLinearMap.isPositive_zero
 
 end KLPolyhedral
+
+/-! ### `Semialgebraic.Basic`, `Semialgebraic.Definable` and `Semialgebraic.Examples` -/
+
+section Semialgebraic
+
+open scoped InnerProductSpace
+
+/-- **The Tarski–Seidenberg theorem** (`IsSemialgebraic.image_fst`) for the hyperbola `x y = 1`,
+whose projection is `{x | x ≠ 0}`: the projection of an algebraic set need not be closed. -/
+example : IsSemialgebraic {x : ℝ | x ≠ 0} := by
+  have h : IsSemialgebraic {p : ℝ × ℝ | p.1 * p.2 = 1} := by semialg
+  convert h.image_fst using 1
+  ext x
+  simp only [mem_ofPred_eq, mem_image, Prod.exists, exists_and_right, exists_eq_right]
+  exact ⟨fun hx ↦ ⟨x⁻¹, mul_inv_cancel₀ hx⟩, fun ⟨y, hy⟩ ↦ left_ne_zero_of_mul_eq_one hy⟩
+
+/-- **The usual definition** (`isSemialgebraic_pi_iff_exists_biUnion`) for the open unit disc. -/
+example : IsSemialgebraic {x : Fin 2 → ℝ | x 0 ^ 2 + x 1 ^ 2 < 1} := by
+  refine isSemialgebraic_pi_iff_exists_biUnion.2
+    ⟨{(0, {1 - MvPolynomial.X 0 ^ 2 - MvPolynomial.X 1 ^ 2})}, ?_⟩
+  ext x
+  simp [sub_sub]
+
+/-- **A first-order description with two alternations** (`semialg`): the triples `(t, x, v)` such
+that `v` is a Fréchet subgradient at `x`, `‖x‖ ≤ 1`, of the nonconvex function
+`f x = |x₁| - ‖x‖²`, and `f x = t`. -/
+example : IsSemialgebraic {p : (ℝ × EuclideanSpace ℝ (Fin 2)) × EuclideanSpace ℝ (Fin 2) |
+    ‖p.1.2‖ ≤ 1 ∧ |p.1.2 0| - ‖p.1.2‖ ^ 2 = p.1.1 ∧
+      ∀ ε > 0, ∃ δ > 0, ∀ y, ‖y - p.1.2‖ < δ →
+        |p.1.2 0| - ‖p.1.2‖ ^ 2 + ⟪y - p.1.2, p.2⟫_ℝ - ε * ‖y - p.1.2‖ ≤ |y 0| - ‖y‖ ^ 2} := by
+  semialg
+
+/-- **The infimum over a parameter** (`IsSemialgebraicFun.iInf`): the Moreau envelope
+`⨅ y, |y| + (x - y)² / 2`, the Huber function. -/
+example : IsSemialgebraicFun fun x : ℝ ↦ ⨅ y : ℝ, |y| + (x - y) ^ 2 / 2 := by
+  fun_prop
+
+/-- **A composition** (`IsSemialgebraicFun.comp`): `g (f x)` with `g t = √(1 + t²)` and `f` the
+distance to the vectors of `ℝ³` with at most one nonzero entry
+(`isSemialgebraic_setOf_card_support_le`, `IsSemialgebraic.isSemialgebraicFun_infDist`). -/
+example : IsSemialgebraicFun fun x : EuclideanSpace ℝ (Fin 3) ↦
+    √(1 + Metric.infDist x {y | (Finset.univ.filter fun i ↦ y i ≠ 0).card ≤ 1} ^ 2) := by
+  have h := (isSemialgebraic_setOf_card_support_le (ι := Fin 3) 1).isSemialgebraicFun_infDist
+  fun_prop
+
+/-- **Matrices of bounded rank** (`isSemialgebraic_setOf_rank_le`): the `2 × 3` matrices of rank at
+most one with entries of absolute value at most one. -/
+example : IsSemialgebraic {X : Matrix (Fin 2) (Fin 3) ℝ | X.rank ≤ 1 ∧ ∀ i j, |X i j| ≤ 1} := by
+  have h := isSemialgebraic_setOf_rank_le (m := Fin 2) (k := Fin 3) 1
+  semialg
+
+/-- The unit ball and its image under a linear map (`IsSemialgebraic.image_linearMap`). -/
+example (A : EuclideanSpace ℝ (Fin 3) →ₗ[ℝ] ℝ × ℝ) :
+    IsSemialgebraic (A '' Metric.closedBall 0 1) :=
+  (isSemialgebraic_closedBall 0 1).image_linearMap A
+
+/-- Not every set is semialgebraic (`not_isSemialgebraic_range_intCast`), so the floor function is
+not semialgebraic: its fixed points are the integers. -/
+example : ¬ IsSemialgebraicFun fun x : ℝ ↦ (⌊x⌋ : ℝ) := fun h ↦ by
+  have hf : IsSemialgebraic {x : ℝ | (⌊x⌋ : ℝ) = x} := by semialg
+  refine not_isSemialgebraic_range_intCast ?_
+  convert hf using 1
+  ext x
+  exact ⟨fun ⟨n, hn⟩ ↦ by simp [← hn], fun hx ↦ ⟨⌊x⌋, hx⟩⟩
+
+end Semialgebraic
 
 end NonVacuity
