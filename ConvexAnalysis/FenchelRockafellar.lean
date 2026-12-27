@@ -26,10 +26,11 @@ solvable, and no primal minimizer is needed.
   value. No primal minimizer is needed.
 * `ConvexAnalysis.isMinOn_add_comp_iff`: the primal optimality condition `-A† w ∈ ∂f x` for some
   `w ∈ ∂g (A x)`.
-* `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich` and
+* `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich`,
+  `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists` and
   `ConvexAnalysis.isMinOn_add_comp_iff_of_subdifferential_eq`: the steps that all qualification
-  conditions share, from affine minorants to dual attainment and from the sum rule to the
-  optimality condition.
+  conditions share, from affine minorants to dual attainment, from there to a zero gap, and from the
+  sum rule to the optimality condition.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add`: **Fenchel duality**, the case
   `A = id`.
 
@@ -118,6 +119,16 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich (A :
         rw [← EReal.coe_add, sub_add_cancel]
     _ ≤ _ := add_le_add h1' h2'
 
+/-- **From dual attainment to a zero duality gap**: if some `w` attains the primal value in the dual
+problem, the dual value equals the primal value, by weak duality. Shared by all qualification
+conditions; no convexity is needed. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists (A : H →L[ℝ] K)
+    (h : ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x)) :
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
+  obtain ⟨w, hw⟩ := h
+  exact le_antisymm (iSup_neg_fenchelConjugate_sub_le_iInf_add_comp f g A)
+    (hw ▸ le_iSup (fun w ↦ -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w)) w)
+
 /-- **Strong Fenchel–Rockafellar duality** [BC, Theorem 15.23][BC], [R, Corollary 31.2.1][R]
 ([R, Theorem 31.1][R] for `A = id`): for convex
 `f`, `g` with `g` bounded above near `A x₀` for some `x₀ ∈ dom f`, some `w` attains the primal value
@@ -140,10 +151,9 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg 
 theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg : ConvexFun g)
     (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
     (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) :
-    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
-  obtain ⟨w, hw⟩ := exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
-  exact le_antisymm (iSup_neg_fenchelConjugate_sub_le_iInf_add_comp f g A)
-    (hw ▸ le_iSup (fun w ↦ -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w)) w)
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) :=
+  iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists A
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM)
 
 /-- Strong Fenchel–Rockafellar duality with the qualification that `g` is continuous at `A x₀`,
 for a point `x₀ ∈ dom f` with `A x₀ ∈ dom g`. -/

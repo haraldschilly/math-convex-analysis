@@ -5,12 +5,12 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.PolyhedralQualification
+public import ConvexAnalysis.PolyhedralCalculus
 
 /-!
 # Optimality conditions and normal cones with affine constraints
 
-What the exact calculus of `ConvexAnalysis.PolyhedralQualification` says about minimizing a convex
+What the exact calculus of `ConvexAnalysis.PolyhedralCalculus` says about minimizing a convex
 function `f : H → [-∞, ∞]` under finitely many affine constraints: multipliers exist as soon as some
 relative interior point of `dom f` is feasible, possibly with equality in every constraint. Slater's
 condition is not needed.
@@ -28,7 +28,8 @@ condition is not needed.
   convex set `C` with `ri (dom f) ∩ ri C ≠ ∅` in finite dimension.
 * `ConvexAnalysis.subdifferential_add_convexIndicator_setOf_inner_le`: the **sum rule**
   `∂(f + ι_P) x = ∂f x + N_P x` for a polyhedron `P`.
-* `ConvexAnalysis.normalCone_inter_setOf_inner_le` and
+* `ConvexAnalysis.normalCone_inter_setOf_inner_le`,
+  `ConvexAnalysis.normalCone_inter_of_intrinsicInterior` and
   `ConvexAnalysis.normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior`: **normal cones of
   intersections** [R, Corollary 23.8.1][R].
 * `ConvexAnalysis.exists_isPolyhedralFun_subdifferential_add_ne`: a common point of the domains does
@@ -38,12 +39,25 @@ condition is not needed.
 
 The hypothesis on `x₀` uses `ConvexAnalysis.algebraicRelativeInterior`, since it needs no topology.
 From `x₀ ∈ intrinsicInterior ℝ (dom f)` it follows by
-`ConvexAnalysis.Convex.intrinsicInterior_subset_algebraicRelativeInterior`. For real-valued `f` the
-domain is the whole space and every point qualifies; then
-`ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_linear` and the KKT theorems of
-`ConvexAnalysis.PolyhedralDuality`, which also allow convex constraints, apply. The multipliers come
-directly from `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior`, so
-completeness of `H` is needed only for the sum rule and the normal cones.
+`ConvexAnalysis.Convex.intrinsicInterior_subset_algebraicRelativeInterior`, from
+`x₀ ∈ interior (dom f)` by `ConvexAnalysis.interior_subset_algebraicRelativeInterior`. For
+real-valued `f` every point qualifies
+(`ConvexAnalysis.algebraicRelativeInterior_effectiveDomain_coe`).
+Subgradients of `f = φ + ι_C` with a differentiable `φ` are computed by
+`ConvexAnalysis.subdifferential_coe_add_convexIndicator_eq_singleton_of_hasGradientAt`.
+
+For real-valued `f` the results overlap with `ConvexAnalysis.PolyhedralDuality`. Special cases of
+those here are `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_linear` and
+`ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_affine`, and the strong duality and
+Kuhn–Tucker theorems of that file (`ConvexAnalysis.exists_iInf_lagrangian_eq_of_linear`,
+`ConvexAnalysis.exists_kkt_of_isMinOn_of_affine`) without convex constraints; with
+convex constraints they are not covered here. They are kept, since the separation theorem behind
+this file uses Farkas' lemma, which is proved there from the first of them.
+
+The multipliers come directly from
+`ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior`, and the sum rule
+and the normal cone of `C ∩ P` follow from the optimality condition for a tilted function, so none
+of them needs completeness of `H`.
 
 For Mathlib and other projects see `ConvexAnalysis.PolyhedralQualification`.
 
@@ -51,6 +65,8 @@ For Mathlib and other projects see `ConvexAnalysis.PolyhedralQualification`.
 
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorem 27.4 and
   Corollaries 23.8.1, 28.2.2, 28.3.1.
+* [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
+  Spaces*][BC], 2nd ed., Springer, 2017, Example 16.51.
 
 ## Tags
 
@@ -257,31 +273,58 @@ theorem isMinOn_iff_exists_neg_mem_normalCone_of_intrinsicInterior [FiniteDimens
 
 /-- **Sum rule with the indicator function of a polyhedron**, without an interior point: for a
 convex `f : H → [-∞, ∞]` and a polyhedron `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` that contains a relative
-interior point of `dom f`, `∂(f + ι_P) x = ∂f x + N_P x` for every `x`. It is a special case of
+interior point of `dom f`, `∂(f + ι_P) x = ∂f x + N_P x` for every `x`, in every real inner product
+space. In a Hilbert space it is a special case of
 `ConvexAnalysis.subdifferential_add_of_isPolyhedralFun`; for `N_P x` see
 `ConvexAnalysis.normalCone_polyhedron`. -/
-theorem subdifferential_add_convexIndicator_setOf_inner_le [CompleteSpace H] (hf : ConvexFun f)
+theorem subdifferential_add_convexIndicator_setOf_inner_le (hf : ConvexFun f)
     (a : κ → H) (β : κ → ℝ) {x₀ : H} (hx₀ : x₀ ∈ algebraicRelativeInterior (effectiveDomain f))
     (h₀ : ∀ k, ⟪a k, x₀⟫_ℝ ≤ β k) (x : H) :
     subdifferential (f + convexIndicator {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k}) x =
       subdifferential f x + normalCone {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k} x := by
-  rw [← subdifferential_convexIndicator]
-  exact subdifferential_add_of_isPolyhedralFun hf
-    (isPolyhedralFun_convexIndicator (fun k ↦ innerSL ℝ (a k)) β)
-    ⟨x₀, hx₀, by rw [effectiveDomain_convexIndicator]; exact h₀⟩ x
+  set P := {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k}
+  refine Subset.antisymm (fun u hu ↦ ?_) (subdifferential_convexIndicator P x ▸
+    subset_subdifferential_add f (convexIndicator P) x)
+  -- `x` minimizes `f - ⟪·, u⟫` over `P`
+  have h1 : ⊥ < f x + convexIndicator P x := hu.bot_lt
+  have hbot : ⊥ < f x := (EReal.bot_lt_add_iff.1 h1).1
+  have hx : x ∈ P := by
+    by_contra h
+    have h1 : f x + convexIndicator P x < ⊤ := hu.1
+    simp [convexIndicator_of_notMem h, EReal.add_top_of_ne_bot hbot.ne'] at h1
+  have h0 : HasSubgradientAt (fun y ↦ (f + convexIndicator P) y + ((⟪-u, y⟫_ℝ : ℝ) : EReal)) 0 x :=
+    hasSubgradientAt_add_inner_iff.2 (by simpa using hu)
+  have hmin : IsMinOn (fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal)) P x := isMinOn_iff.2 fun y hy ↦ by
+    simpa [convexIndicator_of_mem hx, convexIndicator_of_mem hy] using
+      isMinOn_iff.1 (hasSubgradientAt_zero_iff.1 h0).2.2 y (mem_univ y)
+  obtain ⟨v, hv, hn⟩ := (isMinOn_setOf_inner_le_iff_exists_neg_mem_normalCone
+    (hf.add_inner (-u)) a β (by rwa [effectiveDomain_add_inner]) h₀ hx
+    (EReal.bot_lt_add_iff.2 ⟨hbot, EReal.bot_lt_coe _⟩)).1 hmin
+  exact ⟨v - -u, hasSubgradientAt_add_inner_iff.1 hv, -v, hn, by simp⟩
 
 /-- **Normal cone of the intersection with a polyhedron**, more general than the case of two sets,
 one of them polyhedral, in [R, Corollary 23.8.1][R]: if the polyhedron
 `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` contains a relative interior point of the convex set `C`, then
 `N_{C ∩ P} x = N_C x + N_P x` for every `x`. For `N_P x` see `ConvexAnalysis.normalCone_polyhedron`.
 In [R] the space is `ℝⁿ`. -/
-theorem normalCone_inter_setOf_inner_le [CompleteSpace H] (hC : Convex ℝ C) (a : κ → H) (β : κ → ℝ)
+theorem normalCone_inter_setOf_inner_le (hC : Convex ℝ C) (a : κ → H) (β : κ → ℝ)
     {x₀ : H} (hx₀ : x₀ ∈ algebraicRelativeInterior C) (h₀ : ∀ k, ⟪a k, x₀⟫_ℝ ≤ β k) (x : H) :
     normalCone (C ∩ {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k}) x =
       normalCone C x + normalCone {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k} x := by
   rw [← subdifferential_convexIndicator, convexIndicator_inter,
     subdifferential_add_convexIndicator_setOf_inner_le (convexFun_convexIndicator_iff.2 hC) a β
       (by rwa [effectiveDomain_convexIndicator]) h₀, subdifferential_convexIndicator]
+
+/-- **Normal cone of the intersection of two convex sets**, the case of two sets without polyhedral
+ones in [R, Corollary 23.8.1][R]: `N_{C ∩ D} x = N_C x + N_D x` for every `x` if the relative
+interiors of the convex sets `C` and `D` in a finite-dimensional space meet. -/
+theorem normalCone_inter_of_intrinsicInterior [FiniteDimensional ℝ H] {D : Set H}
+    (hC : Convex ℝ C) (hD : Convex ℝ D)
+    (h : (intrinsicInterior ℝ C ∩ intrinsicInterior ℝ D).Nonempty) (x : H) :
+    normalCone (C ∩ D) x = normalCone C x + normalCone D x := by
+  simp only [← subdifferential_convexIndicator, convexIndicator_inter]
+  exact subdifferential_add_of_intrinsicInterior (convexFun_convexIndicator_iff.2 hC)
+    (convexFun_convexIndicator_iff.2 hD) (by simpa only [effectiveDomain_convexIndicator] using h) x
 
 /-- **Normal cone of a finite intersection** [R, Corollary 23.8.1][R]: let `C i`, `i ∈ s`, be
 finitely many convex sets in a finite-dimensional space, and let a point `x₀` lie in each polyhedral
@@ -320,7 +363,9 @@ the indicator functions `f` of the closed unit disk around `(0, 1)` and `g` of t
 proper, convex and lower semicontinuous, `g` is polyhedral, and `0 ∈ dom f ∩ dom g`, but
 `∂(f + g) 0 = ℝ²` while `∂f 0 + ∂g 0` does not contain `(1, 0)`. The disk meets the axis only in the
 boundary point `0`. So the relative interior in
-`ConvexAnalysis.subdifferential_add_of_isPolyhedralFun` cannot be replaced by the domain. -/
+`ConvexAnalysis.subdifferential_add_of_isPolyhedralFun` cannot be replaced by the domain. For two
+sets that are not polyhedral compare [BC, Example 16.51][BC], with two disks that touch in one
+point. -/
 theorem exists_isPolyhedralFun_subdifferential_add_ne :
     ∃ f g : ℝ² → EReal, ConvexFun f ∧ LowerSemicontinuous f ∧ IsProper f ∧ IsPolyhedralFun g ∧
       (0 : ℝ²) ∈ effectiveDomain f ∩ effectiveDomain g ∧ subdifferential (f + g) 0 = univ ∧

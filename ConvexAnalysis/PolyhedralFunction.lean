@@ -187,6 +187,11 @@ theorem add (hP : IsPolyhedralFun P) (hQ : IsPolyhedralFun Q) :
     have : a i x + a' i' x - (b i + b' i') ≤ t := h1 (i, i')
     linarith
 
+/-- `ConvexAnalysis.IsPolyhedralFun.add` for the sum `P + Q` of functions, the form in the sum
+rules. -/
+theorem add' (hP : IsPolyhedralFun P) (hQ : IsPolyhedralFun Q) : IsPolyhedralFun (P + Q) :=
+  hP.add hQ
+
 /-- The maximum of two polyhedral functions is polyhedral. -/
 theorem sup (hP : IsPolyhedralFun P) (hQ : IsPolyhedralFun Q) :
     IsPolyhedralFun fun x ↦ P x ⊔ Q x := by
@@ -226,6 +231,12 @@ theorem IsPolyhedralFun.sum {ι : Type*} {s : Finset ι} {P : ι → H → EReal
     simp only [Finset.sum_insert hi]
     exact (hP i (Finset.mem_insert_self i s)).add
       (ih fun j hj ↦ hP j (Finset.mem_insert_of_mem hj))
+
+/-- `ConvexAnalysis.IsPolyhedralFun.sum` for the sum `∑ i ∈ s, P i` of functions, the form in the
+sum rules. -/
+theorem IsPolyhedralFun.sum' {ι : Type*} {s : Finset ι} {P : ι → H → EReal}
+    (hP : ∀ i ∈ s, IsPolyhedralFun (P i)) : IsPolyhedralFun (∑ i ∈ s, P i) := by
+  simpa only [Finset.sum_fn] using IsPolyhedralFun.sum hP
 
 /-- The indicator function of a polyhedron `{x | c j x ≤ d j}` is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator {κ : Type*} [Finite κ] (c : κ → H →L[ℝ] ℝ) (d : κ → ℝ) :
@@ -341,6 +352,11 @@ end Polyhedral
 section Minimizers
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {P : H → EReal} {z : H}
+
+/-- The tilted function `P + ⟪a, ·⟫` of a polyhedral `P` is polyhedral. -/
+theorem IsPolyhedralFun.add_inner (hP : IsPolyhedralFun P) (a : H) :
+    IsPolyhedralFun fun y ↦ P y + ((⟪a, y⟫_ℝ : ℝ) : EReal) := by
+  simpa using hP.add (isPolyhedralFun_coe_clm_sub (innerSL ℝ a) 0)
 
 /-- A polyhedral function on a Hilbert space has a subgradient at every point of its domain
 [R, Theorem 23.10][R]: the vector of an affine piece that attains the value. -/

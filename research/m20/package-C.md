@@ -19,6 +19,8 @@ Suggested files: `PolyhedralConjugate.lean`, `StrictComplementarity.lean`.
 4. **Dual qualification**, finite dimension. For closed `f`, `g`, one of them polyhedral, the infimal convolution is closed and attained if the domain
    of the polyhedral conjugate meets the relative interior of the other [R, Corollary 20.1.1]; the primal attainment in
    [R, Corollary 31.2.1 (b)]. Apply A to the conjugates. Keep the closedness of the term that is not polyhedral (`survey.md`, Section 6, item 1).
+   In the dual of `f + g ∘ A` the polyhedral conjugate of `g` stands in front and `f*` is composed with `A†`; A has this case under the suffix
+   `_of_isPolyhedralFun_left`.
 5. **Linear programs.** The optimal value as a function of the right side is polyhedral if the dual is feasible, and its subgradients are the
    dual solutions. Then one consumer in `Decomposition.lean`: a second-stage value function with finitely many cuts ([HT, Theorem VIII.4]
    only after reading it).

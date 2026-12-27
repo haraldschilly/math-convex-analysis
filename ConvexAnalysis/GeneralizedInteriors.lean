@@ -43,6 +43,12 @@ Fenchel–Rockafellar duality theorem and the sum and chain rules for subdiffere
 * `ConvexAnalysis.Convex.mem_algebraicRelativeInterior_iff`: for convex `C`, `x ∈ ri C` iff every
   segment from a point of `C` to `x` can be prolonged beyond `x` in `C` (the algebraic form of
   [R, Theorem 6.4][R]).
+* `ConvexAnalysis.Convex.apply_eq_of_mem_algebraicRelativeInterior`: a linear functional that
+  attains its maximum over a convex set at a relative interior point is constant on the set;
+  `ConvexAnalysis.Convex.image_algebraicRelativeInterior_subset`: linear maps send relative interior
+  points to relative interior points. `ConvexAnalysis.interior_subset_algebraicRelativeInterior`,
+  `ConvexAnalysis.Convex.intrinsicInterior_subset_algebraicRelativeInterior` and
+  `ConvexAnalysis.algebraicRelativeInterior_effectiveDomain_coe` give relative interior points.
 * `ConvexAnalysis.zero_mem_strongRelativeInterior_iff_exists_submodule`: `0 ∈ sri D` iff some
   closed linear subspace `V` contains `D` and every ray from `0` in `V` meets `D`, the form in
   which `ConvexAnalysis.IsMaximalMonotone.add_of_submodule` states Rockafellar's sum theorem;
@@ -341,6 +347,35 @@ theorem algebraicRelativeInterior_submodule (V : Submodule ℝ E) :
       rw [one_smul]
       exact V.add_mem hx (span_sub_singleton_le V hx hz)⟩⟩
 
+/-- A linear functional that attains its maximum over a convex set `C` at a point of the relative
+interior of `C` is constant on `C`; the relative interior is the one of [BC, Definition 6.9][BC], so
+no topology is needed. -/
+theorem Convex.apply_eq_of_mem_algebraicRelativeInterior (hC : Convex ℝ C)
+    (hx : x ∈ algebraicRelativeInterior C) (w : E →ₗ[ℝ] ℝ) (h : ∀ y ∈ C, w y ≤ w x) {y : E}
+    (hy : y ∈ C) : w y = w x := by
+  obtain ⟨t, ht, hz⟩ := ((Convex.mem_algebraicRelativeInterior_iff hC).1 hx).2 y hy
+  have h1 := h _ hz
+  rw [map_add, map_smul, map_sub, smul_eq_mul] at h1
+  have h2 : w x - w y ≤ 0 := nonpos_of_mul_nonpos_right (by linarith) ht
+  linarith [h y hy]
+
+/-- The image of the relative interior of a convex set under a linear map lies in the relative
+interior of the image, in any dimension (relative interiors as in [BC, Definition 6.9][BC]). -/
+theorem Convex.image_algebraicRelativeInterior_subset {F : Type*} [AddCommGroup F] [Module ℝ F]
+    (hC : Convex ℝ C) (A : E →ₗ[ℝ] F) :
+    A '' algebraicRelativeInterior C ⊆ algebraicRelativeInterior (A '' C) := by
+  rintro _ ⟨x, hx, rfl⟩
+  obtain ⟨hxC, h⟩ := (Convex.mem_algebraicRelativeInterior_iff hC).1 hx
+  refine (Convex.mem_algebraicRelativeInterior_iff (hC.linear_image A)).2 ⟨⟨x, hxC, rfl⟩, ?_⟩
+  rintro _ ⟨y, hy, rfl⟩
+  obtain ⟨t, ht, hz⟩ := h y hy
+  exact ⟨t, ht, _, hz, by simp⟩
+
+/-- Every point is a relative interior point of the whole space. -/
+@[simp]
+theorem algebraicRelativeInterior_univ : algebraicRelativeInterior (univ : Set E) = univ := by
+  simpa using algebraicRelativeInterior_submodule (⊤ : Submodule ℝ E)
+
 end Algebraic
 
 section Topological
@@ -538,6 +573,20 @@ theorem interior_subset_core : interior C ⊆ core C := by
     (by fun_prop : Continuous fun t : ℝ ↦ x + t • z).tendsto' 0 x (by simp)
   obtain ⟨t, ht, h⟩ := (hc.eventually (mem_interior_iff_mem_nhds.1 hx)).exists_gt
   exact ⟨t, ht, h⟩
+
+/-- An interior point is a relative interior point, in any real topological vector space. With
+`ConvexAnalysis.algebraicRelativeInterior_effectiveDomain_coe` this covers the usual hypotheses on
+the domain of a convex function: an interior point, or a real-valued function. -/
+theorem interior_subset_algebraicRelativeInterior : interior C ⊆ algebraicRelativeInterior C :=
+  interior_subset_core.trans core_subset_algebraicRelativeInterior
+
+/-- The interior relative to the affine hull lies in the relative interior of
+[BC, Definition 6.9][BC], for a convex set in any real topological vector space; in finite dimension
+they agree (`ConvexAnalysis.Convex.algebraicRelativeInterior_eq_intrinsicInterior`). -/
+theorem Convex.intrinsicInterior_subset_algebraicRelativeInterior (hC : Convex ℝ C) :
+    intrinsicInterior ℝ C ⊆ algebraicRelativeInterior C := fun _ hx ↦
+  (Convex.mem_algebraicRelativeInterior_iff hC).2 ⟨intrinsicInterior_subset hx, fun _ hy ↦
+    exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior hx (subset_affineSpan ℝ C hy)⟩
 
 /-- [BC, Proposition 6.19 (vi)][BC] for any set: `0 ∈ int D` implies `0 ∈ sri D`. -/
 theorem zero_mem_strongRelativeInterior_of_mem_interior (h : (0 : E) ∈ interior D) :
@@ -928,6 +977,12 @@ theorem zero_mem_strongRelativeInterior_sub_image_of_intrinsicInterior_image
 end Qualification
 
 section EffectiveDomain
+
+/-- For a real-valued function every point is a relative interior point of the domain. -/
+theorem algebraicRelativeInterior_effectiveDomain_coe {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (f : E → ℝ) : algebraicRelativeInterior (effectiveDomain fun x ↦ (f x : EReal)) = univ := by
+  rw [show effectiveDomain (fun x ↦ (f x : EReal)) = univ from
+    eq_univ_of_forall fun x ↦ EReal.coe_lt_top (f x), algebraicRelativeInterior_univ]
 
 /-- A function that is bounded above near `x` is finite near `x`: `x ∈ int dom f`. -/
 theorem mem_interior_effectiveDomain_of_eventually_le {α : Type*} [TopologicalSpace α]

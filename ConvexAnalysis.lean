@@ -115,6 +115,7 @@ import ConvexAnalysis.KLPolyhedral
 import ConvexAnalysis.PolyhedralFunction
 import ConvexAnalysis.PolyhedralSeparation
 import ConvexAnalysis.PolyhedralQualification
+import ConvexAnalysis.PolyhedralCalculus
 import ConvexAnalysis.PolyhedralOptimality
 import ConvexAnalysis.PolyhedralLinearRate
 import ConvexAnalysis.KLRates

@@ -5333,26 +5333,33 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   rules if one term is polyhedral ([BC, Fact 15.25, Theorems 15.27, 16.47]) or both are; the finite-dimensional rules with relative
   interiors without lower semicontinuity ([R, Theorems 16.3, 16.4, 23.8, 23.9, 31.1]).
   `PolyhedralSeparation.lean`: proper separation ([R, Theorem 11.3], as an equivalence), separation of a convex set from a polyhedron with the
-  multipliers of the inequalities ([R, Theorem 20.2]), Farkas' lemma for infeasible systems.
+  multipliers of the inequalities ([R, Theorem 20.2], also for an empty polyhedron, then without `w ≠ 0`), a supporting functional at a point outside the relative
+  interior (for E), Farkas' lemma for infeasible systems, strong separation of disjoint polyhedra in every dimension ([R, Corollary 19.3.3], for B).
   `PolyhedralQualification.lean`: one multiplier theorem for finitely many affine constraints on a real vector space, for convex functions with values in
   `[-∞, ∞]` (more general than [R, Corollary 28.2.2]); from it one affine sandwich for each of the conditions (a) `g` polyhedral, `dom g ∩ ri A(dom f) ≠ ∅`,
-  (b) both polyhedral, `dom g ∩ A(dom f) ≠ ∅`, (c) `K` finite-dimensional, `ri dom g ∩ ri A(dom f) ≠ ∅`; then duality, `(f + g ∘ A)*`, `(g ∘ A)*`, `(f + g)*`,
-  sum and chain rules and the optimality condition for each, with the steps shared with the continuity and the `sri` form. In (a) and (b) `H` and `K` are arbitrary
-  Hilbert spaces. Finite sums with polyhedral and other terms ([R, Theorems 20.1, 23.8]).
+  (b) both polyhedral, `dom g ∩ A(dom f) ≠ ∅`, (c) `K` finite-dimensional, `ri dom g ∩ ri A(dom f) ≠ ∅`, (d) `f` polyhedral, `K` finite-dimensional,
+  `ri dom g ∩ A(dom f) ≠ ∅` (needed for the dual problem in C); then duality with attainment, zero gap, and Fenchel duality (`A = id`, [R, Theorem 31.1 (a)]).
+  `PolyhedralCalculus.lean`: `(f + g ∘ A)*`, sum and chain rules and the optimality condition for (a)–(d), `(g ∘ A)*`, `(f + g)*` and `∂(f + g)` for (a)–(c), with the steps
+  shared with the continuity and the `sri` form. In (a) and (b) `H` and `K` are arbitrary Hilbert spaces. Finite sums with polyhedral and other terms ([R, Theorems 20.1, 23.8]).
   `PolyhedralOptimality.lean`: optimality conditions with multipliers for a convex function under affine inequalities and equations without an interior
   point, strong Lagrangian duality, [R, Theorem 27.4], `∂(f + ι_P) = ∂f + N_P`, normal cones of intersections ([R, Corollary 23.8.1]), and a counterexample
-  in `ℝ²` without the relative interior. `Examples/AffineConstraints.lean`; witnesses in `verify/NonVacuity.lean`, one with a function that is not lower semicontinuous.
+  in `ℝ²` without the relative interior. For differentiable `φ` the subgradient of `φ + ι_C` at an interior point of `C` is the gradient (in `EssentiallySmooth.lean`).
+  `Examples/AffineConstraints.lean`; witnesses in `verify/NonVacuity.lean`, one with a function that is not lower semicontinuous.
   Strengthened and moved from `SriQualification.lean` (no lower semicontinuity any more): `subdifferential_add_of_intrinsicInterior`,
-  `ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior` ([Beck, Theorem 3.18], now in full; the count below is not updated),
+  `ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior` ([Beck, Theorem 3.18], now in full; so are [Beck, Theorems 3.40, 4.15], and the count below is updated),
   `subdifferential_sum_range_of_intrinsicInterior`, `subdifferential_sum_univ_of_intrinsicInterior`; also `exists_dual_of_intrinsicInterior`.
-  **Findings**: [BC, Fact 15.25] and the results that rest on it need neither finite dimension nor lower semicontinuity of `f` (`FINDINGS.md`). The remark in
+  **Findings**: [BC, Fact 15.25] and the results that rest on it need neither finite dimension nor lower semicontinuity of `f` (`FINDINGS.md`). For finite-dimensional
+  `K` the semicontinuity can already be dropped from the book's own proof, which goes through [R, Theorem 31.1 (a)]; the first version of the entry
+  overlooked that proof, corrected after the review. The remark in
   [R, Theorem 31.1] that the closedness assumption in (b) is superfluous for a polyhedral function is right for that function and wrong if read for both; it is
   a matter of wording and only noted in the module docstring.
   **Left out**: the dual condition of [R, Theorem 31.1] with primal attainment (package C has the attained infimal convolutions); [R, Theorem 28.2] with
-  nonlinear constraints and relative interiors; versions with `IsPolyhedralSet` (package B defines it); [BC, Corollary 16.50 (ii)–(iv)].
+  nonlinear constraints and relative interiors; versions with `IsPolyhedralSet` (package B defines it); [BC, Corollary 16.50 (ii)–(iv)]; in (d) a linear `A` that is not
+  continuous; the long names with `_of_isPolyhedralFun_of_isPolyhedralFun` stay, since they follow the scheme of the other qualifications.
   **Mathlib and other projects** (2026-12-27): neither proper separation nor polyhedral calculus in Mathlib or its open pull requests; #47864 (new, the
   Fenchel–Moreau theorem and subdifferentials) is added to section 7 of `DESIGN.md`. ReasBook has [R, Theorems 11.3, 20.1, 20.2, 31.1] for functions and sets on `Fin n → ℝ`,
   TauCeti the rules with relative interiors, PaperLib proper separation. Nothing adapted.
+  Reviews: `research/m20/review-A-claude.md`, `research/gemini-reviews/review-M20A.md`.
 - [ ] B. Polyhedral sets and Minkowski–Weyl: cones (adapted from TauCeti and Mei, Apache-2.0), sets, images under linear maps, sums, strong separation of
   disjoint polyhedra ([R, Theorems 19.1, 19.3]).
 - [ ] C. Polyhedral functions: images with attainment, conjugates, subdifferentials, attained infimal convolutions ([R, Theorems 19.2, 23.10,
@@ -5375,7 +5382,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
-| Beck | 72% of the theorems, lemmas and corollaries, 61% with definitions and examples (count of 2026-12-26, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
+| Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
 | [R] | about 55% (50%) | closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
@@ -5399,13 +5406,14 @@ a citation were searched for by statement in the library and in Mathlib. An inde
 results and found two classified wrongly, both too low. After it, the theorems, lemmas and corollaries counted as open
 were searched for once more by statement: 13 results of the count went up (3.11, 3.13 and 6.56 to full; 3.18, 3.19,
 3.21, 3.22, 3.25, 4.23, 5.30, 8.2, 8.20 and 10.27 to part), and 10.29, counted as full before, is now there with its
-part (c) and with backtracking.
+part (c) and with backtracking. Since M20-A (2026-12-27) 3.18, 3.40 and 4.15 are there in full,
+without lower semicontinuity; the table includes them.
 
 | Chapter | theorems, lemmas, corollaries: full / part / open | covered | definitions, examples: full / part / open | covered, all |
 |---|---|---|---|---|
 | 2 | 16 / 1 / 1 | 92% | 7 / 4 / 7 | 71% |
-| 3 | 22 / 13 / 7 | 68% | 12 / 7 / 14 | 59% |
-| 4 | 11 / 4 / 1 | 81% | 3 / 4 / 0 | 78% |
+| 3 | 24 / 11 / 7 | 70% | 12 / 7 / 14 | 60% |
+| 4 | 12 / 3 / 1 | 84% | 3 / 4 / 0 | 80% |
 | 5 | 9 / 3 / 2 | 75% | 4 / 5 / 6 | 59% |
 | 6 | 20 / 5 / 11 | 62% | 5 / 7 / 21 | 45% |
 | 7 | 9 / 0 / 0 | 100% | 5 / 11 / 6 | 63% |
@@ -5417,22 +5425,22 @@ part (c) and with backtracking.
 | 13 | 8 / 2 / 6 | 56% | 4 / 0 / 2 | 59% |
 | 14 | 7 / 0 / 2 | 78% | 3 / 0 / 0 | 83% |
 | 15 | 2 / 0 / 0 | 100% | 2 / 0 / 2 | 67% |
-| all | 174 / 48 / 52 | 72% | 61 / 43 / 80 | 61% |
+| all | 177 / 45 / 52 | 73% | 61 / 43 / 80 | 62% |
 
 Uncertainty: the numbers of results are exact (every number in each chapter is accounted for), the classification is a
-judgement by reading. With parts counted as nothing or as full the overall figure is 51% or 71%, for theorems, lemmas
-and corollaries 64% or 81%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts
+judgement by reading. With parts counted as nothing or as full the overall figure is 52% or 71%, for theorems, lemmas
+and corollaries 65% or 81%. Three conventions raise the figure: a statement for real-valued `f` on the whole space counts
 as full where the book lets `f` be smooth on the interior of its domain (mostly Chapter 10); a statement for Hilbert spaces
 counts as full where the book has a general norm only as a frame; and a definition counts as full if the notion is used
 under another name. The other way round, all examples have the same weight as theorems, although several are numerical
 experiments. Results that the search missed would raise the figure.
 
 The main gaps, by number. Several results are there only in part because the library assumes lower semicontinuity where the
-book does not (3.18, 3.19, 3.40, 4.5, 4.15, for example).
+book does not (3.19 and 4.5, for example).
 
 - **Chapters 2–4** (tools): one-dimensional closed convex functions (2.22); half the squared norm
-  minus half the squared distance to any set (2.17); subgradients at relative interior points without lower semicontinuity
-  (3.18, 3.19) and unbounded subdifferentials (3.20); directional derivatives of convex functions as statements of their
+  minus half the squared distance to any set (2.17); the corollary (3.19) of the existence of subgradients at relative
+  interior points (3.18) without lower semicontinuity and unbounded subdifferentials (3.20); directional derivatives of convex functions as statements of their
   own (3.21, 3.22, 3.25 and the max formula 3.26 are there only through Clarke's derivative) and the directional derivative
   of a maximum without continuity (3.24; the library has the maximum for Clarke regular functions, by subdifferentials);
   the scalar chain rule (3.47) and explicit subdifferentials of compositions with norms and of the

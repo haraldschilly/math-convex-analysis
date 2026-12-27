@@ -5,26 +5,29 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.ConjugateCalculus
-public import ConvexAnalysis.FiniteSum
+public import ConvexAnalysis.FenchelRockafellar
 public import ConvexAnalysis.PolyhedralFunction
 public import ConvexAnalysis.PolyhedralSeparation
 
 /-!
-# Exact calculus with polyhedral terms
+# Exact duality with polyhedral terms
 
-Fenchel–Rockafellar duality with dual attainment, conjugates, and the sum and chain rules for
-`f + g ∘ A` without interior points and without lower semicontinuity, under three qualifications:
+Lagrange multipliers for affine constraints, and Fenchel–Rockafellar duality with dual attainment
+for `f + g ∘ A`, without interior points and without lower semicontinuity, under four
+qualifications:
 
 * (a) `g` is polyhedral, and `dom g` contains a relative interior point of `A (dom f)`;
 * (b) `f` and `g` are polyhedral, and `dom g` meets `A (dom f)`;
 * (c) `f` and `g` are convex, `K` has finite dimension, and the relative interiors of `dom g` and
-  `A (dom f)` meet.
+  `A (dom f)` meet;
+* (d) `f` is polyhedral, `g` is convex, `K` has finite dimension, and `A (dom f)` contains a
+  relative interior point of `dom g`.
 
 In (a) and (b), `f : H → EReal` and `g : K → EReal` live on arbitrary real Hilbert spaces. The names
-end in `_of_isPolyhedralFun`, `_of_isPolyhedralFun_of_isPolyhedralFun` and `_of_intrinsicInterior`.
-Optimality conditions under affine constraints and normal cones are in
-`ConvexAnalysis.PolyhedralOptimality`.
+end in `_of_isPolyhedralFun`, `_of_isPolyhedralFun_of_isPolyhedralFun`, `_of_intrinsicInterior` and
+`_of_isPolyhedralFun_left`. Conjugates, subdifferentials and finite sums are in
+`ConvexAnalysis.PolyhedralCalculus`, optimality conditions under affine constraints and normal cones
+in `ConvexAnalysis.PolyhedralOptimality`.
 
 ## Main statements
 
@@ -38,26 +41,13 @@ Optimality conditions under affine constraints and normal cones are in
   polyhedral `F` with any feasible point of `dom F`
   (`ConvexAnalysis.IsPolyhedralFun.exists_lagrangeMultipliers_of_le`).
 * **Strong Fenchel–Rockafellar duality** `-f* (A† w) - g* (-w) = inf_x f x + g (A x)` for some `w`:
-  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun` and the two
-  other forms ([BC, Fact 15.25][BC] and [R, Corollary 31.2.1][R]).
-* **Conjugates with attainment**: `f + g ∘ A`
-  (`ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun`), `g ∘ A`
-  (`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_isPolyhedralFun`), `(f + g)* = f* □ g*`
-  (`ConvexAnalysis.fenchelConjugate_add_eq_infimalConvolution_of_isPolyhedralFun`), with their other
-  forms.
-* **Sum and chain rules**: `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))`
-  (`ConvexAnalysis.subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun`), `∂(g ∘ A)`
-  (`ConvexAnalysis.subdifferential_comp_continuousLinearMap_of_isPolyhedralFun`),
-  `∂(f + g) x = ∂f x + ∂g x` (`ConvexAnalysis.subdifferential_add_of_isPolyhedralFun`,
-  `ConvexAnalysis.subdifferential_add_of_intrinsicInterior`), with their other forms, and the
-  optimality condition `ConvexAnalysis.isMinOn_add_comp_iff_of_isPolyhedralFun`.
-* **Finite sums** in finite dimension, polyhedral and other terms mixed:
-  `ConvexAnalysis.exists_fenchelConjugate_sum_eq_sum` [R, Theorem 20.1][R] and
-  `ConvexAnalysis.subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior`
-  [R, Theorem 23.8][R].
-* `ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior`: a convex function
-  has subgradients on the relative interior of its domain, where it is finite; and
-  `ConvexAnalysis.ConvexFun.eq_bot_of_mem_algebraicRelativeInterior`: a convex function with the
+  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun` and the three
+  other forms ([BC, Fact 15.25][BC] and [R, Corollary 31.2.1][R]), and the zero duality gap
+  (`ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`).
+* **Fenchel duality** [R, Theorem 31.1][R], the case `A = id`:
+  `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun` and its two
+  companions; (d) is (a) with `f` and `g` exchanged here.
+* `ConvexAnalysis.ConvexFun.eq_bot_of_mem_algebraicRelativeInterior`: a convex function with the
   value `⊥` is `⊥` on the relative interior of its domain.
 
 ## Implementation notes
@@ -70,27 +60,35 @@ multiplier of the last inequality positive. For (a), the theorem is applied to `
 inequalities of the epigraph of `g` at `(A x, s)`; the multipliers combine the affine pieces of `g`
 to an affine minorant. For (b), the same problem is polyhedral, and
 `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_linear` gives the multipliers. For (c), it is
-applied to `f x + g z` under the equation `A x = z`. So each qualification needs one theorem of its
-own, an affine sandwich (`ConvexAnalysis.exists_affine_sandwich_of_isPolyhedralFun` and its two
-companions). The steps from there to duality, conjugates and subdifferentials are shared with the
-continuity form and the `sri` form
+applied to `f x + g z` under the equation `A x = z`, and (d) is (a) for the functions `g z` and
+`f x + ι_{A x = z}` of `(x, z)`. So each qualification needs one theorem of its own, an affine
+sandwich (`ConvexAnalysis.exists_affine_sandwich_of_isPolyhedralFun` and its three companions). The
+steps from there to duality, conjugates and subdifferentials are shared with the continuity form and
+the `sri` form
 (`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich`,
 `ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add_of_exists_dual`,
 `ConvexAnalysis.subdifferential_add_comp_eq_of_forall_exists_add`).
 
 The relative interior in (a) is `ConvexAnalysis.algebraicRelativeInterior`, the notion of
 [BC, Definition 6.9][BC], which needs no topology; it contains `intrinsicInterior ℝ` and equals it
-in finite dimension. Values `⊥` are allowed. If the primal value is `⊥`, weak duality gives the
-claims; otherwise `f > ⊥`, and in (c) also `g > ⊥`, by [R, Theorem 7.2][R].
+in finite dimension. An interior point of the domain is one by
+`ConvexAnalysis.interior_subset_algebraicRelativeInterior`, and for real-valued `f` every point is
+one (`ConvexAnalysis.algebraicRelativeInterior_effectiveDomain_coe`). Values `⊥` are allowed. If the
+primal value is `⊥`, weak duality gives the claims; otherwise `f > ⊥`, and in (c) and (d) also
+`g > ⊥`, by [R, Theorem 7.2][R].
 
-[BC] states Fact 15.25 without proof, with references to [R], for lower semicontinuous functions; it
-assumes that `K` has finite dimension, in part (ii) also `H`. None of this is needed. Rockafellar's
-proof of [R, Theorem 20.1][R] treats the affine hull of the domain of the nonpolyhedral part; the
-proof here differs. [R, Theorem 31.1][R] has, for polyhedral `g`, also a dual condition that gives
-primal attainment, with the remark that its closedness assumption is superfluous. That holds for the
-polyhedral function, which is closed anyway, but not for the other one: for `f 0 = 1`, `f x = 0` for
-`x₁ > 0` and `⊤` else, and `g` the indicator function of `{x₁ = 0}`, the primal value is `1` and the
-dual value `0`. This part of the theorem is not treated here.
+[BC] derives Fact 15.25 from [R, Theorem 31.1][R], which it applies on `K` to `g` and the function
+`y ↦ inf {f x | A x = y}`. It assumes that `K` has finite dimension, in part (ii) also `H`, and that
+`f` is proper and lower semicontinuous, but its argument does not use the lower semicontinuity, and
+condition (a) of [R, Theorem 31.1][R] has no such hypothesis either; for `f + g` in finite dimension
+see also [R, Theorems 20.1 and 23.8][R]. What goes beyond this argument is that `K`, and in part
+(ii) `H`, may have infinite dimension, and that `f` may take the value `⊥` in part (i).
+
+[R, Theorem 31.1][R] has, for polyhedral `g`, also a dual condition (b) that gives primal
+attainment, with the remark that its closedness assumption is superfluous. That holds for the
+polyhedral function, which is closed anyway, but not for the other one: on `ℝ` let `f 0 = 1`,
+`f x = 0` for `x > 0` and `f x = ⊤` for `x < 0`, and let `g` be the indicator function of `{0}`;
+then the primal value is `1` and the dual value `0`. This part of the theorem is not treated here.
 
 Mathlib (master, 2026-12-27) has no conjugates or subdifferentials of extended-valued functions. The
 open pull request #47864 proposes the Fenchel–Moreau theorem and subdifferentials, without
@@ -100,17 +98,17 @@ a polyhedral case. No code is taken from them.
 
 ## References
 
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 7.2, 16.3,
-  16.4, 20.1, 23.4, 23.8, 23.9, 31.1 and Corollaries 28.2.2, 31.2.1.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 7.2, 20.1,
+  23.8, 31.1 and Corollaries 28.2.2, 31.2.1.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
-  Spaces*][BC], 2nd ed., Springer, 2017, Definition 6.9, Proposition 15.24, Fact 15.25,
-  Theorems 15.27, 16.47 and 27.2, Corollaries 15.28, 16.48, 16.50 and 16.53.
-* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 3.18.
+  Spaces*][BC], 2nd ed., Springer, 2017, Definition 6.9, Theorem 15.23, Proposition 15.24 and
+  Fact 15.25.
+* [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorem 4.15.
 
 ## Tags
 
-polyhedral function, Fenchel–Rockafellar duality, qualification condition, relative interior, sum
-rule, chain rule, conjugate of a sum, infimal convolution, Lagrange multiplier, affine constraints
+polyhedral function, Fenchel–Rockafellar duality, Fenchel duality, qualification condition, relative
+interior, Lagrange multiplier, affine constraints, duality gap
 -/
 
 public section
@@ -428,7 +426,7 @@ theorem exists_affine_sandwich_of_isPolyhedralFun (hf : ConvexFun f) (hg : IsPol
 as `A (dom f)` meets `dom g`. -/
 theorem exists_affine_sandwich_of_isPolyhedralFun_of_isPolyhedralFun {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → EReal} (hf : IsPolyhedralFun f)
-    (hg : IsPolyhedralFun g) (A : E →L[ℝ] K)
+    (hg : IsPolyhedralFun g) (A : E →ₗ[ℝ] K)
     (h : (effectiveDomain g ∩ A '' effectiveDomain f).Nonempty) {p : ℝ}
     (hp : ∀ x, (p : EReal) ≤ f x + g (A x)) :
     ∃ (w : K →L[ℝ] ℝ) (β : ℝ), (∀ z, ((β + w z : ℝ) : EReal) ≤ g z) ∧
@@ -439,11 +437,11 @@ theorem exists_affine_sandwich_of_isPolyhedralFun_of_isPolyhedralFun {E : Type*}
   have hF : IsPolyhedralFun fun q : E × ℝ ↦ f q.1 + (q.2 : EReal) := by
     simpa using (hf.comp (ContinuousLinearMap.fst ℝ E ℝ)).add
       (isPolyhedralFun_coe_clm_sub (ContinuousLinearMap.snd ℝ E ℝ) 0)
-  refine exists_affine_sandwich_of_multipliers (A : E →ₗ[ℝ] K) hx₀ hab ?_
+  refine exists_affine_sandwich_of_multipliers A hx₀ hab ?_
   obtain ⟨lam, hlam, key⟩ := hF.exists_lagrangeMultipliers_of_le
-    (Sum.elim (fun i ↦ (a i : K →ₗ[ℝ] ℝ) ∘ₗ (A : E →ₗ[ℝ] K) ∘ₗ LinearMap.fst ℝ E ℝ -
+    (Sum.elim (fun i ↦ (a i : K →ₗ[ℝ] ℝ) ∘ₗ A ∘ₗ LinearMap.fst ℝ E ℝ -
         LinearMap.snd ℝ E ℝ)
-      fun j ↦ (c j : K →ₗ[ℝ] ℝ) ∘ₗ (A : E →ₗ[ℝ] K) ∘ₗ LinearMap.fst ℝ E ℝ) (Sum.elim b d)
+      fun j ↦ (c j : K →ₗ[ℝ] ℝ) ∘ₗ A ∘ₗ LinearMap.fst ℝ E ℝ) (Sum.elim b d)
     (x₀ := (x₀, s₀)) (p := p) (EReal.add_lt_top hx₀.ne (EReal.coe_ne_top _))
     (by
       obtain ⟨h1, h2⟩ := (hab (A x₀) s₀).1 hs₀
@@ -554,16 +552,89 @@ theorem exists_affine_sandwich_of_intrinsicInterior [FiniteDimensional ℝ K] (h
     rw [EReal.coe_le_coe_iff, LinearMap.coe_toContinuousLinearMap']
     linarith
 
+/-- **Affine sandwich with a polyhedral `f`**: the conclusion of
+`ConvexAnalysis.exists_affine_sandwich_of_isPolyhedralFun` holds for a polyhedral `f` and a convex
+`g` on a finite-dimensional space if `A (dom f)` contains a relative interior point of `dom g`. It
+is that theorem for the convex function `(x, z) ↦ g z` and the polyhedral function
+`f x + ι_{A x = z}`; since the inequalities of a polyhedral function are continuous, `A` is
+continuous here. -/
+theorem exists_affine_sandwich_of_isPolyhedralFun_left {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : E → EReal} [FiniteDimensional ℝ K] (hf : IsPolyhedralFun f)
+    (hg : ConvexFun g) (A : E →L[ℝ] K)
+    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ A '' effectiveDomain f).Nonempty) {p : ℝ}
+    (hp : ∀ x, (p : EReal) ≤ f x + g (A x)) :
+    ∃ (w : K →L[ℝ] ℝ) (β : ℝ), (∀ z, ((β + w z : ℝ) : EReal) ≤ g z) ∧
+      ∀ x, ((p - β - w (A x) : ℝ) : EReal) ≤ f x := by
+  obtain ⟨_, hz₀, x₀, hx₀, rfl⟩ := h
+  set e := Module.finBasis ℝ K
+  -- the graph of `A` is given by finitely many equations
+  set G : Set (E × K) := {q | (∀ j : Empty, (0 : E × K →L[ℝ] ℝ) q ≤ 0) ∧
+    ∀ i, (LinearMap.toContinuousLinearMap (e.coord i) ∘L
+      (A ∘L ContinuousLinearMap.fst ℝ E K - ContinuousLinearMap.snd ℝ E K)) q = 0}
+  have hG : ∀ q : E × K, q ∈ G ↔ A q.1 = q.2 := fun q ↦ by
+    have h1 : q ∈ G ↔ ∀ i, e.coord i (A q.1 - q.2) = 0 := by simp [G]
+    rw [h1, e.forall_coord_eq_zero_iff, sub_eq_zero]
+  have hF : IsPolyhedralFun fun q : E × K ↦ f q.1 + convexIndicator G q :=
+    (hf.comp (ContinuousLinearMap.fst ℝ E K)).add (isPolyhedralFun_convexIndicator_of_eq _ _ _ _)
+  have hdom : effectiveDomain (fun q : E × K ↦ g q.2) = univ ×ˢ effectiveDomain g := by
+    ext q
+    simp [mem_effectiveDomain]
+  obtain ⟨w, β, h1, h2⟩ := exists_affine_sandwich_of_isPolyhedralFun (p := p)
+    (hg.comp_linearMap (LinearMap.snd ℝ E K)) hF LinearMap.id
+    ⟨(x₀, A x₀), by simpa [mem_effectiveDomain, (hG (x₀, A x₀)).2 rfl] using hx₀, by
+      have hC := hg.convex_effectiveDomain
+      obtain ⟨h3, h4⟩ := (Convex.mem_algebraicRelativeInterior_iff hC).1
+        (Convex.intrinsicInterior_subset_algebraicRelativeInterior hC hz₀)
+      rw [LinearMap.id_coe, image_id]
+      refine hdom ▸ (Convex.mem_algebraicRelativeInterior_iff (convex_univ.prod hC)).2
+        ⟨⟨mem_univ _, h3⟩, fun q hq ↦ ?_⟩
+      obtain ⟨t, ht, hm⟩ := h4 q.2 hq.2
+      exact ⟨t, ht, mem_univ _, hm⟩⟩ fun q ↦ by
+    by_cases hq : q ∈ G
+    · have h3 := hp q.1
+      rw [(hG q).1 hq, add_comm] at h3
+      simpa [hq] using h3
+    · simp only [LinearMap.id_apply, convexIndicator_of_notMem hq,
+        EReal.add_top_of_ne_bot (hf.bot_lt q.1).ne']
+      by_cases hgq : g q.2 = ⊥
+      · -- `g` is `⊥` at the relative interior point `A x₀` as well
+        have h3 := hp x₀
+        rw [hg.eq_bot_of_mem_algebraicRelativeInterior hgq
+          (Convex.intrinsicInterior_subset_algebraicRelativeInterior hg.convex_effectiveDomain hz₀),
+          EReal.add_bot] at h3
+        exact absurd h3 (EReal.bot_lt_coe p).not_ge
+      · exact le_top.trans_eq (EReal.add_top_of_ne_bot hgq).symm
+  simp only [LinearMap.id_apply] at h2
+  have hw : ∀ x z, w (x, z) = w (x, 0) + w (0, z) := fun x z ↦ by
+    rw [← map_add, Prod.mk_add_mk, add_zero, zero_add]
+  -- the functional does not depend on `x`
+  have hw0 : ∀ x, w (x, 0) = 0 := fun x ↦ by
+    obtain ⟨t, ht⟩ := mem_effectiveDomain_iff_exists_le.1 (intrinsicInterior_subset hz₀)
+    by_contra hne
+    have h3 := (h2 (((p - β - w (0, A x₀) - t - 1) / w (x, 0)) • x, A x₀)).trans ht
+    have h4 : w (((p - β - w (0, A x₀) - t - 1) / w (x, 0)) • x, 0) =
+        p - β - w (0, A x₀) - t - 1 := by
+      rw [show ((((p - β - w (0, A x₀) - t - 1) / w (x, 0)) • x, 0) : E × K) =
+        ((p - β - w (0, A x₀) - t - 1) / w (x, 0)) • (x, 0) by simp, map_smul, smul_eq_mul,
+        div_mul_cancel₀ _ hne]
+    rw [EReal.coe_le_coe_iff, hw, h4] at h3
+    linarith
+  refine ⟨-(w ∘L ContinuousLinearMap.inr ℝ E K), p - β, fun z ↦ ?_, fun x ↦ ?_⟩
+  · have h3 := h2 (0, z)
+    simpa [sub_eq_add_neg] using h3
+  · have h3 := h1 (x, A x)
+    rw [hw, hw0, zero_add, convexIndicator_of_mem ((hG _).2 rfl), add_zero] at h3
+    simpa using h3
+
 end Sandwich
 
-/-! ### Duality and the calculus of `f + g ∘ A` -/
+/-! ### Fenchel–Rockafellar duality -/
 
-section Calculus
+section Duality
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
   {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] {f : H → EReal} {g : K → EReal}
 
-omit [CompleteSpace H] in
 /-- The functional of an affine sandwich as an inner product. -/
 private theorem exists_inner_of_exists_clm [CompleteSpace K] (A : H →L[ℝ] K) {p : ℝ}
     (h : ∃ (w : K →L[ℝ] ℝ) (β : ℝ), (∀ z, ((β + w z : ℝ) : EReal) ≤ g z) ∧
@@ -575,14 +646,7 @@ private theorem exists_inner_of_exists_clm [CompleteSpace K] (A : H →L[ℝ] K)
     rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
   exact ⟨_, β, fun z ↦ hw z ▸ h1 z, fun x ↦ hw (A x) ▸ h2 x⟩
 
-omit [CompleteSpace H] in
-/-- The range of `A` as `A (dom 0)`, for the rules for `g ∘ A`. -/
-private theorem image_effectiveDomain_zero (A : H →L[ℝ] K) :
-    A '' effectiveDomain (0 : H → EReal) = range A := by
-  rw [show effectiveDomain (0 : H → EReal) = univ from
-    eq_univ_of_forall fun _ ↦ EReal.zero_lt_top, image_univ]
-
-/-! #### A polyhedral `g` -/
+variable [CompleteSpace H]
 
 section Polyhedral
 
@@ -593,7 +657,8 @@ variable [CompleteSpace K]
 real Hilbert spaces, if `dom g` contains a relative interior point of `A (dom f)`, some `w` attains
 the primal value in the dual problem: `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. [BC] assumes
 that `K` has finite dimension and that `f` is proper and lower semicontinuous; none of this is
-needed. -/
+needed. On `ℝⁿ` it is the addition on polyhedral functions to condition (a) of
+[R, Corollary 31.2.1][R], which is stated there with its proof omitted. -/
 theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun (hf : ConvexFun f)
     (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
     (h : (effectiveDomain g ∩ algebraicRelativeInterior (A '' effectiveDomain f)).Nonempty) :
@@ -603,90 +668,16 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun (hf 
   exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich A hx₀ hz fun _ hp ↦
     exists_inner_of_exists_clm A (exists_affine_sandwich_of_isPolyhedralFun hf hg A h hp)
 
-/-- **Conjugate of `f + g ∘ A` with a polyhedral `g`, with attainment**, more general than
-[BC, Theorem 15.27 (ii)][BC]: if `dom g` contains a relative interior point of `A (dom f)`, every
-`u` has some `w` with `(f + g ∘ A)* u = f* (u - A† w) + g* w`. [BC] assumes that `K` has finite
-dimension and that `f` is proper and lower semicontinuous. -/
-theorem exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun (hf : ConvexFun f)
-    (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ algebraicRelativeInterior (A '' effectiveDomain f)).Nonempty)
-    (u : H) : ∃ w, fenchelConjugate (f + g ∘ A) u =
-      fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
-  obtain ⟨z, hz, hri⟩ := id h
-  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A
-    (image_nonempty.1 ⟨z, algebraicRelativeInterior_subset hri⟩) ⟨z, hz⟩
-    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun (hf.add_inner (-u)) hg A
-      (by rwa [effectiveDomain_add_inner]))
-
-/-- **Sum rule with a linear map and a polyhedral `g`**, more general than
-[BC, Theorem 16.47 (ii)][BC]: if `dom g` contains a relative interior point of `A (dom f)`, then
-`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x`. [BC] assumes that `K` has finite dimension
-and that `f` is proper and lower semicontinuous. -/
-theorem subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun (hf : ConvexFun f)
-    (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ algebraicRelativeInterior (A '' effectiveDomain f)).Nonempty)
-    (x : H) :
-    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) :=
-  subdifferential_add_comp_eq_of_forall_exists_add A
-    (exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun hf hg A h) x
-
-/-- **Primal optimality condition with a polyhedral `g`**, more general than
-[BC, Theorem 27.2 (b)][BC]: if `dom g` contains a relative interior point of `A (dom f)`, then `x`
-minimizes `f + g ∘ A` (with a value greater than `⊥`) iff `-A† w ∈ ∂f x` for some `w ∈ ∂g (A x)`.
-[BC] assumes that `K` has finite dimension and that `f` is proper and lower semicontinuous. -/
-theorem isMinOn_add_comp_iff_of_isPolyhedralFun (hf : ConvexFun f) (hg : IsPolyhedralFun g)
-    (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ algebraicRelativeInterior (A '' effectiveDomain f)).Nonempty) {x : H}
-    (hx : ⊥ < f x + g (A x)) :
-    IsMinOn (f + g ∘ A) univ x ↔
-      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
-  obtain ⟨_, hz, hri⟩ := id h
-  obtain ⟨x₀, hx₀, rfl⟩ := algebraicRelativeInterior_subset hri
-  exact isMinOn_add_comp_iff_of_subdifferential_eq A hx₀ hz hx
-    (subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun hf hg A h x)
-
-omit [CompleteSpace H] [CompleteSpace K] in
-/-- The qualification for `f = 0`: every point of the range of `A` is a relative interior point. -/
-private theorem nonempty_inter_algebraicRelativeInterior_zero (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ range A).Nonempty) : (effectiveDomain g ∩
-      algebraicRelativeInterior (A '' effectiveDomain (0 : H → EReal))).Nonempty := by
-  have e : algebraicRelativeInterior (range A) = range A :=
-    algebraicRelativeInterior_submodule (LinearMap.range (A : H →ₗ[ℝ] K))
-  rwa [image_effectiveDomain_zero, e]
-
-/-- **Conjugate of a composition with a polyhedral `g`, with attainment**, more general than
-[BC, Corollary 15.28 (ii)][BC]: if `dom g` meets the range of `A` and `u` lies in the range of `A†`,
-some `w` with `A† w = u` has `g* w = (g ∘ A)* u`. [BC] assumes that `K` has finite dimension. -/
-theorem exists_fenchelConjugate_comp_eq_of_isPolyhedralFun (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ range A).Nonempty) {u : H} (hu : u ∈ range (A†)) :
-    ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u :=
-  exists_fenchelConjugate_comp_eq_of_exists_add A (h.mono inter_subset_left) hu
-    (exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun convexFun_zero hg A
-      (nonempty_inter_algebraicRelativeInterior_zero A h) u)
-
-/-- **Conjugate of a composition with a polyhedral `g`**, more general than
-[BC, Corollary 15.28 (ii)][BC]: `(g ∘ A)* u = ⨅ {g* w | A† w = u}` if `dom g` meets the range of
-`A`. The infimum is attained for `u ∈ range A†`
-(`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_isPolyhedralFun`) and `⊤` otherwise. [BC]
-assumes that `K` has finite dimension. -/
-theorem fenchelConjugate_comp_eq_iInf_of_isPolyhedralFun (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ range A).Nonempty) (u : H) :
-    fenchelConjugate (g ∘ A) u = ⨅ (w : K) (_ : (A†) w = u), fenchelConjugate g w :=
-  fenchelConjugate_comp_eq_iInf_of_exists_add A (h.mono inter_subset_left)
-    (exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun convexFun_zero hg A
-      (nonempty_inter_algebraicRelativeInterior_zero A h) u)
-
-/-- **Chain rule with a polyhedral `g`**, more general than [BC, Corollary 16.53 (ii)][BC]:
-`∂(g ∘ A) x = A† (∂g (A x))` for every `x` if `dom g` meets the range of `A`. [BC] assumes that `K`
-has finite dimension; on `ℝⁿ` this is the polyhedral case of [R, Theorem 23.9][R]. -/
-theorem subdifferential_comp_continuousLinearMap_of_isPolyhedralFun (hg : IsPolyhedralFun g)
-    (A : H →L[ℝ] K) (h : (effectiveDomain g ∩ range A).Nonempty) (x : H) :
-    subdifferential (g ∘ A) x = (A†) '' subdifferential g (A x) := by
-  have h := subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun convexFun_zero hg A
-    (nonempty_inter_algebraicRelativeInterior_zero A h) x
-  rwa [zero_add, subdifferential_zero, Set.singleton_zero, zero_add] at h
-
-/-! #### Polyhedral `f` and `g` -/
+/-- **Zero duality gap with a polyhedral term**: the dual value equals the primal value,
+`sup_w -f* (A† w) - g* (-w) = inf_x f x + g (A x)`, under the hypotheses of
+`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun
+    (hf : ConvexFun f) (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
+    (h : (effectiveDomain g ∩ algebraicRelativeInterior (A '' effectiveDomain f)).Nonempty) :
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) :=
+  iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists A
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun
+      hf hg A h)
 
 /-- **Strong Fenchel–Rockafellar duality for two polyhedral functions**, more general than
 [BC, Fact 15.25 (ii)][BC]: for polyhedral `f` and `g` and a bounded linear map `A` between real
@@ -702,60 +693,30 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_i
     exists_inner_of_exists_clm A
       (exists_affine_sandwich_of_isPolyhedralFun_of_isPolyhedralFun hf hg A h hp)
 
-/-- **Conjugate of `f + g ∘ A` for two polyhedral functions, with attainment**, more general than
-[BC, Theorem 15.27 (iii)][BC]: if `A (dom f)` meets `dom g`, every `u` has some `w` with
-`(f + g ∘ A)* u = f* (u - A† w) + g* w`. [BC] assumes that `H` and `K` have finite dimension. -/
-theorem exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun_of_isPolyhedralFun
+/-- **Zero duality gap for two polyhedral functions**: the dual value equals the primal value,
+`sup_w -f* (A† w) - g* (-w) = inf_x f x + g (A x)`, under the hypotheses of
+`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun
     (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ A '' effectiveDomain f).Nonempty) (u : H) :
-    ∃ w, fenchelConjugate (f + g ∘ A) u =
-      fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
-  have hF : IsPolyhedralFun fun y ↦ f y + ((⟪-u, y⟫_ℝ : ℝ) : EReal) := by
-    simpa using hf.add (isPolyhedralFun_coe_clm_sub (innerSL ℝ (-u)) 0)
-  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A
-    (image_nonempty.1 (h.mono inter_subset_right)) (h.mono inter_subset_left)
-    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun hF hg A
-      (by rwa [effectiveDomain_add_inner]))
-
-/-- **Sum rule with a linear map for two polyhedral functions**, more general than
-[BC, Theorem 16.47 (iii)][BC]: if `A (dom f)` meets `dom g`, then
-`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x`. [BC] assumes that `H` and `K` have finite
-dimension. -/
-theorem subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun_of_isPolyhedralFun
-    (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ A '' effectiveDomain f).Nonempty) (x : H) :
-    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) :=
-  subdifferential_add_comp_eq_of_forall_exists_add A
-    (exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun_of_isPolyhedralFun hf hg A h) x
-
-/-- **Primal optimality condition for two polyhedral functions**, more general than
-[BC, Theorem 27.2 (c)][BC]: if `A (dom f)` meets `dom g`, then `x` minimizes `f + g ∘ A` iff
-`-A† w ∈ ∂f x` for some `w ∈ ∂g (A x)`. [BC] assumes that `H` and `K` have finite dimension. -/
-theorem isMinOn_add_comp_iff_of_isPolyhedralFun_of_isPolyhedralFun (hf : IsPolyhedralFun f)
-    (hg : IsPolyhedralFun g) (A : H →L[ℝ] K)
-    (h : (effectiveDomain g ∩ A '' effectiveDomain f).Nonempty) {x : H} :
-    IsMinOn (f + g ∘ A) univ x ↔
-      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
-  obtain ⟨_, hz, x₀, hx₀, rfl⟩ := id h
-  exact isMinOn_add_comp_iff_of_subdifferential_eq A hx₀ hz
-    (EReal.bot_lt_add_iff.2 ⟨hf.bot_lt x, hg.bot_lt _⟩)
-    (subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun_of_isPolyhedralFun hf hg A h x)
+    (h : (effectiveDomain g ∩ A '' effectiveDomain f).Nonempty) :
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) :=
+  iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists A
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun
+      hf hg A h)
 
 end Polyhedral
-
-/-! #### Relative interiors, `K` of finite dimension -/
 
 section IntrinsicInterior
 
 variable [FiniteDimensional ℝ K]
 
 /-- **Strong Fenchel–Rockafellar duality with relative interiors**, more general than
-[R, Corollary 31.2.1 (a)][R] and than the condition (x) of [BC, Proposition 15.24][BC] in
-[BC, Theorem 15.23][BC]: for convex `f` and `g`, with `g` on a finite-dimensional space, and a
+[R, Corollary 31.2.1 (a)][R] and than [BC, Theorem 15.23][BC] under the condition (viii) of
+[BC, Proposition 15.24][BC]: for convex `f` and `g`, with `g` on a finite-dimensional space, and a
 bounded linear map `A`, if the relative interiors of `dom g` and `A (dom f)` meet, some `w` attains
 the primal value in the dual problem: `-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. Neither `f` nor
-`g` need be lower semicontinuous, and `H` may have infinite dimension; [R] works on `ℝⁿ` with
-closed proper functions, [BC] with proper lower semicontinuous ones. -/
+`g` need be proper or lower semicontinuous, which both books assume; [R] works on `ℝⁿ`, while `H`
+may have infinite dimension here and in [BC]. -/
 theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior (hf : ConvexFun f)
     (hg : ConvexFun g) (A : H →L[ℝ] K)
     (h : (intrinsicInterior ℝ (effectiveDomain g) ∩
@@ -767,505 +728,127 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior (h
     (intrinsicInterior_subset hz) fun _ hp ↦
       exists_inner_of_exists_clm A (exists_affine_sandwich_of_intrinsicInterior hf hg A h hp)
 
-/-- **Conjugate of `f + g ∘ A` with relative interiors, with attainment**, variant of
-[BC, Theorem 15.27][BC]: if the relative interiors of `dom g` and `A (dom f)` meet and `K` has
-finite dimension, every `u` has some `w` with `(f + g ∘ A)* u = f* (u - A† w) + g* w`, without lower
-semicontinuity. -/
-theorem exists_fenchelConjugate_add_comp_eq_add_of_intrinsicInterior (hf : ConvexFun f)
-    (hg : ConvexFun g) (A : H →L[ℝ] K)
+/-- **Zero duality gap with relative interiors**: the dual value equals the primal value,
+`sup_w -f* (A† w) - g* (-w) = inf_x f x + g (A x)`, under the hypotheses of
+`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior
+    (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
     (h : (intrinsicInterior ℝ (effectiveDomain g) ∩
-      intrinsicInterior ℝ (A '' effectiveDomain f)).Nonempty) (u : H) :
-    ∃ w, fenchelConjugate (f + g ∘ A) u =
-      fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
-  obtain ⟨z, hz, hri⟩ := id h
-  exact exists_fenchelConjugate_add_comp_eq_add_of_exists_dual A
-    (image_nonempty.1 ⟨z, intrinsicInterior_subset hri⟩) ⟨z, intrinsicInterior_subset hz⟩
-    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior (hf.add_inner (-u)) hg A
-      (by rwa [effectiveDomain_add_inner]))
+      intrinsicInterior ℝ (A '' effectiveDomain f)).Nonempty) :
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) :=
+  iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists A
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior
+      hf hg A h)
 
-/-- **Sum rule with a linear map and relative interiors**, variant of [BC, Theorem 16.47][BC]: if
-the relative interiors of `dom g` and `A (dom f)` meet and `K` has finite dimension, then
-`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))` for every `x`, without lower semicontinuity. -/
-theorem subdifferential_add_comp_continuousLinearMap_of_intrinsicInterior (hf : ConvexFun f)
-    (hg : ConvexFun g) (A : H →L[ℝ] K)
-    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩
-      intrinsicInterior ℝ (A '' effectiveDomain f)).Nonempty) (x : H) :
-    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) :=
-  subdifferential_add_comp_eq_of_forall_exists_add A
-    (exists_fenchelConjugate_add_comp_eq_add_of_intrinsicInterior hf hg A h) x
+/-- **Strong Fenchel–Rockafellar duality with a polyhedral `f`**: for a polyhedral `f`, a convex `g`
+on a finite-dimensional space and a bounded linear map `A`, if `A (dom f)` contains a relative
+interior point of `dom g`, some `w` attains the primal value in the dual problem:
+`-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. On `ℝⁿ` it is the other half of the addition on
+polyhedral functions to condition (a) of [R, Corollary 31.2.1][R], which is stated there with its
+proof omitted. It does not follow from
+`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`, since `f` and
+`g` cannot be exchanged in `f + g ∘ A`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_left
+    (hf : IsPolyhedralFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
+    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ A '' effectiveDomain f).Nonempty) :
+    ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
+  obtain ⟨_, hz, x₀, hx₀, rfl⟩ := id h
+  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich A hx₀
+    (intrinsicInterior_subset hz) fun _ hp ↦
+      exists_inner_of_exists_clm A (exists_affine_sandwich_of_isPolyhedralFun_left hf hg A h hp)
 
-/-- **Primal optimality condition with relative interiors**, variant of [BC, Theorem 27.2][BC]: if
-the relative interiors of `dom g` and `A (dom f)` meet and `K` has finite dimension, then `x`
-minimizes `f + g ∘ A` (with a value greater than `⊥`) iff `-A† w ∈ ∂f x` for some `w ∈ ∂g (A x)`,
-without lower semicontinuity. -/
-theorem isMinOn_add_comp_iff_of_intrinsicInterior (hf : ConvexFun f) (hg : ConvexFun g)
-    (A : H →L[ℝ] K)
-    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩
-      intrinsicInterior ℝ (A '' effectiveDomain f)).Nonempty) {x : H}
-    (hx : ⊥ < f x + g (A x)) :
-    IsMinOn (f + g ∘ A) univ x ↔
-      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
-  obtain ⟨_, hz, hri⟩ := id h
-  obtain ⟨x₀, hx₀, rfl⟩ := intrinsicInterior_subset hri
-  exact isMinOn_add_comp_iff_of_subdifferential_eq A hx₀ (intrinsicInterior_subset hz) hx
-    (subdifferential_add_comp_continuousLinearMap_of_intrinsicInterior hf hg A h x)
-
-omit [CompleteSpace H] in
-/-- The qualification for `f = 0`: every point of the range of `A` is a relative interior point. -/
-private theorem nonempty_inter_intrinsicInterior_zero (A : H →L[ℝ] K)
-    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ range A).Nonempty) :
-    (intrinsicInterior ℝ (effectiveDomain g) ∩
-      intrinsicInterior ℝ (A '' effectiveDomain (0 : H → EReal))).Nonempty := by
-  have e : intrinsicInterior ℝ (range A) = range A := by
-    have hV := (LinearMap.range (A : H →ₗ[ℝ] K)).convex
-    exact (Convex.algebraicRelativeInterior_eq_intrinsicInterior hV).symm.trans
-      (algebraicRelativeInterior_submodule _)
-  rwa [image_effectiveDomain_zero, e]
-
-/-- **Conjugate of a composition with relative interiors, with attainment**, more general than the
-part of [R, Theorem 16.3][R] on `(g ∘ A)*`: for a convex `g` on a finite-dimensional space, if the
-range of `A` meets the relative interior of `dom g` and `u` lies in the range of `A†`, some `w` with
-`A† w = u` has `g* w = (g ∘ A)* u`. -/
-theorem exists_fenchelConjugate_comp_eq_of_intrinsicInterior (hg : ConvexFun g) (A : H →L[ℝ] K)
-    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ range A).Nonempty) {u : H}
-    (hu : u ∈ range (A†)) :
-    ∃ w, (A†) w = u ∧ fenchelConjugate g w = fenchelConjugate (g ∘ A) u :=
-  exists_fenchelConjugate_comp_eq_of_exists_add A
-    ((h.mono inter_subset_left).mono intrinsicInterior_subset) hu
-    (exists_fenchelConjugate_add_comp_eq_add_of_intrinsicInterior convexFun_zero hg A
-      (nonempty_inter_intrinsicInterior_zero A h) u)
-
-/-- **Conjugate of a composition with relative interiors**, more general than the part of
-[R, Theorem 16.3][R] on `(g ∘ A)*`: `(g ∘ A)* u = ⨅ {g* w | A† w = u}` for a convex `g` on a
-finite-dimensional space, if the range of `A` meets the relative interior of `dom g`. The infimum is
-attained for `u ∈ range A†` (`ConvexAnalysis.exists_fenchelConjugate_comp_eq_of_intrinsicInterior`)
-and `⊤` otherwise. In [R] the space `H` has finite dimension as well. -/
-theorem fenchelConjugate_comp_eq_iInf_of_intrinsicInterior (hg : ConvexFun g) (A : H →L[ℝ] K)
-    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ range A).Nonempty) (u : H) :
-    fenchelConjugate (g ∘ A) u = ⨅ (w : K) (_ : (A†) w = u), fenchelConjugate g w :=
-  fenchelConjugate_comp_eq_iInf_of_exists_add A
-    ((h.mono inter_subset_left).mono intrinsicInterior_subset)
-    (exists_fenchelConjugate_add_comp_eq_add_of_intrinsicInterior convexFun_zero hg A
-      (nonempty_inter_intrinsicInterior_zero A h) u)
-
-/-- **Chain rule with relative interiors**, more general than [R, Theorem 23.9][R]: for a convex `g`
-on a finite-dimensional space, `∂(g ∘ A) x = A† (∂g (A x))` for every `x` if the range of `A` meets
-the relative interior of `dom g`. In [R] the space `H` has finite dimension as well and `g` is
-proper; the polyhedral case is
-`ConvexAnalysis.subdifferential_comp_continuousLinearMap_of_isPolyhedralFun`. -/
-theorem subdifferential_comp_continuousLinearMap_of_intrinsicInterior (hg : ConvexFun g)
-    (A : H →L[ℝ] K) (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ range A).Nonempty) (x : H) :
-    subdifferential (g ∘ A) x = (A†) '' subdifferential g (A x) := by
-  have h := subdifferential_add_comp_continuousLinearMap_of_intrinsicInterior convexFun_zero hg A
-    (nonempty_inter_intrinsicInterior_zero A h) x
-  rwa [zero_add, subdifferential_zero, Set.singleton_zero, zero_add] at h
+/-- **Zero duality gap with a polyhedral `f`**: the dual value equals the primal value,
+`sup_w -f* (A† w) - g* (-w) = inf_x f x + g (A x)`, under the hypotheses of
+`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_left`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_left
+    (hf : IsPolyhedralFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
+    (h : (intrinsicInterior ℝ (effectiveDomain g) ∩ A '' effectiveDomain f).Nonempty) :
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) :=
+  iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists A
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_left
+      hf hg A h)
 
 end IntrinsicInterior
 
-end Calculus
+/-! #### Fenchel duality, the case `A = id` -/
 
-/-! ### Sums of two functions -/
+section Fenchel
 
-section Sum
+variable {f g : K → EReal}
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f g : H → EReal}
-
-/-- The formula for the conjugate of `f + g ∘ id` as one for the conjugate of a sum. -/
-private theorem exists_fenchelConjugate_add_eq_add_of_id [CompleteSpace H] {u : H}
-    (h : ∃ w, fenchelConjugate (f + g ∘ ContinuousLinearMap.id ℝ H) u =
-      fenchelConjugate f (u - ((ContinuousLinearMap.id ℝ H)†) w) + fenchelConjugate g w) :
-    ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w) := by
-  obtain ⟨w, hw⟩ := h
-  refine ⟨u - w, ?_⟩
-  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply,
-    ContinuousLinearMap.coe_id', Function.comp_id, sub_sub_cancel] using hw
-
-/-- **From attainment to the Attouch–Brézis formula**: if `dom f` and `dom g` are nonempty and every
-`u` has some `w` with `(f + g)* u = f* w + g* (u - w)`, then `(f + g)* = f* □ g*`. -/
-theorem fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add
-    (hf : (effectiveDomain f).Nonempty) (hg : (effectiveDomain g).Nonempty)
-    (h : ∀ u, ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w)) :
-    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) := by
-  ext u
-  obtain ⟨w, hw⟩ := h u
-  exact le_antisymm (fenchelConjugate_add_le_infimalConvolution hf hg u)
-    (hw ▸ infimalConvolution_le _ _ u w)
-
-/-- **Conjugate of a sum with a polyhedral term, with attainment**, more general than the case
-`m = 2` of [R, Theorem 20.1][R]: for a convex `f` and a polyhedral `g` on a real Hilbert space, if
-`dom g` contains a relative interior point of `dom f`, every `u` has some `w` with
-`(f + g)* u = f* w + g* (u - w)`. In [R] the space is `ℝⁿ` and `f` is proper. -/
-theorem exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun [CompleteSpace H] (hf : ConvexFun f)
-    (hg : IsPolyhedralFun g)
-    (h : (algebraicRelativeInterior (effectiveDomain f) ∩ effectiveDomain g).Nonempty) (u : H) :
-    ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w) :=
-  exists_fenchelConjugate_add_eq_add_of_id
-    (exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun hf hg _
-      (by simpa [inter_comm] using h) u)
-
-/-- **Conjugate of a sum with a polyhedral term**, more general than the case `m = 2` of
-[R, Theorem 20.1][R]: `(f + g)* = f* □ g*` for a convex `f` and a polyhedral `g` if `dom g` contains
-a relative interior point of `dom f`; the infimal convolution is attained
-(`ConvexAnalysis.exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun`). -/
-theorem fenchelConjugate_add_eq_infimalConvolution_of_isPolyhedralFun [CompleteSpace H]
-    (hf : ConvexFun f) (hg : IsPolyhedralFun g)
+/-- **Fenchel duality with a polyhedral term**, part of [R, Theorem 31.1][R] (condition (a) with one
+polyhedral function): for a convex `f` and a polyhedral `g` on a real Hilbert space, if `dom g`
+contains a relative interior point of `dom f`, some `w` attains `-f* w - g* (-w) = inf_x f x + g x`.
+In [R] the space is `ℝⁿ` and `f` is proper; the difference of a convex and a concave function there
+is a sum here. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun
+    [CompleteSpace K] (hf : ConvexFun f) (hg : IsPolyhedralFun g)
     (h : (algebraicRelativeInterior (effectiveDomain f) ∩ effectiveDomain g).Nonempty) :
-    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) :=
-  fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add
-    ((h.mono inter_subset_left).mono algebraicRelativeInterior_subset) (h.mono inter_subset_right)
-    (exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun hf hg h)
+    ∃ w : K, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using
+    exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun
+      hf hg (ContinuousLinearMap.id ℝ K) (by simpa [inter_comm] using h)
 
-/-- **Sum rule with a polyhedral term**, more general than the case of two functions in
-[R, Theorem 23.8][R]: for a convex `f` and a polyhedral `g` on a real Hilbert space, if `dom g`
-contains a relative interior point of `dom f`, then `∂(f + g) x = ∂f x + ∂g x` for every `x`. No
-point of `dom f` has to be interior to `dom g`. In [R] the space is `ℝⁿ` and `f` is proper. -/
-theorem subdifferential_add_of_isPolyhedralFun [CompleteSpace H] (hf : ConvexFun f)
-    (hg : IsPolyhedralFun g)
-    (h : (algebraicRelativeInterior (effectiveDomain f) ∩ effectiveDomain g).Nonempty) (x : H) :
-    subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
-  have h' := subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun hf hg
-    (ContinuousLinearMap.id ℝ H) (by simpa [inter_comm] using h) x
-  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.coe_id', Function.comp_id,
-    Set.image_id, id_eq] using h'
+/-- **Fenchel duality with a polyhedral term**, zero gap:
+`sup_w -f* w - g* (-w) = inf_x f x + g x`, under the hypotheses of
+`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun
+    [CompleteSpace K] (hf : ConvexFun f) (hg : IsPolyhedralFun g)
+    (h : (algebraicRelativeInterior (effectiveDomain f) ∩ effectiveDomain g).Nonempty) :
+    ⨆ w, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using
+    iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun
+      hf hg (ContinuousLinearMap.id ℝ K) (by simpa [inter_comm] using h)
 
-/-- **Conjugate of a sum of two polyhedral functions, with attainment**, more general than the case
-of two polyhedral functions in [R, Theorem 20.1][R]: if `dom f` meets `dom g`, every `u` has some
-`w` with `(f + g)* u = f* w + g* (u - w)`, on every real Hilbert space. -/
-theorem exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun_of_isPolyhedralFun [CompleteSpace H]
-    (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g)
-    (h : (effectiveDomain f ∩ effectiveDomain g).Nonempty) (u : H) :
-    ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w) :=
-  exists_fenchelConjugate_add_eq_add_of_id
-    (exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun_of_isPolyhedralFun hf hg _
-      (by simpa [inter_comm] using h) u)
-
-/-- **Conjugate of a sum of two polyhedral functions**, more general than the case of two polyhedral
-functions in [R, Theorem 20.1][R]: `(f + g)* = f* □ g*` if `dom f` meets `dom g`, on every real
-Hilbert space; the infimal convolution is attained. -/
-theorem fenchelConjugate_add_eq_infimalConvolution_of_isPolyhedralFun_of_isPolyhedralFun
-    [CompleteSpace H] (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g)
+/-- **Fenchel duality for two polyhedral functions**, part of [R, Theorem 31.1][R] (condition (a)
+with two polyhedral functions), here on every real Hilbert space: if `dom f` meets `dom g`, some `w`
+attains `-f* w - g* (-w) = inf_x f x + g x`. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun_of_isPolyhedralFun
+    [CompleteSpace K] (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g)
     (h : (effectiveDomain f ∩ effectiveDomain g).Nonempty) :
-    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) :=
-  fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add (h.mono inter_subset_left)
-    (h.mono inter_subset_right)
-    (exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun_of_isPolyhedralFun hf hg h)
+    ∃ w : K, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using
+    exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun
+      hf hg (ContinuousLinearMap.id ℝ K) (by simpa [inter_comm] using h)
 
-/-- **Sum rule for two polyhedral functions**, more general than the case of two polyhedral
-functions in [R, Theorem 23.8][R]: `∂(f + g) x = ∂f x + ∂g x` for every `x` if `dom f` meets
-`dom g`, on every real Hilbert space. -/
-theorem subdifferential_add_of_isPolyhedralFun_of_isPolyhedralFun [CompleteSpace H]
-    (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g)
-    (h : (effectiveDomain f ∩ effectiveDomain g).Nonempty) (x : H) :
-    subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
-  have h' := subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun_of_isPolyhedralFun hf
-    hg (ContinuousLinearMap.id ℝ H) (by simpa [inter_comm] using h) x
-  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.coe_id', Function.comp_id,
-    Set.image_id, id_eq] using h'
+/-- **Fenchel duality for two polyhedral functions**, zero gap:
+`sup_w -f* w - g* (-w) = inf_x f x + g x`, under the hypotheses of
+`exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun_of_isPolyhedralFun`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun_of_isPolyhedralFun
+    [CompleteSpace K] (hf : IsPolyhedralFun f) (hg : IsPolyhedralFun g)
+    (h : (effectiveDomain f ∩ effectiveDomain g).Nonempty) :
+    ⨆ w, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using
+    iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun
+      hf hg (ContinuousLinearMap.id ℝ K) (by simpa [inter_comm] using h)
 
-/-- **Conjugate of a sum with relative interiors, with attainment**, the case `m = 2` of
-[R, Theorem 16.4][R]: for convex `f` and `g` on a finite-dimensional space whose domains have a
-common relative interior point, every `u` has some `w` with `(f + g)* u = f* w + g* (u - w)`. No
-lower semicontinuity is needed, and unlike in [R] the functions may take the value `⊥`. -/
-theorem exists_fenchelConjugate_add_eq_add_of_intrinsicInterior [FiniteDimensional ℝ H]
-    (hf : ConvexFun f) (hg : ConvexFun g) (h : (intrinsicInterior ℝ (effectiveDomain f) ∩
-      intrinsicInterior ℝ (effectiveDomain g)).Nonempty) (u : H) :
-    ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w) :=
-  exists_fenchelConjugate_add_eq_add_of_id
-    (exists_fenchelConjugate_add_comp_eq_add_of_intrinsicInterior hf hg _
-      (by simpa [inter_comm] using h) u)
-
-/-- **Conjugate of a sum with relative interiors**, the case `m = 2` of [R, Theorem 16.4][R]:
-`(f + g)* = f* □ g*` for convex `f` and `g` on a finite-dimensional space whose domains have a
-common relative interior point; the infimal convolution is attained. No lower semicontinuity is
-needed. -/
-theorem fenchelConjugate_add_eq_infimalConvolution_of_intrinsicInterior [FiniteDimensional ℝ H]
-    (hf : ConvexFun f) (hg : ConvexFun g) (h : (intrinsicInterior ℝ (effectiveDomain f) ∩
+/-- **Fenchel duality with relative interiors** [Beck, Theorem 4.15][Beck], part of
+[R, Theorem 31.1][R] (condition (a)): for convex `f` and `g` on a finite-dimensional space whose
+domains have a common relative interior point, some `w` attains
+`-f* w - g* (-w) = inf_x f x + g x`. In both books `f` and `g` are proper. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_of_intrinsicInterior
+    [FiniteDimensional ℝ K] (hf : ConvexFun f) (hg : ConvexFun g)
+    (h : (intrinsicInterior ℝ (effectiveDomain f) ∩
       intrinsicInterior ℝ (effectiveDomain g)).Nonempty) :
-    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) :=
-  fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add
-    ((h.mono inter_subset_left).mono intrinsicInterior_subset)
-    ((h.mono inter_subset_right).mono intrinsicInterior_subset)
-    (exists_fenchelConjugate_add_eq_add_of_intrinsicInterior hf hg h)
+    ∃ w : K, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using
+    exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior
+      hf hg (ContinuousLinearMap.id ℝ K) (by simpa [inter_comm] using h)
 
-/-- **Sum rule in finite dimension**, more general than [BC, Corollary 16.48 (iv)][BC]: for convex
-`f` and `g` on a finite-dimensional space whose domains have a common relative interior point,
-`∂(f + g) x = ∂f x + ∂g x` for every `x` (the case of two functions in [R, Theorem 23.8][R]). [BC]
-assumes that `f` and `g` are proper and lower semicontinuous. -/
-theorem subdifferential_add_of_intrinsicInterior [FiniteDimensional ℝ H] (hf : ConvexFun f)
-    (hg : ConvexFun g) (h : (intrinsicInterior ℝ (effectiveDomain f) ∩
-      intrinsicInterior ℝ (effectiveDomain g)).Nonempty) (x : H) :
-    subdifferential (f + g) x = subdifferential f x + subdifferential g x := by
-  have h' := subdifferential_add_comp_continuousLinearMap_of_intrinsicInterior hf hg
-    (ContinuousLinearMap.id ℝ H) (by simpa [inter_comm] using h) x
-  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.coe_id', Function.comp_id,
-    Set.image_id, id_eq] using h'
+/-- **Fenchel duality with relative interiors**, zero gap:
+`sup_w -f* w - g* (-w) = inf_x f x + g x`, under the hypotheses of
+`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_of_intrinsicInterior`. -/
+theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_of_intrinsicInterior
+    [FiniteDimensional ℝ K] (hf : ConvexFun f) (hg : ConvexFun g)
+    (h : (intrinsicInterior ℝ (effectiveDomain f) ∩
+      intrinsicInterior ℝ (effectiveDomain g)).Nonempty) :
+    ⨆ w, -fenchelConjugate f w - fenchelConjugate g (-w) = ⨅ x, f x + g x := by
+  simpa only [ContinuousLinearMap.adjoint_id, ContinuousLinearMap.id_apply] using
+    iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_intrinsicInterior
+      hf hg (ContinuousLinearMap.id ℝ K) (by simpa [inter_comm] using h)
 
-/-- **Subgradients on the relative interior of the domain** [Beck, Theorem 3.18][Beck],
-[R, Theorem 23.4][R]: in finite dimension a convex `f` with `f x > ⊥` has a subgradient at every
-relative interior point `x` of `dom f`; no lower semicontinuity is needed. -/
-theorem ConvexFun.nonempty_subdifferential_of_mem_intrinsicInterior [FiniteDimensional ℝ H]
-    {x : H} (hf : ConvexFun f) (hx : x ∈ intrinsicInterior ℝ (effectiveDomain f))
-    (hbot : ⊥ < f x) : (subdifferential f x).Nonempty := by
-  obtain ⟨r, hr⟩ : ∃ r : ℝ, f x = r :=
-    ⟨_, (EReal.coe_toReal (intrinsicInterior_subset hx).ne hbot.ne').symm⟩
-  -- a multiplier for the equation `y = x`
-  obtain ⟨φ, h⟩ := exists_linearMap_of_le_of_mem_algebraicRelativeInterior_image hf LinearMap.id
-    (b := x) (p := r) (by simpa using
-      Convex.intrinsicInterior_subset_algebraicRelativeInterior hf.convex_effectiveDomain hx)
-    fun y hy ↦ by rw [show y = x from hy, hr]
-  set v := (InnerProductSpace.toDual ℝ H).symm (LinearMap.toContinuousLinearMap φ)
-  have hv : ∀ y, φ y = ⟪v, y⟫_ℝ := fun y ↦ by simp [v]
-  refine ⟨-v, (hasSubgradientAt_iff_of_eq_coe hr).2 fun y ↦ ?_⟩
-  have h1 := h y
-  rw [LinearMap.id_apply, hv, real_inner_comm] at h1
-  induction hy : f y with
-  | bot => simp [hy] at h1
-  | top => exact le_top
-  | coe s =>
-    rw [hy, ← EReal.coe_add, EReal.coe_le_coe_iff] at h1
-    rw [EReal.coe_le_coe_iff, inner_neg_right]
-    linarith
+end Fenchel
 
-end Sum
-
-/-! ### Finite sums -/
-
-section FiniteSum
-
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {ι : Type*} {s : Finset ι}
-  {f : ι → H → EReal}
-
-/-- From the conjugate of `f i + ∑ j ∈ t, f j` for `i ∉ t` to the conjugate of a finite sum. -/
-private theorem exists_fenchelConjugate_sum_eq_sum_of_add (hs : s.Nonempty)
-    (hadd : ∀ t ⊆ s, t.Nonempty → ∀ i ∈ s, i ∉ t → ∀ u, ∃ w,
-      fenchelConjugate (f i + ∑ j ∈ t, f j) u =
-        fenchelConjugate (f i) w + fenchelConjugate (∑ j ∈ t, f j) (u - w)) (u : H) :
-    ∃ v : ι → H, ∑ i ∈ s, v i = u ∧
-      fenchelConjugate (∑ i ∈ s, f i) u = ∑ i ∈ s, fenchelConjugate (f i) (v i) := by
-  classical
-  suffices h : ∀ t : Finset ι, t.Nonempty → t ⊆ s → ∀ u, ∃ v : ι → H, ∑ i ∈ t, v i = u ∧
-      fenchelConjugate (∑ i ∈ t, f i) u = ∑ i ∈ t, fenchelConjugate (f i) (v i) from
-    h s hs Subset.rfl u
-  intro t ht
-  induction ht using Finset.Nonempty.cons_induction with
-  | singleton i => exact fun _ u ↦ ⟨fun _ ↦ u, by simp⟩
-  | cons i t hi ht ih =>
-    intro hts u
-    rw [Finset.cons_eq_insert, Finset.insert_subset_iff] at hts
-    obtain ⟨w, hw⟩ := hadd t hts.2 ht i hts.1 hi u
-    obtain ⟨v, hv, hv'⟩ := ih hts.2 (u - w)
-    have hne : ∀ j ∈ t, Function.update v i w j = v j := fun j hj ↦
-      Function.update_of_ne (ne_of_mem_of_not_mem hj hi) _ _
-    refine ⟨Function.update v i w, ?_, ?_⟩
-    · rw [Finset.sum_cons, Function.update_self, Finset.sum_congr rfl hne, hv, add_sub_cancel]
-    · rw [Finset.sum_cons, Finset.sum_cons, Function.update_self, hw, hv']
-      exact congrArg _ (Finset.sum_congr rfl fun j hj ↦ by rw [hne j hj])
-
-/-- **From the conjugate of a finite sum to its subdifferential**: if every `u` is a sum
-`∑ i ∈ s, v i` with `(∑ i ∈ s, f i)* u = ∑ i ∈ s, (f i)* (v i)`, then
-`∂(∑ i ∈ s, f i) x = ∑ i ∈ s, ∂(f i) x`: at a subgradient the Fenchel–Young inequalities of the
-`f i` hold with equality. No convexity is needed. -/
-theorem subdifferential_sum_eq_of_forall_exists_sum
-    (h : ∀ u, ∃ v : ι → H, ∑ i ∈ s, v i = u ∧
-      fenchelConjugate (∑ i ∈ s, f i) u = ∑ i ∈ s, fenchelConjugate (f i) (v i)) (x : H) :
-    subdifferential (∑ i ∈ s, f i) x = ∑ i ∈ s, subdifferential (f i) x := by
-  refine Subset.antisymm (fun u hu ↦ ?_) (subset_subdifferential_sum s f x)
-  obtain ⟨v, rfl, hv⟩ := h u
-  have hsum := hasSubgradientAt_iff_add_fenchelConjugate_eq.1 hu
-  rw [hv, Finset.sum_apply, ← Finset.sum_add_distrib] at hsum
-  -- all terms are real
-  have hbot : ∀ i ∈ s, ⊥ < f i x + fenchelConjugate (f i) (v i) :=
-    WithBot.bot_lt_sum_iff.1 (hsum ▸ EReal.bot_lt_coe _)
-  have htop : ∀ i ∈ s, f i x + fenchelConjugate (f i) (v i) ≠ ⊤ := fun i hi ht ↦ by
-    classical
-    rw [← Finset.add_sum_erase s _ hi, ht, EReal.top_add_of_ne_bot] at hsum
-    · exact EReal.coe_ne_top _ hsum.symm
-    · exact (WithBot.bot_lt_sum_iff.2 fun j hj ↦ hbot j (Finset.mem_of_mem_erase hj)).ne'
-  have hreal : ∀ i ∈ s, f i x + fenchelConjugate (f i) (v i) =
-      ((f i x + fenchelConjugate (f i) (v i)).toReal : EReal) := fun i hi ↦
-    (EReal.coe_toReal (htop i hi) (hbot i hi).ne').symm
-  have hle : ∀ i ∈ s, ⟪x, v i⟫_ℝ ≤ (f i x + fenchelConjugate (f i) (v i)).toReal := fun i hi ↦ by
-    obtain ⟨h1, h2⟩ := EReal.bot_lt_add_iff.1 (hbot i hi)
-    have hx : f i x < ⊤ := lt_top_iff_ne_top.2 fun ht ↦
-      htop i hi (by rw [ht, EReal.top_add_of_ne_bot h2.ne'])
-    have h3 := inner_le_add_fenchelConjugate h1 ⟨x, hx⟩ (v i)
-    rwa [hreal i hi, EReal.coe_le_coe_iff] at h3
-  rw [Finset.sum_congr rfl hreal, ← EReal.coe_finsetSum, EReal.coe_eq_coe_iff, inner_sum] at hsum
-  have heq := (Finset.sum_eq_sum_iff_of_le hle).1 hsum.symm
-  refine Set.finsetSum_mem_finsetSum _ _ _ fun i hi ↦ ?_
-  exact hasSubgradientAt_iff_add_fenchelConjugate_eq.2 ((hreal i hi).trans (by rw [heq i hi]))
-
-/-- **Conjugate of a finite sum of polyhedral functions, with attainment**, the case `k = m` of
-[R, Theorem 20.1][R] on a real Hilbert space: if the domains of the polyhedral functions `f i` have
-a common point, every `u` is a sum `∑ v i` with `(∑ f i)* u = ∑ (f i)* (v i)`. -/
-theorem exists_fenchelConjugate_sum_eq_sum_of_isPolyhedralFun [CompleteSpace H] (hs : s.Nonempty)
-    (hf : ∀ i ∈ s, IsPolyhedralFun (f i)) {x₀ : H} (hx₀ : ∀ i ∈ s, x₀ ∈ effectiveDomain (f i))
-    (u : H) : ∃ v : ι → H, ∑ i ∈ s, v i = u ∧
-      fenchelConjugate (∑ i ∈ s, f i) u = ∑ i ∈ s, fenchelConjugate (f i) (v i) :=
-  exists_fenchelConjugate_sum_eq_sum_of_add hs (fun t ht _ i hi _ ↦
-    exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun_of_isPolyhedralFun (hf i hi)
-      (by simpa only [Finset.sum_fn] using IsPolyhedralFun.sum fun j hj ↦ hf j (ht hj))
-      ⟨x₀, hx₀ i hi, iInter_effectiveDomain_subset_effectiveDomain_sum
-        (mem_iInter₂.2 fun j hj ↦ hx₀ j (ht hj))⟩) u
-
-/-- **Sum rule for finitely many polyhedral functions**, the polyhedral case of
-[R, Theorem 23.8][R] on a real Hilbert space: `∂(∑ f i) x = ∑ ∂(f i) x` for every `x` if the domains
-of the polyhedral functions `f i` have a common point. -/
-theorem subdifferential_sum_of_isPolyhedralFun [CompleteSpace H]
-    (hf : ∀ i ∈ s, IsPolyhedralFun (f i)) {x₀ : H} (hx₀ : ∀ i ∈ s, x₀ ∈ effectiveDomain (f i))
-    (x : H) : subdifferential (∑ i ∈ s, f i) x = ∑ i ∈ s, subdifferential (f i) x := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · rw [Finset.sum_empty, Finset.sum_empty, subdifferential_zero, Set.singleton_zero]
-  exact subdifferential_sum_eq_of_forall_exists_sum
-    (exists_fenchelConjugate_sum_eq_sum_of_isPolyhedralFun hs hf hx₀) x
-
-variable [FiniteDimensional ℝ H]
-
-/-- A common relative interior point of the domains is one of the domain of the sum. -/
-private theorem mem_intrinsicInterior_effectiveDomain_sum (hf : ∀ i ∈ s, ConvexFun (f i))
-    (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) {x₀ : H}
-    (hx₀ : ∀ i ∈ s, x₀ ∈ intrinsicInterior ℝ (effectiveDomain (f i))) :
-    x₀ ∈ intrinsicInterior ℝ (effectiveDomain (∑ i ∈ s, f i)) := by
-  have e : effectiveDomain (∑ i ∈ s, f i) = ⋂ i : s, effectiveDomain (f i) := by
-    rw [effectiveDomain_sum hbot, iInter_subtype]
-  have hx : x₀ ∈ ⋂ i : s, intrinsicInterior ℝ (effectiveDomain (f i)) :=
-    mem_iInter.2 fun i ↦ hx₀ i i.2
-  rwa [e, intrinsicInterior_iInter (fun i : s ↦ (hf i i.2).convex_effectiveDomain) ⟨x₀, hx⟩]
-
-omit [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] in
-/-- A sum over `s` of terms chosen by cases, split into the two cases. -/
-private theorem sum_ite_eq_filter_not_add_filter {M : Type*} [AddCommMonoid M] (s : Finset ι)
-    (p : ι → Prop) [DecidablePred p] (φ : ι → H → M) {v v' : ι → H} :
-    ∑ i ∈ s, φ i (if p i then v' i else v i) =
-      ∑ i ∈ s with ¬ p i, φ i (v i) + ∑ i ∈ s with p i, φ i (v' i) := by
-  rw [← Finset.sum_filter_add_sum_filter_not s p, add_comm]
-  congr 1
-  · exact Finset.sum_congr rfl fun i hi ↦ by rw [ite_eq_right (Finset.mem_filter.1 hi).2]
-  · exact Finset.sum_congr rfl fun i hi ↦ by rw [ite_eq_left (Finset.mem_filter.1 hi).2]
-
-/-- The conjugate of a finite sum for functions that never take the value `⊥`; the polyhedral and
-the other terms are summed separately. -/
-private theorem exists_fenchelConjugate_sum_eq_sum_of_bot_lt (hs : s.Nonempty)
-    (hf : ∀ i ∈ s, ConvexFun (f i)) (hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x) {x₀ : H}
-    (hx₀ : ∀ i ∈ s, IsPolyhedralFun (f i) ∧ x₀ ∈ effectiveDomain (f i) ∨
-      x₀ ∈ intrinsicInterior ℝ (effectiveDomain (f i))) (u : H) :
-    ∃ v : ι → H, ∑ i ∈ s, v i = u ∧
-      fenchelConjugate (∑ i ∈ s, f i) u = ∑ i ∈ s, fenchelConjugate (f i) (v i) := by
-  classical
-  set P := s.filter fun i ↦ IsPolyhedralFun (f i)
-  set N := s.filter fun i ↦ ¬ IsPolyhedralFun (f i)
-  have hP : ∀ i ∈ P, i ∈ s ∧ IsPolyhedralFun (f i) := fun i hi ↦ Finset.mem_filter.1 hi
-  have hN : ∀ i ∈ N, i ∈ s ∧ ¬ IsPolyhedralFun (f i) := fun i hi ↦ Finset.mem_filter.1 hi
-  have hx₀P : ∀ i ∈ P, x₀ ∈ effectiveDomain (f i) := fun i hi ↦
-    (hx₀ i (hP i hi).1).elim And.right fun h ↦ intrinsicInterior_subset h
-  have hx₀N : ∀ i ∈ N, x₀ ∈ intrinsicInterior ℝ (effectiveDomain (f i)) := fun i hi ↦
-    (hx₀ i (hN i hi).1).elim (fun h ↦ absurd h.1 (hN i hi).2) id
-  have hPsum := fun hne u ↦ exists_fenchelConjugate_sum_eq_sum_of_isPolyhedralFun (s := P) hne
-    (fun i hi ↦ (hP i hi).2) hx₀P u
-  have hNsum := fun hne u ↦ exists_fenchelConjugate_sum_eq_sum_of_add (s := N) (f := f) hne
-    (fun t ht _ i hi _ ↦ exists_fenchelConjugate_add_eq_add_of_intrinsicInterior
-      (hf i (hN i hi).1)
-      (ConvexFun.sum (fun j hj ↦ hf j (hN j (ht hj)).1) fun j hj ↦ hbot j (hN j (ht hj)).1)
-      ⟨x₀, hx₀N i hi, mem_intrinsicInterior_effectiveDomain_sum
-        (fun j hj ↦ hf j (hN j (ht hj)).1) (fun j hj ↦ hbot j (hN j (ht hj)).1)
-        fun j hj ↦ hx₀N j (ht hj)⟩) u
-  rcases P.eq_empty_or_nonempty with hPe | hPne
-  · have : N = s := Finset.filter_true_of_mem fun i hi h ↦
-      Finset.notMem_empty i (hPe ▸ Finset.mem_filter.2 ⟨hi, h⟩)
-    exact this ▸ hNsum (this ▸ hs) u
-  rcases N.eq_empty_or_nonempty with hNe | hNne
-  · have : P = s := Finset.filter_true_of_mem fun i hi ↦ by
-      by_contra h
-      exact Finset.notMem_empty i (hNe ▸ Finset.mem_filter.2 ⟨hi, h⟩)
-    exact this ▸ hPsum (this ▸ hs) u
-  -- one polyhedral function and one with a relative interior point
-  have hsplit : ∑ i ∈ s, f i = ∑ i ∈ N, f i + ∑ i ∈ P, f i := by
-    rw [add_comm]
-    exact (Finset.sum_filter_add_sum_filter_not s _ f).symm
-  have hNc : ConvexFun (∑ i ∈ N, f i) :=
-    ConvexFun.sum (fun i hi ↦ hf i (hN i hi).1) fun i hi ↦ hbot i (hN i hi).1
-  obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun (g := ∑ i ∈ P, f i) hNc
-    (by simpa only [Finset.sum_fn] using IsPolyhedralFun.sum fun i hi ↦ (hP i hi).2)
-    ⟨x₀, Convex.intrinsicInterior_subset_algebraicRelativeInterior hNc.convex_effectiveDomain
-      (mem_intrinsicInterior_effectiveDomain_sum (fun i hi ↦ hf i (hN i hi).1)
-        (fun i hi ↦ hbot i (hN i hi).1) hx₀N),
-      iInter_effectiveDomain_subset_effectiveDomain_sum (mem_iInter₂.2 hx₀P)⟩ u
-  obtain ⟨v, hv, hv'⟩ := hNsum hNne w
-  obtain ⟨v', hv1, hv1'⟩ := hPsum hPne (u - w)
-  refine ⟨fun i ↦ if IsPolyhedralFun (f i) then v' i else v i, ?_, ?_⟩
-  · rw [sum_ite_eq_filter_not_add_filter s _ (fun _ y ↦ y), hv, hv1, add_sub_cancel]
-  · rw [sum_ite_eq_filter_not_add_filter s _ (fun i y ↦ fenchelConjugate (f i) y), hsplit, hw, hv',
-      hv1']
-
-/-- **Conjugate of a finite sum with polyhedral terms, with attainment** [R, Theorem 20.1][R]: let
-`f i`, `i ∈ s`, be finitely many convex functions on a finite-dimensional space, and let a point
-`x₀` lie in the domain of each polyhedral `f i` and in the relative interior of the domain of every
-other `f i`. Then every `u` is a sum `∑ v i` with `(∑ f i)* u = ∑ (f i)* (v i)`, so the infimal
-convolution of the conjugates is attained. Without polyhedral terms this is the part of
-[R, Theorem 16.4][R] on relative interiors. In [R] the `f i` are proper, which is not needed. -/
-theorem exists_fenchelConjugate_sum_eq_sum (hs : s.Nonempty) (hf : ∀ i ∈ s, ConvexFun (f i))
-    {x₀ : H}
-    (hx₀ : ∀ i ∈ s, IsPolyhedralFun (f i) ∧ x₀ ∈ effectiveDomain (f i) ∨
-      x₀ ∈ intrinsicInterior ℝ (effectiveDomain (f i))) (u : H) :
-    ∃ v : ι → H, ∑ i ∈ s, v i = u ∧
-      fenchelConjugate (∑ i ∈ s, f i) u = ∑ i ∈ s, fenchelConjugate (f i) (v i) := by
-  classical
-  by_cases hbot : ∀ i ∈ s, ∀ x, ⊥ < f i x
-  · exact exists_fenchelConjugate_sum_eq_sum_of_bot_lt hs hf hbot hx₀ u
-  -- a term with the value `⊥` makes both sides `⊤`
-  push Not at hbot
-  obtain ⟨i, hi, y, hy⟩ := hbot
-  rw [le_bot_iff] at hy
-  refine ⟨Pi.single i u, by rw [Finset.sum_pi_single', ite_eq_left hi], ?_⟩
-  have h1 : (∑ j ∈ s, f j) y = ⊥ := by
-    rw [Finset.sum_apply, ← Finset.add_sum_erase s _ hi, hy, EReal.bot_add]
-  rw [fenchelConjugate_eq_top_of_eq_bot h1, ← Finset.add_sum_erase s _ hi,
-    fenchelConjugate_eq_top_of_eq_bot hy, EReal.top_add_of_ne_bot]
-  refine (WithBot.bot_lt_sum_iff.2 fun j hj ↦ bot_lt_fenchelConjugate (x := x₀) ?_ _).ne'
-  exact (hx₀ j (Finset.mem_of_mem_erase hj)).elim And.right fun h ↦ intrinsicInterior_subset h
-
-/-- **Sum rule for finitely many functions with polyhedral terms** [R, Theorem 23.8][R]: let `f i`,
-`i ∈ s`, be finitely many convex functions on a finite-dimensional space, and let a point `x₀` lie
-in the domain of each polyhedral `f i` and in the relative interior of the domain of every other
-`f i`. Then `∂(∑ f i) x = ∑ ∂(f i) x` for every `x`. In [R] the `f i` are proper; if one of them
-takes the value `⊥`, both sides are empty. -/
-theorem subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior
-    (hf : ∀ i ∈ s, ConvexFun (f i)) {x₀ : H}
-    (hx₀ : ∀ i ∈ s, IsPolyhedralFun (f i) ∧ x₀ ∈ effectiveDomain (f i) ∨
-      x₀ ∈ intrinsicInterior ℝ (effectiveDomain (f i))) (x : H) :
-    subdifferential (∑ i ∈ s, f i) x = ∑ i ∈ s, subdifferential (f i) x := by
-  rcases s.eq_empty_or_nonempty with rfl | hs
-  · rw [Finset.sum_empty, Finset.sum_empty, subdifferential_zero, Set.singleton_zero]
-  exact subdifferential_sum_eq_of_forall_exists_sum
-    (exists_fenchelConjugate_sum_eq_sum hs hf hx₀) x
-
-/-- **Sum rule for finitely many functions in finite dimension**, more general than
-[BC, Corollary 16.50 (v)][BC]: for convex `f 0, …, f (m - 1)` on a finite-dimensional space whose
-domains have a common relative interior point, `∂(∑ i < m, f i) x = ∑ i < m, ∂(f i) x` for every
-`x`. [BC] assumes that the `f i` are proper and lower semicontinuous. -/
-theorem subdifferential_sum_range_of_intrinsicInterior {f : ℕ → H → EReal} {m : ℕ}
-    (hf : ∀ i < m, ConvexFun (f i))
-    (h : (⋂ i < m, intrinsicInterior ℝ (effectiveDomain (f i))).Nonempty) (x : H) :
-    subdifferential (∑ i ∈ Finset.range m, f i) x =
-      ∑ i ∈ Finset.range m, subdifferential (f i) x := by
-  obtain ⟨z, hz⟩ := h
-  exact subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior
-    (fun i hi ↦ hf i (Finset.mem_range.1 hi))
-    (fun i hi ↦ .inr (mem_iInter₂.1 hz i (Finset.mem_range.1 hi))) x
-
-/-- **Sum rule for a finite family in finite dimension**, the part of [R, Theorem 23.8][R] on
-relative interiors: for convex functions `f i`, `i` in a finite type, whose domains have a common
-relative interior point, `∂(∑ i, f i) x = ∑ i, ∂(f i) x`.
-`ConvexAnalysis.subdifferential_sum_range_of_intrinsicInterior` is the form for a sequence, and
-`ConvexAnalysis.subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior` allows polyhedral
-terms with a weaker condition. -/
-theorem subdifferential_sum_univ_of_intrinsicInterior [Fintype ι] (hf : ∀ i, ConvexFun (f i))
-    (h : (⋂ i, intrinsicInterior ℝ (effectiveDomain (f i))).Nonempty) (x : H) :
-    subdifferential (∑ i, f i) x = ∑ i, subdifferential (f i) x := by
-  obtain ⟨z, hz⟩ := h
-  exact subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior (fun i _ ↦ hf i)
-    (fun i _ ↦ .inr (mem_iInter.1 hz i)) x
-
-end FiniteSum
+end Duality
 
 end ConvexAnalysis

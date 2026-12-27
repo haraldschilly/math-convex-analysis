@@ -1387,15 +1387,18 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`proxGrad_leastSquares_add_card_exists_forall_le_pow`](ConvexAnalysis/SparseLeastSquares.lean#ConvexAnalysis.proxGrad_leastSquares_add_card_exists_forall_le_pow),
   [`proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow`](ConvexAnalysis/SparseLeastSquares.lean#ConvexAnalysis.proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow),
   [`iterativeHardThresholding_exists_forall_le_pow`](ConvexAnalysis/SparseLeastSquares.lean#ConvexAnalysis.iterativeHardThresholding_exists_forall_le_pow).
-- **Bauschke–Combettes, Fact 15.25** (Fenchel–Rockafellar duality with a polyhedral `g`, also with a polyhedral `f`), and the cases
-  that rest on it: Theorems 15.27 (ii), (iii) and 16.47 (ii), (iii), Corollaries 15.28 (ii) and 16.53 (ii), Theorem 27.2 (b), (c). The
-  book states the Fact without proof, with references to Rockafellar, for a finite-dimensional `K`, in the second case also a
-  finite-dimensional `H`, and for `f` proper and lower semicontinuous. Neither the dimension of `H` or `K` nor lower semicontinuity
-  or properness of `f` matters: the polyhedral function is described by finitely many inequalities, and the separation takes place in the
-  space of their values. In finite dimension Rockafellar's Theorem 20.1 already has no semicontinuity assumption. The same holds for
-  Corollaries 16.48 (iv) and 16.50 (v) (relative interiors, finite dimension), which are Rockafellar's Theorem 23.8 without lower
-  semicontinuity.
+- **Bauschke–Combettes, Fact 15.25** (Fenchel–Rockafellar duality with a polyhedral `g`, also with a polyhedral `f`), and results
+  that rest on it, among them Theorems 15.27 (ii), (iii) and 16.47 (ii), (iii), Corollaries 15.28 (ii) and 16.53 (ii), Theorem 27.2
+  (b), (c). The book assumes that `K` has finite dimension, in the second case also `H`, and in general that `f` is proper and lower
+  semicontinuous. Its proof (pp. 256–257) applies Rockafellar's Theorem 31.1 on `K` to `g` and the function `y ↦ inf {f x | L x = y}`.
+  Neither this argument nor condition (a) of Theorem 31.1 uses the lower semicontinuity of `f`, so for finite-dimensional `K` that
+  hypothesis can be dropped from the first case by reading the book's own proof; for sums in finite dimension Rockafellar's Theorems
+  20.1 and 23.8 do not have it either. What the library adds is that `K` may have infinite dimension in both cases and `H` in the
+  second one, and that `f` may take the value `-∞` in the first one (in the second one a polyhedral `f` is proper and lower
+  semicontinuous anyway). The reason is that a polyhedral function is described by finitely many inequalities, and the separation takes
+  place in the space of their values. Similarly, Corollaries 16.48 (iv) and 16.50 (v) (relative interiors, finite dimension) hold
+  without lower semicontinuity; this is Rockafellar's Theorem 23.8.
   Lean: [`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun),
   [`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun),
-  [`subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun),
-  [`subdifferential_add_of_intrinsicInterior`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.subdifferential_add_of_intrinsicInterior).
+  [`subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralCalculus.lean#ConvexAnalysis.subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun),
+  [`subdifferential_add_of_intrinsicInterior`](ConvexAnalysis/PolyhedralCalculus.lean#ConvexAnalysis.subdifferential_add_of_intrinsicInterior).

@@ -114,7 +114,7 @@ than `⊥`, `f` and `g` never take the value `⊥`
 The polyhedral cases (ii), (iii) of [BC, Theorems 15.27, 16.47][BC], [BC, Fact 15.25][BC] and the
 finite-dimensional rules with relative interiors, [BC, Corollary 16.48 (iv)][BC],
 [BC, Corollary 16.50 (v)][BC] and [R, Theorems 16.4, 23.8][R], are in
-`ConvexAnalysis.PolyhedralQualification`; none of them needs lower semicontinuity.
+`ConvexAnalysis.PolyhedralCalculus`; none of them needs lower semicontinuity.
 
 Left out: the rest of [BC, Proposition 15.7][BC]
 and [BC, Corollary 15.8][BC]; [BC, Corollary 16.50 (ii)–(iv)][BC] ((ii), (iii) through closed
@@ -125,7 +125,7 @@ and in finite dimension is `ConvexAnalysis.subdifferential_sum_of_mem_interior`)
 [BC, Remark 15.4 (ii)][BC] (it needs closed subspaces with a non-closed sum); the `sri` form of
 the optimality condition with a normal cone
 (`ConvexAnalysis.isMinOn_iff_exists_mem_subdifferential_neg_mem_normalCone`). In finite dimension
-lower semicontinuity can be dropped (`ConvexAnalysis.PolyhedralQualification`), so
+lower semicontinuity can be dropped (`ConvexAnalysis.PolyhedralCalculus`), so
 [BC, Remark 15.4 (iii)][BC] needs infinite dimension.
 
 Mathlib (master, 2026-12-05) has no Fenchel conjugates, infimal convolutions or subdifferentials
@@ -347,12 +347,10 @@ theorem iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativ
     (hf : ConvexFun f) (hg : ConvexFun g) (hflsc : LowerSemicontinuous f)
     (hglsc : LowerSemicontinuous g) (A : H →L[ℝ] K)
     (h : (0 : K) ∈ strongRelativeInterior (effectiveDomain g - A '' effectiveDomain f)) :
-    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
-  obtain ⟨w, hw⟩ :=
-    exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior hf hg
-      hflsc hglsc A h
-  exact le_antisymm (iSup_neg_fenchelConjugate_sub_le_iInf_add_comp f g A)
-    (hw ▸ le_iSup (fun w ↦ -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w)) w)
+    ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) :=
+  iSup_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists A
+    (exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior hf hg
+      hflsc hglsc A h)
 
 /-- Strong Fenchel–Rockafellar duality under the core qualification
 `0 ∈ core (dom g - A (dom f))` [BC, Proposition 15.22][BC], a special case of
@@ -535,12 +533,9 @@ theorem fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInt
     (hglsc : LowerSemicontinuous g)
     (h : (0 : H) ∈ strongRelativeInterior (effectiveDomain f - effectiveDomain g)) :
     fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) := by
-  ext u
   obtain ⟨_, hxf, hxg⟩ := inter_nonempty_of_zero_mem_strongRelativeInterior_sub h
-  refine le_antisymm (fenchelConjugate_add_le_infimalConvolution ⟨_, hxf⟩ ⟨_, hxg⟩ u) ?_
-  obtain ⟨w, hw⟩ :=
-    exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc h u
-  exact hw ▸ infimalConvolution_le _ _ u w
+  exact fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add ⟨_, hxf⟩ ⟨_, hxg⟩
+    (exists_fenchelConjugate_add_eq_add_of_zero_mem_strongRelativeInterior hf hg hflsc hglsc h)
 
 /-- The Attouch–Brézis theorem under the core qualification `0 ∈ core (dom f - dom g)`, with
 attainment [BC, Proposition 15.2][BC]: every `u` has some `w` with

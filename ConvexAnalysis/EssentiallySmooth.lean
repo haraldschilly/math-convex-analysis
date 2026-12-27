@@ -7,7 +7,7 @@ module
 
 public import ConvexAnalysis.BregmanDistance
 public import ConvexAnalysis.EpsSubdifferential
-public import ConvexAnalysis.PolyhedralQualification
+public import ConvexAnalysis.PolyhedralCalculus
 public import ConvexAnalysis.SriQualification
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
@@ -480,6 +480,31 @@ theorem ConvexFun.subdifferential_eq_singleton_gradient (hf : ConvexFun f) (hp :
   · refine hp.hasSubgradientAt_iff.2 fun y ↦ ?_
     have h := hf.add_fderiv_le hp hx hd y
     rwa [← toDual_gradient, InnerProductSpace.toDual_apply_apply, real_inner_comm] at h
+
+/-- **The subdifferential of a differentiable function under constraints at an interior point**: if
+`φ` is convex on `C` and has the gradient `g` at an interior point `x` of `C`, then
+`∂(φ + ι_C) x = {g}`. With this the multiplier theorems of `ConvexAnalysis.PolyhedralOptimality`,
+which end with a subgradient of `φ + ι_C`, become equations with the gradient; an example is the
+negative entropy with `C` the nonnegative orthant and `x` a positive vector. -/
+theorem subdifferential_coe_add_convexIndicator_eq_singleton_of_hasGradientAt {C : Set H}
+    {φ : H → ℝ} {g : H} (hφ : ConvexOn ℝ C φ) (hx : x ∈ interior C) (hg : HasGradientAt φ g x) :
+    subdifferential ((fun y ↦ (φ y : EReal)) + convexIndicator C) x = {g} := by
+  set F : H → EReal := (fun y ↦ (φ y : EReal)) + convexIndicator C
+  have hF : ∀ y ∈ C, F y = φ y := fun y hy ↦ by simp [F, hy]
+  have hdom : effectiveDomain F = C := by
+    ext y
+    by_cases hy : y ∈ C
+    · simp [mem_effectiveDomain, hF y hy, hy]
+    · simp [mem_effectiveDomain, F, hy]
+  have hg' : HasGradientAt (fun y ↦ (F y).toReal) g x := hg.congr_of_eventuallyEq <| by
+    filter_upwards [mem_interior_iff_mem_nhds.1 hx] with y hy
+    rw [hF y hy, EReal.toReal_coe]
+  have hp : IsProper F := ⟨fun y ↦ by
+    by_cases hy : y ∈ C
+    · simp [hF y hy]
+    · simp [F, hy], x, by rw [hdom]; exact interior_subset hx⟩
+  rw [(convexFun_coe_add_convexIndicator_iff.2 hφ).subdifferential_eq_singleton_gradient hp
+    (by rwa [hdom]) hg'.differentiableAt, hg'.gradient]
 
 /-- **The subdifferential of an essentially smooth function is its gradient in the interior of the
 domain** (part of [R, Theorem 26.1][R]). No lower semicontinuity and no finite dimension is

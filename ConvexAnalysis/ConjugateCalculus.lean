@@ -391,6 +391,18 @@ theorem fenchelConjugate_comp_eq_iInf (hg : ConvexFun g) (A : H →L[ℝ] K)
 
 end LinearMap
 
+omit [CompleteSpace H] in
+/-- **From attainment to the Attouch–Brézis formula**: if `dom f` and `dom g` are nonempty and every
+`u` has some `w` with `(f + g)* u = f* w + g* (u - w)`, then `(f + g)* = f* □ g*`. -/
+theorem fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add
+    (hf : (effectiveDomain f).Nonempty) (hg : (effectiveDomain g).Nonempty)
+    (h : ∀ u, ∃ w, fenchelConjugate (f + g) u = fenchelConjugate f w + fenchelConjugate g (u - w)) :
+    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) := by
+  ext u
+  obtain ⟨w, hw⟩ := h u
+  exact le_antisymm (fenchelConjugate_add_le_infimalConvolution hf hg u)
+    (hw ▸ infimalConvolution_le _ _ u w)
+
 /-- **Conjugate of a sum, with attainment**: for convex `f` and `g` with `f` bounded above near
 a point `x₀ ∈ dom g`, every `u` has some `w` with `(f + g)* u = f* w + g* (u - w)`; so the
 infimal convolution `f* □ g*` is exact
@@ -417,12 +429,10 @@ above near a point of `dom g`, and the infimal convolution is attained
 semicontinuous. -/
 theorem fenchelConjugate_add_eq_infimalConvolution (hf : ConvexFun f) (hg : ConvexFun g)
     {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain g) {M : ℝ} (hM : ∀ᶠ y in 𝓝 x₀, f y ≤ M) :
-    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) := by
-  ext u
-  have hx₀f : x₀ ∈ effectiveDomain f := hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)
-  refine le_antisymm (fenchelConjugate_add_le_infimalConvolution ⟨x₀, hx₀f⟩ ⟨x₀, hx₀⟩ u) ?_
-  obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_eq_add hf hg hx₀ hM u
-  exact hw ▸ infimalConvolution_le _ _ u w
+    fenchelConjugate (f + g) = infimalConvolution (fenchelConjugate f) (fenchelConjugate g) :=
+  fenchelConjugate_add_eq_infimalConvolution_of_forall_exists_add
+    ⟨x₀, hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)⟩ ⟨x₀, hx₀⟩
+    (exists_fenchelConjugate_add_eq_add hf hg hx₀ hM)
 
 /-- **Conjugate of a sum** with the qualification that `f` is continuous at a point
 `x₀ ∈ dom f ∩ dom g`: `(f + g)* = f* □ g*`, and the infimal convolution is attained. -/

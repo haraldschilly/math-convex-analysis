@@ -661,7 +661,8 @@ coordinate search for `‖y‖²` on `ℝ²`), `SimplexGradient` (`norm_simplexG
 `map_eq_of_eq` for an explicit run on `ℝ²`),
 `FeasibilityLowerBound`
 (`FeasibilityProblem.exists_forall_query_notMem` for four queries in the plane),
-`PolyhedralSeparation`, `PolyhedralQualification` and `PolyhedralOptimality` (the function
+`PolyhedralSeparation`, `PolyhedralQualification`, `PolyhedralCalculus` and
+`PolyhedralOptimality` (the function
 `ξ₁² + ι_{ξ₂ = 0}` with constraints that are all active, the intervals `[0, 1]` and `[-1, 0]`, and a
 convex function on `ℝ` that is not lower semicontinuous; the library's
 `exists_isPolyhedralFun_subdifferential_add_ne` shows that the relative interior is needed),
@@ -670,7 +671,7 @@ empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
 `subdifferential_add_of_zero_mem_strongRelativeInterior` (also for the different segment
 `[-1/2, 1/2] × {0}`) and `subdifferential_sum_range_of_zero_mem_strongRelativeInterior` (three
-functions), and from `PolyhedralQualification` `subdifferential_add_of_intrinsicInterior` and
+functions), and from `PolyhedralCalculus` `subdifferential_add_of_intrinsicInterior` and
 `subdifferential_sum_range_of_intrinsicInterior`,
 `ConvexFun.nonempty_subdifferential_of_mem_strongRelativeInterior` at the midpoint, the exact
 infimal convolution `ι_segE □ ι_segE`
@@ -20284,7 +20285,8 @@ example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x : ℕ → EuclideanSpace ℝ
 
 end SemialgebraicDescent
 
-/-! ### `PolyhedralSeparation`, `PolyhedralQualification`, `PolyhedralOptimality` -/
+/-! ### `PolyhedralSeparation`, `PolyhedralQualification`, `PolyhedralCalculus`,
+`PolyhedralOptimality` -/
 
 section PolyhedralCalculus
 
@@ -20301,13 +20303,46 @@ theorem pos_of_mem_intrinsicInterior_Icc {x : ℝ} (hx : x ∈ intrinsicInterior
   linarith
 
 /-- **Separation from a polyhedron** (`Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt`,
-`Convex.disjoint_intrinsicInterior_iff_exists_separation`): the polyhedron `x ≤ 0` meets `[0, 1]`,
-but not in a relative interior point. -/
-example : ∃ lam : Unit → ℝ, (∀ k, 0 ≤ lam k) ∧
+`Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty`): the polyhedron `x ≤ 0` meets
+`[0, 1]`, but not in a relative interior point. -/
+example : (∃ lam : Unit → ℝ, (∀ k, 0 ≤ lam k) ∧
     (∀ x ∈ Icc (0 : ℝ) 1, ∑ k, lam k * 0 ≤ ∑ k, lam k * (LinearMap.id : ℝ →ₗ[ℝ] ℝ) x) ∧
-      ∃ x ∈ Icc (0 : ℝ) 1, ∑ k, lam k * 0 < ∑ k, lam k * (LinearMap.id : ℝ →ₗ[ℝ] ℝ) x :=
-  Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt (convex_Icc 0 1) ⟨0, by simp⟩
-    (fun _ ↦ LinearMap.id) (fun _ ↦ 0) fun _ hx ↦ ⟨(), pos_of_mem_intrinsicInterior_Icc hx⟩
+      ∃ x ∈ Icc (0 : ℝ) 1, ∑ k, lam k * 0 < ∑ k, lam k * (LinearMap.id : ℝ →ₗ[ℝ] ℝ) x) ∧
+    ∃ (w : ℝ →L[ℝ] ℝ) (β : ℝ), w ≠ 0 ∧
+      (∀ x, (∀ _ : Unit, ContinuousLinearMap.id ℝ ℝ x ≤ 0) → w x ≤ β) ∧
+        (∀ x ∈ Icc (0 : ℝ) 1, β ≤ w x) ∧ ∃ x ∈ Icc (0 : ℝ) 1, β < w x := by
+  refine ⟨Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt (convex_Icc 0 1) ⟨0, by simp⟩
+    (fun _ ↦ LinearMap.id) (fun _ ↦ 0) fun _ hx ↦ ⟨(), pos_of_mem_intrinsicInterior_Icc hx⟩, ?_⟩
+  refine (Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty (convex_Icc 0 1)
+    ⟨0, by simp⟩ (fun _ : Unit ↦ ContinuousLinearMap.id ℝ ℝ) (fun _ ↦ 0) ⟨0, by simp⟩).1 ?_
+  exact Set.disjoint_left.2 fun x hx hx' ↦ (pos_of_mem_intrinsicInterior_Icc hx').not_ge (hx ())
+
+/-- **Proper separation and supporting functionals**
+(`Convex.disjoint_intrinsicInterior_iff_exists_separation`,
+`Convex.exists_le_of_notMem_intrinsicInterior`): `{0}` and `[0, 1]`, and the point `0` of
+`[0, 1]`. -/
+example : (∃ (w : ℝ →L[ℝ] ℝ) (β : ℝ), (∀ x ∈ ({0} : Set ℝ), w x ≤ β) ∧
+      (∀ x ∈ Icc (0 : ℝ) 1, β ≤ w x) ∧
+        ((∃ x ∈ ({0} : Set ℝ), w x < β) ∨ ∃ x ∈ Icc (0 : ℝ) 1, β < w x)) ∧
+    ∃ w : ℝ →L[ℝ] ℝ, (∀ y ∈ Icc (0 : ℝ) 1, w 0 ≤ w y) ∧ ∃ y ∈ Icc (0 : ℝ) 1, w 0 < w y := by
+  have h0 : (0 : ℝ) ∉ intrinsicInterior ℝ (Icc (0 : ℝ) 1) := fun h ↦
+    (pos_of_mem_intrinsicInterior_Icc h).false
+  exact ⟨(Convex.disjoint_intrinsicInterior_iff_exists_separation (convex_singleton 0)
+    (convex_Icc 0 1) (singleton_nonempty 0) ⟨0, by simp⟩).1 (by simpa using h0),
+    Convex.exists_le_of_notMem_intrinsicInterior (convex_Icc 0 1) ⟨0, by simp⟩ h0⟩
+
+/-- **Strong separation of disjoint polyhedra** (`exists_nonneg_sum_mul_le_of_disjoint`): `x ≤ 0`
+and `-x ≤ -1`. -/
+example : ∃ (lam : Unit → ℝ) (γ δ : ℝ), (∀ k, 0 ≤ lam k) ∧ γ < δ ∧
+    (∀ x : ℝ, (∀ _ : Unit, (LinearMap.id : ℝ →ₗ[ℝ] ℝ) x ≤ 0) →
+      ∑ k, lam k * (LinearMap.id : ℝ →ₗ[ℝ] ℝ) x ≤ γ) ∧
+        ∀ x : ℝ, (∀ _ : Unit, (-LinearMap.id : ℝ →ₗ[ℝ] ℝ) x ≤ -1) →
+          δ ≤ ∑ k, lam k * (LinearMap.id : ℝ →ₗ[ℝ] ℝ) x :=
+  exists_nonneg_sum_mul_le_of_disjoint (fun _ : Unit ↦ LinearMap.id) (fun _ ↦ 0)
+    (fun _ : Unit ↦ -LinearMap.id) (fun _ ↦ -1) <| Set.disjoint_left.2 fun x hx hx' ↦ by
+      have h1 : x ≤ 0 := hx ()
+      have h2 : -x ≤ -1 := hx' ()
+      linarith
 
 /-- The line `{ξ₂ = 0}` in the plane. -/
 def axisLine : Set (EuclideanSpace ℝ (Fin 2)) := {v | v 1 = 0}
@@ -20371,18 +20406,66 @@ example : ∃ lam : Fin 2 → ℝ, (∀ k, 0 ≤ lam k) ∧
   · rw [sqOnAxis_of_notMem h]
     exact le_top
 
-/-- **Condition (a)** (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`,
+/-- **Affine constraints with an equation, and strong duality**
+(`isMinOn_setOf_inner_le_inner_eq_iff_exists_multipliers`,
+`exists_iInf_add_sum_mul_sub_eq_of_mem_algebraicRelativeInterior`): `(1, 0)` minimizes
+`ξ₁² + ι_{ξ₂ = 0}` under `ξ₂ ≤ 0` and `ξ₁ = 1`; the dual of the problem with the two inequalities of
+`cornerNormal` attains its value. -/
+example : (∃ (lam : Unit → ℝ) (μ : Unit → ℝ), (∀ k, 0 ≤ lam k) ∧
+      (∀ k, lam k * (⟪cornerNormal 0, !₂[1, 0]⟫_ℝ - 0) = 0) ∧
+        -(∑ k, lam k • cornerNormal 0 + ∑ i, μ i • !₂[1, 0]) ∈ subdifferential sqOnAxis !₂[1, 0]) ∧
+    ∃ lam : Fin 2 → ℝ, (∀ k, 0 ≤ lam k) ∧
+      ⨅ y, sqOnAxis y + ((∑ k, lam k *
+          ((innerSL ℝ (cornerNormal k)).toLinearMap y - ![0, -1] k) : ℝ) : EReal) =
+        ⨅ (y) (_ : ∀ k, (innerSL ℝ (cornerNormal k)).toLinearMap y ≤ ![0, -1] k), sqOnAxis y := by
+  have h1 : sqOnAxis !₂[1, 0] = ((1 : ℝ) : EReal) := by simp [sqOnAxis, axisLine]
+  have h0 := mem_algebraicRelativeInterior_sqOnAxis (v := !₂[1, 0]) (by simp)
+  constructor
+  · have hle : ∀ _ : Unit, ⟪cornerNormal 0, !₂[1, 0]⟫_ℝ ≤ 0 := fun _ ↦ by
+      simp [cornerNormal, PiLp.inner_apply, Fin.sum_univ_two]
+    have heq : ∀ _ : Unit, ⟪(!₂[1, 0] : EuclideanSpace ℝ (Fin 2)), !₂[1, 0]⟫_ℝ = 1 := fun _ ↦ by
+      simp [EuclideanSpace.norm_eq, Fin.sum_univ_two]
+    refine (isMinOn_setOf_inner_le_inner_eq_iff_exists_multipliers convexFun_sqOnAxis
+      (fun _ : Unit ↦ cornerNormal 0) (fun _ ↦ 0) (fun _ : Unit ↦ !₂[1, 0]) (fun _ ↦ 1) h0 hle heq
+      hle heq (h1 ▸ EReal.bot_lt_coe _)).1 (isMinOn_iff.2 fun v hv ↦ ?_)
+    have hv1 : v 0 = 1 := by
+      have := hv.2 ()
+      simpa [PiLp.inner_apply, Fin.sum_univ_two] using this
+    rw [h1]
+    by_cases h : v ∈ axisLine
+    · rw [sqOnAxis_of_mem h, hv1, one_pow]
+    · rw [sqOnAxis_of_notMem h]
+      exact le_top
+  · exact exists_iInf_add_sum_mul_sub_eq_of_mem_algebraicRelativeInterior convexFun_sqOnAxis
+      (fun k ↦ (innerSL ℝ (cornerNormal k)).toLinearMap) ![0, -1] h0 fun k ↦ by
+        fin_cases k <;> simp [cornerNormal, PiLp.inner_apply, Fin.sum_univ_two]
+
+/-- The indicator function of the half-plane `ξ₂ ≤ 0`. -/
+noncomputable def halfPlane : EuclideanSpace ℝ (Fin 2) → EReal :=
+  convexIndicator {v | ∀ _ : Unit, (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) v ≤ 0}
+
+theorem isPolyhedralFun_halfPlane : IsPolyhedralFun halfPlane := isPolyhedralFun_convexIndicator _ _
+
+/-- **Condition (a)** (`exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun`,
 `exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun`, `subdifferential_add_of_isPolyhedralFun`):
 `ξ₁² + ι_{ξ₂ = 0}` and the indicator function of the half-plane `ξ₂ ≤ 0`. The domains meet in the
 line, which is the boundary of the half-plane, and neither function is continuous at a point of the
 domain of the other one. -/
-example (x : EuclideanSpace ℝ (Fin 2)) :
-    subdifferential (sqOnAxis + convexIndicator {v | ∀ _ : Unit,
-        (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) v ≤ 0}) x =
-      subdifferential sqOnAxis x + subdifferential (convexIndicator {v | ∀ _ : Unit,
-        (EuclideanSpace.proj 1 : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ) v ≤ 0}) x :=
-  subdifferential_add_of_isPolyhedralFun convexFun_sqOnAxis (isPolyhedralFun_convexIndicator _ _)
-    ⟨0, mem_algebraicRelativeInterior_sqOnAxis (by simp), by simp⟩ x
+example (x u : EuclideanSpace ℝ (Fin 2)) :
+    (∃ w, -fenchelConjugate sqOnAxis w - fenchelConjugate halfPlane (-w) =
+        ⨅ x, sqOnAxis x + halfPlane x) ∧
+      (∃ w, fenchelConjugate (sqOnAxis + halfPlane) u =
+        fenchelConjugate sqOnAxis w + fenchelConjugate halfPlane (u - w)) ∧
+      subdifferential (sqOnAxis + halfPlane) x =
+        subdifferential sqOnAxis x + subdifferential halfPlane x := by
+  have h : (algebraicRelativeInterior (effectiveDomain sqOnAxis) ∩
+      effectiveDomain halfPlane).Nonempty :=
+    ⟨0, mem_algebraicRelativeInterior_sqOnAxis (by simp), by simp [halfPlane]⟩
+  have h1 := convexFun_sqOnAxis
+  have h2 := isPolyhedralFun_halfPlane
+  exact ⟨exists_neg_fenchelConjugate_sub_eq_iInf_add_of_isPolyhedralFun h1 h2 h,
+    exists_fenchelConjugate_add_eq_add_of_isPolyhedralFun h1 h2 h u,
+    subdifferential_add_of_isPolyhedralFun h1 h2 h x⟩
 
 /-- The indicator function of `[a, b]` is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator_Icc (a b : ℝ) :
@@ -20391,6 +20474,29 @@ theorem isPolyhedralFun_convexIndicator_Icc (a b : ℝ) :
     (![-ContinuousLinearMap.id ℝ ℝ, ContinuousLinearMap.id ℝ ℝ]) ![-a, b] using 2
   ext x
   simp [Fin.forall_fin_two]
+
+/-- **Condition (a) with a linear map**
+(`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`,
+`subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun`): the map `A v = ξ₂` sends the
+domain of `ξ₁² + ι_{ξ₂ = 0}` to `{0}`, a boundary point of `[0, 1]`. -/
+example (x : EuclideanSpace ℝ (Fin 2)) :
+    let A : EuclideanSpace ℝ (Fin 2) →L[ℝ] ℝ := EuclideanSpace.proj 1
+    (∃ w, -fenchelConjugate sqOnAxis (A.adjoint w) -
+        fenchelConjugate (convexIndicator (Icc (0 : ℝ) 1)) (-w) =
+          ⨅ x, sqOnAxis x + convexIndicator (Icc (0 : ℝ) 1) (A x)) ∧
+      subdifferential (sqOnAxis + convexIndicator (Icc (0 : ℝ) 1) ∘ A) x =
+        subdifferential sqOnAxis x +
+          A.adjoint '' subdifferential (convexIndicator (Icc (0 : ℝ) 1)) (A x) := by
+  intro A
+  have h : (effectiveDomain (convexIndicator (Icc (0 : ℝ) 1)) ∩
+      algebraicRelativeInterior (A '' effectiveDomain sqOnAxis)).Nonempty :=
+    ⟨0, by simp, Convex.image_algebraicRelativeInterior_subset
+      convexFun_sqOnAxis.convex_effectiveDomain A.toLinearMap
+      ⟨0, mem_algebraicRelativeInterior_sqOnAxis (by simp), by simp⟩⟩
+  have h1 := isPolyhedralFun_convexIndicator_Icc 0 1
+  exact ⟨exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun convexFun_sqOnAxis h1
+    A h, subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun convexFun_sqOnAxis h1 A h
+      x⟩
 
 /-- **Condition (b)** (`subdifferential_add_of_isPolyhedralFun_of_isPolyhedralFun`,
 `fenchelConjugate_add_eq_infimalConvolution_of_isPolyhedralFun_of_isPolyhedralFun`): the intervals
@@ -20465,23 +20571,64 @@ example (x : ℝ) : ¬ LowerSemicontinuous jumpFun ∧
       convexFun_jumpFun ⟨1, h, h⟩,
     convexFun_jumpFun.nonempty_subdifferential_of_mem_intrinsicInterior h (by simp [jumpFun])⟩
 
-/-- **Finite sums with polyhedral and other terms** (`exists_fenchelConjugate_sum_eq_sum`,
+/-- **Condition (d)** (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_left`,
+`exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun_left`,
+`subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun_left`): the polyhedral
+`ι_{[-1, 0]}` and `jumpFun`, which is neither polyhedral nor lower semicontinuous, with
+`A x = -2 x`. -/
+example (x u : ℝ) :
+    let A : ℝ →L[ℝ] ℝ := (-2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+    (∃ w, -fenchelConjugate (convexIndicator (Icc (-1 : ℝ) 0)) (A.adjoint w) -
+        fenchelConjugate jumpFun (-w) = ⨅ x, convexIndicator (Icc (-1 : ℝ) 0) x + jumpFun (A x)) ∧
+      (∃ w, fenchelConjugate (convexIndicator (Icc (-1 : ℝ) 0) + jumpFun ∘ A) u =
+        fenchelConjugate (convexIndicator (Icc (-1 : ℝ) 0)) (u - A.adjoint w) +
+          fenchelConjugate jumpFun w) ∧
+      subdifferential (convexIndicator (Icc (-1 : ℝ) 0) + jumpFun ∘ A) x =
+        subdifferential (convexIndicator (Icc (-1 : ℝ) 0)) x +
+          A.adjoint '' subdifferential jumpFun (A x) := by
+  intro A
+  have h : (intrinsicInterior ℝ (effectiveDomain jumpFun) ∩
+      A '' effectiveDomain (convexIndicator (Icc (-1 : ℝ) 0))).Nonempty :=
+    ⟨1, one_mem_intrinsicInterior_jumpFun, -(1 / 2), by simp; norm_num, by simp [A]⟩
+  have h1 := isPolyhedralFun_convexIndicator_Icc (-1) 0
+  have h2 := convexFun_jumpFun
+  exact ⟨exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_left h1 h2 A h,
+    exists_fenchelConjugate_add_comp_eq_add_of_isPolyhedralFun_left h1 h2 A h u,
+    subdifferential_add_comp_continuousLinearMap_of_isPolyhedralFun_left h1 h2 A h x⟩
+
+/-- **Finite sums with polyhedral and other terms**
+(`exists_fenchelConjugate_sum_eq_sum_of_isPolyhedralFun_or_mem_intrinsicInterior`,
 `subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior`): `ι_[0,1]`, `ι_[1,2]` and the
 function `jumpFun`, which is not lower semicontinuous, at the point `1`, a boundary point of both
 intervals. -/
-example (x : ℝ) :
-    subdifferential (∑ i, (![convexIndicator (Icc 0 1), convexIndicator (Icc 1 2), jumpFun] :
-        Fin 3 → ℝ → EReal) i) x =
-      ∑ i, subdifferential ((![convexIndicator (Icc 0 1), convexIndicator (Icc 1 2), jumpFun] :
-        Fin 3 → ℝ → EReal) i) x := by
+example (x u : ℝ) :
+    let f : Fin 3 → ℝ → EReal := ![convexIndicator (Icc 0 1), convexIndicator (Icc 1 2), jumpFun]
+    (∃ v : Fin 3 → ℝ, ∑ i, v i = u ∧
+        fenchelConjugate (∑ i, f i) u = ∑ i, fenchelConjugate (f i) (v i)) ∧
+      subdifferential (∑ i, f i) x = ∑ i, subdifferential (f i) x := by
+  intro f
   have h1 := isPolyhedralFun_convexIndicator_Icc 0 1
   have h2 := isPolyhedralFun_convexIndicator_Icc 1 2
-  refine subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior (x₀ := 1)
-    (fun i _ ↦ ?_) (fun i _ ↦ ?_) x
-  · fin_cases i
+  have hf : ∀ i ∈ Finset.univ, ConvexFun (f i) := fun i _ ↦ by
+    fin_cases i
     exacts [h1.convexFun, h2.convexFun, convexFun_jumpFun]
-  · fin_cases i
-    exacts [.inl ⟨h1, by simp⟩, .inl ⟨h2, by simp⟩, .inr one_mem_intrinsicInterior_jumpFun]
+  have h : ∀ i ∈ Finset.univ, IsPolyhedralFun (f i) ∧ (1 : ℝ) ∈ effectiveDomain (f i) ∨
+      (1 : ℝ) ∈ intrinsicInterior ℝ (effectiveDomain (f i)) := fun i _ ↦ by
+    fin_cases i
+    exacts [.inl ⟨h1, by simp [f]⟩, .inl ⟨h2, by simp [f]⟩, .inr one_mem_intrinsicInterior_jumpFun]
+  exact ⟨exists_fenchelConjugate_sum_eq_sum_of_isPolyhedralFun_or_mem_intrinsicInterior
+      Finset.univ_nonempty hf h u,
+    subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior hf h x⟩
+
+/-- **The gradient as the only subgradient under constraints**
+(`subdifferential_coe_add_convexIndicator_eq_singleton_of_hasGradientAt`): `y²` on `[0, 2]` at
+`1`. -/
+example : subdifferential ((fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) + convexIndicator (Icc 0 2)) 1 =
+    {2} := by
+  refine subdifferential_coe_add_convexIndicator_eq_singleton_of_hasGradientAt
+    ((even_two.convexOn_pow (𝕜 := ℝ)).subset (subset_univ _) (convex_Icc 0 2)) (by simp) ?_
+  have h := hasDerivAt_pow 2 (1 : ℝ)
+  simpa using h.hasGradientAt'
 
 /-- **Normal cones of a finite intersection**
 (`normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior`): two intervals with one common

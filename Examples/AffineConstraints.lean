@@ -46,8 +46,7 @@ The same condition makes the subdifferential of `f + ι_P` a sum, where `P` is t
 constraints. The normal cone of `P` is computed by `normalCone_polyhedron`. -/
 
 /-- The sum rule for `f` and the constraints. -/
-theorem sum_rule [CompleteSpace E] {f : E → EReal} (hf : ConvexFun f) (a : κ → E) (β : κ → ℝ)
-    {x₀ : E}
+theorem sum_rule {f : E → EReal} (hf : ConvexFun f) (a : κ → E) (β : κ → ℝ) {x₀ : E}
     (hx₀ : x₀ ∈ intrinsicInterior ℝ (effectiveDomain f)) (h₀ : ∀ k, ⟪a k, x₀⟫_ℝ ≤ β k) (x : E) :
     subdifferential (f + convexIndicator {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k}) x =
       subdifferential f x + normalCone {y | ∀ k, ⟪a k, y⟫_ℝ ≤ β k} x :=

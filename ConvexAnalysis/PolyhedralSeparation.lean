@@ -26,14 +26,15 @@ constraints need no interior point in convex duality (`ConvexAnalysis.Polyhedral
   polyhedron with multipliers**: if no relative interior point of a nonempty convex set `D`
   satisfies all inequalities `c k x ≤ d k`, then some `λ ≥ 0` has `∑ λ k d k ≤ ∑ λ k c k x` on `D`,
   with strict inequality at some point of `D`.
-* `ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff`: the statement of
-  [R, Theorem 20.2][R] as an equivalence.
+* `ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff`: the statement as an
+  equivalence; `ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty` is
+  [R, Theorem 20.2][R] itself.
+* `ConvexAnalysis.Convex.exists_le_of_notMem_intrinsicInterior`: a **supporting functional** at a
+  point outside the relative interior (part of [R, Theorem 11.6][R]).
 * `ConvexAnalysis.exists_nonneg_sum_smul_eq_zero_of_forall_exists_lt`: **Farkas' lemma for
-  infeasible systems** [R, Theorem 22.1][R], on every real vector space.
-* `ConvexAnalysis.Convex.apply_eq_of_mem_algebraicRelativeInterior`: a linear functional that
-  attains its maximum over a convex set at a relative interior point is constant on the set;
-  `ConvexAnalysis.Convex.image_algebraicRelativeInterior_subset`: linear maps send relative interior
-  points to relative interior points; both in any dimension.
+  infeasible systems** (part of [R, Theorem 22.1][R]), and
+  `ConvexAnalysis.exists_nonneg_sum_mul_le_of_disjoint`: **strong separation of disjoint polyhedra**
+  [R, Corollary 19.3.3][R], both on every real vector space.
 
 ## Implementation notes
 
@@ -58,15 +59,15 @@ multipliers), and proper separation is in PaperLib. No code is taken from them.
 
 ## References
 
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 11.3, 20.2
-  and 22.1.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Theorems 11.3, 11.6,
+  20.2 and 22.1, Corollary 19.3.3.
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert
   Spaces*][BC], 2nd ed., Springer, 2017, Section 6.2.
 
 ## Tags
 
-proper separation, polyhedron, relative interior, Farkas' lemma, Gale's theorem, separating
-hyperplane
+proper separation, strong separation, supporting hyperplane, polyhedron, relative interior, Farkas'
+lemma, Gale's theorem, separating hyperplane
 -/
 
 public section
@@ -75,45 +76,6 @@ open Set Filter Topology
 open scoped Pointwise
 
 namespace ConvexAnalysis
-
-section Algebraic
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] {C : Set E} {x : E}
-
-/-- A linear functional that attains its maximum over a convex set `C` at a point of the relative
-interior of `C` is constant on `C`; the relative interior is the one of [BC, Definition 6.9][BC], so
-no topology is needed. -/
-theorem Convex.apply_eq_of_mem_algebraicRelativeInterior (hC : Convex ℝ C)
-    (hx : x ∈ algebraicRelativeInterior C) (w : E →ₗ[ℝ] ℝ) (h : ∀ y ∈ C, w y ≤ w x) {y : E}
-    (hy : y ∈ C) : w y = w x := by
-  obtain ⟨t, ht, hz⟩ := ((Convex.mem_algebraicRelativeInterior_iff hC).1 hx).2 y hy
-  have h1 := h _ hz
-  rw [map_add, map_smul, map_sub, smul_eq_mul] at h1
-  have h2 : w x - w y ≤ 0 := nonpos_of_mul_nonpos_right (by linarith) ht
-  linarith [h y hy]
-
-/-- The image of the relative interior of a convex set under a linear map lies in the relative
-interior of the image, in any dimension (relative interiors as in [BC, Definition 6.9][BC]). -/
-theorem Convex.image_algebraicRelativeInterior_subset {F : Type*} [AddCommGroup F] [Module ℝ F]
-    (hC : Convex ℝ C) (A : E →ₗ[ℝ] F) :
-    A '' algebraicRelativeInterior C ⊆ algebraicRelativeInterior (A '' C) := by
-  rintro _ ⟨x, hx, rfl⟩
-  obtain ⟨hxC, h⟩ := (Convex.mem_algebraicRelativeInterior_iff hC).1 hx
-  refine (Convex.mem_algebraicRelativeInterior_iff (hC.linear_image A)).2 ⟨⟨x, hxC, rfl⟩, ?_⟩
-  rintro _ ⟨y, hy, rfl⟩
-  obtain ⟨t, ht, hz⟩ := h y hy
-  exact ⟨t, ht, _, hz, by simp⟩
-
-end Algebraic
-
-/-- The interior relative to the affine hull lies in the relative interior of
-[BC, Definition 6.9][BC], for a convex set in any real topological vector space; in finite dimension
-they agree (`ConvexAnalysis.Convex.algebraicRelativeInterior_eq_intrinsicInterior`). -/
-theorem Convex.intrinsicInterior_subset_algebraicRelativeInterior {E : Type*} [AddCommGroup E]
-    [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C : Set E}
-    (hC : Convex ℝ C) : intrinsicInterior ℝ C ⊆ algebraicRelativeInterior C := fun _ hx ↦
-  (Convex.mem_algebraicRelativeInterior_iff hC).2 ⟨intrinsicInterior_subset hx, fun _ hy ↦
-    exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior hx (subset_affineSpan ℝ C hy)⟩
 
 /-! ### Proper separation -/
 
@@ -234,10 +196,25 @@ theorem Convex.disjoint_intrinsicInterior_iff_exists_separation (hC : Convex ℝ
         (fun z hz ↦ neg_le_neg (e.trans_le (h2 z hz))) hy
       exact hlt.ne' ((neg_injective this).trans e)
 
+/-- **A supporting functional at a point outside the relative interior**, part of
+[R, Theorem 11.6][R]: if `x` is not in the relative interior of a nonempty convex set `D` in finite
+dimension, some linear functional `w` has `w x ≤ w y` for all `y ∈ D` and `w x < w y` for some
+`y ∈ D`. In the book `x` lies in `D`, and a convex subset may take its place. -/
+theorem Convex.exists_le_of_notMem_intrinsicInterior (hD : Convex ℝ D) (hne : D.Nonempty) {x : E}
+    (hx : x ∉ intrinsicInterior ℝ D) :
+    ∃ w : E →L[ℝ] ℝ, (∀ y ∈ D, w x ≤ w y) ∧ ∃ y ∈ D, w x < w y := by
+  obtain ⟨w, β, h1, h2, h3⟩ := (Convex.disjoint_intrinsicInterior_iff_exists_separation
+    (convex_singleton x) hD (singleton_nonempty x) hne).1 (by simpa using hx)
+  simp only [mem_singleton_iff, forall_eq, exists_eq_left] at h1 h3
+  refine ⟨w, fun y hy ↦ h1.trans (h2 y hy), ?_⟩
+  obtain ⟨y, hy⟩ := hne
+  exact h3.elim (fun h ↦ ⟨y, hy, h.trans_le (h2 y hy)⟩) fun ⟨z, hz, h⟩ ↦ ⟨z, hz, h1.trans_lt h⟩
+
 /-! ### Separation from a polyhedron -/
 
 /-- **Farkas' lemma for infeasible systems** (Gale): if the inequalities `ℓ k y ≤ β k` have no
-solution, then `∑ λ k • ℓ k = 0` and `∑ λ k β k < 0` for some `λ ≥ 0` [R, Theorem 22.1][R]. -/
+solution, then `∑ λ k • ℓ k = 0` and `∑ λ k β k < 0` for some `λ ≥ 0`. It is the difficult part of
+[R, Theorem 22.1][R], a theorem of alternatives, here on every real vector space. -/
 theorem exists_nonneg_sum_smul_eq_zero_of_forall_exists_lt {V κ : Type*} [Fintype κ]
     [AddCommGroup V] [Module ℝ V] (ℓ : κ → V →ₗ[ℝ] ℝ) (β : κ → ℝ) (h : ∀ y, ∃ k, β k < ℓ k y) :
     ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • ℓ k = 0 ∧ ∑ k, lam k * β k < 0 := by
@@ -263,6 +240,35 @@ theorem exists_nonneg_sum_smul_eq_zero_of_forall_exists_lt {V κ : Type*} [Finty
       LinearMap.snd_apply, map_zero, smul_eq_mul, mul_one, zero_sub, mul_neg,
       Finset.sum_neg_distrib] at h1
     linarith [hlam none]
+
+/-- **Strong separation of disjoint polyhedra**, more general than [R, Corollary 19.3.3][R]: if the
+polyhedra `{x | ∀ k, c k x ≤ d k}` and `{x | ∀ j, c' j x ≤ d' j}` in a real vector space have no
+common point, a nonnegative combination `∑ λ k c k` of the inequalities of the first one separates
+them with a gap: it is at most `γ` on the first polyhedron and at least `δ > γ` on the second one.
+The book works in `ℝⁿ` with nonempty polyhedra and uses that their difference is closed; here
+Farkas' lemma suffices, so the space may have any dimension, and the functional is continuous if the
+`c k` are. -/
+theorem exists_nonneg_sum_mul_le_of_disjoint {V κ κ' : Type*} [Fintype κ] [Finite κ']
+    [AddCommGroup V] [Module ℝ V] (c : κ → V →ₗ[ℝ] ℝ) (d : κ → ℝ) (c' : κ' → V →ₗ[ℝ] ℝ)
+    (d' : κ' → ℝ) (h : Disjoint {x | ∀ k, c k x ≤ d k} {x | ∀ j, c' j x ≤ d' j}) :
+    ∃ (lam : κ → ℝ) (γ δ : ℝ), (∀ k, 0 ≤ lam k) ∧ γ < δ ∧
+      (∀ x, (∀ k, c k x ≤ d k) → ∑ k, lam k * c k x ≤ γ) ∧
+        ∀ x, (∀ j, c' j x ≤ d' j) → δ ≤ ∑ k, lam k * c k x := by
+  have := Fintype.ofFinite κ'
+  obtain ⟨μ, hμ, hsum, hneg⟩ := exists_nonneg_sum_smul_eq_zero_of_forall_exists_lt (Sum.elim c c')
+    (Sum.elim d d') fun x ↦ by
+      by_contra! hx
+      exact Set.disjoint_left.1 h (fun k ↦ hx (.inl k)) fun j ↦ hx (.inr j)
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr] at hsum hneg
+  refine ⟨fun k ↦ μ (.inl k), ∑ k, μ (.inl k) * d k, -∑ j, μ (.inr j) * d' j, fun k ↦ hμ _,
+    by linarith, fun x hx ↦ Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (hx k) (hμ _),
+    fun x hx ↦ ?_⟩
+  have h1 := LinearMap.congr_fun hsum x
+  simp only [LinearMap.add_apply, LinearMap.sum_apply, LinearMap.smul_apply, smul_eq_mul,
+    LinearMap.zero_apply] at h1
+  have h2 : ∑ j, μ (.inr j) * c' j x ≤ ∑ j, μ (.inr j) * d' j :=
+    Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hx j) (hμ _)
+  linarith
 
 /-- **Separation from a polyhedron, with multipliers**: if a nonempty convex set `D` in finite
 dimension has no relative interior point in the polyhedron `{x | ∀ k, c k x ≤ d k}`, then a
@@ -343,11 +349,14 @@ theorem Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt {κ : Type*} [Fintyp
   obtain ⟨x, hx, hlt⟩ := hstrict
   exact ⟨lam, hlam, fun y hy ↦ by linarith [key y hy, hwD y hy], x, hx, by linarith [key x hx]⟩
 
-/-- **Separation from a polyhedron** [R, Theorem 20.2][R]: a polyhedron `{x | ∀ k, c k x ≤ d k}`
-and a nonempty convex set `D` in finite dimension can be separated by a hyperplane that does not
-contain `D` iff the polyhedron contains no relative interior point of `D`. The book assumes that the
-polyhedron is nonempty, which is not needed. For the multipliers of the inequalities see
-`ConvexAnalysis.Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt`. -/
+/-- **Separation from a polyhedron**, more general than [R, Theorem 20.2][R]: a polyhedron
+`{x | ∀ k, c k x ≤ d k}` contains no relative interior point of a nonempty convex set `D` in finite
+dimension iff some `w` and `β` have `w ≤ β` on the polyhedron and `β ≤ w` on `D`, with strict
+inequality somewhere on `D`. The book assumes that the polyhedron is nonempty; then `w ≠ 0`, so that
+`{x | w x = β}` is a hyperplane, see
+`ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty`. The statement
+also holds for an empty polyhedron, but then `w` may be `0`. For the multipliers of the inequalities
+see `ConvexAnalysis.Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt`. -/
 theorem Convex.disjoint_setOf_forall_le_intrinsicInterior_iff {κ : Type*} [Finite κ]
     (hD : Convex ℝ D) (hne : D.Nonempty) (c : κ → E →L[ℝ] ℝ) (d : κ → ℝ) :
     Disjoint {x | ∀ k, c k x ≤ d k} (intrinsicInterior ℝ D) ↔
@@ -372,6 +381,23 @@ theorem Convex.disjoint_setOf_forall_le_intrinsicInterior_iff {κ : Type*} [Fini
       (fun z hz ↦ neg_le_neg ((h1 x hxP).trans (h2 z hz))) hy
     have : w y = w x := neg_injective this
     linarith [h1 x hxP]
+
+/-- **Separation from a nonempty polyhedron by a hyperplane** [R, Theorem 20.2][R]: a nonempty
+polyhedron `{x | ∀ k, c k x ≤ d k}` and a nonempty convex set `D` in finite dimension can be
+separated by a hyperplane `{x | w x = β}`, `w ≠ 0`, that does not contain `D` iff the polyhedron
+contains no relative interior point of `D`. -/
+theorem Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty {κ : Type*} [Finite κ]
+    (hD : Convex ℝ D) (hne : D.Nonempty) (c : κ → E →L[ℝ] ℝ) (d : κ → ℝ)
+    (hP : {x | ∀ k, c k x ≤ d k}.Nonempty) :
+    Disjoint {x | ∀ k, c k x ≤ d k} (intrinsicInterior ℝ D) ↔
+      ∃ (w : E →L[ℝ] ℝ) (β : ℝ), w ≠ 0 ∧ (∀ x, (∀ k, c k x ≤ d k) → w x ≤ β) ∧
+        (∀ x ∈ D, β ≤ w x) ∧ ∃ x ∈ D, β < w x := by
+  rw [Convex.disjoint_setOf_forall_le_intrinsicInterior_iff hD hne]
+  refine exists₂_congr fun w β ↦ ⟨fun h ↦ ⟨?_, h⟩, And.right⟩
+  rintro rfl
+  obtain ⟨x, hx⟩ := hP
+  obtain ⟨h1, -, y, -, h2⟩ := h
+  exact ((h1 x hx).trans_lt h2).ne rfl
 
 end Proper
 

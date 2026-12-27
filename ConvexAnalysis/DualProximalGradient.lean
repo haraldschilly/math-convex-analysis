@@ -7,7 +7,7 @@ module
 
 public import ConvexAnalysis.ProxCalculus
 public import ConvexAnalysis.SeparableSum
-public import ConvexAnalysis.PolyhedralQualification
+public import ConvexAnalysis.PolyhedralCalculus
 public import ConvexAnalysis.SriQualification
 public import ConvexAnalysis.UniformConvexity
 
