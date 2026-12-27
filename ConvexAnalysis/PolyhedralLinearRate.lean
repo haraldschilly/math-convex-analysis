@@ -235,18 +235,16 @@ theorem IsPolyhedralFun.exists_forall_le_pow_comp_add (hP : IsPolyhedralFun P) (
       ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k ∧
         (h (A (x (k + 1))) : EReal) + P (x (k + 1)) ≤
           (h (A w) : EReal) + P w + ((C * q ^ (2 * k) : ℝ) : EReal) := by
-  have hgrad : ∀ y, HasGradientAt (fun y ↦ h (A y)) (A.adjoint (h' (A y))) y := fun y ↦ by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    exact ((hh' (A y)).hasFDerivAt.comp y A.hasFDerivAt).congr_fderiv
-      (ContinuousLinearMap.ext fun v ↦ (A.adjoint_inner_left v (h' (A y))).symm)
+  have hgrad : ∀ y, HasGradientAt (fun y ↦ h (A y)) (A.adjoint (h' (A y))) y := fun y ↦
+    hasGradientAt_comp_of_hasFDerivAt A.hasFDerivAt (hh' (A y))
   refine forwardBackward_exists_forall_le_pow (f := fun y ↦ h (A y))
     ((convexFun_coe_iff.1 hh.convexFun).comp_linearMap (A : H →ₗ[ℝ] K)) hgrad (by positivity)
     (fun y z ↦ ?_) hP.convexFun hP.lowerSemicontinuous ⟨hP.bot_lt, xs, hPxs⟩ hγ hγA hx hxs
     fun w hw ↦ hP.hasKLExponent_comp_add hh A w ⟨0, IsLocalMin.isCriticalPoint
       (Eventually.of_forall fun y ↦ isMinOn_iff.1 hw y (mem_univ y)) ?_ ?_⟩
   · rw [← map_sub]
-    calc ‖A.adjoint (h' (A y) - h' (A z))‖ ≤ ‖A‖ * ‖h' (A y) - h' (A z)‖ := by
-          simpa only [LinearIsometryEquiv.norm_map] using A.adjoint.le_opNorm _
+    calc ‖A.adjoint (h' (A y) - h' (A z))‖ ≤ ‖A‖ * ‖h' (A y) - h' (A z)‖ :=
+          norm_adjoint_apply_le A _
       _ ≤ ‖A‖ * (M * (‖A‖ * ‖y - z‖)) := by
           gcongr
           refine (hM _ _).trans ?_

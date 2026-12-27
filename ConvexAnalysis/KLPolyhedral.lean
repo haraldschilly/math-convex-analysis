@@ -274,19 +274,15 @@ theorem exists_infDist_le_mul_rpow_of_isPolyhedralFun [FiniteDimensional ℝ K]
   have hs1 : s < 1 := by linarith
   -- strong convexity at the midpoint of `x` and `z`
   have h3 : μ / 4 * ‖A x - A z‖ ^ 2 ≤ s := by
-    have hmid := hh₀.2 hxU hAz (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)
-    have hmU := hh₀.1 hxU hAz (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num)
-    have hPm := hPc.apply_smul_add_smul_le hq.le hp.le (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have hmin := isMinOn_iff.1 hz ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • z) (mem_univ _)
-    simp only [map_add, map_smul] at hmin
-    rw [hFz, hU₀ _ hmU] at hmin
-    have := hmin.trans (add_le_add_right hPm _)
-    rw [← EReal.coe_add, EReal.coe_le_coe_iff] at this
-    simp only [smul_eq_mul] at hmid this
-    linarith
+    have := StrongConvexOn.mul_norm_sub_sq_le_of_midpoint hh₀ hPc (A : H →ₗ[ℝ] K) hxU hAz hq.le
+      hp.le (s := h₀ (A z) + p) fun r hr ↦ by
+        have hmin := (isMinOn_iff.1 hz ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • z) (mem_univ _)).trans
+          (add_le_add_right hr _)
+        have hmU : A ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • z) ∈ U := by
+          rw [map_add, map_smul, map_smul]
+          exact hh₀.1 hxU hAz (by norm_num) (by norm_num) (by norm_num)
+        rwa [hFz, hU₀ _ hmU, ← EReal.coe_add, EReal.coe_le_coe_iff] at hmin
+    exact this.trans_eq (by rw [hs, ContinuousLinearMap.coe_coe, sub_self, add_zero])
   set ρ := s ^ (1 / 2 : ℝ) with hρ
   have hρ2 : ρ ^ 2 = s := by rw [hρ, ← Real.sqrt_eq_rpow, Real.sq_sqrt hs0.le]
   have hρ0 : 0 ≤ ρ := Real.rpow_nonneg hs0.le _
@@ -377,11 +373,8 @@ theorem IsPolyhedralFun.hasKLExponent_comp_add (hP : IsPolyhedralFun P)
     (hh : IsLocallyStrongConvexFun h) (A : H →L[ℝ] K) [FiniteDimensional ℝ A.range] :
     HasKLExponent (fun x ↦ h (A x) + P x) (1 / 2) := fun z hz ↦ by
   obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
-  have hd : A z ∈ effectiveDomain h := by
-    by_contra h0
-    rw [mem_effectiveDomain, not_lt_top_iff] at h0
-    rw [h0, EReal.top_add_of_ne_bot (hP.bot_lt z).ne'] at hr
-    exact absurd hr (by simp)
+  have hd : A z ∈ effectiveDomain h := ((EReal.add_ne_top_iff_ne_top₂ (hh.bot_lt _).ne'
+    (hP.bot_lt z).ne').1 (hr ▸ EReal.coe_ne_top r)).1.lt_top
   have hh' := hh.comp_linearIsometry A.range.subtypeₗᵢ
   obtain ⟨U, hU, μ, hμ, h₀, hh₀, hU₀⟩ := hh'.exists_strongConvexOn (A.rangeRestrict z) hd
   exact hP.hasKLExponentAt_comp_add A.rangeRestrict hh'.convexFun hU hμ hh₀ hU₀ hz
@@ -392,19 +385,11 @@ theorem IsPolyhedralFun.nonempty_subdifferential_comp_add [CompleteSpace H]
     (hP : IsPolyhedralFun P) (hh : IsLocallyStrongConvexFun h) (A : H →L[ℝ] K)
     [FiniteDimensional ℝ A.range] (hz : h (A z) + P z < ⊤) :
     (subdifferential (fun x ↦ h (A x) + P x) z).Nonempty := by
-  have hd : A z ∈ effectiveDomain h := by
-    by_contra h0
-    rw [mem_effectiveDomain, not_lt_top_iff] at h0
-    rw [h0, EReal.top_add_of_ne_bot (hP.bot_lt z).ne'] at hz
-    exact absurd hz (by simp)
-  have hPz : P z < ⊤ := by
-    by_contra h0
-    rw [not_lt_top_iff.1 h0, EReal.add_top_of_ne_bot (hh.bot_lt _).ne'] at hz
-    exact absurd hz (by simp)
+  obtain ⟨hd, hPz⟩ := (EReal.add_ne_top_iff_ne_top₂ (hh.bot_lt _).ne' (hP.bot_lt z).ne').1 hz.ne
   have hh' := hh.comp_linearIsometry A.range.subtypeₗᵢ
-  obtain ⟨v, hv⟩ := hP.nonempty_subdifferential hPz
+  obtain ⟨v, hv⟩ := hP.nonempty_subdifferential hPz.lt_top
   obtain ⟨w, hw⟩ := hh'.convexFun.nonempty_subdifferential_of_mem_interior
-    (x := A.rangeRestrict z) (by rw [hh'.isOpen_effectiveDomain.interior_eq]; exact hd)
+    (x := A.rangeRestrict z) (by rw [hh'.isOpen_effectiveDomain.interior_eq]; exact hd.lt_top)
     (hh'.bot_lt _)
   exact ⟨_, (HasSubgradientAt.comp_continuousLinearMap A.rangeRestrict hw).add hv⟩
 

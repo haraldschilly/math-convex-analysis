@@ -220,6 +220,11 @@ theorem HasGradientAt.sub (hf : HasGradientAt f g x) (hf₂ : HasGradientAt f₂
   rw [hasGradientAt_iff_hasFDerivAt, map_sub]
   exact hf.hasFDerivAt.sub hf₂.hasFDerivAt
 
+/-- The adjoint has the norm bound of the operator: `‖T† v‖ ≤ ‖T‖ ‖v‖`. -/
+theorem norm_adjoint_apply_le {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+    [CompleteSpace E] (T : E →L[ℝ] H) (v : H) : ‖T.adjoint v‖ ≤ ‖T‖ * ‖v‖ :=
+  (T.adjoint.le_opNorm v).trans_eq (by rw [LinearIsometryEquiv.norm_map])
+
 /-- **Chain rule with the adjoint** (reverse mode for a scalar function): if `N` has the
 derivative `J` at `x` and `ℓ` has the gradient `g` at `N x`, then `ℓ ∘ N` has the gradient `J† g`
 at `x`. -/

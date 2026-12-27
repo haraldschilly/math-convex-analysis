@@ -129,11 +129,9 @@ theorem exists_forall_leastSquares_sub_le (B : H →L[ℝ] K) (b : K) :
   obtain ⟨x₀, hx₀⟩ : ∃ x₀, B.adjoint (B x₀ - b) = 0 := by
     let R : Submodule ℝ K := (B : H →ₗ[ℝ] K).range
     obtain ⟨x₀, hx₀⟩ : R.starProjection b ∈ R := R.starProjection_apply_mem b
-    refine ⟨x₀, ext_inner_left ℝ fun d ↦ ?_⟩
-    have h := R.starProjection_inner_eq_zero b (B d) ⟨d, rfl⟩
-    have e : B x₀ = R.starProjection b := hx₀
-    rw [B.adjoint_inner_right, e, inner_zero_right, real_inner_comm, ← neg_sub, inner_neg_left, h,
-      neg_zero]
+    have h := R.sub_starProjection_mem_orthogonal b
+    rw [B.orthogonal_range, LinearMap.mem_ker, ← hx₀] at h
+    exact ⟨x₀, by rw [← neg_sub, map_neg, neg_eq_zero]; exact h⟩
   -- `T` is bounded below on the orthogonal complement of its kernel
   let N : Submodule ℝ H := (T : H →ₗ[ℝ] H).ker
   obtain ⟨c, -, hc⟩ := (T ∘L Nᗮ.subtypeL).exists_antilipschitzWith (by
@@ -630,14 +628,19 @@ theorem iterativeHardThresholding_exists_forall_le_pow {s : ℕ}
       ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k := by
   classical
   let p (S : Finset ι) : EReal := if S.card ≤ s then 0 else ⊤
-  have hprox (k) : IsProxAt (fun y ↦ (γ k : EReal) * p (nonzeroIndices y))
-      (x (k + 1)) (x k - γ k • A.adjoint (A (x k) - b)) := fun y ↦ by
+  -- `p` of the support is the indicator function of the vectors with at most `s` nonzero entries
+  have hmul {r : ℝ} (hr : 0 < r) : (fun y ↦ (r : EReal) * p (nonzeroIndices y)) =
+      convexIndicator {y : EuclideanSpace ℝ ι | (nonzeroIndices y).card ≤ s} := by
+    rw [← const_mul_convexIndicator hr]
+    funext y
+    congr 1
     by_cases hy : (nonzeroIndices y).card ≤ s
-    · simp only [p, hy, (hx k).1, ite_true, mul_zero, zero_add]
-      have := (hx k).2 y hy
-      exact EReal.coe_le_coe_iff.2 (by gcongr)
-    · simp only [p, hy, ite_false, EReal.coe_mul_top_of_pos (hγ₀.trans_le (hγ k).1),
-        EReal.top_add_coe, le_top]
+    · exact (ite_eq_left hy).trans (convexIndicator_of_mem hy).symm
+    · exact (ite_eq_right hy).trans (convexIndicator_of_notMem hy).symm
+  have hprox (k) : IsProxAt (fun y ↦ (γ k : EReal) * p (nonzeroIndices y))
+      (x (k + 1)) (x k - γ k • A.adjoint (A (x k) - b)) := by
+    rw [hmul (hγ₀.trans_le (hγ k).1)]
+    exact (isProxAt_convexIndicator_iff ⟨_, (hx k).1⟩).2 (hx k)
   obtain ⟨w, h1, C, q, hq, h2⟩ := proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow
     (p := p) (fun S ↦ by simp only [p]; split_ifs <;> simp) ⟨∅, by simp [p]⟩ hγ₀ hγ hγA hprox
   have hlim := tendsto_of_forall_norm_sub_le_pow hq h2
@@ -654,9 +657,8 @@ theorem iterativeHardThresholding_exists_forall_le_pow {s : ℕ}
     (by fun_prop) (lowerSemicontinuous_comp_nonzeroIndices hp) hγ₀ hγ hprox hlim
   have hfix' (y : EuclideanSpace ℝ ι) (hy : (nonzeroIndices y).card ≤ s) :
       ‖w - (w - r • A.adjoint (A w - b))‖ ≤ ‖y - (w - r • A.adjoint (A w - b))‖ := by
-    have h3 := hfix y
-    simp only [p, hcard, hy, ite_true, mul_zero, zero_add, EReal.coe_le_coe_iff] at h3
-    exact le_of_sq_le_sq (by linarith) (norm_nonneg _)
+    rw [hmul (hγ₀.trans_le hr.1)] at hfix
+    exact ((isProxAt_convexIndicator_iff ⟨w, hcard⟩).1 hfix).2 y hy
   have hfull (hlt : (nonzeroIndices w).card < s) :
       A.adjoint (A w - b) = 0 ∧ ∀ y, ‖A w - b‖ ^ 2 / 2 ≤ ‖A y - b‖ ^ 2 / 2 := by
     have h0 := eq_zero_of_forall_norm_sub_le_of_card_lt (hγ₀.trans_le hr.1) hlt hfix'
@@ -685,14 +687,8 @@ theorem exists_iterativeHardThresholding_seq (s : ℕ) (A : EuclideanSpace ℝ �
     refine isOpen_compl_iff.1 (isOpen_iff_mem_nhds.2 fun w hw ↦ ?_)
     filter_upwards [eventually_nonzeroIndices_subset w] with y hy h
     exact hw ((Finset.card_le_card hy).trans h)
-  have h (v : EuclideanSpace ℝ ι) : ∃ z : EuclideanSpace ℝ ι, (nonzeroIndices z).card ≤ s ∧
-      ∀ y, (nonzeroIndices y).card ≤ s → ‖z - v‖ ≤ ‖y - v‖ := by
-    obtain ⟨z, hz, h⟩ := hcl.exists_infDist_eq_dist ⟨0, by simp [nonzeroIndices]⟩ v
-    refine ⟨z, hz, fun y hy ↦ ?_⟩
-    rw [← dist_eq_norm, ← dist_eq_norm, dist_comm z, dist_comm y, ← h]
-    exact Metric.infDist_le_dist_of_mem hy
-  choose P hP using h
-  exact ⟨fun k ↦ Nat.rec x₀ (fun k y ↦ P (y - γ k • A.adjoint (A y - b))) k, rfl, fun k ↦ hP _⟩
+  exact exists_projectedGradient_seq hcl ⟨0, by simp [nonzeroIndices]⟩ γ
+    (fun y ↦ A.adjoint (A y - b)) x₀
 
 end Main
 

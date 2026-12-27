@@ -128,9 +128,11 @@ below along the iterates because the values converge along a subsequence.
 The convergence rates under a Łojasiewicz exponent [BST, Remark 3.4][BolteSabachTeboulle2014] are
 in `KLRates.lean`.
 
-Not formalized: the KL property of semi-algebraic and tame functions;
-the local convergence results [ABS, Theorems 2.10, 2.12][AttouchBolteSvaiter2013] and the inexact
-methods of [ABS, Sections 3–6][AttouchBolteSvaiter2013].
+Semialgebraic functions have the KL property (`SemialgebraicKL.lean`).
+
+Not formalized: the KL property of tame functions; the local convergence results
+[ABS, Theorems 2.10, 2.12][AttouchBolteSvaiter2013] and the inexact methods of
+[ABS, Sections 3–6][AttouchBolteSvaiter2013].
 
 optlib (`Optlib/Function/KL.lean`) defines desingularizing functions, the KL property for real
 valued `f` with optlib's limiting subdifferential, KL at noncritical points and the uniformized KL

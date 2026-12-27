@@ -316,8 +316,7 @@ theorem gaussNewton_angle (hγ : 0 ≤ γ) (hA : ∀ z, γ * ‖z‖ ≤ ‖A z�
   have h2 : ‖A.adjoint r‖ ≤ β * ‖A p‖ := by
     have e : ‖A.adjoint r‖ = ‖A.adjoint (A p)‖ := by rw [h, norm_neg]
     rw [e]
-    refine (A.adjoint.le_opNorm _).trans ?_
-    rw [LinearIsometryEquiv.norm_map]
+    refine (norm_adjoint_apply_le A _).trans ?_
     exact mul_le_mul_of_nonneg_right hβ (norm_nonneg _)
   rcases eq_or_ne β 0 with rfl | hβ0
   · simp
@@ -336,10 +335,8 @@ theorem norm_adjoint_apply_sub_adjoint_apply_le (A B : E →L[ℝ] F) (u v : F) 
     abel
   rw [e]
   refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · refine ((A - B).adjoint.le_opNorm u).trans_eq ?_
-    rw [LinearIsometryEquiv.norm_map]
-  · refine (B.adjoint.le_opNorm _).trans_eq ?_
-    rw [LinearIsometryEquiv.norm_map]
+  · exact norm_adjoint_apply_le _ u
+  · exact norm_adjoint_apply_le B _
 
 /-- **The gradient of a least-squares function is Lipschitz** on a set `s` where `‖r‖ ≤ ρ`,
 `‖J‖ ≤ β`, `r` is `Lr`-Lipschitz and `J` is `LJ`-Lipschitz (the first step of the proof of

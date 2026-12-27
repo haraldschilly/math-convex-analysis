@@ -365,4 +365,5 @@ Open Mathlib pull requests the library follows:
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`). An inner product, a `ProperSpace` instance or a changed norm in Mathlib's scope `Matrix.Norms.Frobenius` would clash with our scoped instances there; then drop ours |
 | #44928 | the Brunn–Minkowski inequality | Grünbaum's theorem, which gives `θ = 1 - 1/e` in `CuttingPlaneSchemes.lean` |
+| #44900 | the conic Carathéodory theorem | replace `exists_linearIndepOn_of_mem_finiteCone` (`LinearProgramming.lean`) |
 | #46264 | extreme subsets, the prolongation criterion for `intrinsicInterior` | replace ours in `RelativeInterior.lean` |

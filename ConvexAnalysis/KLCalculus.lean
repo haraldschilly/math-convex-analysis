@@ -682,11 +682,9 @@ private theorem HasKLExponentAtWith.comp_aux (h : HasKLExponentAtWith c g (F z) 
     calc ‖v‖ = ‖(R†) ((D†) v) - (R†) (((D - fderiv ℝ F z)†) v)‖ := by rw [← e]
       _ ≤ ‖(R†) ((D†) v)‖ + ‖(R†) (((D - fderiv ℝ F z)†) v)‖ := norm_sub_le _ _
       _ ≤ _ := by
-        have h8 : ∀ w, ‖(R†) w‖ ≤ ‖R‖ * ‖w‖ := fun w ↦ by
-          simpa using (R†).le_opNorm w
-        refine add_le_add (h8 _) ((h8 _).trans ?_)
+        refine add_le_add (norm_adjoint_apply_le R _) ((norm_adjoint_apply_le R _).trans ?_)
         gcongr
-        simpa only [LinearIsometryEquiv.norm_map] using ((D - fderiv ℝ F z)†).le_opNorm v
+        exact norm_adjoint_apply_le _ v
   have h9 : t * ‖v‖ ≤ ‖R‖ * ‖(D†) v‖ := by rw [ht]; linarith
   refine le_of_mul_le_mul_left ?_ ht0
   calc t * (c * ‖v‖) = c * (t * ‖v‖) := by ring

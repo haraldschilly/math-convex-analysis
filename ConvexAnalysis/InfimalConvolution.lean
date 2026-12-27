@@ -120,14 +120,6 @@ theorem infimalConvolution_comm (f g : E → EReal) :
   refine iInf_congr fun y ↦ ?_
   simp [add_comm]
 
-/-- If `a + b < ⊤` and `b ≠ ⊥`, then `a < ⊤`. -/
-private theorem lt_top_of_add_lt_top_left {a b : EReal} (hb : b ≠ ⊥) (h : a + b < ⊤) : a < ⊤ :=
-  lt_top_iff_ne_top.2 fun ha ↦ by simp [ha, EReal.top_add_of_ne_bot hb] at h
-
-/-- If `a + b < ⊤` and `a ≠ ⊥`, then `b < ⊤`. -/
-private theorem lt_top_of_add_lt_top_right {a b : EReal} (ha : a ≠ ⊥) (h : a + b < ⊤) : b < ⊤ :=
-  lt_top_of_add_lt_top_left ha (add_comm a b ▸ h)
-
 /-- `dom f + dom g ⊆ dom (f □ g)`, for all `f` and `g`. -/
 theorem add_subset_effectiveDomain_infimalConvolution (f g : E → EReal) :
     effectiveDomain f + effectiveDomain g ⊆ effectiveDomain (infimalConvolution f g) := by
@@ -142,7 +134,8 @@ theorem effectiveDomain_infimalConvolution (hf : ∀ x, f x ≠ ⊥) (hg : ∀ x
     effectiveDomain (infimalConvolution f g) = effectiveDomain f + effectiveDomain g := by
   refine Subset.antisymm (fun x hx ↦ ?_) (add_subset_effectiveDomain_infimalConvolution f g)
   obtain ⟨y, hy⟩ := iInf_lt_iff.1 (mem_effectiveDomain.1 hx)
-  exact ⟨y, lt_top_of_add_lt_top_left (hg _) hy, x - y, lt_top_of_add_lt_top_right (hf _) hy,
+  obtain ⟨h1, h2⟩ := (EReal.add_ne_top_iff_ne_top₂ (hf _) (hg _)).1 hy.ne
+  exact ⟨y, h1.lt_top, x - y, h2.lt_top,
     add_sub_cancel y x⟩
 
 /-- The infimal convolution of two indicators is the indicator of the Minkowski sum,
@@ -338,7 +331,8 @@ theorem fenchelConjugate_add_le_infimalConvolution_of_ne_bot (hf : ∀ x, f x �
   · exact fenchelConjugate_add_le_infimalConvolution h.1 h.2 u
   have hdom : ¬(effectiveDomain (f + g)).Nonempty := by
     rintro ⟨x, hx⟩
-    exact h ⟨⟨x, lt_top_of_add_lt_top_left (hg x) hx⟩, ⟨x, lt_top_of_add_lt_top_right (hf x) hx⟩⟩
+    obtain ⟨h1, h2⟩ := (EReal.add_ne_top_iff_ne_top₂ (hf x) (hg x)).1 hx.ne
+    exact h ⟨⟨x, h1.lt_top⟩, ⟨x, h2.lt_top⟩⟩
   rw [fenchelConjugate_eq_bot_of_not_nonempty hdom]
   exact bot_le
 

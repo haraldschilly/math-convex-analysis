@@ -689,9 +689,8 @@ theorem inexactNewton_angle {A : E →L[ℝ] F} {v : F} {p : E} {η γ β : ℝ}
   have hβ0 : 0 ≤ β := (norm_nonneg _).trans hβ
   have h1 := inner_adjoint_apply_le_of_norm_add_le h
   have h2 := mul_norm_le_of_norm_add_le hγ h
-  have h3 : ‖A.adjoint v‖ ≤ β * ‖v‖ := by
-    refine (A.adjoint.le_opNorm v).trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
-    rwa [LinearIsometryEquiv.norm_map]
+  have h3 : ‖A.adjoint v‖ ≤ β * ‖v‖ :=
+    (norm_adjoint_apply_le A v).trans (mul_le_mul_of_nonneg_right hβ (norm_nonneg _))
   have h4 : ‖A.adjoint v‖ * (γ * ‖p‖) ≤ (β * ‖v‖) * ((1 + η) * ‖v‖) :=
     mul_le_mul h3 h2 (by positivity) (by positivity)
   have h5 := mul_le_mul_of_nonneg_left h4 (by linarith : 0 ≤ 1 - η)

@@ -204,7 +204,7 @@ theorem matrix_of_elem [Finite m] [Finite n] {f : V → Matrix m n ℝ}
 can be used for vectors `x : EuclideanSpace ℝ (m × n)`, with the matrix
 `Matrix.of fun i j ↦ x (i, j)`. -/
 @[fun_prop]
-protected theorem matrix_of [Finite m] [Finite n] {f : V → m → n → ℝ}
+protected theorem matrix_of {f : V → m → n → ℝ}
     (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ Matrix.of (f v) :=
   hf
 

@@ -102,6 +102,15 @@ theorem hasGradientAt_bilinearLeastSquares (v : WithLp 2 (H × K)) :
     simp [inner_sub_left]
     ring
 
+/-- The adjoint as a continuous linear map; on real spaces it is linear and not only
+conjugate-linear. -/
+private noncomputable def adjointL {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+    [FiniteDimensional ℝ V] [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] :
+    (V →L[ℝ] W) →L[ℝ] (W →L[ℝ] V) := LinearMap.toContinuousLinearMap
+  { toFun := fun A ↦ A.adjoint
+    map_add' := fun A A' ↦ map_add _ A A'
+    map_smul' := fun c A ↦ by simp }
+
 /-- The gradient of `‖B x y - m‖² / 2` is Lipschitz on bounded sets. It is not Lipschitz on the
 whole space in general. -/
 theorem exists_lipschitzOnWith_bilinearLeastSquaresGradient {S : Set (WithLp 2 (H × K))}
@@ -113,18 +122,10 @@ theorem exists_lipschitzOnWith_bilinearLeastSquaresGradient {S : Set (WithLp 2 (
     have h2 : ContDiff ℝ 1 fun v : WithLp 2 (H × K) ↦ v.snd := (sndL 2 ℝ H K).contDiff
     have h3 : ContDiff ℝ 1 fun v : WithLp 2 (H × K) ↦ B v.fst v.snd - m :=
       ((B.contDiff.comp h1).clm_apply h2).sub contDiff_const
-    let adjH : (H →L[ℝ] E) →L[ℝ] (E →L[ℝ] H) := LinearMap.toContinuousLinearMap
-      { toFun := fun A ↦ A.adjoint
-        map_add' := fun A A' ↦ map_add _ A A'
-        map_smul' := fun c A ↦ by simp }
-    let adjK : (K →L[ℝ] E) →L[ℝ] (E →L[ℝ] K) := LinearMap.toContinuousLinearMap
-      { toFun := fun A ↦ A.adjoint
-        map_add' := fun A A' ↦ map_add _ A A'
-        map_smul' := fun c A ↦ by simp }
-    have h4 : ContDiff ℝ 1 fun v : WithLp 2 (H × K) ↦ adjH (B.flip v.snd) :=
-      adjH.contDiff.comp (B.flip.contDiff.comp h2)
-    have h5 : ContDiff ℝ 1 fun v : WithLp 2 (H × K) ↦ adjK (B v.fst) :=
-      adjK.contDiff.comp (B.contDiff.comp h1)
+    have h4 : ContDiff ℝ 1 fun v : WithLp 2 (H × K) ↦ adjointL (B.flip v.snd) :=
+      (adjointL (V := H) (W := E)).contDiff.comp (B.flip.contDiff.comp h2)
+    have h5 : ContDiff ℝ 1 fun v : WithLp 2 (H × K) ↦ adjointL (B v.fst) :=
+      (adjointL (V := K) (W := E)).contDiff.comp (B.contDiff.comp h1)
     exact (prodContinuousLinearEquiv 2 ℝ H K).symm.contDiff.comp
       ((h4.clm_apply h3).prodMk (h5.clm_apply h3))
   obtain ⟨M, hM⟩ := hc.contDiffOn.exists_lipschitzOnWith one_ne_zero (convex_closedBall 0 R)

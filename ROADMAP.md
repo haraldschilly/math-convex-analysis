@@ -5307,7 +5307,8 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   with a run under a rank constraint; `fun_prop` for the number of nonzero entries and for `Matrix.of`; the rules for functions with values
   in `EReal` without finite dimension; existence and boundedness of projected gradient iterates; the counterexample with both block moduli `1`; earlier
   work on hard thresholding (Beck and Eldar, Vu and Raich); the place of the remark of [BST] in `FINDINGS.md`.
-- [ ] a docking pass and the paper, as the order of the plan asks for it.
+- [x] the docking pass (seventh run, see Reviews).
+- [ ] the paper, as the order of the plan asks for it.
 
 **Open after the packages of M27**: general o-minimal structures and definable functions (PaperLib has their KL property); the
 exponential function; numbers for the exponents of semialgebraic functions; PALM with more than two blocks; the inexact and
@@ -6631,3 +6632,45 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `hasGradientAt_norm_sq_add_inner` moved to `ADMM.lean`, where it also serves the penalty term. Not done: 3.18 without
   lower semicontinuity, and the directional derivative of convex functions apart from Clarke's. The library now has 178521
   lines. All checks of the run were repeated and pass; the vacuity scan covers the nine changed modules.
+- 2026-12-27, seventh run of the `mathlib-sync` skill, on M27 (the files written or changed since `bd39a42`): Mathlib
+  stays at `affbfc3`. Master was 35 commits ahead, with nothing that we use or track. All twelve tracked PRs are open;
+  #44900 (conic Carathéodory) is new in the table of `DESIGN.md`. **Mathlib**: of the new theorems whose statements use only
+  Mathlib's notions, 18 general ones were tried with `exact?`: 17 were not found, and the search for the closedness of the
+  matrices of rank at most `r` stopped at the heartbeat limit. Private lemmas and steps replaced by Mathlib's:
+  `EReal.add_ne_top_iff_ne_top₂` (finite terms of a finite sum; also in `InfimalConvolution.lean`),
+  `ContinuousLinearMap.orthogonal_range` with `Submodule.sub_starProjection_mem_orthogonal` (the normal equation in
+  `SparseLeastSquares.lean`).
+  **Proved once** instead of several times:
+  - `‖T† v‖ ≤ ‖T‖ ‖v‖` is the new `norm_adjoint_apply_le` (`Gradient.lean`), used in five other files.
+  - Strong convexity at a midpoint for `h (A x) + P x` is the new `StrongConvexOn.mul_norm_sub_sq_le_of_midpoint`
+    (`PolyhedralFunction.lean`), behind the existence of minimizers and the growth in `KLPolyhedral.lean`.
+  - `exists_projectedGradient_seq` moved from `SemialgebraicDescent.lean` to `PALM.lean`;
+    `exists_iterativeHardThresholding_seq` follows from it.
+  - Proximal points of a multiple of an indicator go through `const_mul_convexIndicator` and
+    `isProxAt_convexIndicator_iff`; the gradient of `h ∘ A` through `hasGradientAt_comp_of_hasFDerivAt`; the adjoint as a
+    continuous linear map is built once in `BilinearLeastSquares.lean`.
+
+  A docstring of `KurdykaLojasiewicz.lean` still called semialgebraic functions open; corrected. The scan for identical
+  statements found two pairs, both intended. A script compared the statements of all public declarations before and after:
+  none disappeared, the two named above are new, and only two changed: `IsSemialgebraicFun.matrix_elem` and
+  `IsSemialgebraicFun.matrix_of` lose finiteness assumptions that Batteries' linter reported as unused. 190404 → 190378 lines. Left, because the
+  statements differ: the recursions of `KLRates.lean` (a real exponent and nonnegative sequences) and those of
+  `NonEuclideanGradient.lean`, `LineSearchRates.lean` and their neighbours (other constants, or no condition on the sign);
+  the geometric ones already use Mathlib's `le_geom`. Also `StrongConvexOn.mul_norm_sub_sq_le_sub_of_isMinOn` (growth at a
+  minimizer) and `exists_rightInverse_of_surjective` (Hilbert spaces, infinite-dimensional target). The closedness of the matrices of
+  bounded rank and of the sparse vectors is proved once each.
+  The text comparison with the reference texts found in the changed files only titles, marked quotations and common
+  technical phrases.
+  **Polyhedral sets, for M20.** What is where: finitely generated cones (Carathéodory, closedness, Farkas) in
+  `LinearProgramming.lean`; the nonhomogeneous Farkas lemma and the normal cone of a polyhedron in `PolyhedralDuality.lean`;
+  extreme points, for algebraic functionals, in `PolyhedronVertices.lean`; `conv V + cone U` as `genPolyhedron` in
+  `ConcaveSuccessiveApproximation.lean`; `bendersPolyhedron` in `Decomposition.lean`; the projection onto a polyhedron in
+  `DualProximalGradientExamples.lean`; the error bound in `HoffmanBound.lean`; `IsPolyhedralFun` in `PolyhedralFunction.lean`.
+  Mathlib has `IsPolytope` (convex hulls of finite sets) and the cones `PointedCone.FG` and `PointedCone.DualFG`, but no
+  predicate for polyhedral sets and no Minkowski–Weyl theorem. Recommended is the solution set of finitely many inequalities
+  `c j x ≤ d j` with **continuous** functionals, indexed by `Fin n`, with a constructor for finite index types: such sets are
+  closed in every dimension, and the definition matches `IsPolyhedralFun`. The survey for M20 came to the same definition
+  (`research/m20/survey.md`, Section 5). The first lemmas are closedness and convexity, which are proved inline in
+  `DualProximalGradientExamples.lean` and `HoffmanBound.lean`; the lemmas for algebraic functionals apply by coercion.
+  Checks after the changes: build with `--wfail`, sources, axioms, `NonVacuity.lean`, examples, website and the docstring
+  and unused-argument linters pass; the vacuity scan of the 16 changed modules has no hit.

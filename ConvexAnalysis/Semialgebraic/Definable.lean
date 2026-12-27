@@ -389,7 +389,7 @@ theorem vecCons {n : ℕ} {f : V → W} {g : V → Fin n → W} (hf : IsSemialge
   isSemialgebraicFun_pi fun i ↦ i.cases hf fun j ↦ (isSemialgebraicFun_apply j).comp hg
 
 /-- The entries of a semialgebraic matrix function are semialgebraic. -/
-theorem matrix_elem {m n : Type*} [Finite m] [Finite n] {f : V → Matrix m n ℝ}
+theorem matrix_elem {m n : Type*} {f : V → Matrix m n ℝ}
     (hf : IsSemialgebraicFun f) (i : m) (j : n) : IsSemialgebraicFun fun v ↦ f v i j :=
   hf.linearMap_comp (Matrix.entryLinearMap ℝ ℝ i j)
 

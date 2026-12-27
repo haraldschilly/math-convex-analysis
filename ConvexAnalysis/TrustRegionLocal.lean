@@ -1137,10 +1137,6 @@ section LevenbergMarquardt
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F]
   [CompleteSpace E] {r : E → F} {J : E → E →L[ℝ] F} {xs : E} {ρ L : ℝ}
 
-/-- `‖T† v‖ ≤ ‖T‖ ‖v‖`. -/
-private theorem norm_adjoint_apply_le (T : E →L[ℝ] F) (v : F) : ‖T.adjoint v‖ ≤ ‖T‖ * ‖v‖ :=
-  (T.adjoint.le_opNorm v).trans_eq (by rw [LinearIsometryEquiv.norm_map])
-
 /-- `γ² ‖z‖² ≤ ⟪T† T z, z⟫` if `γ ‖z‖ ≤ ‖T z‖` and `γ ≥ 0`. -/
 private theorem mul_norm_sq_le_inner_adjoint_comp_self {T : E →L[ℝ] F} {γ : ℝ} (hγ : 0 ≤ γ)
     (hT : ∀ z, γ * ‖z‖ ≤ ‖T z‖) (z : E) : γ ^ 2 * ‖z‖ ^ 2 ≤ ⟪(T.adjoint ∘L T) z, z⟫_ℝ := by

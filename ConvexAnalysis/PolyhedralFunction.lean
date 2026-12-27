@@ -40,6 +40,9 @@ exponent `1 / 2` of these functions is in `KLPolyhedral.lean`.
   of the nonnegative orthant.
 * `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_comp_add`: **existence of minimizers** of
   `h (A x) + P x` for strongly convex `h`, if the function is bounded below.
+* `ConvexAnalysis.StrongConvexOn.mul_norm_sub_sq_le_of_midpoint`: strong convexity of `h` at a
+  midpoint for the values of `h (A x) + P x`, behind the existence theorem and the growth in
+  `KLPolyhedral.lean`.
 
 ## Implementation notes
 
@@ -165,16 +168,10 @@ theorem add (hP : IsPolyhedralFun P) (hQ : IsPolyhedralFun Q) :
   obtain ⟨m', n', a', b', c', d', h'⟩ := hQ
   refine .of_finite (fun i : Fin (m + 1) × Fin (m' + 1) ↦ a i.1 + a' i.2) (fun i ↦ b i.1 + b' i.2)
     (Sum.elim c c') (Sum.elim d d') fun x t ↦ ⟨fun hx ↦ ?_, fun ⟨h1, h2⟩ ↦ ?_⟩
-  · have hP' : P x < ⊤ := by
-      by_contra h0
-      rw [not_lt_top_iff.1 h0, EReal.top_add_of_ne_bot (hQb x).ne'] at hx
-      exact absurd hx (by simp)
-    have hQ' : Q x < ⊤ := by
-      by_contra h0
-      rw [not_lt_top_iff.1 h0, EReal.add_top_of_ne_bot (hPb x).ne'] at hx
-      exact absurd hx (by simp)
-    obtain ⟨p, hp⟩ : ∃ p : ℝ, P x = p := ⟨_, (EReal.coe_toReal hP'.ne (hPb x).ne').symm⟩
-    obtain ⟨q, hq⟩ : ∃ q : ℝ, Q x = q := ⟨_, (EReal.coe_toReal hQ'.ne (hQb x).ne').symm⟩
+  · obtain ⟨hP', hQ'⟩ := (EReal.add_ne_top_iff_ne_top₂ (hPb x).ne' (hQb x).ne').1
+      (hx.trans_lt (EReal.coe_lt_top t)).ne
+    obtain ⟨p, hp⟩ : ∃ p : ℝ, P x = p := ⟨_, (EReal.coe_toReal hP' (hPb x).ne').symm⟩
+    obtain ⟨q, hq⟩ : ∃ q : ℝ, Q x = q := ⟨_, (EReal.coe_toReal hQ' (hQb x).ne').symm⟩
     rw [hp, hq, ← EReal.coe_add, EReal.coe_le_coe_iff] at hx
     have h1 := (h x p).1 hp.le
     have h2 := (h' x q).1 hq.le
@@ -362,6 +359,23 @@ theorem IsPolyhedralFun.nonempty_subdifferential [CompleteSpace H] (hP : IsPolyh
   rw [EReal.coe_lt_coe_iff] at ht'
   linarith [((hab y t).1 ht.le).1 i]
 
+/-- **Strong convexity at a midpoint** for `h (A x) + P x`: if `h` is `μ`-strongly convex on `U`,
+`P` is convex, `P x ≤ p`, `P y ≤ q`, and `s` is a lower bound of the values at `(x + y) / 2`, then
+`μ / 4 ‖A x - A y‖² ≤ (h (A x) + p - s) + (h (A y) + q - s)`. -/
+theorem StrongConvexOn.mul_norm_sub_sq_le_of_midpoint {H K : Type*} [AddCommGroup H] [Module ℝ H]
+    [NormedAddCommGroup K] [NormedSpace ℝ K] {U : Set K} {h : K → ℝ} {μ : ℝ}
+    (hh : StrongConvexOn U μ h) {P : H → EReal} (hP : ConvexFun P) (A : H →ₗ[ℝ] K) {x y : H}
+    (hx : A x ∈ U) (hy : A y ∈ U) {p q s : ℝ} (hp : P x ≤ p) (hq : P y ≤ q)
+    (hs : ∀ r : ℝ, P ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y) ≤ r →
+      s ≤ h (A ((1 / 2 : ℝ) • x + (1 / 2 : ℝ) • y)) + r) :
+    μ / 4 * ‖A x - A y‖ ^ 2 ≤ (h (A x) + p - s) + (h (A y) + q - s) := by
+  have h0 : (0 : ℝ) ≤ 1 / 2 := by norm_num
+  have h1 := hh.2 hx hy h0 h0 (by norm_num)
+  have h2 := hs _ (hP.apply_smul_add_smul_le hp hq h0 h0 (by norm_num))
+  rw [map_add, map_smul, map_smul] at h2
+  simp only [smul_eq_mul] at h1
+  linarith
+
 /-- **Existence of minimizers for `h (A x) + P x`** with a strongly convex real `h` and a polyhedral
 `P`: if the function is bounded below and somewhere finite, it has a minimizer, although it need not
 be coercive. The values `A x` have to lie in a finite-dimensional space, `H` may be any normed
@@ -394,16 +408,9 @@ theorem IsPolyhedralFun.exists_isMinOn_comp_add {H : Type*} [NormedAddCommGroup 
   have ht' : Tendsto (fun k ↦ h (A (x k)) + p k) atTop (𝓝 s) := hts.congr ht
   -- strong convexity at midpoints
   have hmid : ∀ j k, μ / 4 * ‖A (x j) - A (x k)‖ ^ 2 ≤
-      (h (A (x j)) + p j - s) + (h (A (x k)) + p k - s) := fun j k ↦ by
-    have h1 := hh.2 (mem_univ (A (x j))) (mem_univ (A (x k))) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have h2 := hPc.apply_smul_add_smul_le (hp j) (hp k) (by norm_num : (0 : ℝ) ≤ 1 / 2)
-      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-    have h3 : s ≤ h (A ((1 / 2 : ℝ) • x j + (1 / 2 : ℝ) • x k)) +
-        (1 / 2 * p j + 1 / 2 * p k) := csInf_le hVb ⟨_, _, h2, rfl⟩
-    rw [map_add, map_smul, map_smul] at h3
-    simp only [smul_eq_mul] at h1
-    linarith
+      (h (A (x j)) + p j - s) + (h (A (x k)) + p k - s) := fun j k ↦
+    StrongConvexOn.mul_norm_sub_sq_le_of_midpoint hh hPc (A : H →ₗ[ℝ] K) (mem_univ _) (mem_univ _)
+      (hp j) (hp k) fun r hr ↦ csInf_le hVb ⟨_, r, hr, rfl⟩
   have hcau : CauchySeq fun k ↦ A (x k) := by
     refine Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_
     have h4 : 0 < μ / 4 * ε ^ 2 / 2 := by positivity

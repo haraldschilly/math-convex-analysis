@@ -188,15 +188,9 @@ private theorem isProxAt_convexIndicator_of_projectedGradient {C : Set H} (hγ�
     (hγ : ∀ k, γ₀ ≤ γ k) (hx : ∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C,
       ‖x (k + 1) - (x k - γ k • f' (x k))‖ ≤ ‖y - (x k - γ k • f' (x k))‖) (k : ℕ) :
     IsProxAt (fun y ↦ (γ k : EReal) * convexIndicator C y) (x (k + 1))
-      (x k - γ k • f' (x k)) := fun y ↦ by
-  by_cases hy : y ∈ C
-  · simp only [convexIndicator_of_mem hy, convexIndicator_of_mem (hx k).1, mul_zero, zero_add]
-    have := (hx k).2 y hy
-    exact EReal.coe_le_coe_iff.2 (by gcongr)
-  · beta_reduce
-    rw [convexIndicator_of_notMem hy, EReal.coe_mul_top_of_pos (hγ₀.trans_le (hγ k)),
-      EReal.top_add_coe]
-    exact le_top
+      (x k - γ k • f' (x k)) := by
+  rw [const_mul_convexIndicator (hγ₀.trans_le (hγ k))]
+  exact (isProxAt_convexIndicator_iff ⟨_, (hx k).1⟩).2 (hx k)
 
 /-- The iterates of the projected gradient method are bounded if `f` has bounded sublevel sets in
 `C`. The set `C` need not be closed, convex or semialgebraic. -/
@@ -244,20 +238,6 @@ theorem projectedGradient_exists_tendsto_of_isSemialgebraic (hf : IsSemialgebrai
   filter_upwards [eventually_ge_atTop 1] with k hk
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
   simp [convexIndicator_of_mem hw, convexIndicator_of_mem (hx j).1]
-
-/-- **Existence of projected gradient iterates** on a nonempty closed set, convex or not, from every
-start, for all steps and any `f'`. -/
-theorem exists_projectedGradient_seq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [ProperSpace E] {C : Set E} (hCc : IsClosed C) (hC : C.Nonempty) (γ : ℕ → ℝ) (f' : E → E)
-    (x₀ : E) : ∃ x : ℕ → E, x 0 = x₀ ∧ ∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C,
-      ‖x (k + 1) - (x k - γ k • f' (x k))‖ ≤ ‖y - (x k - γ k • f' (x k))‖ := by
-  have h (v : E) : ∃ z ∈ C, ∀ y ∈ C, ‖z - v‖ ≤ ‖y - v‖ := by
-    obtain ⟨z, hz, h⟩ := hCc.exists_infDist_eq_dist hC v
-    refine ⟨z, hz, fun y hy ↦ ?_⟩
-    rw [← dist_eq_norm, ← dist_eq_norm, dist_comm z, dist_comm y, ← h]
-    exact Metric.infDist_le_dist_of_mem hy
-  choose P hP hP' using h
-  exact ⟨fun k ↦ Nat.rec x₀ (fun k y ↦ P (y - γ k • f' y)) k, rfl, fun k ↦ ⟨hP _, hP' _⟩⟩
 
 end ProxGrad
 

@@ -67,6 +67,8 @@ convergence theorem of Attouch, Bolte and Svaiter
   [BST, Proposition 3.1][BolteSabachTeboulle2014]),
   `ConvexAnalysis.proxGrad_tendsto_of_hasKLPropertyAt` and `ConvexAnalysis.exists_proxGrad_seq`.
   A limit is a fixed point of the method: `ConvexAnalysis.proxGrad_exists_isProxAt_of_tendsto`.
+  Projected gradient iterates exist on every nonempty closed set:
+  `ConvexAnalysis.exists_projectedGradient_seq`.
 
 ## Implementation notes
 
@@ -1173,6 +1175,20 @@ theorem exists_proxGrad_seq [ProperSpace H] (hg : LowerSemicontinuous g)
   choose P hP using fun k (u : H) ↦ LowerSemicontinuous.exists_isProxAt_const_mul hg hgdom hga
     (hγ k) (hγb k) u
   exact ⟨fun k ↦ Nat.rec x₀ (fun k y ↦ P k (y - γ k • f' y)) k, rfl, fun k ↦ hP _ _⟩
+
+/-- **Existence of projected gradient iterates** on a nonempty closed set, convex or not, from every
+start, for all steps and any `f'`. -/
+theorem exists_projectedGradient_seq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [ProperSpace E] {C : Set E} (hCc : IsClosed C) (hC : C.Nonempty) (γ : ℕ → ℝ) (f' : E → E)
+    (x₀ : E) : ∃ x : ℕ → E, x 0 = x₀ ∧ ∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C,
+      ‖x (k + 1) - (x k - γ k • f' (x k))‖ ≤ ‖y - (x k - γ k • f' (x k))‖ := by
+  have h (v : E) : ∃ z ∈ C, ∀ y ∈ C, ‖z - v‖ ≤ ‖y - v‖ := by
+    obtain ⟨z, hz, h⟩ := hCc.exists_infDist_eq_dist hC v
+    refine ⟨z, hz, fun y hy ↦ ?_⟩
+    rw [← dist_eq_norm, ← dist_eq_norm, dist_comm z, dist_comm y, ← h]
+    exact Metric.infDist_le_dist_of_mem hy
+  choose P hP hP' using h
+  exact ⟨fun k ↦ Nat.rec x₀ (fun k y ↦ P (y - γ k • f' y)) k, rfl, fun k ↦ ⟨hP _, hP' _⟩⟩
 
 end ProxGrad
 
