@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
+public import ConvexAnalysis.ExactPenalization
 public import ConvexAnalysis.LinearProgramming
 public import ConvexAnalysis.PolyhedralDuality
 
@@ -21,6 +22,8 @@ Kurdyka–Łojasiewicz exponents (`KLPolyhedral.lean`) and linear convergence wi
 * `ConvexAnalysis.exists_infDist_le_sum`: **Hoffman's error bound** for `ℓ i y ≤ b i`, `m j y = d j`
   with linear functionals on a real seminormed space;
   `ConvexAnalysis.exists_infDist_le_sum_inner` for vectors `⟪a i, ·⟫` in an inner product space.
+* `ConvexAnalysis.exists_isMinOn_add_mul_sum_of_linear`: the violation of linear constraints is an
+  **exact penalty** for every Lipschitz objective.
 * `ConvexAnalysis.exists_hoffman`, `ConvexAnalysis.exists_hoffman_of_eq`: the same with a solution
   `y`, `‖x - y‖ ≤ c r`, if every condition is violated by at most `r` at `x`.
 * `ConvexAnalysis.exists_sum_abs_le_mul_norm_sum_smul`: one constant that bounds the coefficients of
@@ -61,7 +64,7 @@ Hoffman bound, error bound, linear inequalities, polyhedron
 @[expose] public section
 
 open Set Metric
-open scoped InnerProductSpace
+open scoped InnerProductSpace NNReal
 
 namespace ConvexAnalysis
 
@@ -265,6 +268,24 @@ theorem exists_infDist_le_sum [Fintype ι] [Fintype κ] (ℓ : ι → E →ₗ[�
     (fun j ↦ by linarith [Finset.single_le_sum h2 (Finset.mem_univ j)])
   have hmem : y ∈ {y | (∀ i, ℓ i y ≤ b i) ∧ ∀ j, m j y = d j} := ⟨hy, hy'⟩
   exact (infDist_le_dist_of_mem hmem).trans (by rwa [dist_eq_norm])
+
+/-- **Exact penalization of linear constraints**, from Hoffman's error bound: there is `c > 0`,
+which depends only on the functionals `ℓ i`, `m j`, such that for all right sides `b`, `d` and every
+`f` that is Lipschitz with constant `K ≤ k`, a minimizer `x` of `f` over the set
+`S = {y | ℓ i y ≤ b i, m j y = d j}` minimizes
+`f y + k c (∑ i, max (ℓ i y - b i) 0 + ∑ j, |m j y - d j|)` over the whole space. Neither convexity
+of `f` nor a constraint qualification is needed. -/
+theorem exists_isMinOn_add_mul_sum_of_linear [Fintype ι] [Fintype κ] (ℓ : ι → E →ₗ[ℝ] ℝ)
+    (m : κ → E →ₗ[ℝ] ℝ) :
+    ∃ c > 0, ∀ (b : ι → ℝ) (d : κ → ℝ) {f : E → ℝ} {K : ℝ≥0} {k : ℝ} {x : E}, LipschitzWith K f →
+      K ≤ k → x ∈ {y | (∀ i, ℓ i y ≤ b i) ∧ ∀ j, m j y = d j} →
+        IsMinOn f {y | (∀ i, ℓ i y ≤ b i) ∧ ∀ j, m j y = d j} x →
+          IsMinOn (fun y ↦ f y + k * c * (∑ i, max (ℓ i y - b i) 0 + ∑ j, |m j y - d j|))
+            univ x := by
+  obtain ⟨c, hc, h⟩ := exists_infDist_le_sum ℓ m
+  refine ⟨c, hc, fun b d f K k x hf hk hx hmin ↦ IsMinOn.add_mul_of_infDist_le hmin
+    hf.lipschitzOnWith (subset_univ _) hx (fun y _ ↦ h b d ⟨x, hx⟩ y) ?_ hk⟩
+  simp [hx.1, hx.2]
 
 end Hoffman
 

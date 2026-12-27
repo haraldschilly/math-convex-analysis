@@ -323,6 +323,11 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   derivatives, [BauschkeBorweinCombettes2001, Theorem 5.6]), and is a theorem, not the definition. `IsLegendre` is
   self-dual under conjugation in finite dimension only: the local boundedness of `(∂f)⁻¹` that Bauschke, Borwein and
   Combettes add in reflexive spaces is not a part of it, and there is a counterexample on `ℓ²` in `LegendreExamples.lean`.
+- Clarke's cones of a set: `clarkeTangentCone C x` is defined by neighborhoods, in any topological vector space, and contains
+  `x ∈ closure C` as a condition, so that it lies in Mathlib's `posTangentConeAt C x` at every point; the forms by the distance
+  function and by sequences are theorems. `clarkeNormalConeDual C x` (in the dual) and `clarkeNormalCone C x` (vectors of an inner
+  product space) are its polars with the condition `x ∈ C`, as for `normalCone`. `ClarkeRegularSetAt C x` is regularity of the set,
+  `ClarkeRegularAt f x` that of a function. The contingent cone is always Mathlib's.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`

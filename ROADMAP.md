@@ -5496,8 +5496,20 @@ instead of the max rule over infinite families, and works in Banach spaces. Tang
 polarity in the dual, Jacobians by limits of derivatives in finite dimension. Briefs in `research/m26/`; one package after another, two
 reviews for each.
 
-- [ ] A. Tangent and normal cones of sets: definition by neighborhoods, by the distance function and by sequences; convex sets; exact
-  penalization ([Clarke, 2.4.2–2.4.5]).
+- [x] A. Tangent and normal cones of sets ([Clarke, 2.4.2–2.4.6]). `ClarkeTangentCone.lean`: the cone by neighborhoods in topological vector
+  spaces, with `x ∈ closure C` in the definition; closed, convex, inside Mathlib's `posTangentConeAt`, local, the same for the closure;
+  products and linear isomorphisms; in normed spaces the equivalent forms by `clarkeDeriv (infDist · C) x v ≤ 0` (Clarke's definition), by
+  sequences ([Clarke, Theorem 2.4.5]) and with `ε` and `δ`; `ClarkeRegularSetAt`, convex sets are regular, the union of the axes is not.
+  `ClarkeNormalCone.lean`: the cone in the dual and in Hilbert spaces, with `x ∈ C` in the definition; the weak-* closure of
+  `⋃ c ≥ 0, c ∂_C d x` ([Clarke, Proposition 2.4.2]), in Hilbert spaces the norm closure; the tangent cone as its polar; `normalCone` for
+  convex sets; products; stationarity `0 ∈ ∂_C f x + N_C x` for any set, and the smooth form with a derivative within `C`.
+  `ExactPenalization.lean`: [Clarke, Proposition 2.4.3] in pseudometric spaces, also for local minimizers and for residuals with an error
+  bound; with Hoffman's bound this gives an exact `ℓ¹` penalty for linear constraints (`exists_isMinOn_add_mul_sum_of_linear` in
+  `HoffmanBound.lean`). *Left out:* sublevel sets, epigraphs, hypertangents, intersections and gradients of the distance function outside
+  `C` (package D); limiting normals and the lower limit of contingent cones ([RW, Theorem 6.26], M24); products of more than two sets.
+  *Mathlib:* only the contingent cone; no open pull request on Clarke's cones or on exact penalties. *Other projects:* PaperLib and
+  OptimizationDynamics have both cones, convex sets and the stationarity condition; their statements were read, nothing was adapted
+  (details in the module docstrings). No error was found in these passages of the book.
 - [ ] B. The Lagrange multiplier rule for Lipschitz data ([Clarke, Theorems 6.1.1, 6.1.3]), Fritz John conditions ([Beck, Theorem 3.77]),
   normal multipliers under Slater and Mangasarian–Fromovitz.
 - [ ] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),

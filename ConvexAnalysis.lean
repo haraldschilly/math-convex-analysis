@@ -250,3 +250,6 @@ import ConvexAnalysis.SingularValueFunctionExamples
 import ConvexAnalysis.Closedness
 import ConvexAnalysis.ClosednessFunctions
 import ConvexAnalysis.ExistenceMinimizers
+import ConvexAnalysis.ExactPenalization
+import ConvexAnalysis.ClarkeTangentCone
+import ConvexAnalysis.ClarkeNormalCone

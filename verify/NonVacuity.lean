@@ -122,7 +122,11 @@ on `ℝ²` for `(u + v², v) = 0` from `(0, 1/50)` with `B₀ = [[1, 1/20], [1/2
 (`clarkeSubdifferential_add_eq_of_clarkeRegularAt`, `zero_mem_clarkeSubdifferential_of_isLocalMin`,
 `exists_mem_clarkeSubdifferentialDual_eq`, `exists_mem_openSegment_le_clarkeDeriv`,
 `clarkeSubdifferential_eq_convexHull_gradientLimits`, `clarkeRegularAt_iSup`,
-`ClarkeRegularAt.add`), `ClusterPoints` (`isConnected_setOf_mapClusterPt`, with the PALM
+`ClarkeRegularAt.add`), `ExactPenalization`, `ClarkeTangentCone`, `ClarkeNormalCone`
+(`isMinOn_add_mul_infDist_iff` for `-3 y` on `(-∞, 1]`, `exists_isMinOn_add_mul_sum_of_linear` for
+`-|y|` on `[-1, 1]`, `IsLocalMinOn.exists_mem_clarkeSubdifferential_neg_mem_clarkeNormalCone` for
+`|p₁| + p₂` on the complement of the open unit disc; a set that is not regular is in the library,
+`not_clarkeRegularSetAt_axes`), `ClusterPoints` (`isConnected_setOf_mapClusterPt`, with the PALM
 iterates), `Cocoercive` (`gradientDescent_norm_sub_le_of_strongConvexOn`,
 `ConvexOn.isAveraged_proxGradStep`, `forwardBackward_norm_sub_le_of_strongConvexOn`,
 `convexOn_div_two_mul_norm_sq_sub_iff`, `norm_sq_le_two_mul_mul_sub_of_isMinOn`),
@@ -1895,6 +1899,73 @@ example (x : ℝ) := clarkeRegularAt_iSup (x := x) (F := ![fun y ↦ y, fun y �
 example (x : ℝ) := ClarkeRegularAt.add (f := fun x : ℝ ↦ ‖x‖) (g := fun x ↦ ‖x‖) univ_mem
   norm_lipschitzOnWith univ_mem norm_lipschitzOnWith (norm_clarkeRegularAt x)
   (norm_clarkeRegularAt x)
+
+/-! ### `ExactPenalization`, `ClarkeTangentCone`, `ClarkeNormalCone` -/
+
+section ExactPenalization
+
+/-- **Exact penalization** (`isMinOn_add_mul_infDist_iff`): the minimizers of `-3 y` over
+`y ≤ 1`, that is `y = 1`, are those of `-3 y + 4 dist (y, (-∞, 1])` over `ℝ`. -/
+example (y : ℝ) :
+    IsMinOn (fun y : ℝ ↦ -3 * y + 4 * Metric.infDist y (Iic 1)) univ y ↔ y = 1 := by
+  have hf : LipschitzOnWith 3 (fun y : ℝ ↦ -3 * y) univ :=
+    LipschitzOnWith.of_dist_le_mul fun a _ b _ ↦ by
+      rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul]
+      norm_num
+  rw [isMinOn_add_mul_infDist_iff hf (subset_univ _) ⟨1, self_mem_Iic⟩ isClosed_Iic
+    (by norm_num) (mem_univ y)]
+  constructor
+  · rintro ⟨hy, h⟩
+    have h1 : -3 * y ≤ -3 * 1 := h self_mem_Iic
+    exact le_antisymm hy (by linarith)
+  · rintro rfl
+    exact ⟨self_mem_Iic, fun z (hz : z ≤ 1) ↦ show -3 * (1 : ℝ) ≤ -3 * z by linarith⟩
+
+/-- **Exact penalization of linear constraints** (`exists_isMinOn_add_mul_sum_of_linear`) for the
+nonconvex function `-|y|` on `[-1, 1]`, with its minimizer `1`. -/
+example : ∃ c > 0, IsMinOn (fun y : ℝ ↦ -|y| + 1 * c *
+    (∑ i : Fin 2, max ((![LinearMap.id, -LinearMap.id] : Fin 2 → ℝ →ₗ[ℝ] ℝ) i y - 1) 0 +
+      ∑ j : Empty, |(j.elim : ℝ →ₗ[ℝ] ℝ) y - j.elim|)) univ 1 := by
+  obtain ⟨c, hc, h⟩ := exists_isMinOn_add_mul_sum_of_linear
+    (![LinearMap.id, -LinearMap.id] : Fin 2 → ℝ →ₗ[ℝ] ℝ) fun j : Empty ↦ j.elim
+  refine ⟨c, hc, h (fun _ ↦ 1) (fun j ↦ j.elim) (f := fun y ↦ -|y|) (K := 1) ?_ (by simp)
+    ⟨fun i ↦ ?_, fun j ↦ j.elim⟩ fun y hy ↦ ?_⟩
+  · exact LipschitzWith.neg lipschitzWith_one_norm
+  · fin_cases i <;> norm_num
+  · have h0 := hy.1 0
+    have h1 := hy.1 1
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, LinearMap.id_apply,
+      LinearMap.neg_apply] at h0 h1
+    simpa using abs_le.2 ⟨by linarith, h0⟩
+
+/-- **Stationarity over a nonconvex set**: `|p₁| + p₂` on the complement of the open unit disc in
+the plane has the local minimizer `(0, 1)`, a point where the function is not differentiable. -/
+example : ∃ u ∈ clarkeSubdifferential (fun p : EuclideanSpace ℝ (Fin 2) ↦ |p 0| + p 1) !₂[0, 1],
+    -u ∈ clarkeNormalCone {p : EuclideanSpace ℝ (Fin 2) | 1 ≤ ‖p‖} !₂[0, 1] := by
+  have hle : ∀ (i : Fin 2) (p q : EuclideanSpace ℝ (Fin 2)), |p i - q i| ≤ dist p q :=
+    fun i p q ↦ by simpa [dist_eq_norm] using PiLp.norm_apply_le (p - q) i
+  refine IsLocalMinOn.exists_mem_clarkeSubdifferential_neg_mem_clarkeNormalCone (K := 2) ?_
+    univ_mem (LipschitzOnWith.of_dist_le_mul fun p _ q _ ↦ ?_)
+    (by simp [EuclideanSpace.norm_eq])
+  · have hc : Continuous fun p : EuclideanSpace ℝ (Fin 2) ↦ p 1 := by fun_prop
+    filter_upwards [self_mem_nhdsWithin,
+      mem_nhdsWithin_of_mem_nhds (hc.continuousAt.eventually_const_lt
+        (show (0 : ℝ) < (!₂[0, 1] : EuclideanSpace ℝ (Fin 2)) 1 by simp))] with p hp hp1
+    have h1 : 1 ≤ p 0 ^ 2 + p 1 ^ 2 := by
+      have h2 := EuclideanSpace.real_norm_sq_eq p
+      rw [Fin.sum_univ_two] at h2
+      rw [← h2]
+      exact one_le_pow₀ hp
+    have h3 : 1 ≤ |p 0| + p 1 := by nlinarith [abs_nonneg (p 0), sq_abs (p 0)]
+    simpa using h3
+  · have h0 := hle 0 p q
+    have h1 := hle 1 p q
+    have h2 := abs_abs_sub_abs_le_abs_sub (p 0) (q 0)
+    rw [Real.dist_eq, show |p 0| + p 1 - (|q 0| + q 1) = |p 0| - |q 0| + (p 1 - q 1) by ring]
+    push_cast
+    linarith [abs_add_le (|p 0| - |q 0|) (p 1 - q 1)]
+
+end ExactPenalization
 
 /-! ### `Cocoercive` -/
 
