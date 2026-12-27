@@ -1,0 +1,36 @@
+FIRST RULE: only the shell commands listed at the end are allowed, one per call, no python, no cd, no `;` or `&&`. Any other
+command ends the run without a result. Prefer your file viewing and search tools to shell commands.
+
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M20-C: commits c87bb22 and c91bee7 (`git show --stat c91bee7`, `git diff 09de78b c91bee7`): polyhedral
+functions (images, conjugates, local structure, dual qualification), the value function of a linear program, strict
+complementarity. New files: ConvexAnalysis/PolyhedralImage.lean, PolyhedralConjugate.lean, PolyhedralDualQualification.lean,
+LinearProgramValue.lean, StrictComplementarity.lean. Changed: PolyhedralSet.lean, Decomposition.lean,
+Examples/LinearProgram.lean, verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item M20-C), CONTENTS.md and others. The brief
+is research/m20/package-C.md, the background research/m20/survey.md (a survey, not a source). The conventions are in AGENTS.md,
+DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Images, partial minimization, infimal convolution of polyhedral functions: values top and bottom, attainment, where finite
+   dimension is assumed and whether it is needed.
+2. Conjugates, support functions, generator form, polars, the formula for the subdifferential and the directional derivative:
+   empty index sets, empty active sets, sign conventions, against Rockafellar, Theorems 19.2, 23.10.
+3. Dual qualification: which term must be lower semicontinuous, proper, polyhedral; the asymmetry of the versions _left and
+   _right (algebraic against topological relative interior); against Rockafellar, Corollaries 20.1.1, 31.2.1.
+4. The value function of a linear program: the equivalence with dual feasibility, subgradients as dual solutions, sensitivity
+   in a direction, infeasible and unbounded programs, the minimal hypotheses; easy to use?
+5. Strict complementarity (Goldman-Tucker) and the homogeneous version: statement complete, proof sound, empty index types.
+6. API and names, duplication with the library or Mathlib; what packages D and E in research/m20/ will need.
+7. Documentation: FINDINGS entry, claims beyond what is proved, novelty, sources, ROADMAP, CONTENTS and DESIGN text; is the
+   example readable for a newcomer? Mark as "unverified" what needs the books.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
