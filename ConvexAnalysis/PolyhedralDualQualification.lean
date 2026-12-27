@@ -75,6 +75,15 @@ properness is assumed; for a constant `⊤` both sides of the claims are `⊤`.
 infimal convolutions see
 `ConvexAnalysis.infimalConvolution_eq_fenchelConjugate_add_of_zero_mem_strongRelativeInterior`.
 
+*Two polyhedral functions in infinite dimension.* The results are known in substance. For
+`inf_x f x + g (A x)` apply [Luan–Yao, Theorem 5.7][LuanYao2019], on duality for generalized
+polyhedral problems in locally convex Hausdorff spaces, on `H × K` to `(x, y) ↦ f x + g y` and the
+graph of `A`. It assumes a feasible primal problem; that the dual value is `⊤` otherwise follows
+for nonempty domains from the separation in the proof of [Luan–Yao, Theorem 5.3][LuanYao2019], and
+is immediate if a domain is empty. The formula
+`f □ g = (f* + g*)*` follows from [Luan–Yao–Yen, Proposition 3.12][LuanYaoYen2018] and the
+Fenchel–Moreau theorem. The proofs here were found independently.
+
 ReasBook has [R, Theorems 20.1, 31.1][R] and [R, Corollary 20.1.1][R] with polyhedral terms for
 proper functions on `Fin n → ℝ`. Its version of [R, Corollary 31.2.1][R] has no polyhedral case, and
 its condition (b) is that the dual program is strongly consistent. Nothing is adapted.
@@ -83,6 +92,10 @@ its condition (b) is that the dual program is strongly consistent. Nothing is ad
 
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Corollaries 19.3.4,
   20.1.1 and 31.2.1, Theorem 31.1.
+* [N. N. Luan, J.-C. Yao, *Generalized polyhedral convex optimization problems*][LuanYao2019],
+  J. Global Optim. 75 (2019), 789–811.
+* [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
+  constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
 
 ## Tags
 

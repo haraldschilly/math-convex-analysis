@@ -1393,10 +1393,14 @@ counterexample to the first reading and the statement under the contextual one.
   semicontinuous. Its proof (pp. 256–257) applies Rockafellar's Theorem 31.1 on `K` to `g` and the function `y ↦ inf {f x | L x = y}`.
   Neither this argument nor condition (a) of Theorem 31.1 uses the lower semicontinuity of `f`, so for finite-dimensional `K` that
   hypothesis can be dropped from the first case by reading the book's own proof; for sums in finite dimension Rockafellar's Theorems
-  20.1 and 23.8 do not have it either. What the library adds is that `K` may have infinite dimension in both cases and `H` in the
-  second one, and that `f` may take the value `-∞` in the first one (in the second one a polyhedral `f` is proper and lower
-  semicontinuous anyway). The reason is that a polyhedral function is described by finitely many inequalities, and the separation takes
-  place in the space of their values. Similarly, Corollaries 16.48 (iv) and 16.50 (v) (relative interiors, finite dimension) hold
+  20.1 and 23.8 do not have it either. For a polyhedral `g` and a convex `f` the library adds that `K` may have infinite dimension and that
+  `f` may take the value `-∞`. The reason is that a polyhedral function is described by finitely many inequalities, and the separation takes
+  place in the space of their values. For two polyhedral functions the library also allows `H` and `K` of infinite dimension, but this is
+  not new: it follows from theorems in locally convex Hausdorff spaces, applied on `H × K` to the polyhedral function
+  `(x, y) ↦ f x + g y` and the graph of `A`, a closed subspace. Duality with an attained dual value follows from Theorems 3.1 and 5.3 of Luan and
+  Yao (*Generalized polyhedral convex optimization problems*, J. Global Optim. 75 (2019), numbers of arXiv:1709.10227v1), or from
+  weak duality if the primal value is `-∞`; the formula for the subdifferential follows from Theorem 4.17 of Luan, Yao and Yen
+  (*On some generalized polyhedral convex constructions*, numbers of arXiv:1705.06892v1). Similarly, Corollaries 16.48 (iv) and 16.50 (v) (relative interiors, finite dimension) hold
   without lower semicontinuity; this is Rockafellar's Theorem 23.8.
   Lean: [`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun),
   [`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralQualification.lean#ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun_of_isPolyhedralFun),
@@ -1407,10 +1411,11 @@ counterexample to the first reading and the statement under the contextual one.
   concave minimum). The book works in `ℝⁿ` throughout, so this is a wider setting and no gap in the book. If polyhedral sets are given by
   finitely many continuous linear functionals, the results hold in infinite-dimensional spaces, where the sum of two closed convex sets need not
   be closed. The reason is that finitely many such sets are preimages of polyhedral sets under one continuous linear map onto some `ℝᵐ`; the
-  book's theorems are then applied there. Strong separation needs only Farkas' lemma for the inequalities. For sums, strong separation and
-  the generated cone this is known: Luan, Yao and Yen (*On some generalized polyhedral convex constructions*, Proposition 2.11, Corollary 2.14
-  and Proposition 2.18 in arXiv:1705.06892v1) prove it in locally convex Hausdorff spaces, the first two also if one of the two
-  sets is intersected with a closed affine subspace. The theorem of Minkowski and Weyl itself does not extend in this way:
+  book's theorems are then applied there. Strong separation needs only Farkas' lemma for the inequalities. Except for the concave
+  minimum this is known: Luan, Yao and Yen (*On some generalized polyhedral convex constructions*, Proposition 2.11, Corollary 2.14,
+  Theorem 2.15 and Proposition 2.18 in arXiv:1705.06892v1) prove it for sums, strong separation, the closed convex hull of a union and the
+  generated cone in locally convex Hausdorff spaces, the first three also if one of the sets is only polyhedral in a wider sense, that is,
+  the intersection of a polyhedral set with a closed affine subspace. The theorem of Minkowski and Weyl itself does not extend in this way:
   a point is polyhedral only in finite dimension.
   Lean: [`IsPolyhedralSet.add`](ConvexAnalysis/PolyhedralSet.lean#ConvexAnalysis.IsPolyhedralSet.add),
   [`IsPolyhedralSet.exists_le_lt_le_of_disjoint`](ConvexAnalysis/PolyhedralSeparation.lean#ConvexAnalysis.IsPolyhedralSet.exists_le_lt_le_of_disjoint),
@@ -1429,9 +1434,13 @@ counterexample to the first reading and the statement under the contextual one.
   equal to the dual value; here the conjugates need not be polyhedral, so the proof goes through the value function `v ↦ inf_x f x + g (A x + v)`.
   The statements on infimal convolutions, subdifferentials and directional derivatives are known in locally convex Hausdorff spaces: Luan, Yao and Yen
   (arXiv:1705.06892v1, Proposition 3.12, Theorems 4.14 and 3.9). The attainment is not stated there, but it follows at once from the equality of
-  epigraphs in their proof of Proposition 3.12. For the two statements on conjugates we know no source, without having searched the literature
-  systematically. Conjugates of polyhedral functions, polars of polyhedral sets and subdifferentials are not polyhedral in infinite dimension; in a wider
-  sense (finitely many inequalities and a closed affine subspace) they are, by Theorem 4.12 and Propositions 4.11 and 4.15 of the same paper. Images under general
+  epigraphs in their proof of Proposition 3.12. The two statements on conjugates follow from known results as well. The formula
+  `f □ g = (f* + g*)*` follows from the same proposition by the Fenchel–Moreau theorem, since a proper polyhedral function is lower
+  semicontinuous. The attained primal value follows, if the primal problem is feasible, from Theorem 5.7 of Luan and Yao (*Generalized polyhedral
+  convex optimization problems*, J. Global Optim. 75 (2019), numbers of arXiv:1709.10227v1), applied on `H × K` to `(x, y) ↦ f x + g y` and
+  the graph of `A`. If it is not feasible, both values are `+∞`; this case is not in the theorem, but the separation in their proof of
+  Theorem 5.3 gives it. Conjugates of polyhedral functions, polars of polyhedral sets and subdifferentials are not polyhedral in infinite dimension; in a wider
+  sense (finitely many inequalities and a closed affine subspace) they are, by Theorem 4.12 and Propositions 4.11 and 4.15 of arXiv:1705.06892v1. Images under general
   linear maps need a target of finite dimension.
   Lean: [`IsPolyhedralFun.infimalConvolution`](ConvexAnalysis/PolyhedralImage.lean#ConvexAnalysis.IsPolyhedralFun.infimalConvolution),
   [`IsPolyhedralFun.exists_infimalConvolution_eq_add`](ConvexAnalysis/PolyhedralImage.lean#ConvexAnalysis.IsPolyhedralFun.exists_infimalConvolution_eq_add),
@@ -1461,8 +1470,11 @@ counterexample to the first reading and the statement under the contextual one.
   a point of `C₂ ∩ ri C₁` and another point of `C₂`. The part of Corollary 6.5.1 on relative interiors and the description of the
   relative interior of a polyhedron hold in every real topological vector space. *Faces:* the description of the faces of `conv V + cone U` holds in every
   real vector space; as in the book, `V` and `U` are arbitrary. For an extreme direction `d` in Corollary 18.3.1, only half-lines in the direction `d` must
-  not contain unbounded sets of points of `V`; the book asks this of all half-lines in the set. Polyhedral sets have finitely many faces, all exposed and polyhedral, in every dimension. The converse
-  in Theorem 19.1 needs finite dimension, since a point has finitely many faces. *Extreme points:* for Theorem 18.5 and its corollaries only the affine hull of the set
+  not contain unbounded sets of points of `V`; the book asks this of all half-lines in the set. Polyhedral sets have finitely many faces, all exposed and polyhedral, in every dimension.
+  This is known: Luan, Yao and Yen (*On some generalized polyhedral convex constructions*, Theorem 2.4 in arXiv:1705.06892v1) prove in locally convex Hausdorff spaces
+  that there are finitely many faces and that the nonempty ones are exposed; their proof writes each face with some of the inequalities as equations, so that
+  it is polyhedral. The converse in Theorem 19.1 needs finite dimension, since a point has finitely many faces; in infinite dimension, their Theorem 2.6 gives
+  polyhedral sets in the wider sense above, for closed convex sets with a relative interior point. *Extreme points:* for Theorem 18.5 and its corollaries only the affine hull of the set
   must have finite dimension, in any Hausdorff topological vector space. We do not claim that these versions are new; the last one is a reduction to `ℝⁿ`, and
   Minkowski's theorem for sets with a finite-dimensional span is also in PaperLib.
   Lean: [`Convex.intrinsicInterior_subset_intrinsicInterior`](ConvexAnalysis/RelativeInterior.lean#ConvexAnalysis.Convex.intrinsicInterior_subset_intrinsicInterior),

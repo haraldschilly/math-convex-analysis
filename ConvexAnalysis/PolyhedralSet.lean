@@ -82,8 +82,8 @@ generated cones, recession cones of images and sums. Nonempty bounded polyhedral
 finite dimension (`ConvexAnalysis.IsPolyhedralSet.finiteDimensional_of_isBounded`).
 
 *Literature.* Polyhedral sets in locally convex spaces are studied in
-[Luan–Yao–Yen][LuanYaoYen2018], among them sums, strong separation and generated cones; the results
-in every dimension here were proved independently.
+[Luan–Yao–Yen][LuanYaoYen2018], among them sums, strong separation, closed convex hulls of unions,
+generated cones and faces; the results in every dimension here were proved independently.
 
 *Use.* Separation of polyhedral sets is in `ConvexAnalysis.PolyhedralSeparation`, optimality
 conditions over them in `ConvexAnalysis.PolyhedralOptimality`, the attained minimum of a concave

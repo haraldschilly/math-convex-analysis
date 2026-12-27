@@ -52,7 +52,10 @@ steps that all qualification conditions share
 Fact 15.25; there `K` has finite dimension and `f` is proper and lower semicontinuous. For `f + g`
 in finite dimension [R, Theorem 20.1][R] and [R, Theorem 23.8][R] have no semicontinuity assumption.
 Rockafellar's proof of the first one treats the affine hull of the domain of the nonpolyhedral part;
-the proof here differs. For Mathlib and other projects see `ConvexAnalysis.PolyhedralQualification`.
+the proof here differs. For two polyhedral functions the sum rule in infinite dimension is known in
+locally convex Hausdorff spaces ([Luan–Yao–Yen, Theorem 4.17][LuanYaoYen2018]); the rule for
+`f + g ∘ A` follows from it on `H × K`, with the indicator function of the graph of `A`.
+For Mathlib and other projects see `ConvexAnalysis.PolyhedralQualification`.
 
 ## References
 
@@ -63,6 +66,8 @@ the proof here differs. For Mathlib and other projects see `ConvexAnalysis.Polyh
   16.50 and 16.53.
 * [A. Beck, *First-Order Methods in Optimization*][Beck], SIAM, 2017, Theorems 3.18
   and 3.40.
+* [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
+  constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
 
 ## Tags
 

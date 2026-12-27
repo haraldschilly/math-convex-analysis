@@ -57,8 +57,10 @@ finite dimension.
 *Relation to other work.* That the infimal convolution of two polyhedral functions is polyhedral in
 locally convex Hausdorff spaces is [Luan–Yao–Yen, Proposition 3.12][LuanYaoYen2018], where one of
 the two functions may be polyhedral in a more general sense; the proof there shows the equality of
-the epigraphs, from which attainment follows. Mathlib has no polyhedral functions
-(2026-12-27). ReasBook has results of [R, Section 19][R] on `Fin n → ℝ`. Nothing is adapted.
+the epigraphs, from which attainment follows. The attained minimum over a polyhedral set, also in
+the more general sense, is [Luan–Yao, Theorem 3.1][LuanYao2019] in these spaces. Mathlib has no
+polyhedral functions (2026-12-27). ReasBook has results of [R, Section 19][R] on `Fin n → ℝ`.
+Nothing is adapted.
 
 ## References
 
@@ -66,6 +68,8 @@ the epigraphs, from which attainment follows. Mathlib has no polyhedral function
   27, 29.
 * [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
   constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
+* [N. N. Luan, J.-C. Yao, *Generalized polyhedral convex optimization problems*][LuanYao2019],
+  J. Global Optim. 75 (2019), 789–811.
 
 ## Tags
 
