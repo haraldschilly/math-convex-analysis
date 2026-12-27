@@ -235,8 +235,8 @@ theorem ConcaveOn.exists_isMinOn_of_isPolyhedralSet_of_forall_bddBelow [Topologi
     (LinearMap.range_eq_top.2 hq)
   have hg' : ∀ w, q (g w) = w := fun w ↦ LinearMap.congr_fun hg w
   set D := convexHull ℝ (V : Set (Fin m → ℝ)) + (PointedCone.hull ℝ (U : Set (Fin m → ℝ)) : Set _)
-  have hVD : ∀ v ∈ convexHull ℝ (V : Set (Fin m → ℝ)), v ∈ D := fun v hv ↦
-    ⟨v, hv, 0, zero_mem _, add_zero v⟩
+  have hVD : ∀ v ∈ convexHull ℝ (V : Set (Fin m → ℝ)), v ∈ D :=
+    convexHull_subset_convexHull_add_hull _ _
   have hsub : convexHull ℝ (g '' V) ⊆ q ⁻¹' D := by
     rw [← LinearMap.image_convexHull]
     rintro _ ⟨v, hv, rfl⟩

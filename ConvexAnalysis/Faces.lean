@@ -9,6 +9,7 @@ public import ConvexAnalysis.PolyhedralSet
 public import ConvexAnalysis.RelativeInterior
 public import Mathlib.Analysis.Convex.Exposed
 public import Mathlib.Analysis.Convex.Join
+public import Mathlib.Analysis.Convex.Strict.Extreme
 public import Mathlib.Geometry.Convex.Cone.Face.Basic
 
 /-!
@@ -35,13 +36,22 @@ linear inequalities, and the extreme directions of a convex set.
   `{x | ∀ k, a k x ≤ β k}` are the nonempty sets that arise by turning some inequalities into
   equations; `ConvexAnalysis.IsExtreme.eq_setOf_forall_eq` names them.
 * `ConvexAnalysis.IsPolyhedralSet.finite_setOf_isExtreme`: a polyhedral set has **finitely many
-  faces**, the step from (a) to (b) in [R, Theorem 19.1][R]. The converse is
+  faces**, part of [R, Theorem 19.1][R], (a) ⇒ (b). The converse is
   `ConvexAnalysis.isPolyhedralSet_iff_finite_setOf_isExtreme` in `ConvexAnalysis.MinkowskiTheorem`.
 * `ConvexAnalysis.IsPolyhedralSet.isExposed_iff`, `ConvexAnalysis.IsPolyhedralSet.of_isExtreme`: the
   faces of a polyhedral set are its exposed subsets, and they are polyhedral.
 * `ConvexAnalysis.IsPolyhedralSet.finite_extremePoints`,
   `ConvexAnalysis.IsPolyhedralSet.exists_finite_subset_extremeDirections`: finitely many extreme
   points and, up to positive multiples, extreme directions ([R, Corollary 19.1.1][R]).
+* `ConvexAnalysis.mem_extremeDirections_pointedCone_iff`: the extreme directions of a cone generate
+  its extreme rays; `ConvexAnalysis.extremeDirections_subset_extremeDirections_recessionCone`: those
+  of a closed convex set are extreme directions of its recession cone.
+* `ConvexAnalysis.IsExtreme.subset_of_mem_intrinsicInterior`: **a face that contains a relative
+  interior point of a subset contains the subset** ([R, Theorem 18.1][R]), with
+  [R, Corollaries 18.1.1–18.1.3][R]: faces of closed convex sets are closed
+  (`ConvexAnalysis.IsExtreme.isClosed`), faces whose relative interiors meet are equal, and a face
+  other than the whole set lies in the relative boundary and has smaller dimension.
+* `ConvexAnalysis.extremePoints_Icc_pi`: the extreme points of a box.
 * `ConvexAnalysis.IsPolyhedralSet.nonempty_intrinsicInterior`: a nonempty polyhedral set has a
   relative interior point.
 
@@ -51,22 +61,27 @@ linear inequalities, and the extreme directions of a convex set.
   `{0, 1}` is an extreme subset of `[0, 1]`. A face is therefore written
   `Convex ℝ F ∧ IsExtreme ℝ C F`. The empty set is a face, as in [R]. For cones Mathlib has
   `PointedCone.IsFaceOf`; `ConvexAnalysis.isFaceOf_iff_isExtreme` is the translation.
-* Nothing here needs finite dimension. The algebraic statements hold in every real vector space,
-  those on `ConvexAnalysis.IsPolyhedralSet` in every real vector space with a topology. The reason
-  is that finitely many inequalities or generators are given. The converse of the finiteness
-  statement does need finite dimension, see `ConvexAnalysis.MinkowskiTheorem`.
-* The extreme directions of a closed convex set are directions of recession, but the extreme
-  directions of the recession cone need not be extreme directions of the set: `{(x, y) | x² ≤ y}`
-  has the recession cone `{0} × [0, ∞)` and, being strictly convex, no half-line as a face.
-* Not formalized: the lattice of faces and their dimensions, facets, and the partition of a convex
-  set into the relative interiors of its faces ([R, Theorem 18.2][R]).
+* Only [R, Corollary 18.1.1][R] and the part of [R, Corollary 18.1.3][R] on dimensions need finite
+  dimension here, since they use that a convex set has relative interior points. The algebraic
+  statements hold in every real vector space, those on `ConvexAnalysis.IsPolyhedralSet` in every
+  real vector space with a topology, since they start from finitely many inequalities or generators.
+  The converse of the finiteness statement does need finite dimension, see
+  `ConvexAnalysis.MinkowskiTheorem`.
+* The extreme directions of a closed convex set are extreme directions of its recession cone, but
+  the extreme directions of the recession cone need not be extreme directions of the set. The
+  example is that of [R, Section 18][R], before Theorem 18.1: `{(x, y) | x² ≤ y}` has the recession
+  cone `{0} × [0, ∞)` and, being strictly convex, no half-line as a face.
+* Not formalized: the lattice of faces, facets, and the partition of a convex set into the relative
+  interiors of its faces ([R, Theorem 18.2][R]).
 * Mathlib (2026-12-27) has `IsExtreme`, `IsExposed`, `Set.extremePoints` and `PointedCone.IsFaceOf`,
-  but no result on the faces of polyhedra or of sets given by generators. Three open pull requests
-  are related and do not treat these questions: #46264 (extreme subsets and intrinsic interiors),
-  #45046 (faces in convex spaces) and #44369 (Straszewicz' theorem). TauCeti and PaperLib describe
-  the faces of a polyhedron by equations and prove that there are finitely many; ReasBook has
-  Theorem 18.3 and Corollary 18.3.1 of [R] and the faces of polyhedra on `Fin n → ℝ`. The proofs
-  here are independent; only the statements of those libraries were read.
+  and `extremePoints_convexHull_subset` for the extreme points of a convex hull, but no result on
+  the faces of polyhedra or of sets `conv V + cone U`. Of the open pull requests, #46264 (extreme
+  subsets and intrinsic interiors) has [R, Theorem 18.1][R] and its corollaries; most names and
+  statements here follow it, so that they can be replaced when it is merged. The pull requests
+  #45046 (faces in convex spaces) and #44369 (Straszewicz' theorem) are related. TauCeti and
+  PaperLib describe the faces of a polyhedron by equations and prove that there are finitely many;
+  ReasBook has Theorem 18.3 and Corollary 18.3.1 of [R] and the faces of polyhedra on `Fin n → ℝ`.
+  Of those libraries the statements and the beginning of some headers were read, not the proofs.
 
 ## References
 
@@ -99,6 +114,16 @@ theorem IsExtreme.mem_recessionCone_of_add_mem (hF : IsExtreme ℝ C F) (hFc : C
   refine hF.2 (hd y (hF.1 hy)) hz (hFc hy h (a := 1 / 2) (b := 1 / 2) (by norm_num) (by norm_num)
     (by norm_num)) ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
 
+/-- The image of a face under an injective affine map is a face of the image. -/
+theorem IsExtreme.image_affineMap {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F]
+    [Module ℝ F] {D G : Set E} (h : IsExtreme ℝ D G) (φ : E →ᵃ[ℝ] F) (hφ : Function.Injective φ) :
+    IsExtreme ℝ (φ '' D) (φ '' G) := by
+  refine ⟨image_mono h.1, ?_⟩
+  rintro _ ⟨a, ha, rfl⟩ _ ⟨b, hb, rfl⟩ _ ⟨g, hg, rfl⟩ hab
+  rw [← image_openSegment] at hab
+  obtain ⟨g', hg', hgg⟩ := hab
+  exact mem_image_of_mem φ (h.2 ha hb (hφ hgg ▸ hg) hg')
+
 /-- A face of `C` meets the convex hull of points of `C` in the convex hull of those points that lie
 in the face. -/
 theorem IsExtreme.convexHull_inter (hF : IsExtreme ℝ C F) (hC : Convex ℝ C) (hFc : Convex ℝ F)
@@ -121,11 +146,6 @@ theorem IsExtreme.convexHull_inter (hF : IsExtreme ℝ C F) (hC : Convex ℝ C) 
   · exact ha
   · exact absurd hxF (hdiff hb).2
   · exact absurd (hF.right_mem_of_mem_openSegment haC (hdiff hb).1 hxF hab) (hdiff hb).2
-
-/-- The convex hull of `V` lies in `conv V + cone U`. -/
-theorem convexHull_subset_convexHull_add_hull (V U : Set E) :
-    convexHull ℝ V ⊆ convexHull ℝ V + (PointedCone.hull ℝ U : Set E) :=
-  fun x hx ↦ ⟨x, hx, 0, zero_mem _, add_zero x⟩
 
 /-- The generated cone `cone U` consists of directions of recession of `conv V + cone U`. -/
 theorem hull_subset_recessionCone_convexHull_add_hull (V U : Set E) :
@@ -184,8 +204,8 @@ theorem IsExtreme.eq_convexHull_add_hull
     rw [← Convex.coe_recessionPointedCone hFc]
     exact Submodule.span_le.2 inter_subset_right
 
-/-- A set given by finitely many generators has finitely many faces, the step from (c) to (b) in
-[R, Theorem 19.1][R]. -/
+/-- A set given by finitely many generators has finitely many faces, part of [R, Theorem 19.1][R],
+(c) ⇒ (b). -/
 theorem finite_setOf_isExtreme_convexHull_add_hull (hV : V.Finite) (hU : U.Finite) :
     {F | Convex ℝ F ∧ IsExtreme ℝ (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)) F}.Finite := by
   refine ((hV.finite_subsets.prod hU.finite_subsets).image fun p : Set E × Set E ↦
@@ -207,9 +227,10 @@ theorem extremePoints_convexHull_add_hull_subset (V U : Set E) :
 
 /-- The **extreme directions** of a set `C`: the vectors `d ≠ 0` for which some half-line
 `{x + t • d | t ≥ 0}` is a face of `C`, as in [R, Section 18][R], where directions are classes of
-vectors up to positive multiples. For a closed convex set they are directions of recession
-(`ConvexAnalysis.extremeDirections_subset_recessionCone`), but an extreme direction of the recession
-cone need not be one of `C`: the region `{(x, y) | x² ≤ y}` in the plane has none. -/
+vectors up to positive multiples (`ConvexAnalysis.smul_mem_extremeDirections`). For a closed convex
+set they are extreme directions of the recession cone
+(`ConvexAnalysis.extremeDirections_subset_extremeDirections_recessionCone`). The converse fails: the
+region `{(x, y) | x² ≤ y}` in the plane, the example of [R, Section 18][R], has none. -/
 def extremeDirections (C : Set E) : Set E :=
   {d | d ≠ 0 ∧ ∃ x, IsExtreme ℝ C ((fun t : ℝ ↦ x + t • d) '' Ici 0)}
 
@@ -256,9 +277,103 @@ theorem IsExtreme.extremeDirections_subset (hF : IsExtreme ℝ C F) :
     extremeDirections F ⊆ extremeDirections C :=
   fun _ ⟨hd, x, hx⟩ ↦ ⟨hd, x, hF.trans hx⟩
 
+/-- A positive multiple of an extreme direction is an extreme direction. -/
+theorem smul_mem_extremeDirections {c : ℝ} (hc : 0 < c) (hd : d ∈ extremeDirections C) :
+    c • d ∈ extremeDirections C := by
+  obtain ⟨hd0, x, hx⟩ := hd
+  refine ⟨smul_ne_zero hc.ne' hd0, x, ?_⟩
+  convert hx using 1
+  ext y
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨t * c, mul_nonneg ht hc.le, by simp [mul_smul]⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨t / c, div_nonneg ht hc.le, by simp [smul_smul, div_mul_cancel₀ _ hc.ne']⟩
+
+/-- A set with at most one point has no extreme directions. In particular there are none in a space
+of dimension `0`. -/
+theorem extremeDirections_eq_empty_of_subsingleton (hC : C.Subsingleton) :
+    extremeDirections C = ∅ := by
+  refine eq_empty_of_forall_notMem fun d ⟨hd, x, hx⟩ ↦ hd ?_
+  simpa using hC (hx.1 ⟨1, by simp, rfl⟩) (hx.1 ⟨0, by simp, rfl⟩)
+
+/-- The empty set has no extreme directions. -/
+@[simp]
+theorem extremeDirections_empty : extremeDirections (∅ : Set E) = ∅ :=
+  extremeDirections_eq_empty_of_subsingleton subsingleton_empty
+
+/-- A set of one point has no extreme directions. -/
+@[simp]
+theorem extremeDirections_singleton (x : E) : extremeDirections {x} = ∅ :=
+  extremeDirections_eq_empty_of_subsingleton subsingleton_singleton
+
+/-- **A set with lines has no extreme directions**, the remark after [R, Corollary 18.3.1][R]: there
+are none if some `v ≠ 0` and its opposite are directions of recession. In a closed convex set that
+contains a line the direction `v` of the line is one
+(`ConvexAnalysis.Convex.mem_linealitySpace_of_forall_add_smul_mem`). -/
+theorem extremeDirections_eq_empty_of_mem_recessionCone {v : E} (hv : v ≠ 0)
+    (h : v ∈ recessionCone C) (h' : -v ∈ recessionCone C) : extremeDirections C = ∅ := by
+  refine eq_empty_of_forall_notMem fun d ⟨hd, x, hx⟩ ↦ ?_
+  have hxR : x ∈ (fun t : ℝ ↦ x + t • d) '' Ici 0 := ⟨0, by simp, by simp⟩
+  have hxC := hx.1 hxR
+  -- `x` is the midpoint of `x + v` and `x - v`, so `v` and `-v` are nonnegative multiples of `d`
+  have hmid : x ∈ openSegment ℝ (x + v) (x + -v) :=
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
+  obtain ⟨s, hs, hsv⟩ := hx.2 (h x hxC) (h' x hxC) hxR hmid
+  obtain ⟨t, ht, htv⟩ := hx.2 (h' x hxC) (h x hxC) hxR (openSegment_symm ℝ (x + v) _ ▸ hmid)
+  have hs' : s • d = v := add_left_cancel hsv
+  have ht' : t • d = -v := add_left_cancel htv
+  have h0 : (s + t) • d = 0 := by rw [add_smul, hs', ht', add_neg_cancel]
+  have h1 : s + t = 0 := (smul_eq_zero.1 h0).resolve_right hd
+  have h2 : s = 0 := le_antisymm (by linarith [mem_Ici.1 ht]) hs
+  exact hv (by rw [← hs', h2, zero_smul])
+
+/-- For cones the faces in the sense of Mathlib's `PointedCone.IsFaceOf` are the subcones that are
+extreme subsets. -/
+theorem isFaceOf_iff_isExtreme {F K : PointedCone ℝ E} :
+    F.IsFaceOf K ↔ IsExtreme ℝ (K : Set E) F := by
+  refine ⟨PointedCone.IsFaceOf.isExtreme, fun h ↦ ⟨h.1, fun {x y a} hx hy ha hxy ↦ ?_⟩⟩
+  have h1 : (2 * a) • x ∈ F := h.2 (K.smul_mem (by positivity) hx)
+    (K.smul_mem (zero_le_two (α := ℝ)) hy) hxy
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
+  have h2 := F.smul_mem (inv_nonneg.2 (by positivity : 0 ≤ 2 * a)) h1
+  rwa [inv_smul_smul₀ (by positivity)] at h2
+
+/-- Every nonempty extreme subset of a cone contains `0`. -/
+theorem IsExtreme.zero_mem_of_pointedCone {K : PointedCone ℝ E} (hF : IsExtreme ℝ (K : Set E) F)
+    (hz : z ∈ F) : (0 : E) ∈ F :=
+  hF.2 (zero_mem K) (K.smul_mem (zero_le_two (α := ℝ)) (hF.1 hz)) hz
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
+
+/-- **The extreme directions of a cone** `K` are the vectors `d ≠ 0` for which the half-line
+`cone {d}` is a face of `K`, that is, the generators of its extreme rays. The cone need not be
+closed, and it may contain lines. -/
+theorem mem_extremeDirections_pointedCone_iff {K : PointedCone ℝ E} :
+    d ∈ extremeDirections (K : Set E) ↔ d ≠ 0 ∧ (PointedCone.hull ℝ {d}).IsFaceOf K := by
+  have h0 := convexHull_singleton_add_hull_singleton (0 : E) d
+  simp only [convexHull_singleton, singleton_add, zero_add, image_id'] at h0
+  refine and_congr_right fun hd ↦ ?_
+  rw [isFaceOf_iff_isExtreme, h0]
+  refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun h ↦ ⟨0, by simpa using h⟩⟩
+  -- the half-line contains `0` and `2 x`, so it starts at `x = 0`
+  have hxR : x ∈ (fun t : ℝ ↦ x + t • d) '' Ici 0 := ⟨0, by simp, by simp⟩
+  have hmid : x ∈ openSegment ℝ ((2 : ℝ) • x) 0 :=
+    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
+  obtain ⟨t, ht, hx0⟩ := IsExtreme.zero_mem_of_pointedCone hx hxR
+  obtain ⟨s, hs, hx2⟩ := hx.2 (K.smul_mem (zero_le_two (α := ℝ)) (hx.1 hxR)) (zero_mem K) hxR hmid
+  have hs' : s • d = x := add_left_cancel (hx2.trans (two_smul ℝ x))
+  have h1 : (s + t) • d = 0 := by rw [add_smul, hs']; exact hx0
+  have h2 : s + t = 0 := (smul_eq_zero.1 h1).resolve_right hd
+  have h3 : s = 0 := le_antisymm (by linarith [mem_Ici.1 ht]) hs
+  obtain rfl : x = 0 := by rw [← hs', h3, zero_smul]
+  simpa using hx
+
 /-- **The extreme directions of a set given by generators** are positive multiples of vectors in
 `U`, part of [R, Corollary 18.3.1][R], if no half-line in the direction in question contains an
-unbounded set of points of `V`. This holds for finite and for bounded `V`. -/
+unbounded set of points of `V`. This holds for finite and for bounded `V`. The book asks for the
+bound in all directions and only for half-lines that lie in the set. For a fixed `d` the second
+restriction makes no difference: if the points of `V` on `{x + t • d | t ≥ 0}` are unbounded, the
+set contains a half-line in the direction `d` by convexity. -/
 theorem exists_pos_smul_mem_of_mem_extremeDirections
     (hd : d ∈ extremeDirections (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)))
     (hV : ∀ x, BddAbove {t : ℝ | x + t • d ∈ V}) : ∃ c : ℝ, 0 < c ∧ c • d ∈ U := by
@@ -423,8 +538,8 @@ namespace IsPolyhedralSet
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] {C F : Set E}
 
-/-- **A polyhedral set has finitely many faces**, the step from (a) to (b) in
-[R, Theorem 19.1][R], in every dimension. -/
+/-- **A polyhedral set has finitely many faces**, part of [R, Theorem 19.1][R], (a) ⇒ (b), in
+every dimension. -/
 theorem finite_setOf_isExtreme (hC : IsPolyhedralSet C) :
     {F | Convex ℝ F ∧ IsExtreme ℝ C F}.Finite := by
   obtain ⟨n, c, d, rfl⟩ := hC
@@ -495,7 +610,7 @@ theorem nonempty_intrinsicInterior [IsTopologicalAddGroup E] [ContinuousSMul ℝ
 
 end IsPolyhedralSet
 
-/-! ### Closed convex sets and cones -/
+/-! ### Closed convex sets -/
 
 section Closed
 
@@ -507,17 +622,117 @@ theorem extremeDirections_subset_recessionCone [TopologicalSpace E] [IsTopologic
     extremeDirections C ⊆ recessionCone C := fun _ ⟨_, _, hx⟩ ↦
   Convex.mem_recessionCone_of_forall_add_smul_mem hC hCc fun _ ht ↦ hx.1 (mem_image_of_mem _ ht)
 
-/-- For cones the faces in the sense of Mathlib's `PointedCone.IsFaceOf` are the subcones that are
-extreme subsets. -/
-theorem isFaceOf_iff_isExtreme {F K : PointedCone ℝ E} :
-    F.IsFaceOf K ↔ IsExtreme ℝ (K : Set E) F := by
-  refine ⟨PointedCone.IsFaceOf.isExtreme, fun h ↦ ⟨h.1, fun {x y a} hx hy ha hxy ↦ ?_⟩⟩
-  have h1 : (2 * a) • x ∈ F := h.2 (K.smul_mem (by positivity) hx)
-    (K.smul_mem (zero_le_two (α := ℝ)) hy) hxy
-    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
-  have h2 := F.smul_mem (inv_nonneg.2 (by positivity : 0 ≤ 2 * a)) h1
-  rwa [inv_smul_smul₀ (by positivity)] at h2
+/-- **The extreme directions of a closed convex set are extreme directions of its recession cone**,
+as stated in [R, Section 18][R] before Theorem 18.1. The converse fails, see
+`ConvexAnalysis.extremeDirections`. -/
+theorem extremeDirections_subset_extremeDirections_recessionCone [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C : Set E} (hC : Convex ℝ C)
+    (hCc : IsClosed C) : extremeDirections C ⊆ extremeDirections (recessionCone C) := by
+  intro d hd
+  have hdr := extremeDirections_subset_recessionCone hC hCc hd
+  obtain ⟨hd0, x, hx⟩ := hd
+  have hxC : x ∈ C := hx.1 ⟨0, by simp, by simp⟩
+  refine ⟨hd0, 0, ?_, ?_⟩
+  · rintro _ ⟨t, ht, rfl⟩
+    simpa using Convex.smul_mem_recessionCone hC hdr ht
+  · -- translate a segment in the recession cone by `x`
+    rintro u hu v hv _ ⟨t, ht, rfl⟩ huv
+    obtain ⟨p, q, hp, hq, hpq, h⟩ := huv
+    obtain ⟨s, hs, hsu⟩ := hx.2 (hu x hxC) (hv x hxC) ⟨t, ht, rfl⟩ ⟨p, q, hp, hq, hpq, by
+      rw [smul_add, smul_add, add_add_add_comm, ← add_smul, hpq, one_smul, h]
+      simp⟩
+    exact ⟨s, hs, by simpa using hsu⟩
 
 end Closed
+
+/-! ### Faces and relative interiors -/
+
+section IntrinsicInterior
+
+section TopologicalVectorSpace
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+  [ContinuousSMul ℝ E] {C D F G : Set E} {z : E}
+
+/-- **A face that meets the relative interior of a subset contains the subset**
+[R, Theorem 18.1][R]: if `D ⊆ C` and the face `F` of `C` contains a relative interior point of `D`,
+then `D ⊆ F`. Neither set need be convex, and the space may have any dimension. The same statement
+is in the open Mathlib pull request #46264. -/
+theorem IsExtreme.subset_of_mem_intrinsicInterior (hF : IsExtreme ℝ C F) (hD : D ⊆ C) (hzF : z ∈ F)
+    (hz : z ∈ intrinsicInterior ℝ D) : D ⊆ F := fun _ hx ↦
+  have ⟨_, ht, hy⟩ := exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior hz
+    (subset_affineSpan ℝ D hx)
+  hF.2 (hD hx) (hD hy) hzF (mem_openSegment_add_smul_sub ht)
+
+/-- **Faces whose relative interiors meet are equal** [R, Corollary 18.1.2][R]. The same statement
+is in the open Mathlib pull request #46264. -/
+theorem IsExtreme.eq_of_mem_intrinsicInterior_of_mem_intrinsicInterior (hF : IsExtreme ℝ C F)
+    (hG : IsExtreme ℝ C G) (hzF : z ∈ intrinsicInterior ℝ F) (hzG : z ∈ intrinsicInterior ℝ G) :
+    F = G :=
+  (IsExtreme.subset_of_mem_intrinsicInterior hG hF.1 (intrinsicInterior_subset hzG) hzF).antisymm
+    (IsExtreme.subset_of_mem_intrinsicInterior hF hG.1 (intrinsicInterior_subset hzF) hzG)
+
+/-- **A face other than the whole set lies in the relative boundary**, part of
+[R, Corollary 18.1.3][R]. The part on dimensions is
+`ConvexAnalysis.IsExtreme.finrank_vectorSpan_lt`. The same statement is in the open Mathlib pull
+request #46264. -/
+theorem IsExtreme.subset_intrinsicFrontier (hF : IsExtreme ℝ C F) (hne : F ≠ C) :
+    F ⊆ intrinsicFrontier ℝ C := by
+  intro x hx
+  rw [← intrinsicClosure_sdiff_intrinsicInterior]
+  exact ⟨subset_intrinsicClosure (hF.1 hx), fun h ↦
+    hne (hF.1.antisymm (IsExtreme.subset_of_mem_intrinsicInterior hF subset_rfl hx h))⟩
+
+/-- A face `F` of `C` with a relative interior point is the part of `C` in the affine hull of `F`.
+In finite dimension every nonempty convex `F` has such a point. -/
+theorem IsExtreme.inter_affineSpan_eq_of_mem_intrinsicInterior (hF : IsExtreme ℝ C F)
+    (hz : z ∈ intrinsicInterior ℝ F) : C ∩ affineSpan ℝ F = F := by
+  refine Subset.antisymm (fun x ⟨hxC, hx⟩ ↦ ?_) (subset_inter hF.1 (subset_affineSpan ℝ F))
+  obtain ⟨t, ht, hy⟩ := exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior hz hx
+  exact hF.2 hxC (hF.1 hy) (intrinsicInterior_subset hz) (mem_openSegment_add_smul_sub ht)
+
+end TopologicalVectorSpace
+
+section FiniteDimensional
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {C F : Set E}
+
+/-- **The faces of a closed convex set are closed** [R, Corollary 18.1.1][R], in finite
+dimension. -/
+theorem IsExtreme.isClosed (hF : IsExtreme ℝ C F) (hFc : Convex ℝ F) (hC : IsClosed C) :
+    IsClosed F := by
+  rcases F.eq_empty_or_nonempty with rfl | hne
+  · exact isClosed_empty
+  obtain ⟨z, hz⟩ := hne.intrinsicInterior hFc
+  rw [← IsExtreme.inter_affineSpan_eq_of_mem_intrinsicInterior hF hz]
+  exact hC.inter (affineSpan ℝ F).isClosed_of_finiteDimensional
+
+/-- **A nonempty face other than the whole set has smaller dimension**, part of
+[R, Corollary 18.1.3][R], in finite dimension. The empty face is excluded, since the dimension
+`finrank ℝ (vectorSpan ℝ ∅)` is `0` here and not `-1` as in the book. -/
+theorem IsExtreme.finrank_vectorSpan_lt (hF : IsExtreme ℝ C F) (hFc : Convex ℝ F)
+    (hne : F.Nonempty) (hFC : F ≠ C) :
+    Module.finrank ℝ (vectorSpan ℝ F) < Module.finrank ℝ (vectorSpan ℝ C) := by
+  refine Submodule.finrank_lt_finrank_of_lt ((vectorSpan_mono ℝ hF.1).lt_of_ne fun h ↦ hFC ?_)
+  obtain ⟨z, hz⟩ := hne.intrinsicInterior hFc
+  have hzF := intrinsicInterior_subset hz
+  have hspan : affineSpan ℝ F = affineSpan ℝ C :=
+    AffineSubspace.ext_of_direction_eq (by simpa only [direction_affineSpan] using h)
+      ⟨z, subset_affineSpan ℝ F hzF, subset_affineSpan ℝ C (hF.1 hzF)⟩
+  rw [← IsExtreme.inter_affineSpan_eq_of_mem_intrinsicInterior hF hz, hspan]
+  exact inter_eq_left.2 (subset_affineSpan ℝ C)
+
+end FiniteDimensional
+
+end IntrinsicInterior
+
+/-- **The extreme points of a box** in `ι → ℝ` are its corners. For other products see Mathlib's
+`extremePoints_pi`. -/
+theorem extremePoints_Icc_pi {ι : Type*} {l u : ι → ℝ} (h : l ≤ u) :
+    (Icc l u).extremePoints ℝ = {x | ∀ i, x i = l i ∨ x i = u i} := by
+  rw [← pi_univ_Icc, extremePoints_pi]
+  ext x
+  simp [extremePoints_Icc (h _)]
 
 end ConvexAnalysis

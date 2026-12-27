@@ -1460,7 +1460,8 @@ counterexample to the first reading and the statement under the contextual one.
   convex `C₂ ⊆ cl C₁` that is not contained in the relative boundary of `C₁`. Convexity of `C₂` is not needed: a relative interior point of `C₂` lies between
   a point of `C₂ ∩ ri C₁` and another point of `C₂`. The part of Corollary 6.5.1 on relative interiors and the description of the
   relative interior of a polyhedron hold in every real topological vector space. *Faces:* the description of the faces of `conv V + cone U` holds in every
-  real vector space, for arbitrary `V` and `U`; polyhedral sets have finitely many faces, all exposed and polyhedral, in every dimension. The converse
+  real vector space; as in the book, `V` and `U` are arbitrary. For an extreme direction `d` in Corollary 18.3.1, only half-lines in the direction `d` must
+  not contain unbounded sets of points of `V`; the book asks this of all half-lines in the set. Polyhedral sets have finitely many faces, all exposed and polyhedral, in every dimension. The converse
   in Theorem 19.1 needs finite dimension, since a point has finitely many faces. *Extreme points:* for Theorem 18.5 and its corollaries only the affine hull of the set
   must have finite dimension, in any Hausdorff topological vector space. We do not claim that these versions are new; the last one is a reduction to `ℝⁿ`, and
   Minkowski's theorem for sets with a finite-dimensional span is also in PaperLib.

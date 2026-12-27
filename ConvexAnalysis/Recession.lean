@@ -364,6 +364,14 @@ theorem Convex.mem_linealitySpace [Module ℝ E] {C : Set E} (hC : Convex ℝ C)
     d ∈ Convex.linealitySpace hC ↔ d ∈ recessionCone C ∧ -d ∈ recessionCone C :=
   Iff.rfl
 
+/-- If a closed convex set contains a line in the direction `d`, then `d` lies in its lineality
+space: the lines in the direction `d` through all points of the set lie in it. -/
+theorem Convex.mem_linealitySpace_of_forall_add_smul_mem [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] {C : Set E} (hC : Convex ℝ C) (hCc : IsClosed C)
+    {x d : E} (h : ∀ t : ℝ, x + t • d ∈ C) : d ∈ Convex.linealitySpace hC :=
+  ⟨Convex.mem_recessionCone_of_forall_add_smul_mem hC hCc fun t _ ↦ h t,
+    Convex.mem_recessionCone_of_forall_add_smul_mem hC hCc (x := x) fun t _ ↦ by simpa using h (-t)⟩
+
 /-- The lineality space of the intersection of two closed convex sets with a common point is the
 intersection of the lineality spaces. -/
 theorem Convex.linealitySpace_inter [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
@@ -417,10 +425,7 @@ theorem Convex.linealitySpace_eq_bot_iff [Module ℝ E] [TopologicalSpace E]
     Convex.linealitySpace hC = ⊥ ↔ ∀ x d, (∀ t : ℝ, x + t • d ∈ C) → d = 0 := by
   rw [Submodule.eq_bot_iff]
   constructor
-  · refine fun h x d hd ↦ h d ⟨?_, ?_⟩
-    · exact Convex.mem_recessionCone_of_forall_add_smul_mem hC hCc fun t _ ↦ hd t
-    · exact Convex.mem_recessionCone_of_forall_add_smul_mem hC hCc (x := x) fun t _ ↦ by
-        simpa using hd (-t)
+  · exact fun h x d hd ↦ h d (Convex.mem_linealitySpace_of_forall_add_smul_mem hC hCc hd)
   · obtain ⟨x, hx⟩ := hne
     refine fun h d hd ↦ h x d fun t ↦ ?_
     rcases le_total 0 t with ht | ht
@@ -509,13 +514,31 @@ end Operations
 
 section Bounded
 
+/-- A nonempty von Neumann bounded set has no direction of recession other than `0`, in every
+Hausdorff topological vector space. For normed spaces this is
+`ConvexAnalysis.recessionCone_subset_singleton_of_isBounded`. -/
+theorem recessionCone_subset_singleton_of_isVonNBounded {E : Type*} [AddCommGroup E] [Module ℝ E]
+    [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] {C : Set E}
+    (hC : Bornology.IsVonNBounded ℝ C) (hne : C.Nonempty) : recessionCone C ⊆ {0} := by
+  intro d hd
+  obtain ⟨x, hx⟩ := hne
+  have h1 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹) atTop (𝓝 0) := by
+    simpa using tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have h2 := hC.smul_tendsto_zero (.of_forall fun n ↦ nsmul_mem_recessionCone hd (n + 1) x hx) h1
+  have h3 : Tendsto (fun n : ℕ ↦ ((n : ℝ) + 1)⁻¹ • x + d) atTop (𝓝 ((0 : ℝ) • x + d)) :=
+    (h1.smul_const x).add_const d
+  have h4 := tendsto_nhds_unique (h3.congr fun n ↦ ?_) h2
+  · simpa using h4
+  · have h5 : ((n : ℝ) + 1) ≠ 0 := by positivity
+    change _ = ((n : ℝ) + 1)⁻¹ • (x + (n + 1) • d)
+    rw [smul_add, ← Nat.cast_smul_eq_nsmul ℝ (n + 1), Nat.cast_add_one, inv_smul_smul₀ h5]
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {C : Set E}
 
-/-- A nonempty bounded set has the recession cone `{0}`, in every real normed space; from
-Mathlib's `asymptoticCone_subset_singleton_of_bounded`. -/
+/-- A nonempty bounded set has the recession cone `{0}`, in every real normed space. -/
 theorem recessionCone_subset_singleton_of_isBounded (hb : IsBounded C) (hne : C.Nonempty) :
     recessionCone C ⊆ {0} :=
-  (recessionCone_subset_asymptoticCone hne).trans (asymptoticCone_subset_singleton_of_bounded hb)
+  recessionCone_subset_singleton_of_isVonNBounded (NormedSpace.isVonNBounded_of_isBounded ℝ hb) hne
 
 /-- In finite dimension, a nonempty closed convex set is bounded iff its recession cone is `{0}`
 [BC, Corollary 6.52][BC], [R, Theorem 8.4][R]. In infinite dimension only the implication

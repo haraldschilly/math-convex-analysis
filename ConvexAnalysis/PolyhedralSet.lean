@@ -89,8 +89,10 @@ function on them in `ConvexAnalysis.ConcaveSuccessiveApproximation`. The set of 
 with a solution (`ConvexAnalysis.isPolyhedralSet_setOf_exists_forall_le`) is the form that Hoffman's
 bound and the feasibility constraints of a two-stage problem need.
 
-*Not formalized*: condition (b), on finitely many faces, in [R, Theorem 19.1][R], and the
-formulas for the sets in Theorems 19.6 and 19.7 of the book.
+The equivalence with finitely many faces, condition (b) of [R, Theorem 19.1][R], is in
+`ConvexAnalysis.Faces` and `ConvexAnalysis.MinkowskiTheorem`.
+
+*Not formalized*: the formulas for the sets in Theorems 19.6 and 19.7 of [R].
 
 *Relation to other libraries* (December 2026). Mathlib has no predicate for these sets, and no open
 pull request on them was found. Its `Convexity.IsPolytope` is stated for abstract convex spaces,
@@ -763,6 +765,12 @@ section Generators
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
 
+/-- The convex hull of `V` lies in `conv V + cone U`. -/
+theorem convexHull_subset_convexHull_add_hull {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (V U : Set E) :
+    convexHull ℝ V ⊆ convexHull ℝ V + (PointedCone.hull ℝ U : Set E) :=
+  fun x hx ↦ ⟨x, hx, 0, zero_mem _, add_zero x⟩
+
 /-- The recession cone of a polyhedral set is polyhedral, part of [R, Theorem 19.5][R], in every
 dimension. -/
 theorem IsPolyhedralSet.recessionCone {C : Set E} (hC : IsPolyhedralSet C) :
@@ -793,7 +801,7 @@ theorem recessionCone_convexHull_add_hull {E : Type*} [AddCommGroup E] [Module �
     obtain ⟨n, hn⟩ := exists_nat_gt (φ (v, 1) / -φ (u, 0))
     rw [div_lt_iff₀ (neg_pos.2 hneg)] at hn
     have h1 : 0 ≤ φ (v + n • u, 1) := hφ (mem_convexHull_add_hull_iff.1 (nsmul_mem_recessionCone hu
-      n v ⟨v, subset_convexHull ℝ V hv, 0, zero_mem _, add_zero v⟩))
+      n v (convexHull_subset_convexHull_add_hull V U (subset_convexHull ℝ V hv))))
     have h2 : ((v + n • u, 1) : E × ℝ) = (v, 1) + n • (u, 0) := by simp
     rw [h2, map_add, map_nsmul, nsmul_eq_mul] at h1
     linarith
@@ -831,7 +839,7 @@ theorem closure_convexHull_iUnion_convexHull_add_hull {ι : Type*} [Finite ι] {
     ((subset_iUnion (fun i ↦ convexHull ℝ (V i) + (PointedCone.hull ℝ (U i) : Set E)) i).trans
       (subset_convexHull ℝ _)).trans subset_closure
   have hVK : convexHull ℝ (⋃ i, V i) ⊆ K := convexHull_min (iUnion_subset fun i v hv ↦
-    hsub i ⟨v, subset_convexHull ℝ _ hv, 0, zero_mem _, add_zero v⟩) hK
+    hsub i (convexHull_subset_convexHull_add_hull _ _ (subset_convexHull ℝ _ hv))) hK
   have hUK : PointedCone.hull ℝ (⋃ i, U i) ≤ Convex.recessionPointedCone hK := by
     refine Submodule.span_le.2 (iUnion_subset fun i u hu ↦ ?_)
     obtain ⟨v, hv⟩ := hne i
@@ -848,7 +856,7 @@ theorem closure_hull_convexHull_add_hull (hV : V.Finite) (hU : U.Finite) (hne : 
     closure (PointedCone.hull ℝ (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)) : Set E) =
       PointedCone.hull ℝ (V ∪ U) := by
   set C := convexHull ℝ V + (PointedCone.hull ℝ U : Set E)
-  have hVC : V ⊆ C := fun v hv ↦ ⟨v, subset_convexHull ℝ V hv, 0, zero_mem _, add_zero v⟩
+  have hVC : V ⊆ C := (subset_convexHull ℝ V).trans (convexHull_subset_convexHull_add_hull V U)
   refine Subset.antisymm (closure_minimal ?_ (isClosed_of_fg (Submodule.fg_span (hV.union hU)))) ?_
   · refine Submodule.span_le.2 ?_
     rintro _ ⟨v, hv, u, hu, rfl⟩
@@ -918,7 +926,8 @@ private theorem hull_of_zero_mem_aux [FiniteDimensional ℝ E] {C : Set E}
   have e := closure_hull_convexHull_add_hull V.finite_toSet U.finite_toSet hne
   convert isPolyhedralSet_hull (V.finite_toSet.union U.finite_toSet) using 1
   refine Subset.antisymm (subset_closure.trans e.subset) (Submodule.span_le.2 (union_subset
-    (fun v hv ↦ PointedCone.subset_hull ⟨v, subset_convexHull ℝ _ hv, 0, zero_mem _, add_zero v⟩)
+    (fun v hv ↦ PointedCone.subset_hull
+      (convexHull_subset_convexHull_add_hull _ _ (subset_convexHull ℝ _ hv)))
     fun u hu ↦ PointedCone.subset_hull ?_))
   have h := (recessionCone_convexHull_add_hull V.finite_toSet U.finite_toSet hne).ge
     (PointedCone.subset_hull hu) 0 h0

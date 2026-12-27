@@ -22182,6 +22182,7 @@ points and is therefore not polyhedral (`isPolyhedralSet_iff_finite_setOf_isExtr
 `IsPolyhedralSet.finite_extremePoints`). -/
 example : convexHull ℝ (sphere (0 : ℂ) 1) = closedBall 0 1 ∧
     (∃ t : Finset ℂ, (t : Set ℂ) ⊆ sphere 0 1 ∧ AffineIndependent ℝ ((↑) : t → ℂ) ∧
+      t.card ≤ Module.finrank ℝ (vectorSpan ℝ (closedBall (0 : ℂ) 1)) + 1 ∧
       (1 / 2 : ℂ) ∈ convexHull ℝ (t : Set ℂ)) ∧
     ¬IsPolyhedralSet (closedBall (0 : ℂ) 1) ∧
     {F | Convex ℝ F ∧ IsExtreme ℝ (closedBall (0 : ℂ) 1) F}.Infinite := by
@@ -22432,19 +22433,24 @@ example : intrinsicInterior ℝ {p : ℝ × ℝ | ∀ k, (![.snd ℝ ℝ ℝ, -.
 
 /-- **Sections and subsets** (`Convex.intrinsicInterior_inter_affineSubspace`,
 `Convex.closure_inter_affineSubspace`, `Convex.intrinsicInterior_subset_intrinsicInterior`): a line
-through the unit disk, and the set of the two points `0`, `1` in it, which is not convex. -/
+through the unit disk, and the disk of radius `1 / 2` with the point `1`, which is not convex and
+has the relative interior point `0`. -/
 example (M : AffineSubspace ℝ ℂ) (hM : (0 : ℂ) ∈ M) :
     intrinsicInterior ℝ (closedBall (0 : ℂ) 1 ∩ M) = intrinsicInterior ℝ (closedBall 0 1) ∩ M ∧
     closure (closedBall (0 : ℂ) 1 ∩ M) = closure (closedBall 0 1) ∩ M ∧
-    intrinsicInterior ℝ ({0, 1} : Set ℂ) ⊆ intrinsicInterior ℝ (closedBall 0 1) := by
+    (0 : ℂ) ∈ intrinsicInterior ℝ (closedBall (0 : ℂ) (1 / 2) ∪ {1}) ∧
+    intrinsicInterior ℝ (closedBall (0 : ℂ) (1 / 2) ∪ {1}) ⊆
+      intrinsicInterior ℝ (closedBall 0 1) := by
   have hC := convex_closedBall (0 : ℂ) 1
   have h0 : (0 : ℂ) ∈ intrinsicInterior ℝ (closedBall (0 : ℂ) 1) :=
     interior_subset_intrinsicInterior (by simp [interior_closedBall])
   refine ⟨Convex.intrinsicInterior_inter_affineSubspace hC M ⟨0, h0, hM⟩,
     Convex.closure_inter_affineSubspace hC M ⟨0, h0, hM⟩,
+    interior_subset_intrinsicInterior (interior_mono subset_union_left
+      (by simp [interior_closedBall])),
     Convex.intrinsicInterior_subset_intrinsicInterior hC ?_ ⟨0, by simp, h0⟩⟩
-  refine Subset.trans ?_ subset_closure
-  rintro _ (rfl | rfl) <;> simp
+  exact Subset.trans (union_subset (closedBall_subset_closedBall (by norm_num)) (by simp))
+    subset_closure
 
 /-- **Extreme rays of a cone** (`PointedCone.hull_eq_of_forall_isFaceOf`): the quadrant is generated
 by the coordinate vectors. -/
@@ -22480,6 +22486,103 @@ example : ∃ (hC : Convex ℝ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ))) (M : Subm
       have h := (Convex.add_smul_mem_of_mem_recessionCone hC hd hx ht).2
       le_min h.1 (sub_nonneg.2 h.2)⟩) (x := (0, 1 / 2)) ⟨mem_univ _, by norm_num, by norm_num⟩
   exact ⟨y, hy, h.trans (by norm_num)⟩
+
+/-- **The infimum over the extreme points of unbounded sets**
+(`ConcaveOn.isGLB_image_extremePoints_iff_of_forall_bddBelow`,
+`ConcaveOn.isGLB_image_extremePoints_inter_iff`): `x + y` on the half-strip, and `min y (1 - y)` on
+the strip `ℝ × [0, 1]`, which contains lines. -/
+example : IsGLB ((fun p : ℝ × ℝ ↦ p.1 + p.2) '' halfStrip.extremePoints ℝ) 0 ∧
+    ∀ (hC : Convex ℝ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ))) (M : Submodule ℝ (ℝ × ℝ)),
+      IsCompl (Convex.linealitySpace hC) M →
+      IsGLB ((fun p : ℝ × ℝ ↦ min p.2 (1 - p.2)) ''
+        ((univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)) ∩ M).extremePoints ℝ) 0 := by
+  constructor
+  · refine (ConcaveOn.isGLB_image_extremePoints_iff_of_forall_bddBelow
+      ((LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ).concaveOn convex_halfStrip) isClosed_halfStrip
+      eq_zero_of_line_halfStrip fun x hx d hd ↦ ⟨0, forall_mem_image.2 fun t ht ↦ ?_⟩).2 ?_
+    · have := Convex.add_smul_mem_of_mem_recessionCone convex_halfStrip hd hx ht
+      exact add_nonneg this.1 this.2.1
+    · exact IsLeast.isGLB ⟨⟨(0, 0), by simp [halfStrip], by simp⟩,
+        forall_mem_image.2 fun p hp ↦ add_nonneg hp.1 hp.2.1⟩
+  · intro hC M hM
+    have hf : ConcaveOn ℝ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)) fun p ↦ min p.2 (1 - p.2) :=
+      ((LinearMap.snd ℝ ℝ ℝ).concaveOn hC).inf
+        ((concaveOn_const 1 hC).sub ((LinearMap.snd ℝ ℝ ℝ).convexOn hC))
+    refine (ConcaveOn.isGLB_image_extremePoints_inter_iff hf (isClosed_univ.prod isClosed_Icc) hM
+      fun x hx d hd ↦ ⟨0, forall_mem_image.2 fun t ht ↦
+        have h := (Convex.add_smul_mem_of_mem_recessionCone hC hd hx ht).2
+        le_min h.1 (sub_nonneg.2 h.2)⟩).2 ?_
+    exact IsLeast.isGLB ⟨⟨(0, 0), by simp, by simp⟩,
+      forall_mem_image.2 fun p hp ↦ le_min hp.2.1 (sub_nonneg.2 hp.2.2)⟩
+
+/-- **Faces and relative interiors** (`IsExtreme.subset_of_mem_intrinsicInterior`,
+`IsExtreme.subset_intrinsicFrontier`, `IsExtreme.isClosed`, `IsExtreme.finrank_vectorSpan_lt`) and
+**the corners of a box** (`extremePoints_Icc_pi`): the vertex `0` of the unit square; a face that
+contains the center is the whole square. -/
+example : (0 : Fin 2 → ℝ) ∈ intrinsicFrontier ℝ (Icc (0 : Fin 2 → ℝ) 1) ∧
+    0 < Module.finrank ℝ (vectorSpan ℝ (Icc (0 : Fin 2 → ℝ) 1)) ∧
+    ∀ F, IsExtreme ℝ (Icc (0 : Fin 2 → ℝ) 1) F → (fun _ ↦ 1 / 2) ∈ F → F = Icc 0 1 := by
+  have h0 : (0 : Fin 2 → ℝ) ∈ (Icc (0 : Fin 2 → ℝ) 1).extremePoints ℝ := by
+    rw [extremePoints_Icc_pi zero_le_one]
+    exact fun _ ↦ .inl rfl
+  have hne : ({0} : Set (Fin 2 → ℝ)) ≠ Icc 0 1 := fun h ↦ by
+    simpa using h.symm.subset (right_mem_Icc.2 (zero_le_one (α := Fin 2 → ℝ)))
+  have hF := isExtreme_singleton.2 h0
+  refine ⟨IsExtreme.subset_intrinsicFrontier hF hne rfl, ?_, fun F hF hz ↦ hF.1.antisymm
+    (IsExtreme.subset_of_mem_intrinsicInterior hF subset_rfl hz
+      (interior_subset_intrinsicInterior ?_))⟩
+  · exact (Nat.zero_le _).trans_lt
+      (IsExtreme.finrank_vectorSpan_lt hF (convex_singleton 0) (singleton_nonempty 0) hne)
+  · rw [← pi_univ_Icc, interior_pi_set finite_univ]
+    intro i _
+    change (1 / 2 : ℝ) ∈ interior (Icc (0 : ℝ) 1)
+    rw [interior_Icc]
+    constructor <;> norm_num
+
+/-- **A linear functional on a box** (`exists_mem_extremePoints_isMinOn_of_isCompact`) has its
+minimum at a corner. -/
+example (ℓ : (Fin 3 → ℝ) →L[ℝ] ℝ) :
+    ∃ x : Fin 3 → ℝ, (∀ i, x i = 0 ∨ x i = 1) ∧ IsMinOn ℓ (Icc 0 1) x := by
+  obtain ⟨x, hx, h⟩ := exists_mem_extremePoints_isMinOn_of_isCompact ℓ (convex_Icc 0 1)
+    isCompact_Icc ⟨0, left_mem_Icc.2 zero_le_one⟩
+  rw [extremePoints_Icc_pi zero_le_one] at hx
+  exact ⟨x, hx, h⟩
+
+/-- **The extreme directions of a cone** (`mem_extremeDirections_pointedCone_iff`,
+`smul_mem_extremeDirections`) and of a set with lines
+(`extremeDirections_eq_empty_of_mem_recessionCone`): the half-line has the extreme direction `2`,
+the line has none. -/
+example : (2 : ℝ) ∈ extremeDirections (PointedCone.nonneg ℝ ℝ : Set ℝ) ∧
+    extremeDirections (univ : Set ℝ) = ∅ := by
+  refine ⟨?_, extremeDirections_eq_empty_of_mem_recessionCone one_ne_zero (fun _ _ ↦ mem_univ _)
+    fun _ _ ↦ mem_univ _⟩
+  have h : PointedCone.hull ℝ {(1 : ℝ)} = PointedCone.nonneg ℝ ℝ := by
+    ext x
+    rw [PointedCone.mem_hull_singleton]
+    exact ⟨fun ⟨t, ht, h⟩ ↦ by simpa [← h] using ht, fun hx ↦ ⟨x, hx, by simp⟩⟩
+  have h1 : (1 : ℝ) ∈ extremeDirections (PointedCone.nonneg ℝ ℝ : Set ℝ) :=
+    mem_extremeDirections_pointedCone_iff.2 ⟨one_ne_zero, h ▸ .rfl⟩
+  simpa using smul_mem_extremeDirections two_pos h1
+
+/-- **The relative interior of a polyhedron with equations**
+(`intrinsicInterior_setOf_forall_le_and_forall_eq`): the standard simplex in the plane. -/
+example : intrinsicInterior ℝ {p : ℝ × ℝ |
+      (∀ k, (![-.fst ℝ ℝ ℝ, -.snd ℝ ℝ ℝ] : Fin 2 → ℝ × ℝ →L[ℝ] ℝ) k p ≤ (0 : Fin 2 → ℝ) k) ∧
+      ∀ _ : Unit, (.fst ℝ ℝ ℝ + .snd ℝ ℝ ℝ : ℝ × ℝ →L[ℝ] ℝ) p = 1} =
+    {p | (0 < p.1 ∧ 0 < p.2) ∧ p.1 + p.2 = 1} := by
+  rw [intrinsicInterior_setOf_forall_le_and_forall_eq _ _
+    (fun _ : Unit ↦ (.fst ℝ ℝ ℝ + .snd ℝ ℝ ℝ : ℝ × ℝ →L[ℝ] ℝ)) fun _ ↦ 1]
+  ext p
+  simp only [Fin.forall_fin_two, mem_ofPred_eq]
+  constructor
+  · rintro ⟨⟨_, h⟩, h1, h2⟩
+    have h1' := h1 ⟨(1, 0), by simp⟩
+    have h2' := h2 ⟨(0, 1), by simp⟩
+    simp at h h1' h2'
+    exact ⟨⟨h1', h2'⟩, h⟩
+  · rintro ⟨⟨h1, h2⟩, h⟩
+    exact ⟨⟨⟨by simp [h1.le], by simp [h2.le]⟩, fun _ ↦ by simpa using h⟩,
+      fun _ ↦ by simpa using h1, fun _ ↦ by simpa using h2⟩
 
 /-- **The optimal faces of a linear program** (`mem_intrinsicInterior_setOf_isMinOn_lp_iff`,
 `mem_intrinsicInterior_setOf_isMaxOn_lp_dual_iff`): for `min 0` subject to `x₀ + x₁ = 1`, `x ≥ 0`,

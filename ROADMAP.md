@@ -5450,33 +5450,39 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
 - [x] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
   on relative interiors.
   `Faces.lean`: a face is a convex set `F` with `IsExtreme ℝ C F`, without a structure. Faces of `conv V + cone U` ([R, Theorem 18.3], in every vector space, any `V`, `U`), extreme
-  directions (`extremeDirections`), extreme points and directions of such sets ([R, Corollary 18.3.1]); the nonempty faces of a polyhedron are the nonempty sets given by turning
+  directions (`extremeDirections`, with the relation to the recession cone, sets with lines, and cones), extreme points of such sets and, if no half-line in the direction in question contains
+  an unbounded set of points of `V`, their extreme directions ([R, Corollary 18.3.1]); faces and relative interiors ([R, Theorem 18.1, Corollaries 18.1.1–18.1.3]; the survey left them to Mathlib pull request
+  #46264, whose names are used, but they are short); the corners of a box; the nonempty faces of a polyhedron are the nonempty sets given by turning
   inequalities into equations, so they are exposed and polyhedral, and there are finitely many, in every dimension; [R, Corollary 19.1.1]; the link to `PointedCone.IsFaceOf`.
   `MinkowskiTheorem.lean`: a closed convex set without lines is `conv (ext C) + cone (extremeDirections C)`, the printed form of [R, Theorem 18.5], and
   `conv (ext C) + rec C`, which follows; an extreme point exists iff there is no line ([R, Corollary 18.5.3] with its converse); Minkowski's theorem, with affinely independent points;
   extreme rays of cones ([R, Corollary 18.5.2]). Only the affine hull must have finite dimension. The converse in [R, Theorem 19.1], finitely many
-  faces imply polyhedral, is short with these results and included, so that theorem is complete. Concave functions: [R, Theorem 32.3, Corollary 32.3.1]
-  without semicontinuity, and `inf_K f = inf_{ext K} f` (left out in M17-G).
-  `RelativeInterior.lean`: [R, Corollaries 6.5.1, 6.5.2] and the relative interior of a polyhedron. `StrictComplementarity.lean`: the relative interiors of the optimal faces of a linear
+  faces imply polyhedral, needs finite dimension of the space (`{0}` has two faces and is polyhedral only there). It is short with these results and included, so that theorem is complete. Concave functions: [R, Theorem 32.3, Corollary 32.3.1]
+  without semicontinuity, and `inf_K f = inf_{ext K} f` (left out in M17-G), also for unbounded sets.
+  `RelativeInterior.lean`: [R, Corollaries 6.5.1, 6.5.2] and the relative interior of a polyhedron, also with equations. `StrictComplementarity.lean`: the relative interiors of the optimal faces of a linear
   program and its dual are the strictly complementary solutions.
   **Derived from the new results**: the finiteness of the extreme points and the extreme points of `conv V + cone U` (moved to `Faces.lean`); the minimum of a concave function at a vertex of
   a polyhedron ([R, Corollary 32.3.4], `PolyhedronVertices.lean`); the vertex solution of a complementarity problem (`SpecialConcaveProblems.lean`). No statement changed.
   Witnesses in `verify/NonVacuity.lean`: the disk, which has infinitely many extreme points and is not polyhedral; a concave function on it that is not lower semicontinuous; the half-strip; the
   region above a parabola, with a direction of recession but no extreme direction; `{0, 1}` in `[0, 1]`; faces, relative interiors, a cone, a strip with lines, the optimal faces of a linear program.
-  **Left out**: [R, Theorem 18.2] (the relative interiors of the faces partition the set), [R, Theorems 18.6–18.8], [R, Theorems 6.8, 6.9], [R, Corollary 32.3.2]; dimensions and
-  the lattice of faces, facets. In infinite dimension the failure of Minkowski's theorem is described by hand arguments only (`MinkowskiTheorem.lean`).
+  **Left out**: [R, Theorem 18.2] (the relative interiors of the faces partition the set), [R, Theorem 18.4] (a relative interior point lies between two relative boundary points; the proof of [R, Theorem 18.5]
+  here contains what it needs), [R, Theorems 18.6–18.8, Corollary 18.7.1], [R, Theorems 6.8, 6.9], [R, Corollary 32.3.2]; the lattice of faces, facets. In infinite dimension the failure of Minkowski's theorem is described by hand arguments only (`MinkowskiTheorem.lean`).
   **Findings**: [R, Section 18 up to Corollary 18.5.3, Section 19 up to Corollary 19.1.2, Section 32 on Theorem 32.3 and its corollaries] was read completely; no false statement was found. Weaker
   hypotheses, mostly the dimension, are in `FINDINGS.md`.
   **Mathlib and other projects** (2026-12-27): Mathlib has the Krein–Milman and Carathéodory theorems, but not Minkowski's, and nothing on faces of polyhedra. The pull requests #46264, #45046 and #44369
   are open, and nothing here depends on them. TauCeti has Minkowski's theorem, both forms of [R, Theorem 18.5] and the faces of polyhedra; PaperLib has Minkowski's theorem and the finite face
-  lattice; ReasBook has [R, Section 18 up to Theorem 18.7, Theorem 19.1, Section 32] on `Fin n → ℝ`. Their statements were read, nothing was adapted.
+  lattice; ReasBook has [R, Section 18 up to Theorem 18.8 (18.7 and 18.8 for bounded sets), Theorem 19.1, Section 32] on `Fin n → ℝ`. Their statements were read, nothing was adapted;
+  the proof of [R, Theorem 18.5] in TauCeti has the same structure as ours, see `MinkowskiTheorem.lean`.
+  Reviews: Claude (`research/m20/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M20E.md`); what was done is in the section on reviews below.
 
 **What the milestone has:** the exact calculus and duality with polyhedral terms (A), polyhedral sets with the theorem of Minkowski and Weyl (B), polyhedral functions, their conjugates and the
-value function of a linear program (C), closed images and sums and existence of minimizers from recession conditions (D), faces, extreme points and relative interiors (E). Together with these
-[R, Theorem 19.1] is complete, (a) ⇔ (b) ⇔ (c), and of [R, Sections 18–20] the results used in optimization are there.
+value function of a linear program, strict complementarity (C), closed images and sums and existence of minimizers from recession conditions (D), faces, extreme points and relative interiors (E). Together with these
+[R, Theorem 19.1] is complete, (a) ⇔ (b) ⇔ (c). Of the numbered results in [R, Sections 18–20] these are missing: Theorems 18.2, 18.4, 18.6–18.8, Corollary 18.7.1; the formulas for the sets in
+Theorems 19.6 and 19.7; Corollary 20.2.1 (a common point of a polyhedral set and `ri C₂` in terms of support functions), Theorem 20.4 (a polyhedral set between a compact convex set and the interior of a convex one),
+Theorem 20.5 (polyhedral sets are locally simplicial).
 
-**Open:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem, dimensions and the lattice of faces, Straszewicz' theorem (Mathlib
-pull requests #45046, #44369), [R, Theorems 6.8, 6.9, 9.4–9.7, 18.2, 18.6–18.8], rational and integer polyhedra, the nonconvex theorem of Frank and Wolfe, and that the cone over a set without lines contains no line.
+**Open:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem, the lattice of faces, Straszewicz' theorem (Mathlib
+pull requests #45046, #44369), [R, Theorems 6.8, 6.9, 9.4–9.7, 18.2, 18.4, 18.6–18.8, 20.4, 20.5, Corollaries 18.7.1, 20.2.1, 32.3.2], rational and integer polyhedra, the nonconvex theorem of Frank and Wolfe, and that the cone over a set without lines contains no line.
 
 ## Coverage of the reference texts
 
@@ -5489,7 +5495,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | about 55% (50%) | closedness of suprema, compositions, generated cones and positively homogeneous hulls (9.4–9.7); gauges and polars of functions (Section 15); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); maxima of convex functions except at extreme points (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | about 55% (50%), from before M20 | closedness of suprema, compositions, generated cones and positively homogeneous hulls (9.4–9.7); gauges and polars of functions (Section 15); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); maxima of convex functions except at extreme points (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
@@ -6889,3 +6895,17 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   space; a companion of `ConvexFun.exists_isMinOn_of_isClosed` for sets with lines, where the docstring now points to `ConvexFun.exists_isMinOn_inter`; polyhedral members in the
   infimal convolution of a finite family, and one form for "the domains meet" (`∃ x, f x + g x < ⊤` and a common point), which is a matter of taste.
   All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the nine changed modules (416 theorems, no hit).
+- 2026-12-27, M20-E as of commit `79b51af`, by Claude (`research/m20/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M20E.md`). No false and no
+  vacuous statement. **New**: for `extremeDirections` scaling, sets with lines, sets of at most one point, the inclusion in the extreme directions of the recession cone, and cones
+  (`mem_extremeDirections_pointedCone_iff`, which shortens `PointedCone.hull_eq_of_forall_isFaceOf`); `intrinsicInterior_setOf_forall_le_and_forall_eq` for polyhedra with equations, which
+  replaces the arguments by hand in both theorems on optimal faces in `StrictComplementarity.lean`; [R, Theorem 32.3] as an equality of greatest lower bounds for unbounded sets, without and with lines;
+  [R, Theorem 18.1, Corollaries 18.1.1–18.1.3]; `Convex.eq_zero_of_forall_add_smul_mem_of_mem_extremePoints` in every topological vector space; the minimum of a continuous linear
+  functional at an extreme point; the corners of a box. **Weaker hypotheses**: `ConcaveOn.exists_mem_extremePoints_inter_apply_le` needs finite dimension of the affine hull only.
+  **Stronger**: `IsCompact.exists_finset_subset_extremePoints` gives the number of points.
+  **Less duplication**: `Convex.mem_linealitySpace_of_forall_add_smul_mem` (used in five places); the inclusion `conv V ⊆ conv V + cone U` now in `PolyhedralSet.lean`; the recession cone of von
+  Neumann bounded sets in `Recession.lean`, with the normed case as a corollary; `IsExposed.isExtreme` in the induction; `IsExtreme.image_affineMap` moved to `Faces.lean`.
+  **Texts**: tags, ReasBook up to Theorem 18.8, the relation to the proof in TauCeti, the source of the example of the parabola, the entry in `FINDINGS.md`, the missing results of [R, Sections 18–20] by number.
+  The hypothesis on half-lines in `exists_pos_smul_mem_of_mem_extremeDirections` keeps its form, since no simpler one is as weak; the docstring compares it with the book's.
+  **For the docking run**: `convexHull_extremePoints_convexHull` (`McCormick.lean`) follows from Minkowski's theorem without local convexity; `finite_extremePoints_lp` (`BasicFeasible.lean`) follows
+  from `isPolyhedralSet_setOf_mulVec_eq_and_nonneg` and `IsPolyhedralSet.finite_extremePoints`; recount the coverage of [R].
+  All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the ten changed modules (387 theorems, no hit).

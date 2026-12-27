@@ -225,39 +225,29 @@ theorem mem_intrinsicInterior_setOf_isMinOn_lp_iff {x z : n → ℝ} {y : m → 
       {z | (0 ≤ z ∧ A *ᵥ z = b) ∧ ∀ j, x j = 0 → z j = 0} := by
     ext z
     exact and_congr_right fun hz ↦ isMinOn_lp_iff_forall_eq_zero hx hAx hy hxy h hz.1 hz.2
-  have hconv : Convex ℝ {z | (0 ≤ z ∧ A *ᵥ z = b) ∧ ∀ j, x j = 0 → z j = 0} := by
-    rintro u ⟨⟨hu, hAu⟩, hu'⟩ v ⟨⟨hv, hAv⟩, hv'⟩ p q hp hq hpq
-    refine ⟨⟨add_nonneg (smul_nonneg hp hu) (smul_nonneg hq hv), ?_⟩, fun j hj ↦ ?_⟩
-    · rw [mulVec_add, mulVec_smul, mulVec_smul, hAu, hAv, ← add_smul, hpq, one_smul]
-    · simp [hu' j hj, hv' j hj]
-  rw [hset, Convex.mem_intrinsicInterior_iff hconv]
+  -- the face as a polyhedron with equations
+  let e : m ⊕ {j // x j = 0} → (n → ℝ) →L[ℝ] ℝ := Sum.elim
+    (fun i ↦ (ContinuousLinearMap.proj i).comp A.mulVecLin.toContinuousLinearMap)
+    (fun j ↦ ContinuousLinearMap.proj j.1)
+  have hP : ∀ z : n → ℝ, ((∀ j, (-ContinuousLinearMap.proj j : (n → ℝ) →L[ℝ] ℝ) z ≤ 0) ∧
+      ∀ l, e l z = Sum.elim b (fun _ ↦ 0) l) ↔
+        (0 ≤ z ∧ A *ᵥ z = b) ∧ ∀ j, x j = 0 → z j = 0 := by
+    intro z
+    simp [e, Pi.le_def, funext_iff, and_assoc]
+  simp only [hset, ← hP]
+  rw [intrinsicInterior_setOf_forall_le_and_forall_eq]
+  simp only [mem_ofPred_eq, hP]
   constructor
-  · rintro ⟨⟨⟨hz, hAz⟩, hz'⟩, hpro⟩
+  · rintro ⟨⟨⟨hz, hAz⟩, hz'⟩, hlt⟩
     refine ⟨hz, hAz, fun j ↦ ?_⟩
     rw [← h j]
-    refine ⟨fun hj ↦ (hx j).lt_of_ne fun h0 ↦ hj.ne' (hz' j h0.symm), fun hj ↦ ?_⟩
-    obtain ⟨t, ht, hzt⟩ := hpro x ⟨⟨hx, hAx⟩, fun _ hj ↦ hj⟩
-    refine (hz j).lt_of_ne fun h0 ↦ ?_
-    have h1 := hzt.1.1 j
-    simp only [Pi.zero_apply, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul] at h0 h1
-    nlinarith [mul_pos ht hj]
+    exact ⟨fun hj ↦ (hx j).lt_of_ne fun h0 ↦ hj.ne' (hz' j h0.symm), fun hj ↦ by
+      simpa using hlt j ⟨x, ⟨⟨hx, hAx⟩, fun _ hj ↦ hj⟩, by simpa using hj⟩⟩
   · rintro ⟨hz, hAz, hzj⟩
-    have hz' : ∀ j, x j = 0 → z j = 0 := fun j hj ↦
-      ((hz j).eq_of_not_lt fun h1 ↦ ((h j).2 ((hzj j).1 h1)).ne' hj).symm
-    refine ⟨⟨⟨hz, hAz⟩, hz'⟩, fun u ⟨⟨_, hAu⟩, hu'⟩ ↦ ?_⟩
-    have hev : ∀ᶠ t : ℝ in 𝓝 0, ∀ j, 0 ≤ (z + t • (z - u)) j := by
-      rw [eventually_all]
-      intro j
-      rcases (hz j).eq_or_lt with h0 | h0
-      · have hxj : x j = 0 := ((hx j).eq_of_not_lt fun h1 ↦
-          ((hzj j).2 ((h j).1 h1)).ne h0).symm
-        exact .of_forall fun t ↦ by simp [hz' j hxj, hu' j hxj]
-      · have hc : ContinuousAt (fun t : ℝ ↦ (z + t • (z - u)) j) 0 := by fun_prop
-        exact (hc.eventually_const_lt (by simpa using h0)).mono fun t ht ↦ ht.le
-    obtain ⟨t, ht, ht0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0)).exists
-    refine ⟨t, ht0, ⟨ht, ?_⟩, fun j hj ↦ by simp [hz' j hj, hu' j hj]⟩
-    rw [mulVec_add, mulVec_smul, mulVec_sub, hAz, hAu, sub_self, smul_zero, add_zero]
+    refine ⟨⟨⟨hz, hAz⟩, fun j hj ↦ ((hz j).eq_of_not_lt fun h1 ↦
+      ((h j).2 ((hzj j).1 h1)).ne' hj).symm⟩, fun k ⟨u, ⟨_, hu⟩, huk⟩ ↦ ?_⟩
+    have hk : 0 < x k := (hx k).lt_of_ne fun h0 ↦ by simp [hu k h0.symm] at huk
+    simpa using (hzj k).2 ((h k).1 hk)
 
 /-- **The relative interior of the dual optimal face**: for a strictly complementary pair `x`, `y`
 as in `ConvexAnalysis.isMinOn_lp_iff_forall_eq_zero`, a point `w` lies in the relative interior of
@@ -272,42 +262,25 @@ theorem mem_intrinsicInterior_setOf_isMaxOn_lp_dual_iff {x : n → ℝ} {y w : m
       {w | w ᵥ* A ≤ c ∧ ∀ j, 0 < x j → (w ᵥ* A) j = c j} := by
     ext w
     exact and_congr_right fun hw ↦ isMaxOn_lp_dual_iff_forall_eq hx hAx hy hxy hw
-  have hconv : Convex ℝ {w | w ᵥ* A ≤ c ∧ ∀ j, 0 < x j → (w ᵥ* A) j = c j} := by
-    rintro u ⟨hu, hu'⟩ v ⟨hv, hv'⟩ p q hp hq hpq
-    have e : ∀ j, ((p • u + q • v) ᵥ* A) j = p * (u ᵥ* A) j + q * (v ᵥ* A) j := fun j ↦ by
-      simp [add_vecMul, smul_vecMul]
-    have e' : ∀ j, p * c j + q * c j = c j := fun j ↦ by rw [← add_mul, hpq, one_mul]
-    refine ⟨fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · rw [e, ← e' j]
-      exact add_le_add (mul_le_mul_of_nonneg_left (hu j) hp) (mul_le_mul_of_nonneg_left (hv j) hq)
-    · rw [e, hu' j hj, hv' j hj, e']
-  have e : ∀ (w u : m → ℝ) (t : ℝ) (j : n), ((w + t • (w - u)) ᵥ* A) j =
-      (w ᵥ* A) j + t * ((w ᵥ* A) j - (u ᵥ* A) j) := fun w u t j ↦ by
-    simp [add_vecMul, smul_vecMul, sub_vecMul]
-  rw [hset, Convex.mem_intrinsicInterior_iff hconv]
+  -- the face as a polyhedron with equations
+  let a : n → (m → ℝ) →L[ℝ] ℝ := fun j ↦
+    (ContinuousLinearMap.proj j).comp A.vecMulLinear.toContinuousLinearMap
+  have ha : ∀ j w, a j w = (w ᵥ* A) j := fun _ _ ↦ rfl
+  have hP : ∀ w : m → ℝ, ((∀ j, a j w ≤ c j) ∧ ∀ l : {j // 0 < x j}, a l w = c l) ↔
+      w ᵥ* A ≤ c ∧ ∀ j, 0 < x j → (w ᵥ* A) j = c j := by
+    intro w
+    simp [ha, Pi.le_def]
+  simp only [hset, ← hP]
+  rw [intrinsicInterior_setOf_forall_le_and_forall_eq]
+  simp only [mem_ofPred_eq, hP]
+  simp only [ha]
   constructor
-  · rintro ⟨⟨hw, hw'⟩, hpro⟩
-    refine ⟨hw, fun j ↦ ⟨hw' j, fun hj ↦ ?_⟩⟩
-    rw [h j]
-    obtain ⟨t, ht, hwt⟩ := hpro y ⟨hy, fun j ↦ (h j).1⟩
-    refine (hy j).eq_of_not_lt fun hlt ↦ ?_
-    have h1 := hwt.1 j
-    rw [e, hj] at h1
-    nlinarith [mul_pos ht (sub_pos.2 hlt)]
+  · rintro ⟨⟨hw, hw'⟩, hlt⟩
+    refine ⟨hw, fun j ↦ ⟨hw' j, fun hj ↦ (h j).2 ((hy j).eq_of_not_lt fun hyj ↦ ?_)⟩⟩
+    exact (hlt j ⟨y, ⟨hy, fun j ↦ (h j).1⟩, hyj⟩).ne hj
   · rintro ⟨hw, hwj⟩
-    refine ⟨⟨hw, fun j ↦ (hwj j).1⟩, fun u ⟨_, hu'⟩ ↦ ?_⟩
-    have hev : ∀ᶠ t : ℝ in 𝓝 0, ∀ j, ((w + t • (w - u)) ᵥ* A) j ≤ c j := by
-      rw [eventually_all]
-      intro j
-      simp only [e]
-      rcases (hw j).eq_or_lt with h0 | h0
-      · exact .of_forall fun t ↦ by rw [h0, hu' j ((hwj j).2 h0)]; simp
-      · have hc : ContinuousAt (fun t : ℝ ↦ (w ᵥ* A) j + t * ((w ᵥ* A) j - (u ᵥ* A) j)) 0 := by
-          fun_prop
-        exact (hc.eventually_lt_const (by simpa using h0)).mono fun t ht ↦ ht.le
-    obtain ⟨t, ht, ht0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
-      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0)).exists
-    exact ⟨t, ht0, ht, fun j hj ↦ by rw [e, (hwj j).1 hj, hu' j hj]; simp⟩
+    exact ⟨⟨hw, fun j ↦ (hwj j).1⟩, fun k ⟨u, ⟨_, hu⟩, huk⟩ ↦
+      (hw k).lt_of_ne fun h0 ↦ huk.ne (hu k ((hwj k).2 h0))⟩
 
 variable (A)
 

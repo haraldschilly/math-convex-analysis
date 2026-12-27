@@ -98,7 +98,7 @@ theorem forall_mem_convexHull_add_hull_le_iff {V U : Set E} (hV : V.Nonempty) (�
       (∀ v ∈ V, ℓ v ≤ t) ∧ ∀ u ∈ U, ℓ u ≤ 0 := by
   constructor
   · intro h
-    refine ⟨fun v hv ↦ h v ⟨v, subset_convexHull ℝ V hv, 0, zero_mem _, add_zero v⟩,
+    refine ⟨fun v hv ↦ h v (convexHull_subset_convexHull_add_hull V U (subset_convexHull ℝ V hv)),
       fun u hu ↦ ?_⟩
     obtain ⟨v, hv⟩ := hV
     by_contra! hpos

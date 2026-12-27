@@ -211,9 +211,8 @@ theorem ConcaveOn.exists_mem_extremePoints_le_polyhedron [Finite κ]
   have hcl := (isPolyhedralSet_setOf_forall_le_of_linear a β).isClosed
   refine ConcaveOn.exists_mem_extremePoints_apply_le hf hcl (fun y v hv ↦ hline v fun k ↦ ?_)
     (fun y hy d hd ↦ hb.mono ?_) hx
-  · have h1 := Convex.mem_recessionCone_of_forall_add_smul_mem hf.1 hcl fun t _ ↦ hv t
-    have h2 := Convex.mem_recessionCone_of_forall_add_smul_mem (d := -v) hf.1 hcl
-      fun t _ ↦ by simpa using hv (-t)
+  · obtain ⟨h1, h2⟩ := (Convex.mem_linealitySpace hf.1).1
+      (Convex.mem_linealitySpace_of_forall_add_smul_mem hf.1 hcl hv)
     rw [recessionCone_setOf_forall_le a β ⟨x, hx⟩] at h1 h2
     exact (h1 k).antisymm (by simpa using h2 k)
   · rintro _ ⟨t, ht, rfl⟩
@@ -364,11 +363,12 @@ theorem exists_mem_extremePoints_of_isCompact_inter (ℓ : E →L[ℝ] ℝ)
     exact le_of_mul_le_mul_left (by linarith) hp
   exact ⟨x, hext.extremePoints_subset_extremePoints hx⟩
 
-/-- **A concave function that attains its minimum attains it at an extreme point**
-([R, Corollary 32.3.1][R], for closed convex sets without lines), for a lower semicontinuous
-function on a set `C` on which some continuous linear functional has compact sublevel sets. The set
-may be unbounded; the compact case is `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`.
--/
+/-- **A concave function that attains its minimum attains it at an extreme point**, variant of
+[R, Corollary 32.3.1][R] for a lower semicontinuous function on a set `C` on which some continuous
+linear functional has compact sublevel sets. The set may be unbounded; the compact case is
+`ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`. The corollary itself, for closed convex
+sets without lines in finite dimension and without semicontinuity, is
+`ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn`. -/
 theorem ConcaveOn.exists_mem_extremePoints_isMinOn_of_isCompact_inter (hf : ConcaveOn ℝ C f)
     (ℓ : E →L[ℝ] ℝ) (hℓ : ∀ c, IsCompact (C ∩ {x | ℓ x ≤ c}))
     (hlsc : LowerSemicontinuousOn f C) (hmin : ∃ z ∈ C, IsMinOn f C z) :

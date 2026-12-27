@@ -38,7 +38,8 @@ the tools of the simplicial branch and bound method for concave minimization of 
 
 * `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`: a lower semicontinuous concave
   function on a nonempty compact convex set of a Hausdorff locally convex space attains its minimum
-  at an extreme point ([HT, Theorem I.1][HT]; **Bauer's minimum principle**);
+  at an extreme point ([HT, Theorem I.1][HT]; **Bauer's minimum principle**), for continuous linear
+  functionals `ConvexAnalysis.exists_mem_extremePoints_isMinOn_of_isCompact`;
   `ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn`: without semicontinuity, as [HT]
   state it, this fails on the closed unit disk. In finite dimension the infimum is still the one
   over the extreme points (`ConvexAnalysis.ConcaveOn.isGLB_image_extremePoints_iff` in
@@ -226,6 +227,14 @@ theorem ConcaveOn.exists_mem_extremePoints_isMinOn (hf : ConcaveOn ℝ K f)
   obtain ⟨x, hx⟩ := hFc.extremePoints_nonempty ⟨z, hz, hmin⟩
   exact ⟨x, (ConcaveOn.isExtreme_setOf_isMinOn hf).extremePoints_subset_extremePoints hx,
     (extremePoints_subset hx).2⟩
+
+/-- **A continuous linear functional attains its minimum over a compact convex set at an extreme
+point**, special case of [Bauer's minimum principle][Bauer1958]: the set is nonempty and lies in a
+Hausdorff locally convex space. For the maximum of `ℓ` take `-ℓ`. -/
+theorem exists_mem_extremePoints_isMinOn_of_isCompact (ℓ : E →L[ℝ] ℝ) (hKc : Convex ℝ K)
+    (hK : IsCompact K) (hne : K.Nonempty) : ∃ x ∈ K.extremePoints ℝ, IsMinOn ℓ K x :=
+  ConcaveOn.exists_mem_extremePoints_isMinOn ((ℓ : E →ₗ[ℝ] ℝ).concaveOn hKc)
+    (ℓ.continuous.lowerSemicontinuous.lowerSemicontinuousOn K) hK hne
 
 end ExtremePoints
 
