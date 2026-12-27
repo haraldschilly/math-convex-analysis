@@ -5519,13 +5519,20 @@ Not adopted: the part of G1 that says Bach's estimates do not enter the proof fo
 one-dimensional case of his Proposition 1 gives the lower bound of the Hessian there, as C4 says; his estimates for the
 Hessian itself are used only for the computable error bounds); a table for the false statements (G13; the list is kept, with
 shorter entries).
-Version 1.7 (2026-12-27, draft, not yet reviewed or tagged) describes it at commit `c4805b0` (M0–M19, M21, M27, the seventh
-docking run): a section on KL exponents and rates, linear convergence for polyhedral problems, semialgebraic sets and
+Version 1.7 (2026-12-27, not yet tagged) describes it at commit `d9d51cf` (M0–M19, M21, M27, the seventh docking run and its
+review): a section on KL exponents and rates, linear convergence for polyhedral problems, semialgebraic sets and
 functions, the methods for semialgebraic problems, hard thresholding and matrix factorization; the findings on
 [BST, Remark 3.4 (i)] and on Corollary 6 (ii) of Bolte, Nguyen, Peypouquet and Suter; the results of M27 under weaker
 hypotheses; a paragraph on oka (what was adapted, from where, under which license), PaperLib and TauCeti. The numbers of the
 axiom check, the vacuity scan, con-leche, Tenet and the index of cited results are macros `\ci…` at the top of `paper.tex`; they
 print a red `[CI]` until they are inserted from the runs for this state of the Lean files.
+Reviewed by Claude (`research/m27/review-paper17-claude.md`, C1–C9) and Gemini (`research/gemini-reviews/review-paper17.md`,
+G1–G10). Neither found a false Lean statement. Changed after them: the proof idea for hard thresholding, which was wrong (C1,
+G1); PaperLib's linear rates for quadratics on polyhedra and its explicit Hoffman constant (C2, G8); the credits for hard
+thresholding, the KL theorem, Kurdyka and oka (C3, C4, G7, C8); omitted hypotheses in the theorems on polyhedral and
+semialgebraic problems (C5–C7, G2–G4); the steps for matrix factorization (G5); the fifth statement that needs its context
+(G9); cuts, to 57 pages (C9, G10). Not adopted: a table for the false statements (G10), whose smaller items are merged and
+shortened instead; Kurdyka is still cited for the monotonicity theorem, which is part of his Lemma 2 (against G7).
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,

@@ -8,24 +8,25 @@
 %   1.2 c749639 (M0-M16):  98 files,  70,330 lines | 1.3 d38c232 (M0-M17): 145 files, 114,812 lines
 %   1.4 7cf633a (M0-M18): 168 files, 142,778 lines | 1.5 b2f6849 (M0-M19): 193 files, 160,682 lines, 7,284 theorems
 %   1.6 bd39a42 (M0-M19, M21): 215 files, 178,521 lines, 8,065 theorems
-% Version 1.7 describes commit c4805b0 (27 December 2026, 11:17 CET; M0-M19, M21, M27, the seventh docking run), built
-% with Lean v4.38.0-rc2 and Mathlib affbfc3. Statistics, taken from git at c4805b0 with a script that reproduces the numbers
+% Version 1.7 describes commit d9d51cf (27 December 2026, 11:55 CET; M0-M19, M21, M27, the seventh docking run and its
+% review), built
+% with Lean v4.38.0-rc2 and Mathlib affbfc3. Statistics, taken from git at d9d51cf with a script that reproduces the numbers
 % of files, lines, theorems, definitions and main statements of versions 1.5 and 1.6:
-%   files:        git ls-tree -r --name-only c4805b0 ConvexAnalysis/ | wc -l  -> 236
-%   lines:        the sum of `wc -l` over these files -> 190,378 ("about 190,400")
-%   theorems:     lines matching `(private|protected|...)* (theorem|lemma) ` after removing comments -> 8,563
+%   files:        git ls-tree -r --name-only d9d51cf ConvexAnalysis/ | wc -l  -> 236
+%   lines:        the sum of `wc -l` over these files -> 190,395 ("about 190,400")
+%   theorems:     lines matching `(private|protected|...)* (theorem|lemma) ` after removing comments -> 8,565
 %                 (633 private); def/structure/instance/abbrev/class/inductive -> 980. Examples/ is not counted.
 %   per topic:    Table 1, with the grouping of 1.6 (FiniteSum and Gradient are under convex functions). New files:
 %     LimitingCalculus, KLExponent, KLRates, KLCalculus, HoffmanBound, PolyhedralFunction, KLPolyhedral and
 %     PolyhedralLinearRate are added to the row on nonconvex analysis; a new row for the nine files in Semialgebraic/ and for
 %     SemialgebraicKL, SemialgebraicDescent, SparseLeastSquares and BilinearLeastSquares.
-%   commits: 470 (git rev-list --count c4805b0), all with a Co-Authored-By trailer for the AI system
-%   NonVacuity: 809 `example`s (grep -c '^\s*example'); main statements named in module docstrings: 4,084, of
+%   commits: 474 (git rev-list --count d9d51cf), all with a Co-Authored-By trailer for the AI system
+%   NonVacuity: 809 `example`s (grep -c '^\s*example'); main statements named in module docstrings: 4,088, of
 %     these used in NonVacuity.lean: about 700 (690 as whole words outside comments; the same count gives 646 at bd39a42,
 %     where version 1.6 has 653 from a slightly different script)
 %   FINDINGS.md: entries (lines `- **`) per section: 21 false, 5 context, 43 gaps, 50 weaker hypotheses
 %   reviews of M27: 5 packages, each by Claude and Gemini: 10 (research/m27, research/gemini-reviews)
-%   CI numbers: from the Lean build and docs workflow runs for c4805b0, or for a later commit with the same Lean files. They
+%   CI numbers: from the Lean build and docs workflow runs for d9d51cf, or for a later commit with the same Lean files. They
 %     are the macros \ci... below; until a number is inserted, the PDF shows [CI] in red.
 % Numbers from CI. Replace \cipending, for example by 15{,}740.
 \newcommand{\cipending}{\textcolor{red}{[CI]}}
@@ -254,7 +255,8 @@
   declaration of the library, and two further checks look for vacuous statements. We explain the design, what Mathlib
   provided, and where the formal statements differ from the sources. Formalizing the sources turned up statements that are
   false as stated in textbooks of Bauschke and Combettes, Beck, Nocedal and Wright, Nesterov, Horst and Tuy, and Neumaier,
-  several of them in steps that look obvious, and in three research papers, as well as gaps in textbook proofs. The library,
+  several of them in steps that look obvious, and in two research papers, a false explanatory remark in a third, and gaps
+  in textbook proofs. The library,
   about 190{,}400 lines, was written by an AI system, Claude Opus~5.5 and~5.6, with five files adapted in part from the
   project oka; the human author set the goals, and
   independent review agents of two model families, Claude and Google's Gemini, checked the statements. We describe this
@@ -292,22 +294,16 @@ mathematical library of Lean, and follows the book of Bauschke and Combettes~\ci
 extends the human author's earlier repository \texttt{math-nonsmooth-optimality}, which proved
 $0 \in \subd f(x) + N_C(x)$ for convex functions on $\R^n$.
 
-A recent example shows why a formal check is useful. Whether the iterates of FISTA~\cite{BeckTeboulle2009}
-with the original momentum converge was an open question until October 2025, when Jang and
-Ryu~\cite{JangRyu2025} and, independently, Bo\c{t}, Fadili and Nguyen~\cite{BotFadiliNguyen2025}
-proved it; the first of these proofs is described by its authors as AI-assisted. Bauschke and
-Moursi~\cite{BauschkeMoursi2026} gave a self-contained account in Hilbert space. The library contains a
-formal proof along their lines (Section~\ref{sec:iterates}).
-
-A second example comes from the library itself: stating Nesterov's proof of a lower bound for
-Lipschitz global optimization~\cite[Theorem~1.1.2]{Nesterov2018} precisely enough for Lean exposed two
-repairable gaps, and the repaired argument gives the exact value, which turned out to be due to
-Sukharev and Novak (Sections~\ref{sec:complexity} and~\ref{sec:novelty},~\cite{SchillyClaude2026}).
-
-A third example concerns a definition: written out in Lean, Definition~1 of the conservative fields of Bolte and
-Pauwels~\cite{BoltePauwels2021}, a model of nonsmooth automatic differentiation, does not imply the local boundedness that a
-remark of the paper asserts (Section~\ref{sec:bpgap},~\cite{SchillyClaude2026b}). The work on the textbooks found more
-statements that are false as stated, and slips in proofs whose conclusions stand (Sections~\ref{sec:books} and~\ref{sec:literature}).
+Three examples show what a formal check adds. Whether the iterates of FISTA~\cite{BeckTeboulle2009} with the original
+momentum converge was open until October 2025~\cite{JangRyu2025,BotFadiliNguyen2025}; the library contains a formal proof
+along the lines of Bauschke and Moursi~\cite{BauschkeMoursi2026} (Section~\ref{sec:iterates}). Stating Nesterov's proof of a
+lower bound for Lipschitz global optimization~\cite[Theorem~1.1.2]{Nesterov2018} precisely enough for Lean exposed two
+repairable gaps, and the repaired argument gives the exact value, which turned out to be due to Sukharev and Novak
+(Sections~\ref{sec:complexity} and~\ref{sec:novelty},~\cite{SchillyClaude2026}). And Definition~1 of the conservative
+fields of Bolte and Pauwels~\cite{BoltePauwels2021}, a model of nonsmooth automatic differentiation, does not imply the
+local boundedness that a remark of the paper asserts (Section~\ref{sec:bpgap},~\cite{SchillyClaude2026b}).
+Sections~\ref{sec:books} and~\ref{sec:literature} have more statements that are false as stated, and slips in proofs whose
+conclusions stand.
 
 \paragraph{Lean and Mathlib.}
 Lean~4~\cite{deMouraUllrich2021} is a functional programming language and an interactive theorem
@@ -341,9 +337,7 @@ follow the current version.
     documented (Chapter~\ref{sec:design}).
   \item A report on what Mathlib made easy and what had to be built, and on the places where the formal
     statements need weaker hypotheses than the sources or differ from them, including textbook statements
-    that are false as stated, gaps in textbook proofs and a gap in a definition of a research paper, and on
-    what these errors have in common
-    (Chapter~\ref{sec:experience}).
+    that are false as stated, gaps in textbook proofs and a gap in a definition of a research paper (Chapter~\ref{sec:experience}).
   \item A description of how an AI system wrote the library under the direction of a human author,
     with a record of the reviews and their outcomes, the checks for vacuous statements, and an
     account of a claim of novelty that the original sources corrected (Chapter~\ref{sec:ai}).
@@ -352,7 +346,7 @@ follow the current version.
 \paragraph{Availability.}
 The library is available under the Apache-2.0 license at
 \url{https://github.com/haraldschilly/math-convex-analysis}. This paper describes commit
-\texttt{c4805b0} (27 December 2026), built with Lean \texttt{v4.38.0-rc2} and Mathlib
+\texttt{d9d51cf} (27 December 2026), built with Lean \texttt{v4.38.0-rc2} and Mathlib
 \texttt{affbfc3}. The website \url{https://dev.harald.schil.ly/math-convex-analysis/} has the
 README, the roadmap, the design notes, the index of cited results, the API documentation generated by doc-gen4, and a declaration
 map, made with LeanViz (by Keith Adler, MIT license) from the compiled \texttt{.olean} files, that
@@ -375,10 +369,10 @@ statement.
     \toprule
     Topic & Files & Lines & Thms & Main results \\
     \midrule
-    Convex functions, subdifferentials & 19 & 11{,}355 & 647 &
+    Convex functions, subdifferentials & 19 & 11{,}356 & 647 &
       continuity, sandwich theorem, sum, chain and max rules, $\varepsilon$-subdifferentials,
       uniform convexity, recession, generalized interiors, Legendre functions \\
-    Conjugation, duality, optimality & 12 & 7{,}650 & 376 &
+    Conjugation, duality, optimality & 12 & 7{,}659 & 377 &
       Fenchel--Moreau, Fenchel--Rockafellar and Attouch--Br\'ezis under the \texttt{sri} condition,
       polar cones, KKT, Farkas, LP duality, smooth nonlinear programs \\
     Linear and quadratic programming & 6 & 6{,}867 & 335 &
@@ -389,7 +383,7 @@ statement.
     Proximal and monotone operators & 9 & 4{,}951 & 305 &
       proximal calculus, Moreau envelope, resolvents, theorems of Rockafellar and Minty, sum theorem,
       Br\'ezis--Haraux, cyclic monotonicity \\
-    First-order methods, smoothing & 31 & 25{,}408 & 1{,}064 &
+    First-order methods, smoothing & 31 & 25{,}402 & 1{,}064 &
       rates, FISTA and its iterates, fixed point iterations, subgradient, conditional gradient, Bregman
       and dual methods, alternating minimization, smoothing \\
     Smooth unconstrained methods & 18 & 19{,}137 & 734 &
@@ -407,19 +401,19 @@ statement.
       eigenvalues, singular values, Fan's and von Neumann's inequalities, Eckart--Young \\
     Nonsmooth analysis & 7 & 3{,}669 & 224 &
       Ekeland, Caristi, Clarke's generalized gradient, limits of gradients \\
-    Nonconvex analysis, error bounds & 12 & 8{,}829 & 348 &
+    Nonconvex analysis, error bounds & 12 & 8{,}837 & 348 &
       limiting subdifferentials, Kurdyka--{\L}ojasiewicz property, exponents and rates, PALM, Hoffman's bound,
       linear convergence for the lasso \\
-    Semialgebraic sets and problems & 13 & 6{,}655 & 316 &
+    Semialgebraic sets and problems & 13 & 6{,}664 & 317 &
       Tarski--Seidenberg theorem, semialgebraic choice, Kurdyka--{\L}ojasiewicz property, hard thresholding, matrix
       factorization \\
     Fixed points, variational inequalities & 13 & 4{,}206 & 152 &
       Brouwer, KKM, Ky Fan, Schauder, Kakutani--Fan--Glicksberg, Himmelberg, hairy ball, Nash,
       Hartman--Stampacchia, Minty--Browder \\
-    Neural networks & 8 & 8{,}746 & 447 &
+    Neural networks & 8 & 8{,}745 & 447 &
       Lipschitz certificates, equilibrium networks, backpropagation, conservative fields, interval
       bound propagation \\
-    Newton-type methods & 10 & 10{,}579 & 459 &
+    Newton-type methods & 10 & 10{,}578 & 459 &
       Newton--Kantorovich, cubic regularization, inexact Newton, Broyden's method, self-concordant
       barriers, path-following \\
     Interval and ball arithmetic & 17 & 19{,}839 & 1{,}077 &
@@ -428,11 +422,11 @@ statement.
     Global optimization, complexity & 12 & 14{,}487 & 720 &
       branch and bound, McCormick and $\alpha$BB relaxations, Piyavskii--Shubert, complexity of
       Lipschitz and of smooth convex optimization \\
-    Concave minimization, d.c. & 10 & 6{,}780 & 273 &
+    Concave minimization, d.c. & 10 & 6{,}778 & 273 &
       Bauer's principle, convex envelopes, outer approximation, cuts, decomposition, d.c.\
       programming \\
     \midrule
-    Total & 236 & 190{,}378 & 8{,}563 & \\
+    Total & 236 & 190{,}395 & 8{,}565 & \\
     \bottomrule
   \end{tabularx}
   \caption{The library by topic. ``Thms'' counts the \texttt{theorem} and \texttt{lemma} declarations,
@@ -1788,7 +1782,7 @@ The next section has rates, and classes of functions with the KL property.
 \section{Convergence rates and semialgebraic problems}\label{sec:kl}
 
 The results of this section are known in the literature, and the project PaperLib already has a part of them in Lean
-(Chapter~\ref{sec:related}). The aim is that the theorems of Section~\ref{sec:nonconvex} apply to concrete problems.
+(Chapter~\ref{sec:related}).
 
 \paragraph{Exponents and rates.}
 A function $f$ has the \emph{KL exponent} $\theta$ at $z$~\cite[Definition~2.3]{LiPong2018} if $\subd_L f(z) \ne \emptyset$
@@ -1829,7 +1823,9 @@ with a surjective derivative~\cite[Theorems~3.1--3.3]{LiPong2018} (\lean{HasKLEx
 \neq
 \emptyset$ and $\operatorname{dist}(x, \{f \le f(z)\}) \le c\,(f(x) - f(z))^{1 - \theta}$, for the same $x$ as above, has
 the exponent $\theta$ at
-$z$~\cite[Theorem~5]{BolteNguyenPeypouquetSuter2017} (\lean{ConvexFun.hasKLExponentAtWith_of_errorBound}). The third is the
+$z$ (\lean{ConvexFun.hasKLExponentAtWith_of_errorBound}). This is the case of powers
+of~\cite[Theorem~5~(ii)]{BolteNguyenPeypouquetSuter2017}, there for a minimizer $z$ and lower semicontinuous $f$; the
+library also has it for general $\varphi$ (\lean{ConvexFun.hasKLPropertyAt_of_errorBound}). The third is the
 theorem on
 semialgebraic functions below.
 
@@ -1838,30 +1834,29 @@ Hoffman's bound~\cite{Hoffman1952} estimates the distance of a point to the solu
 inequalities and
 equations by a multiple of their violation, with one constant for all right sides for which there is a solution
 (\lean{exists_infDist_le_sum}). It gives the error bound
-with $\theta = 1/2$ for the following problems. A function is \emph{polyhedral} here if it is the maximum of finitely many
+with $\theta = 1/2$ for the following problems. A function is \emph{polyhedral} here if it is the maximum of finitely many, at least one,
 continuous affine functions on
 a polyhedron and $+\infty$ outside.
 
 \begin{theorem}[proximal gradient method for polyhedral problems]\label{thm:polyrate}
   Let $H$ be finite dimensional, $A \colon H \to K$ linear, $P \colon H \to \Rbar$ polyhedral, and $h \colon K \to \R$
-  convex, strongly convex near every
-  point, with an $M$-Lipschitz gradient. Then $F(x) = h(Ax) + P(x)$ has the KL exponent $1/2$ at every point of the domain
-  of $\subd_L F$. If $F$ has a
-  minimizer in $\dom P$, $\gamma > 0$ and $\gamma M \|A\|^2 < 2$, then for every start the iterates $x_{k+1} = \prox_{\gamma
+  convex and strongly convex near every
+  point. Then $F(x) = h(Ax) + P(x)$ has the KL exponent $1/2$ at every $z$ with $\subd_L F(z) \ne \emptyset$. If $h$ also has
+  an $M$-Lipschitz gradient, $F$ has a minimizer in $\dom P$, $\gamma > 0$ and $\gamma M \|A\|^2 < 2$, then for every start the iterates $x_{k+1} = \prox_{\gamma
   P}(x_k - \gamma A^* \nabla
   h(Ax_k))$ converge to a minimizer $w$, with $\|x_k - w\| \le C q^k$ and $F(x_{k+1}) - F(w) \le C q^{2k}$ for some $C$ and
-  $q < 1$.
+  $q \in (0, 1)$.
 \end{theorem}
 \leanline
 \lean{IsPolyhedralFun.hasKLExponent_comp_add}, \lean{IsPolyhedralFun.exists_forall_le_pow_comp_add}.
 
-The map $A$ need not be injective, so $F$ need not be strongly convex. The first part is a special case
-of~\cite[Corollary~5.1]{LiPong2018}, but without its smoothness assumption on
-$h$. For the lasso, nonnegative least squares and least squares on a nonempty polyhedron a minimizer
-exists, and the only condition is $\gamma \|A\|^2 < 2$ (\lean{ista_exists_forall_le_pow},
+The map $A$ need not be injective, so $F$ need not be strongly convex. The first part needs no gradient of $h$; the
+source~\cite[Corollary~5.1~(i)]{LiPong2018} assumes $h$ twice continuously differentiable and allows a minimum of finitely
+many polyhedral functions $P_i$. For the lasso with penalty $\mu\|x\|_1$, $\mu \ge 0$, nonnegative least squares and least
+squares on a nonempty polyhedron a minimizer exists, and the only condition on the step $\gamma > 0$ is $\gamma \|A\|^2 < 2$ (\lean{ista_exists_forall_le_pow},
 \lean{nonnegLeastSquares_exists_forall_le_pow},
 \lean{projectedGradient_leastSquares_exists_forall_le_pow}). The constants are not explicit; for the lasso the
-source~\cite[Theorem~25]{BolteNguyenPeypouquetSuter2017} has explicit ones and variable steps.
+source~\cite[Theorem~25]{BolteNguyenPeypouquetSuter2017} has explicit ones and variable steps. For least squares on polyhedra PaperLib has such a theorem as well.
 
 \paragraph{Semialgebraic sets.}
 A subset of a real vector space is \emph{semialgebraic} here if the signs of finitely many polynomials in linear functionals
@@ -1869,15 +1864,15 @@ decide
 membership in it (\lean{IsSemialgebraic}). In $\R^n$ this is the usual notion
 (\lean{isSemialgebraic_pi_iff_exists_biUnion}), and the same definition serves for Euclidean spaces, products and
 spaces of matrices. By the Tarski--Seidenberg theorem projections of semialgebraic sets are semialgebraic
-(\lean{IsSemialgebraic.image_fst}), so every set that is described by a first-order formula over the reals is semialgebraic;
+(\lean{IsSemialgebraic.image_fst}), so every set that is described by a first-order formula built from polynomial equations and inequalities is semialgebraic;
 the tactic
 \texttt{semialg} proves this for many formulas. The proof is that of Cohen and
 H\"ormander~\cite[Appendix~A.2]{Hormander2005}, adapted from the project oka~\cite{oka}
 (Chapter~\ref{sec:related}). Further tools are the monotonicity theorem for semialgebraic functions of one variable
-(\lean{IsSemialgebraicFun.exists_finset_continuousAt_strictMonoOn}), semialgebraic choice
+(\lean{IsSemialgebraicFun.exists_finset_continuousAt_strictMonoOn}; part of~\cite[Lemma~2]{Kurdyka1998}, with a proof
+adapted from oka) and, after~\cite[Proposition~1]{Kurdyka1998}, semialgebraic choice
 (\lean{IsSemialgebraic.exists_isSemialgebraicFun_mem}) and curve selection
-(\lean{IsSemialgebraic.exists_curve_of_mem_closure}),
-after Kurdyka~\cite{Kurdyka1998}. A function $f \colon H \to \Rbar$ is semialgebraic if its epigraph is
+(\lean{IsSemialgebraic.exists_curve_of_mem_closure}). A function $f \colon H \to \Rbar$ is semialgebraic if its epigraph is
 (\lean{IsSemialgebraicEReal}).
 
 \begin{theorem}[semialgebraic functions are KL functions]\label{thm:semialgkl}
@@ -1888,9 +1883,10 @@ after Kurdyka~\cite{Kurdyka1998}. A function $f \colon H \to \Rbar$ is semialgeb
 \leanline
 \lean{IsSemialgebraicEReal.exists_hasKLExponentAt_one_sub_inv}, \lean{IsSemialgebraicEReal.isKLFunction}.
 
-The result goes back to Bolte, Daniilidis and Lewis~\cite{BolteDaniilidisLewis2007} and, with Shiota,
-to~\cite[Corollary~16]{BolteDaniilidisLewisShiota2007}, for lower semicontinuous functions and more general classes. Lower
-semicontinuity is not needed here.
+Bolte, Daniilidis and Lewis~\cite{BolteDaniilidisLewis2007} proved such a result for subanalytic functions that are
+continuous on a closed domain, and with Shiota for lower semicontinuous
+ones~\cite[Corollary~16]{BolteDaniilidisLewisShiota2007}, also in o-minimal structures. Lower semicontinuity is not needed
+here.
 The proof avoids stratifications and derivatives of semialgebraic functions: semialgebraic choice gives a curve of points
 with nearly minimal
 subgradients, and the defining inequality of a Fr\'echet subgradient, used along the curve, bounds the increase of $f$ by
@@ -1910,7 +1906,8 @@ its length
       and $\|x_k - w\|$ and the difference of the values at $x_k$ and $w$ are $O(k^{-p})$ for some $p > 0$.
     \item The same holds for bounded iterates of PALM for $f(x) + g(y) + \Phi(x, y)$ on $H \times K$ with semialgebraic $f$,
     $g$ and $\Phi$, under the assumptions
-      of~\cite[Theorem~3.1]{BolteSabachTeboulle2014} on lower semicontinuity, on $\nabla\Phi$ and on the steps.
+      of~\cite[Theorem~3.1]{BolteSabachTeboulle2014} on properness and lower semicontinuity of $f$ and $g$, on
+      $\nabla\Phi$ and on the steps.
   \end{enumerate}
 \end{theorem}
 \leanline
@@ -1931,20 +1928,22 @@ these vectors, without an assumption of boundedness; a limit with fewer than $s$
 $\R^n$
 (\lean{iterativeHardThresholding_exists_forall_le_pow}). The same rate holds with a penalty $\lambda\|x\|_0$, $\lambda > 0$,
 on the number of nonzero entries in place of the
-constraint (\lean{proxGrad_leastSquares_add_card_exists_forall_le_pow}). The proof uses that the set of nonzero entries is
-finally constant, not
-Theorem~\ref{thm:semialgkl}. Much of this is known: Lu~\cite{Lu2014} has the convergence to a local minimizer for the
-penalty, and Beck and Eldar~\cite{BeckEldar2013} and Vu and
-Raich~\cite{VuRaich2022} have convergence results for the constraint under conditions on the columns of $A$; \texttt{FINDINGS.md} has
-the details.
+constraint (\lean{proxGrad_leastSquares_add_card_exists_forall_le_pow}). The proof does not use
+Theorem~\ref{thm:semialgkl}: there are finitely many sets of nonzero entries, and on the coordinate subspace of each set
+that occurs infinitely often a Polyak--{\L}ojasiewicz inequality gives the exponent $1/2$ along the iterates.
+Much of this is known. For the constraint, Blumensath and Davies report a convergence proof for step $1$ and
+$\|A\| < 1$~\cite[Section~III.A]{BlumensathDavies2009}; under conditions on the columns of $A$, Beck and
+Eldar~\cite{BeckEldar2013} have convergence and Vu and Raich~\cite{VuRaich2022} a local linear rate. For the penalty,
+Lu~\cite{Lu2014} has the convergence to a local minimizer. \texttt{FINDINGS.md} has the details.
 
-For \emph{matrix factorization}, PALM minimizes $f(X) + g(Y) + \frac12\|XY - M\|_F^2$. If $f$ and $g$ are semialgebraic,
+For \emph{matrix factorization}, PALM minimizes $f(X) + g(Y) + \frac12\|XY - M\|_F^2$ with the Frobenius norm
+$\|\cdot\|_F$. If $f$ and $g$ are semialgebraic,
 lower semicontinuous, finite somewhere, bounded below and
 have bounded sublevel sets, the iterates are bounded and converge from every start as in Theorem~\ref{thm:semialgdescent},
-with the steps
-of~\cite[Section~4]{BolteSabachTeboulle2014} (\lean{palm_bilinearLeastSquares_exists_tendsto_of_max}, for bilinear maps;
-\lean{matrixMulCLM} is the
-matrix product). The source treats nonnegative factorization, where the constraint sets are unbounded and boundedness of the
+with steps $1/(\gamma \max(\nu, L))$ as in~\cite[Section~4]{BolteSabachTeboulle2014}, where $\gamma > 1$, $\nu > 0$ and
+$L$ is a continuous upper bound of the squared operator norm of the other factor, for example its squared Frobenius norm
+(\lean{palm_bilinearLeastSquares_exists_tendsto} with \lean{inv_mul_max_isStep}, for bilinear maps; \lean{matrixMulCLM} is
+the matrix product). The source treats nonnegative factorization, where the constraint sets are unbounded and boundedness of the
 iterates is assumed.
 
 \section{Neural networks}\label{sec:nn}
@@ -2786,8 +2785,7 @@ file \texttt{FINDINGS.md}, also on the website, lists them with links to the Lea
 statements that are false as stated or under a natural reading, five on statements that hold only with an
 assumption from their context, 43 on gaps and slips in proofs, and 50 on results proved under weaker hypotheses
 than in their source. They come from parts of seven books (Bauschke and Combettes, Nocedal and Wright, Nesterov,
-Horst and Tuy, Neumaier, Beck, Granas and Dugundji) and a few papers. Some items may
-be known to experts, and some of the weaker hypotheses are classical; we list what we checked and claim no priority.
+Horst and Tuy, Neumaier, Beck, Granas and Dugundji) and a few papers. Some items may be known to experts; we claim no priority.
 
 \paragraph{False statements.}
 One of the 21 entries is the subject of Section~\ref{sec:bpgap}; the others follow. For each of the 21 Lean checks a
@@ -2832,10 +2830,9 @@ Vanti, and Theorem~9 of Bolte and Pauwels.
     theorem is in Section~\ref{sec:linesearch}.
   \item Two smaller items in~\cite{NW}. After Theorem~18.2 a remark says that a positive definite reduced Hessian suffices for a
     descent direction of the $\ell_1$ merit function. This is false at infeasible iterates
-    (\lean{not_forall_l1Penalty_lt_of_reducedHessian}); it holds if $\mu - \|\lambda_{k+1}\|_\infty$ exceeds a multiple of $\|c_k\|_1$
-    that depends on the constraint gradients and on bounds for the Hessian (\lean{exists_inner_sub_mul_sum_abs_neg}). In Exercise~9.13, on
-    forward differences of a function with noise of size $\eta$, the share of the noise is $2\eta/\varepsilon$, not
-    $\eta/\varepsilon$ (\lean{not_forall_abs_inner_forwardDiffGradient_sub_le}).
+    (\lean{not_forall_l1Penalty_lt_of_reducedHessian}) and holds for a penalty parameter that is large enough, depending on $\|c_k\|_1$
+    (\lean{exists_inner_sub_mul_sum_abs_neg}). In Exercise~9.13 the share of the noise in a forward difference is
+    $2\eta/\varepsilon$, not $\eta/\varepsilon$ (\lean{not_forall_abs_inner_forwardDiffGradient_sub_le}).
   \item \cite[Theorem~1.3.4]{Nesterov2018} (the barrier function method converges to the optimal value): for $\min -x$ subject to $x(x
     + 1)(x - 1)^2 \le 0$ the optimal value $-1$ is attained at the isolated point $1$, and the values of the auxiliary problems tend
     to $0$ (\lean{not_tendsto_iInf_nesterovBarrier}). In general they tend to the infimum over $Q \cap \operatorname{int} \mathcal F$,
@@ -2844,21 +2841,19 @@ Vanti, and Theorem~9 of Bolte and Pauwels.
     with $M$ a Lipschitz constant on $\bar B(x^*, R)$. This ball need not contain $Q$. In the plane, with $R = 1$ and a fixed $Q$, there
     are convex $f$, $1$-Lipschitz on this ball, and runs whose feasible points among $y_0, \dots, y_7$ all have arbitrarily large errors
     (\lean{EllipsoidMethodCounterexample.exists_forall_le}). Also for $f$ Lipschitz everywhere, $MR$ is too small for the best of the
-    first $k$ test points, at $k = 1$ (\lean{EllipsoidMethodCounterexample.exists_lt_sub}); the book's minimum includes one more feasible
-    point, and for it this second question is open for small $k$. Once the bound is small enough, the book's Lipschitz condition
+    first $k$ test points, at $k = 1$ (\lean{EllipsoidMethodCounterexample.exists_lt_sub}); with one more feasible point, as in
+    the book, this is open for small $k$. Once the bound is small enough, the book's Lipschitz condition
     suffices for $2MR$ (\lean{IsEllipsoidRun.exists_sub_le_of_two_mul_le_one}).
   \item \cite[Theorem~I.1]{HorstTuy1996}, read literally (a concave $f \colon D \to \R$ on a compact convex set attains its minimum at
     an extreme point): on the closed unit disk, the function that is $0$ inside and at $(1, 0)$ and $-(x_1 + 1)$ at the other points $x$
-    of the circle has no minimum (\lean{exists_concaveOn_closedBall_forall_not_isMinOn}). The book's proof uses concavity on all of
-    $\R^n$, hence continuity; lower semicontinuity suffices, which is Bauer's minimum principle~\cite{Bauer1958}.
-  \item \cite[Proposition~VII.11]{HorstTuy1996}: a potential that is said to increase along the $D$-bisections of the exact simplicial
-    algorithm can decrease (\lean{Simplicial.exists_htPotential_lt}). The finiteness that the book derives from it is true, with at most
-    $(r - 1)m$ bisections in a chain for simplices with $r$ vertices and $m$ constraints
-    (\lean{Simplicial.length_le_of_isDBisection}).
-  \item \cite[Proposition~IX.4]{HorstTuy1996}: an infimum of affine functions is bounded below on a halfline iff all slopes in its
-    direction are nonnegative. This needs a finite value at the starting point, as $\inf_{y \ge 0}(x - 1)y$ on $[0, \infty)$ shows
-    (\lean{not_bddBelow_and_forall_nonneg}). An algorithm of the book tests only the slopes, and in this example it accepts a point of
-    an unbounded problem as a solution.
+    of the circle has no minimum (\lean{exists_concaveOn_closedBall_forall_not_isMinOn}). Lower semicontinuity suffices, which is Bauer's minimum principle~\cite{Bauer1958}; the book's proof uses concavity on
+    all of $\R^n$.
+  \item Two smaller items in~\cite{HorstTuy1996}. The potential of Proposition~VII.11, said to increase along the
+    $D$-bisections of the exact simplicial algorithm, can decrease (\lean{Simplicial.exists_htPotential_lt}); the finiteness
+    derived from it is true, with an explicit bound (\lean{Simplicial.length_le_of_isDBisection}). Proposition~IX.4, that an
+    infimum of affine functions is bounded below on a halfline iff all slopes in its direction are nonnegative, needs a finite
+    value at the starting point, as $\inf_{y \ge 0}(x - 1)y$ on $[0, \infty)$ shows (\lean{not_bddBelow_and_forall_nonneg});
+    an algorithm that tests only the slopes accepts a point of this unbounded problem as a solution.
   \item \cite[Lemma~4.5.6~(ii)]{Neumaier1990} (if $\langle \mathbf A\rangle = \underline A$, then $\langle \Sigma(\mathbf A)\rangle =
     \Sigma(\underline A)$ for the Schur complement): the diagonal of a comparison matrix is never negative, but the thin matrix $(1, -1;
     -1, 1/2)$ has $\Sigma = -1/2$ (\lean{IntervalArith.comparison_schur_ne_fin_two}). For $0 \notin \mathbf A_{11}$ the equality holds
@@ -2868,24 +2863,23 @@ Vanti, and Theorem~9 of Bolte and Pauwels.
     Gauss elimination overestimates the radius of the hull by at most the factor $(1 + \beta)/(1 - \beta)$): for $C = I$, $\mathbf A =
     ([2, 3], 1; 1, 2)$ and $\mathbf b = (1, 2)$, where $\beta = 1/2$, the solution set is the single point $(0, 1)$, but Gauss
     elimination returns $([-1/18, 1/20], [9/10, 10/9])$ (\lean{IntervalArith.not_forall_rad_gaussInv_le}). The bound holds if the
-    midpoint of $C\mathbf A$ is diagonal, in particular for the midpoint inverse, the case that the theorem singles out
+    midpoint of $C\mathbf A$ is diagonal, in particular for the midpoint inverse
     (\lean{IntervalArith.rad_gaussInv_le_of_inv_mid}). Both parts of \cite[Corollary~4.4.7]{Neumaier1990}, on Krawczyk's first iterate,
     fail as printed, with $\mathbf A$ where presumably $C\mathbf A$ is meant
     (\lean{IntervalArith.not_forall_fixedPointInv_le_of_krawczyk}, \lean{IntervalArith.not_forall_isHMatrix_of_krawczyk_lt}).
   \item Gonzaga, Karas and Vanti~\cite{GonzagaKarasVanti2004} bound the change $|h(z + d) - h(z)|$ of the infeasibility along a
     linearized step by $O(\|d\|^2)$ (Lemma~3.3), and by $h(x)\,O(\|d\|) + O(\|d\|^2)$ for a simplified step (Lemma~4.6). Both fail
-    because $h$ can decrease faster, for example for the constraint $y \ge 0$ and steps towards $0$
+    because $h$ can decrease faster
     (\lean{not_exists_abs_l1Infeasibility_sub_le}, \lean{not_exists_abs_l1Infeasibility_sub_le_mul_add}). The convergence proofs use only
     the upper bounds; that of Lemma~3.3 holds for the $\ell_1$ infeasibility
     (\lean{l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet}), though not for every norm (\lean{exists_norm_not_violation_le_add_sq}).
-  \item \cite[Remark~3.4~(i)]{BolteSabachTeboulle2014}, an explanatory remark without proof: the iterates of PALM, whose
-  boundedness the convergence theorem assumes,
-    are said to be bounded if $f$ and $g$ have bounded level sets. But $f$ and $g$ can grow along the iterates if the
-    coupling $\Phi$ tends
-    to $-\infty$. For $f(x) = x^2/2$, $g(y) = y^2/2$ and $\Phi(x, y) = \sqrt{1 + x^2} - x - x^2/2 + y^2/2$ the other
+  \item \cite[Remark~3.4~(i)]{BolteSabachTeboulle2014}, an explanatory remark without proof, says that the iterates of PALM
+    are bounded if $f$ and $g$ have bounded level sets. But $f$ and $g$ can grow along the iterates if $\Phi$ tends to
+    $-\infty$. For $f(x) = x^2/2$, $g(y) = y^2/2$ and $\Phi(x, y) = \sqrt{1 + x^2} - x - x^2/2 + y^2/2$ the other
     assumptions of the
     theorem hold, and the iterates are unbounded from every start, for every constant step in $(0, 1)$
-    (\lean{exists_palm_forall_not_isBounded_range}). The remark holds if $\Phi$ is bounded below, as in matrix factorization
+    (\lean{exists_palm_forall_not_isBounded_range}). The remark holds if $\Phi$ is bounded below, as in matrix factorization, together with the paper's lower bounds on $f$
+    and $g$
     (\lean{isBounded_setOf_add_le} with
     \lean{palm_isBounded_range}); the convergence theorem is not affected.
   \item \cite[Theorem~4.2.3]{Nesterov2018} (accelerated cubic Newton, with the constant $8$): the parameters violate the
@@ -2908,11 +2902,15 @@ one-step optimality of the Piyavskii--Shubert method~\cite[Proposition~XI.1]{Hor
 have been evaluated, as the paragraph before it assumes (\lean{not_oneStepOptimal_third_point}), a fact known in substance to
 Sukharev~\cite{Sukharev1992}. The backtracking rule printed in~\cite[Algorithm~18.3]{NW} lacks the
 positive lower bound on the factors that Section~3.1 of the book requires, and without it Theorem~18.3 fails
-(\lean{exists_sqp_tendsto_forall_not_isKKTPoint}).
+(\lean{exists_sqp_tendsto_forall_not_isKKTPoint}). The
+order $O(\|x_k - x^*\|^3)$ that Section~15.6 of~\cite{NW} gives for the constraint violation after a second-order correction
+needs steps $p_k = O(\|x_k - x^*\|)$, not only the linearized constraints
+(\lean{not_exists_abs_secondOrderCorrection_le_sub}); SQP steps near a solution satisfy this under standard assumptions
+(\lean{exists_forall_norm_sqpStep_le}).
 
 \paragraph{What was known.}
-Searches of the literature (errata, earlier editions, original papers; thorough for the items found first, brief for
-the later ones) found none of these in an erratum, but several are known in substance. Rockafellar gives a counterexample
+Searches of errata, earlier editions and original papers, brief for the later items, found none of these in an erratum, but
+several are known in substance. Rockafellar gives a counterexample
 to the statement of Theorem~I.1 without semicontinuity~\cite[Section~32]{R}; the condition missing from
 Theorem~1.3.4 is standard in the barrier literature,
 with an example of the same kind in~\cite[Section~3.3]{ForsgrenGillWright2002}; the phenomenon behind
@@ -2925,25 +2923,19 @@ $c_1 < 1/2$ and a positive definite Hessian are standard hypotheses for the supe
 BFGS. Theorem~\ref{thm:ellipsoid} is well known in the form with the oscillation of $f$ on
 $Q$~\cite{Nemirovski1995}, \cite[Theorem~2.4]{Bubeck2015}. The product domain for Theorem~14.3 of Beck is known from
 lecture notes of Yu~\cite{Yu2021}, who calls it necessary. That two blocks need no uniqueness is in Tseng's Theorem~4.1~(c)~\cite{Tseng2001}
-and in Yu's notes. We found no published counterexample. For the remark on PALM we found no erratum; an earlier remark of
-Attouch, Bolte, Redont and
-Soubeyran~\cite[Remark~5~(a)]{AttouchBolteRedontSoubeyran2010} on alternating minimization has nonnegative couplings and is
-not affected. In ReasBook Lemma~9.7 of Beck and the theorems based on it have the
-additional hypothesis that the relative interiors of the two domains meet, Theorem~14.3 has uniqueness in every block and an
-additional hypothesis on competitors near each point, and Theorem~3.2.11 an additional
-hypothesis on the test point; we found no counterexample there for any of them. Arakcheev and
+and in Yu's notes. We found no published counterexample. An earlier remark of Attouch, Bolte, Redont and
+Soubeyran~\cite[Remark~5~(a)]{AttouchBolteRedontSoubeyran2010}, similar to the one on PALM, has nonnegative couplings and is
+not affected. ReasBook states Lemma~9.7 and Theorem~14.3 of Beck and Theorem~3.2.11 of Nesterov with additional hypotheses; we found
+no counterexample there for any of them. Arakcheev and
 Bauschke~\cite{ArakcheevBauschke2025} give, without saying so, a counterexample
-to Theorem~5.33~(iii) for a convex set that is not closed. These are errors of the
-sources, not of the theory; what the formalization adds is a checked counterexample and in most cases a corrected statement,
-for Proposition~6.19~(iv), Lemma~4.5.6~(ii) and Lemma~9.7 a sharp one. A separate
+to Theorem~5.33~(iii) for a convex set that is not closed. What the formalization adds is a checked counterexample and in most cases a corrected statement. A separate
 note~\cite{SchillyClaude2026c} collects eleven of these items.
 
-The example for Theorem~14.3 also bears on part~(c) of Theorem~4.1 of Tseng~\cite{Tseng2001}, which allows the value $\infty$ and assumes
-that $f$ is continuous on the level set $X^0$ of the start. It contradicts part~(c) if this means that the restriction of $f$ to $X^0$ is
-continuous, and then a product domain does not help (\lean{exists_altMin_coe_tendsto_not_isCoordMin}), or that $f$ is continuous within
-$\dom f$ at the points of $X^0$, where a product domain and lower semicontinuity repair the statement. It does not if continuity on the
-whole space is meant, which Tseng's own Example~6.2 does not satisfy. Parts~(a) and~(b), which also assume that $f$ is regular on $X^0$, are
-not affected. \texttt{FINDINGS.md} has the details.
+The example for Theorem~14.3 also bears on part~(c) of Theorem~4.1 of Tseng~\cite{Tseng2001}, which allows the value $\infty$
+and assumes that $f$ is continuous on the level set of the start. It contradicts part~(c) if this means continuity of the
+restriction of $f$ to the level set (\lean{exists_altMin_coe_tendsto_not_isCoordMin}) or within $\dom f$, but not if it means
+continuity on the whole space, which Tseng's own Example~6.2 does not satisfy. Parts~(a) and~(b) are not affected.
+\texttt{FINDINGS.md} has the details.
 
 \paragraph{Gaps and slips.}
 Theorems stated without proof or with a sketch were proved:
@@ -2959,16 +2951,13 @@ does (\lean{exists_isCubicNewtonStep_norm_lt}). Starting the restarts at $x_0$ i
 a cubic step repairs the argument; whether the stage count of the book survives is open here. The constants of
 Theorems~4.6 and~4.7 of Bottou, Curtis and Nocedal~\cite{BottouCurtisNocedal2018} are proved with an extra step
 condition. Corollary~6~(ii) of Bolte, Nguyen, Peypouquet and Suter~\cite{BolteNguyenPeypouquetSuter2017} derives a global KL
-inequality from a
-global error bound with a function $\varphi$ that satisfies $s\varphi'(s) \ge c\varphi(s)$ on an interval $(0, r_0)$,
-without introducing $r_0$. With the condition on
-$(0, \infty)$, as the paper defines it, the corollary holds (\lean{HasSubgradientAt.le_deriv_mul_norm_of_errorBound}); with
-a fixed $r_0$ it
-fails (\lean{exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt}).
+inequality from a global error bound with a function $\varphi$ of moderate behaviour, $s\varphi'(s) \ge c\varphi(s)$. It
+asks for this on an interval $(0, r_0)$ without saying what $r_0$ is. The paper's definition asks for it wherever $\varphi$
+is given, here on $(0, \infty)$, and then the corollary holds
+(\lean{HasSubgradientAt.le_deriv_mul_norm_of_errorBound}); for a fixed $r_0$ it fails (\lean{exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt}).
 
 The other entries are of less weight: specifications with a gap, as in the active-set method for positive semidefinite
-$G$~\cite[Section~16.5]{NW}, where the subproblem can be unbounded below although the program is bounded, and in
-Theorem~19.1 of~\cite{NW}, which speaks of all iterates where only the outer ones are meant; missing words and conditions, as the
+$G$~\cite[Section~16.5]{NW}, where the subproblem can be unbounded below although the program is bounded; missing words and conditions, as the
 closedness of the subspace of finite codimension in~\cite[Proposition~6.19~(ii)]{BC} and, harmless in all its uses, $D \ge 0$ in~\cite[Lemma~8.27]{Beck} (\lean{exists_lt_add_sum_Ico_half_div}); wrong numbers in worked examples whose
 conclusions stand, as in~\cite[Example~13.1]{NW}; exchanged signs; misprints; and slips without effect on the results. \texttt{FINDINGS.md} describes each.
 
@@ -3000,34 +2989,25 @@ Theorem~9 was found on paper and checked by Lean afterwards.
 
 \section{What the formalization shows about the literature}\label{sec:literature}
 
-What follows about the findings of Section~\ref{sec:books} has to be read with the
-caution that they come from one library and parts of seven books and a few papers, all of them carefully written and
-widely used.
+The findings of Section~\ref{sec:books} come from one library and parts of seven books and a few papers, all of them
+carefully written and widely used, which limits the conclusions that follow.
 
 \paragraph{Several errors sit in steps that look obvious.}
-Seven of the false statements come not from a hard argument but from one step so plausible that the text does
-not justify it (Theorem~5.33~(iii) and Proposition~6.19~(iv) of~\cite{BC}, Lemma~4.5.6~(ii)
+Seven of the false statements come from one step so plausible that the text does not justify it (Theorem~5.33~(iii) and Proposition~6.19~(iv) of~\cite{BC}, Lemma~4.5.6~(ii)
 of~\cite{Neumaier1990}, Theorem~6.6 and Exercise~9.13 of~\cite{NW}, Lemma~9.7 of~\cite{Beck}, Theorem~3.2.11
 of~\cite{Nesterov2018}). Only the items of~\cite{BC} need
 infinite dimension. For Theorem~5.33~(iii), Proposition~6.19~(iv) and Lemma~4.5.6~(ii) we checked that the error does
-not propagate to a later result of the book, which may be why the steps went unnoticed. A proof assistant does not let such a step pass, because it has to be proved: the attempt succeeds, or it shows which hypothesis is missing and often leads to a
-counterexample. Theorem~14.3 of~\cite{Beck} is of a similar kind: its proof passes to a limit with values that may be
-infinite. So is the
-remark on PALM: the sum of three terms decreases along the iterates, but a single term need not stay bounded.
+not propagate to a later result of the book, which may be why the steps went unnoticed. A proof assistant does not let such a step pass: the attempt to prove it succeeds or shows which hypothesis is missing. Theorem~14.3 of~\cite{Beck} is of a similar kind: its proof passes to a limit with values that may be
+infinite.
 
 \paragraph{Weaker hypotheses.}
 Examples of results proved under weaker hypotheses than in their source are the multiplier rules of~\cite[Theorems~12.13, 12.14
 and~17.5]{NW} at a KKT point instead of a local solution with LICQ, and KKM and Ky Fan's inequality without the Hausdorff
-property. Added since version~1.6 are the calculus of Li and
-Pong~\cite[Theorems~3.1 and~3.3]{LiPong2018} with lower semicontinuity alone, for minima already
-so in PaperLib; their Corollary~5.1~(i) for functions $h$ that need
-not be differentiable; the formulas for regular and general subgradients of a separable sum in~\cite[Proposition~10.5]{RW}
-without the condition on the subderivatives at $0$; and
-the proximal gradient method for $\ell_0$-penalized least squares~\cite[Example~5.4~(a)]{AttouchBolteSvaiter2013} without
-bounded iterates, which Lu~\cite{Lu2014} had
-shown for constant steps. A
-formal proof shows which hypothesis each step uses, and a hypothesis that no step uses can be dropped. These cases come from the reviews
-and from the work itself; a pass that removes the hypotheses of the main theorems one at a time was not done, and more may be found.
+property. Newer examples are the calculus of KL exponents~\cite[Theorems~3.1 and~3.3 and Corollary~3.1]{LiPong2018} with
+lower semicontinuity alone (for minima already so in PaperLib), the exponent $1/2$ of $h(Ax) + P(x)$ for a locally strongly
+convex $h$ that need not be differentiable, and the subgradients of a separable sum~\cite[Proposition~10.5]{RW} without the
+condition on the subderivatives at $0$. A
+formal proof shows which hypothesis each step uses, and a hypothesis that no step uses can be dropped. A pass that removes the hypotheses of the main theorems one at a time was not done, and more may be found.
 
 \section{Docking onto Mathlib}\label{sec:docking}
 
@@ -3038,8 +3018,7 @@ whose statement uses only Mathlib's notions, and replaces the library's statemen
 It also merges duplicate proofs inside the library. Seven runs in December 2026 replaced seven theorems and a few private
 lemmas, adopted two
 merged pull requests (the inverse in the \texttt{inclusion} tactic and the lemma on the positive tangent cone, \#45891) and weakened
-hypotheses; only the change to Lean~4.38 needed repairs. The search is not exhaustive: many statements were compared by reading and text
-search only.
+hypotheses. The search is not exhaustive: many statements were compared by reading and text search only.
 
 \chapter{Related work}\label{sec:related}
 
@@ -3053,7 +3032,8 @@ last on 27 December 2026) found no other main topic of the library in Mathlib wh
 Open pull requests overlap with the library on subgradients (\#45868, \#39168), cocoercivity, Lipschitz smoothness and
 convexity inequalities (\#41501, \#43429, \#41494), the intrinsic interior (\#46264),
 the supporting hyperplane theorem (\#47157), the Brunn--Minkowski inequality (\#44928), the Perron--Frobenius theorem
-(\#39914 and others), the Hilbert--Schmidt inner product (\#41477) and von Neumann's minimax theorem (\#39393); one on Pinsker's
+(\#39914 and others), the Hilbert--Schmidt inner product (\#41477) and von Neumann's minimax theorem (\#39393), and the conic
+Carath\'eodory theorem (\#44900); one on Pinsker's
 inequality (\#36637) was closed unmerged. Those on majorization (\#33406), singular values (\#32126) and Schatten classes (\#44525) are close
 to Section~\ref{sec:spectral} but contain none of its results. \texttt{DESIGN.md} lists the tracked ones.
 
@@ -3088,36 +3068,37 @@ several books, mostly in Hilbert spaces, on the current Mathlib. No code was tak
 
 \paragraph{oka, PaperLib and TauCeti.}
 The project oka~\cite{oka} of Hoshi, Koizumi and Merten (its metadata also name Claude as an author) formalizes Oka's
-coherence theorem and proves the Tarski--Seidenberg theorem on the way. Five
-files of the library are adapted in part from it, under its license, Apache-2.0: \texttt{SignDiagram},
-\texttt{ParametricSignDiagram}, \texttt{Basic},
-\texttt{Definable} and \texttt{OneVariable} in the directory \texttt{Semialgebraic}. The first two follow the source
-closely. They contain the core of the proof, the
-theorem of Cohen and H\"ormander on the signs of a family of polynomials. In the others the definition was changed to sets
-in any real vector space, and part of the statements and proofs is new. Each header names
-the authors, the source files, the commit and the changes. This is the only code in the library that was adapted from a
-project outside Mathlib.
+coherence theorem and Serre's GAGA theorems, and proves the Tarski--Seidenberg theorem on the way. Five files of the library,
+in the directory \texttt{Semialgebraic}, are adapted in part from it, under its license, Apache-2.0. \texttt{SignDiagram} and
+\texttt{ParametricSignDiagram} follow the source closely; they contain the core of the proof, the theorem of Cohen and
+H\"ormander on the signs of a family of polynomials. \texttt{Basic} takes from oka the definition by signs, the Boolean
+operations and the use of that theorem, \texttt{Definable} the rules for connectives and quantifiers and the idea of the
+tactic \texttt{semialg}, and \texttt{OneVariable}, from four files, the arguments for the monotonicity theorem and the
+growth bound behind Theorem~\ref{thm:semialgkl}. New are the setting of arbitrary real vector spaces, with the proof of the
+projection theorem in it, semialgebraic functions between such spaces, and on the line the finite unions of intervals,
+functions on subsets, limits and curves. Each header names the authors, the source files, the commit and the changes. This
+is the only code in the library that was adapted from a project outside Mathlib.
 
 PaperLib is the shared library of the project Formal Papers~\cite{PaperLib}, written by AI systems. In the version that we
 read (commit \texttt{a83cc06}) it has much of Section~\ref{sec:kl}: the KL property of semialgebraic functions, and of
-functions definable in an
-o-minimal structure, which is more general than our theorem; KL exponents with calculus rules, among them some that are
-missing here, for Moreau envelopes, nonconvex quadratic functions on polyhedra and real
-analytic functions; rates for the iterates without explicit constants; Hoffman's bound in finite dimension; and the abstract
-convergence theorem for descent
-sequences. We did not find in it the rates for the values, linear convergence for the lasso, or the convergence of the
-iterates of the proximal gradient method with a nonconvex term, of PALM or of
-iterative hard thresholding. TauCeti~\cite{TauCeti} and PaperLib both have semialgebraic sets, and the monotonicity theorem,
-definable choice and curve
+functions definable in an o-minimal structure, which is more general than our theorem; KL exponents with calculus rules, and for
+Moreau envelopes, nonconvex quadratic functions on polyhedra and real analytic functions; rates for the iterates without
+explicit constants; Hoffman's bound in finite dimension, for matrices with an explicit constant, which the library here
+does not have; and the abstract convergence theorem for descent sequences. It also has linear convergence, of values and iterates, of
+the projected gradient method for convex quadratic functions on polyhedra if a minimizer exists, with the same range of steps
+as here, which covers least squares and nonnegative least squares. We did not find in it rates for the values under a KL
+exponent, linear convergence for the lasso or for $h(Ax) + P(x)$ in general, or the convergence of the iterates of the
+proximal gradient method with a nonconvex term, of PALM or of iterative hard thresholding. TauCeti~\cite{TauCeti} (commit
+\texttt{c564c68}) and PaperLib both have semialgebraic sets, and the monotonicity theorem, definable choice and curve
 selection in o-minimal structures. We read statements of both projects, built nothing and adapted nothing.
 
 \paragraph{Coverage of one book.}
 To see how far the library follows a textbook, an agent compared the numbered results of Chapters~2--15 of~\cite{Beck}
 with the Lean statements on 26 December 2026. Of 274 theorems, lemmas and corollaries, 174 are proved in the generality
 of the book or beyond, 48 in part and 52 are open; for the 184 definitions and examples the numbers are 61, 43 and 80. With a part counted as one
-half this is 72\,\% of the theorems and 61\,\% of all items. The counts of the results are exact, but the classification is a judgment by reading: with the
-parts counted as nothing or as full, the ranges are 64--81\,\% and 51--71\,\%. An independent review of a sample of 60 results found two classified too low, and a second
-search raised 13 results in all. Real valued functions on the whole space and Hilbert spaces instead
+half this is 72\,\% of the theorems and 61\,\% of all items. The classification is a judgment by reading: with the
+parts counted as nothing or as full, the ranges are 64--81\,\% and 51--71\,\%; an independent review of a sample of 60 results
+found two classified too low. Real valued functions on the whole space and Hilbert spaces instead
 of general norms were often accepted, which raises the numbers; remarks, assumptions and Chapter~1 were left out. The
 main gap is block proximal gradient methods (Chapter~11).
 
@@ -3136,19 +3117,16 @@ complexity bounds in Isabelle, Coq or HOL Light; ReasBook has both in Lean.
 
 Apart from the code adapted from oka (Chapter~\ref{sec:related}), the library was written by Claude, a large language model
 of Anthropic, in the versions Claude
-Opus~5.5 and, for most of the work since version~1.3 of this paper, Claude Opus~5.6, working in Claude Code, an environment in
+Opus~5.5 and, for most of the later milestones, Claude Opus~5.6, working in Claude Code, an environment in
 which the model reads and edits files and runs commands such as the Lean build. The model drafted the
 statements and proofs and wrote the docstrings
 and the documentation files. The human author set the goals and made the decisions that the roadmap
-records: the scope, the reference texts and the Hilbert space setting, the choice of milestones and of
-the later work packages from the AI system's proposals, the naming of the AI system as co-author, the
-reviews by another language model, the website, the docking procedure, the checks against vacuous
-statements, the re-check with con-leche, the page of findings, the notes~\cite{SchillyClaude2026,
-SchillyClaude2026b,SchillyClaude2026c} and the plans for the later milestones. He obtained the texts
+records: the scope, the reference texts and the Hilbert space setting, the choice of milestones and work packages from the
+AI system's proposals, the naming of the AI system as co-author, the reviews by another language model, the checks and the
+procedures described below, and the notes~\cite{SchillyClaude2026,SchillyClaude2026b,SchillyClaude2026c}. He obtained the texts
 against which the citations were checked, among them the original sources of
-Section~\ref{sec:novelty}. Every file header names
-both authors (for example \texttt{Authors: Harald Schilly, Claude Opus 5.5}), and all 470 commits of the
-library history up to \texttt{c4805b0} carry a co-author line for the AI system.
+Section~\ref{sec:novelty}. Every file header names both authors, and all 474 commits of the
+library history up to \texttt{d9d51cf} carry a co-author line for the AI system.
 
 The human author did not read every formal statement. Whether a statement says what its docstring
 claims, and whether it matches the cited source, was checked by the review agents described in
@@ -3157,8 +3135,8 @@ Sections~\ref{sec:workflow} and~\ref{sec:findings}, not by a human; Lean checks 
 \section{Workflow}\label{sec:workflow}
 
 The file \texttt{AGENTS.md} holds the instructions that every agent reads, and \texttt{ROADMAP.md} the
-plan. Work proceeded in milestones, each a list of items with the main result named. Before a topic, an agent searched Mathlib, optlib and
-ReasBook and recorded the result. Up to version~1.2 of this paper a lead agent planned the work, helper agents
+plan. Work proceeded in milestones, each a list of items with the main result named. Before a topic, an agent searched Mathlib, optlib,
+ReasBook and, for the last milestone, PaperLib and TauCeti, and recorded the result. In the earlier milestones a lead agent planned the work, helper agents
 drafted independent files in parallel, and the lead agent integrated them, ran the build and the
 checks, and committed. Later the items were grouped into work packages, done one after another, each by one
 implementation agent.
@@ -3167,7 +3145,7 @@ An independent review agent checked each milestone, or each substantial part of 
 received the files, \texttt{DESIGN.md} and \texttt{ROADMAP.md}, but not the conclusions of
 the agent that wrote the code. It was asked first about statements, hypotheses, definitions and the shape
 of the API that later work needs, and only second about simpler proofs. Gemini of Google reviewed the library as a
-whole after version~1.0 and later was a second reviewer of most packages: the milestones after version~1.2 had 117
+whole once and later was a second reviewer of most packages: the later milestones had 117
 reviews of 62 packages or parts. The worked examples and the index were reviewed by Claude only. Every finding of either
 reviewer was
 checked against the source and the code, and then fixed or recorded with the reason why not. The repository keeps the package briefs and
@@ -3177,8 +3155,8 @@ the review reports (\texttt{research/}).
 
 Lean's kernel checks every proof. Continuous integration builds with \texttt{-{}-wfail}, but the build alone misses an \texttt{axiom}
 declaration and a \texttt{sorry} hidden by an option that silences its warning. The metaprogram \texttt{verify/Axioms.lean} therefore
-visits every constant of every module of the library, private ones included, and fails unless each depends only on
-\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}; it covers \ciAxiomDecls{} declarations, among them
+visits every constant of every module of the library, private ones included, and fails unless each depends only on Mathlib's
+three axioms (Chapter~\ref{sec:intro}); it covers \ciAxiomDecls{} declarations, among them
 auxiliary ones that Lean
 generates, and \ciAxiomVisited{} constants with their dependencies. A script checks that every file is imported, and that no
 option or command
@@ -3191,17 +3169,13 @@ whose consistency is proved in Lean relative to a set-theoretic model (with file
 parallelism idealized, and relying on Lean's compiler and runtime); it reads the declarations through
 \texttt{lean4export} and accepted \ciConLeche{} of them in about \ciConLecheSeconds{} seconds. Tenet, another implementation
 of the Lean kernel, re-checks the compiled files in the website's build and counted \ciTenet{}
-declarations; the export groups each inductive type with its constructors and
-recursors into one record and leaves out unsafe declarations, so the two counts measure different
-things. These checks guard against an error in Lean's kernel that the other checker does not
+declarations; the two counts group declarations differently. These checks guard against an error in Lean's kernel that the other checker does not
 share. None of them changes what a statement says. What the kernel cannot check is whether a formal
 statement says what its docstring and this paper claim. The definitions are where
 this risk is greatest: a subgradient defined without the finiteness condition would change the meaning
-of every theorem about it, a model of methods that is too narrow would make a lower complexity bound
-weaker than claimed, and a hypothesis that no object satisfies makes a theorem vacuous; Lean accepts
-all three. The same holds for prose: docstrings, the README, citations and claims about the literature
-are text that Lean does not read. The risk of an AI-written library is thus a statement that looks
-faithful but differs subtly from the intended one, not a wrong proof. Short definitions, hypotheses written out, and
+of every theorem about it, and a hypothesis that no object satisfies makes a theorem vacuous; Lean accepts
+both. Nor does Lean read docstrings, citations and claims about the literature. The risk of an AI-written library is thus a
+statement that looks faithful but differs subtly from the intended one, not a wrong proof. Short definitions, hypotheses written out, and
 reviews against the literature reduce this risk; none of them is a proof that the statements are
 right, and a reader who relies on a theorem should read its Lean statement.
 
@@ -3210,25 +3184,18 @@ scan \texttt{verify/Vacuity.lean} tries to derive \texttt{False} from the hypoth
 to prove or refute every predicate for all arguments; thirteen canaries, vacuous declarations that it must find, test it. In the run for the commit
 described here it covered \ciVacTheorems{} theorems, among them lemmas that Lean generates, \ciVacPredicates{} predicates
 and \ciVacSets{} set-valued definitions,
-skipped \ciVacSkipped{} theorems that have no hypotheses or conclude \texttt{False}, and found nothing. This is evidence of a
-limited kind: the automation finds contradictions among numeric hypotheses and in definitions that unfold to
-something trivial, but not hypotheses that are
-inconsistent for a deeper reason, and the absence of hits proves nothing about consistency. The
+skipped \ciVacSkipped{} theorems that have no hypotheses or conclude \texttt{False}, and found nothing. The automation finds contradictions among numeric hypotheses and in definitions that unfold to something trivial, not deeper
+ones, so the absence of hits proves nothing about consistency. The
 second check is positive: \texttt{verify/NonVacuity.lean} has 809 examples that apply at least one
 main theorem of each file to concrete data, for example FISTA to $x^2$ and the indicator of $[0,1]$
-with step sizes at the edge of the allowed range, and Bland's rule to the run of~\cite[Example~13.1]{NW}. The kernel checks these instances, so the hypotheses of these theorems
-can hold together. The file lists eight witnesses as degenerate, for example ADMM with $f = g = 0$. A
-witness shows only that the hypotheses of one theorem are consistent; it does not show that the
-theorem says what its docstring claims, and not every main statement is applied (by a textual count, the
-examples use about 700 of the about 4{,}080 that the module docstrings name).
+with step sizes at the edge of the allowed range. The kernel checks these instances, so the hypotheses of these theorems
+can hold together. The file lists eight witnesses as degenerate, for example ADMM with $f = g = 0$. A witness does not show that the theorem says what its docstring claims, and not every main statement is applied (by a textual count, the
+examples use about 700 of the about 4{,}090 that the module docstrings name).
 
 \section{What the reviews found}\label{sec:findings}
 
-Lean's kernel already rules out a false theorem, so when the review record says ``no wrong
-statement'' it means something else: that the reviewer found no theorem or definition that says
-something other than its docstring and its source claim. What the reviews did find were
-formalization errors in definitions and hypotheses, two of which made statements vacuous, and errors
-in prose that Lean does not read.
+Lean's kernel rules out a false theorem. The reviews look for theorems and definitions that say something other than their
+docstring and their source, and for errors in prose.
 
 Early reviews found that the axiom check covered only 14 listed theorems (since then it
 covers every declaration) and that two formalization errors made statements vacuous (a modulus of uniform
@@ -3245,14 +3212,11 @@ and recalibrated several of them, usually to a weaker claim. The Gemini review o
 Lemma~4.5.6~(ii) is false as stated, which the implementation agent had not noticed. Second, slips in
 the formalization that Lean accepted, among them a theorem on interior-point methods whose
 hypothesis cannot hold without full row rank, and a docstring that claimed more than was proved; all were corrected. Third, statements that could be closer to the source or
-stronger, such as the convergence of L-BFGS under the hypotheses of Liu and Nocedal, unnecessary hypotheses, citations,
-witnesses and duplicate code.
+stronger, unnecessary hypotheses, citations, witnesses and duplicate code.
 
 \paragraph{Wrong findings.}
-Reviewers also make claims that do not hold. In one milestone there were three on mathematics or sources; one review, for
-example, held
-that the example of Section~\ref{sec:books} also refutes parts~(a) and~(b) of Tseng's theorem, which assume a regularity that the example
-lacks. Every finding is therefore checked against the source and the Lean code before it is acted on.
+Reviewers also make claims that do not hold. One review, for example, held that the example for Theorem~14.3 of Beck also refutes parts~(a)
+and~(b) of Tseng's theorem, which assume a regularity that the example lacks. Every finding is therefore checked against the source and the Lean code before it is acted on.
 
 \section{A claim of novelty}\label{sec:novelty}
 
@@ -3266,25 +3230,22 @@ changed before publication and claim only the form as a number of evaluations wi
 two gaps in the textbook proof, and the formal verification. A
 formal proof says nothing about novelty.
 
-The same caution applies to claims that another project lacks something. Before each topic the agents searched
-ReasBook, and many docstrings recorded that it had nothing on the topic or had left a proof open. Several of these
-records were wrong, since a code search on GitHub covers only the default branch and ReasBook
-keeps its books on other branches; they were corrected with a local copy of all branches. The paper
+The same caution applies to claims that another project lacks something. Several docstrings recorded wrongly that ReasBook had nothing on a topic, since a code search on GitHub covers only the
+default branch and ReasBook keeps its books on others; they were corrected with a local copy of all branches. The paper
 therefore does not claim that anything in it is formalized for the first time.
 
 \section{Limits and responsibility}
 
-The reviews were done by AI agents, most of them of the same kind as the one that wrote the code. They are a second
-reading, not an independent human check, and nothing guarantees that they find every problem; a second model family
-may make different errors, but its findings need the same check against the sources. The citations were checked against the sources by agents. The
+The reviews were done by AI agents, most of them of the same kind as the one that wrote the code, and agents checked the
+citations against the sources. This is a second reading, not an independent human check, and nothing guarantees that it
+finds every problem. The
 human author is responsible for the library and this paper. The README discloses the use of AI, and so does every file
 header.
 
 Mathlib's contribution guidelines~\cite{MathlibContributing} do not allow language models to write
 comments, require that the use of AI be disclosed, and state that code written by an AI without the
-supervision of a Lean expert falls far short of Mathlib's standard. The library does not open pull
-requests, issues or comments on Mathlib or on other projects; whether any part goes to Mathlib, and
-all text written there, is decided and written by the human author.
+supervision of a Lean expert falls far short of Mathlib's standard. The AI system opens no pull requests, issues or comments on other projects; whether any part goes to Mathlib is decided,
+and all text there written, by the human author.
 
 This paper was drafted by the same AI system from the repository's records and the Lean statements, and a script checked that every Lean name
 exists. Independent agents, Claude and Gemini, compared each of the last versions with the
@@ -3296,19 +3257,16 @@ The library shows that a large part of convex analysis and optimization in Hilbe
 formalized on the current Mathlib with extended real values, and that an AI system can write such a
 library quickly when a human author sets the goals and independent reviews check the statements.
 The formalization found false statements in textbooks and
-papers, several of them in steps that look obvious, and a gap in a definition.
-Lean checks the proofs, and in computer-assisted proofs the
-numerical bounds as well; the statements, definitions and prose need the reviews, the claims about the
+papers and a gap in a definition. Lean checks the proofs; the statements, definitions and prose need the reviews, the claims about the
 literature and about other projects need the original sources, and in the end everything needs the reader.
 
 The plan is recorded in \texttt{ROADMAP.md}. Next come polyhedral theory with the polyhedral cases of the qualification
 conditions, and Clarke's
 calculus for sets and vector maps; general o-minimal structures and the real exponential function, which would add logistic
 and entropy terms to
-the problems of Section~\ref{sec:kl}, are planned for later. Contributions to Mathlib are decided and written by
-the human author.
+the problems of Section~\ref{sec:kl}, are planned for later.
 
-{\footnotesize
+{\footnotesize\linespread{.95}\selectfont
 \let\oldbibitem\bibitem
 \renewcommand{\bibitem}{\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\oldbibitem}
 \bibliographystyle{plain}
