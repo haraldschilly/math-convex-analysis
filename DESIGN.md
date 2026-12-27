@@ -152,7 +152,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsPolyhedralFun P`: the epigraph is the solution set of finitely many continuous linear inequalities, and `P` never takes the
   value `⊥`. Polyhedral sets are `IsPolyhedralSet C`: the solution set of finitely many continuous linear inequalities, indexed by
   `Fin n`; new statements about polyhedra use it unless they need the inequalities themselves (multipliers). A set given by
-  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. The image of `P` under
+  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. A face of `C` is a set `F` with
+  `Convex ℝ F ∧ IsExtreme ℝ C F` (`IsExtreme` does not include convexity), without a structure; `extremeDirections C` are the directions of
+  the half-lines that are faces, and "`C` contains no line" is written `∀ x d, (∀ t : ℝ, x + t • d ∈ C) → d = 0`. The image of `P` under
   a linear map is written `fun y ↦ ⨅ (x) (_ : A x = y), P x`; since images may be `⊥`, results on them come for the epigraph without
   a condition, and for `IsPolyhedralFun` with one finite value. The value function of a linear program in standard form is `lpValue A c`. Descent methods under KL take the
   conditions of Attouch–Bolte–Svaiter (sufficient decrease, relative error, continuity) as hypotheses on the
@@ -371,4 +373,6 @@ Open Mathlib pull requests the library follows:
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`). An inner product, a `ProperSpace` instance or a changed norm in Mathlib's scope `Matrix.Norms.Frobenius` would clash with our scoped instances there; then drop ours |
 | #44928 | the Brunn–Minkowski inequality | Grünbaum's theorem, which gives `θ = 1 - 1/e` in `CuttingPlaneSchemes.lean` |
 | #44900 | the conic Carathéodory theorem | replace `exists_linearIndepOn_of_mem_finiteCone` (`LinearProgramming.lean`) |
-| #46264 | extreme subsets, the prolongation criterion for `intrinsicInterior` | replace ours in `RelativeInterior.lean` |
+| #46264 | extreme subsets, the prolongation criterion for `intrinsicInterior` | replace ours in `RelativeInterior.lean`; compare its results on extreme subsets with `Faces.lean` |
+| #45046 | faces in convex spaces (`IsFaceOf`) | compare with `Convex ℝ F ∧ IsExtreme ℝ C F` in `Faces.lean`; bridge lemma |
+| #44369 | Straszewicz' theorem | cite it in `MinkowskiTheorem.lean`; we do not have it |

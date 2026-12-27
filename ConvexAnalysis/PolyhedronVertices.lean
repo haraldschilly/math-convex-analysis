@@ -6,7 +6,8 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.ConcaveMinimization
-public import ConvexAnalysis.PolyhedralSet
+public import ConvexAnalysis.Faces
+public import ConvexAnalysis.MinkowskiTheorem
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -23,12 +24,9 @@ may be unbounded.
 
 * `ConvexAnalysis.mem_extremePoints_polyhedron_iff`: the **vertices** of `P` are the points whose
   active constraints determine them.
-* `ConvexAnalysis.finite_extremePoints_polyhedron`, `ConvexAnalysis.finite_extremePoints_lp_le`:
-  there are finitely many; `ConvexAnalysis.IsPolyhedralSet.finite_extremePoints` for polyhedral
-  sets.
-* `ConvexAnalysis.extremePoints_convexHull_add_hull_subset`: the extreme points of `conv V + cone U`
-  are in `V`.
-
+* `ConvexAnalysis.finite_extremePoints_lp_le`: there are finitely many, for programs in inequality
+  form; the general statements are `ConvexAnalysis.finite_extremePoints_polyhedron` and
+  `ConvexAnalysis.IsPolyhedralSet.finite_extremePoints` in `ConvexAnalysis.Faces`.
 * `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_polyhedron`: **the minimum of a
   concave function on a polyhedron** [R, Corollary 32.3.4][R], with
   `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_le_polyhedron`: below every point there is a
@@ -45,17 +43,18 @@ may be unbounded.
 
 ## Implementation notes
 
-* The proof moves from `x ∈ P` to a point with more active constraints and no larger value, as long
-  as `x` is not a vertex: along a direction in the kernel of the active functionals the points of
-  `P` form a segment or a half-line; on a segment concavity gives an end point that is not worse,
-  and on a half-line a concave function that is bounded below is smallest at the end point. It needs
-  neither continuity nor the representation of `P` by extreme points and directions
-  (Minkowski–Weyl), from which [R] derives the result.
+* The minimum of a concave function on a polyhedron is derived from [R, Theorem 32.3][R]
+  (`ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_apply_le`), as in the book; continuity is not
+  needed. `ConvexAnalysis.ConcaveOn.exists_ssubset_active_apply_le` is a single step of a direct
+  argument: from a point that is not a vertex one can move to a point with more active constraints
+  and no larger value.
 * The space need not be finite-dimensional, but the absence of lines forces this, since otherwise
   finitely many functionals have a common zero `v ≠ 0`.
 * `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_of_isCompact_inter` assumes a linear
-  functional with compact sublevel sets instead of the absence of lines; this avoids Klee's
-  theorem.
+  functional with compact sublevel sets and lower semicontinuity, and holds in every Hausdorff
+  locally convex space. In finite dimension
+  `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn` needs only that the closed
+  convex set contains no line.
 * `ConvexAnalysis.mem_extremePoints_lp_iff` characterizes the vertices in standard form by linearly
   independent columns.
 * Mathlib has no extreme points of polyhedra given by inequalities, and no open Mathlib pull request
@@ -88,46 +87,6 @@ namespace ConvexAnalysis
 section Polyhedron
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {f : E → ℝ}
-
-/-- A function that is concave on a set containing the half-line `y + s d`, `s ≥ 0`, and bounded
-below on this half-line does not fall below its value at the end point `y` there. For a function
-that is concave on the whole space, `ConvexAnalysis.ConcaveOn.le_apply_add_of_forall_le` gives this
-for the direction `d` from every point. -/
-theorem ConcaveOn.le_apply_add_smul_of_forall_le {C : Set E} (hf : ConcaveOn ℝ C f) {y d : E}
-    (hray : ∀ s : ℝ, 0 ≤ s → y + s • d ∈ C) {m : ℝ} (hm : ∀ s : ℝ, 0 ≤ s → m ≤ f (y + s • d))
-    {t : ℝ} (ht : 0 ≤ t) : f y ≤ f (y + t • d) := by
-  by_contra! hlt
-  have hy : y ∈ C := by simpa using hray 0 le_rfl
-  have ht0 : 0 < t := by
-    rcases ht.eq_or_lt with rfl | h
-    · simp at hlt
-    · exact h
-  -- the point `y + t d` divides the segment from `y` to `y + s d` in the ratio `t : s - t`
-  have key : ∀ s : ℝ, t ≤ s → (s - t) * (f y - f (y + t • d)) ≤ t * (f (y + t • d) - m) := by
-    intro s hs
-    have hs0 : 0 < s := ht0.trans_le hs
-    have h := hf.2 hy (hray s hs0.le) (div_nonneg (sub_nonneg.2 hs) hs0.le)
-      (div_nonneg ht0.le hs0.le) (by field_simp; ring)
-    have he : ((s - t) / s) • y + (t / s) • (y + s • d) = y + t • d := by
-      rw [smul_add, ← add_assoc, ← add_smul, smul_smul,
-        show (s - t) / s + t / s = 1 by field_simp; ring, one_smul,
-        div_mul_cancel₀ _ hs0.ne']
-    rw [he] at h
-    have hms := hm s hs0.le
-    have h' : (s - t) * f y + t * f (y + s • d) ≤ s * f (y + t • d) := by
-      have := mul_le_mul_of_nonneg_left h hs0.le
-      simp only [smul_eq_mul] at this
-      calc _ = s * ((s - t) / s * f y + t / s * f (y + s • d)) := by field_simp
-        _ ≤ _ := this
-    nlinarith [mul_le_mul_of_nonneg_left hms ht0.le]
-  have hδ : 0 < f y - f (y + t • d) := sub_pos.2 hlt
-  have h := key (t + (t * (f (y + t • d) - m) / (f y - f (y + t • d)) + 1))
-    (by
-      have := div_nonneg (mul_nonneg ht0.le
-        (sub_nonneg.2 (hm t ht0.le))) hδ.le
-      linarith)
-  rw [add_sub_cancel_left, add_mul, div_mul_cancel₀ _ hδ.ne'] at h
-  linarith
 
 variable {κ : Type*} {a : κ → E →ₗ[ℝ] ℝ} {β : κ → ℝ} {x : E}
 
@@ -178,38 +137,6 @@ theorem mem_extremePoints_polyhedron_iff [Finite κ] :
       simp [e1, e2]
     obtain rfl := sub_eq_zero.1 hyz
     simp [← add_smul, hpq]
-
-/-- A polyhedron has finitely many extreme points: each is determined by its active constraints
-([R, Corollary 19.1.1][R], for the extreme points). -/
-theorem finite_extremePoints_polyhedron [Finite κ] (a : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ) :
-    ({x | ∀ k, a k x ≤ β k}.extremePoints ℝ).Finite := by
-  refine Set.Finite.of_finite_image (f := fun x ↦ {k | a k x = β k}) (toFinite _) ?_
-  intro x hx y hy hxy
-  refine sub_eq_zero.1 ((mem_extremePoints_polyhedron_iff.1 hx).2 _ fun k hk ↦ ?_)
-  have hk' : k ∈ {k | a k y = β k} := by
-    have : k ∈ {k | a k x = β k} := hk
-    simpa only [← show {k | a k x = β k} = {k | a k y = β k} from hxy] using this
-  rw [map_sub, hk, show a k y = β k from hk', sub_self]
-
-/-- A polyhedral set has finitely many extreme points, part of [R, Corollary 19.1.1][R], in every
-dimension. The statement of the book on extreme directions is not formalized. -/
-theorem IsPolyhedralSet.finite_extremePoints [TopologicalSpace E] {C : Set E}
-    (hC : IsPolyhedralSet C) : (C.extremePoints ℝ).Finite := by
-  obtain ⟨n, c, d, rfl⟩ := hC
-  exact finite_extremePoints_polyhedron (fun j ↦ (c j : E →ₗ[ℝ] ℝ)) d
-
-/-- **The extreme points of a set given by generators** are among the points `V`. No finiteness is
-needed. -/
-theorem extremePoints_convexHull_add_hull_subset {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (V U : Set E) : (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)).extremePoints ℝ ⊆ V := by
-  rintro _ ⟨⟨v, hv, u, hu, rfl⟩, hext⟩
-  have hsub : ∀ w ∈ convexHull ℝ V, w ∈ convexHull ℝ V + (PointedCone.hull ℝ U : Set E) :=
-    fun w hw ↦ ⟨w, hw, 0, zero_mem _, add_zero w⟩
-  -- `v + u` is the midpoint of `v` and `v + 2 u`
-  have h : v = v + u := hext (hsub v hv) ⟨v, hv, u + u, add_mem hu hu, rfl⟩
-    ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by module⟩
-  simp only [← h] at hext ⊢
-  exact extremePoints_convexHull_subset ⟨hv, fun x hx y hy hxy ↦ hext (hsub x hx) (hsub y hy) hxy⟩
 
 /-- One step along `v`: if the active functionals at `x ∈ P` vanish at `v` and some `a k v` is
 positive, then the last point of `P` on the half-line from `x` along `v` has more active
@@ -271,44 +198,26 @@ theorem ConcaveOn.exists_mem_extremePoints_le_polyhedron [Finite κ]
     (hf : ConcaveOn ℝ {x | ∀ k, a k x ≤ β k} f) (hb : BddBelow (f '' {x | ∀ k, a k x ≤ β k}))
     (hline : ∀ v, (∀ k, a k v = 0) → v = 0) (hx : ∀ k, a k x ≤ β k) :
     ∃ v ∈ {x | ∀ k, a k x ≤ β k}.extremePoints ℝ, f v ≤ f x := by
-  induction hn : {k | a k x = β k}ᶜ.ncard using Nat.strong_induction_on generalizing x with
-  | _ n ih =>
-  by_cases hext : ∀ v, (∀ k, a k x = β k → a k v = 0) → v = 0
-  · exact ⟨x, mem_extremePoints_polyhedron_iff.2 ⟨hx, hext⟩, le_rfl⟩
-  push Not at hext
-  obtain ⟨v, hv, hv0⟩ := hext
-  -- it suffices to find a feasible point with more active constraints and no larger value
-  suffices h : ∃ y, (∀ k, a k y ≤ β k) ∧ {k | a k x = β k} ⊂ {k | a k y = β k} ∧ f y ≤ f x by
-    obtain ⟨y, hy, hsub, hle⟩ := h
-    obtain ⟨w, hw, hwy⟩ := ih _ (hn ▸ ncard_lt_ncard (compl_lt_compl_iff_lt.2 hsub)) hy rfl
-    exact ⟨w, hw, hwy.trans hle⟩
-  have hv' : ∀ k, a k x = β k → a k (-v) = 0 := fun k hk ↦ by rw [map_neg, hv k hk, neg_zero]
-  -- a half-line in one direction: the value at its end point is not larger
-  have hhalf : ∀ w : E, (∀ k, a k x = β k → a k w = 0) → (∃ k, 0 < a k w) →
-      (∀ k, 0 ≤ a k w) → ∃ y, (∀ k, a k y ≤ β k) ∧
-        {k | a k x = β k} ⊂ {k | a k y = β k} ∧ f y ≤ f x := by
-    intro w hw hpos hnn
-    obtain ⟨t, ht, hfeas, hsub⟩ := exists_pos_add_smul_mem_polyhedron hx hw hpos
-    refine ⟨_, hfeas, hsub, ?_⟩
-    have hray : ∀ s : ℝ, 0 ≤ s → x + t • w + s • -w ∈ {x | ∀ k, a k x ≤ β k} := fun s hs k ↦ by
-      have h1 := hfeas k
-      have h2 := mul_nonneg hs (hnn k)
-      rw [map_add, map_smul, map_neg, smul_eq_mul]
-      linarith
-    obtain ⟨m, hm⟩ := hb
-    have := ConcaveOn.le_apply_add_smul_of_forall_le hf hray
-      (fun s hs ↦ hm (mem_image_of_mem _ (hray s hs))) ht.le
-    simpa using this
-  by_cases hp : ∃ k, 0 < a k v
-  · by_cases hq : ∃ k, 0 < a k (-v)
-    · obtain ⟨t, h⟩ := ConcaveOn.exists_ssubset_active_apply_le hf hx hv hp hq
-      exact ⟨_, h⟩
-    · push Not at hq
-      exact hhalf v hv hp fun k ↦ by simpa using hq k
-  · push Not at hp
-    refine hhalf (-v) hv' ?_ fun k ↦ by simpa using hp k
-    by_contra! hq
-    exact hv0 (hline v fun k ↦ le_antisymm (hp k) (by simpa using hq k))
+  -- the space has finite dimension, so its module topology is that of `ℝⁿ`
+  have hinj : Function.Injective (LinearMap.pi a) := by
+    refine (injective_iff_map_eq_zero _).2 fun v hv ↦ hline v fun k ↦ congrFun hv k
+  have := FiniteDimensional.of_injective _ hinj
+  let _ : TopologicalSpace E := moduleTopology ℝ E
+  have : IsModuleTopology ℝ E := ⟨rfl⟩
+  have := IsModuleTopology.isTopologicalAddGroup ℝ E
+  have := IsModuleTopology.toContinuousSMul ℝ E
+  have : T2Space E := .of_injective_continuous hinj
+    (IsModuleTopology.continuous_of_linearMap (LinearMap.pi a))
+  have hcl := (isPolyhedralSet_setOf_forall_le_of_linear a β).isClosed
+  refine ConcaveOn.exists_mem_extremePoints_apply_le hf hcl (fun y v hv ↦ hline v fun k ↦ ?_)
+    (fun y hy d hd ↦ hb.mono ?_) hx
+  · have h1 := Convex.mem_recessionCone_of_forall_add_smul_mem hf.1 hcl fun t _ ↦ hv t
+    have h2 := Convex.mem_recessionCone_of_forall_add_smul_mem (d := -v) hf.1 hcl
+      fun t _ ↦ by simpa using hv (-t)
+    rw [recessionCone_setOf_forall_le a β ⟨x, hx⟩] at h1 h2
+    exact (h1 k).antisymm (by simpa using h2 k)
+  · rintro _ ⟨t, ht, rfl⟩
+    exact mem_image_of_mem f (Convex.add_smul_mem_of_mem_recessionCone hf.1 hd hy ht)
 
 /-- **Minimum of a concave function on a polyhedron** [R, Corollary 32.3.4][R]: a concave function
 that is bounded below on a nonempty polyhedron without lines attains its minimum there at an extreme

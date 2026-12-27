@@ -1,9 +1,11 @@
 import ConvexAnalysis
+import Mathlib.Analysis.Convex.Strict.Extreme
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.InnerProductSpace.l2Space
 import Mathlib.Probability.BorelCantelli
 import Mathlib.Probability.Independence.InfinitePi
 import Mathlib.Analysis.Complex.ExponentialBounds
+import Mathlib.Topology.Separation.Connected
 
 /-!
 # Non-vacuity witnesses
@@ -22156,5 +22158,358 @@ example : ∃ f : lp (fun _ : ℕ ↦ ℝ) 2 → ℝ, ConvexOn ℝ univ f ∧ Co
     exact hx.not_ge this
 
 end ClosedImages
+
+section Faces
+
+/-! ### Faces and Minkowski's theorem -/
+
+open Metric
+open scoped Matrix
+
+/-- The extreme points of the unit disk are the points of the circle. -/
+theorem extremePoints_disk : (closedBall (0 : ℂ) 1).extremePoints ℝ = sphere 0 1 :=
+  StrictConvexSpace.extremePoints_closedBall_eq_sphere
+
+/-- The unit disk has infinitely many extreme points. -/
+theorem infinite_extremePoints_disk : ((closedBall (0 : ℂ) 1).extremePoints ℝ).Infinite := by
+  rw [extremePoints_disk]
+  exact (isPreconnected_sphere (by simp) (0 : ℂ) 1).infinite_of_nontrivial
+    ⟨1, by simp, -1, by simp, by norm_num⟩
+
+/-- **Minkowski's theorem** (`IsCompact.convexHull_extremePoints`,
+`IsCompact.exists_finset_subset_extremePoints`) for the unit disk, which has infinitely many extreme
+points and is therefore not polyhedral (`isPolyhedralSet_iff_finite_setOf_isExtreme`,
+`IsPolyhedralSet.finite_extremePoints`). -/
+example : convexHull ℝ (sphere (0 : ℂ) 1) = closedBall 0 1 ∧
+    (∃ t : Finset ℂ, (t : Set ℂ) ⊆ sphere 0 1 ∧ AffineIndependent ℝ ((↑) : t → ℂ) ∧
+      (1 / 2 : ℂ) ∈ convexHull ℝ (t : Set ℂ)) ∧
+    ¬IsPolyhedralSet (closedBall (0 : ℂ) 1) ∧
+    {F | Convex ℝ F ∧ IsExtreme ℝ (closedBall (0 : ℂ) 1) F}.Infinite := by
+  have hK := isCompact_closedBall (0 : ℂ) 1
+  have hC := convex_closedBall (0 : ℂ) 1
+  have h : ¬IsPolyhedralSet (closedBall (0 : ℂ) 1) :=
+    fun h ↦ infinite_extremePoints_disk h.finite_extremePoints
+  refine ⟨extremePoints_disk ▸ IsCompact.convexHull_extremePoints hK hC,
+    extremePoints_disk ▸ IsCompact.exists_finset_subset_extremePoints hK hC (by simp; norm_num),
+    h, fun hfin ↦ h (isPolyhedralSet_iff_finite_setOf_isExtreme.2 ⟨hC, hK.isClosed, hfin⟩)⟩
+
+/-- **The infimum over the extreme points without semicontinuity**
+(`ConcaveOn.isGLB_image_extremePoints_iff`, `ConcaveOn.sInf_image_extremePoints`,
+`ConcaveOn.exists_mem_extremePoints_apply_le_of_isCompact`,
+`ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn`): the function on the unit disk that is `0`
+inside and at the point `1` of the circle, and `-1` at the other points of the circle, is concave
+and not lower semicontinuous at `1`. -/
+example : ∃ f : ℂ → ℝ, ConcaveOn ℝ (closedBall 0 1) f ∧
+    ¬LowerSemicontinuousWithinAt f (closedBall 0 1) 1 ∧ IsGLB (f '' closedBall 0 1) (-1) ∧
+    sInf (f '' sphere 0 1) = -1 ∧ (∃ y ∈ sphere (0 : ℂ) 1, f y ≤ f 0) ∧
+    ∃ y ∈ sphere (0 : ℂ) 1, IsMinOn f (closedBall 0 1) y := by
+  classical
+  let g : ℂ → ℝ := fun z ↦ if z = 1 then 0 else -1
+  let f : ℂ → ℝ := fun z ↦ if z ∈ interior (closedBall (0 : ℂ) 1) then 0 else g z
+  have hf : ConcaveOn ℝ (closedBall 0 1) f :=
+    concaveOn_ite_mem_interior (strictConvex_closedBall ℝ 0 1) fun z _ ↦ by
+      dsimp only [g]; split_ifs <;> norm_num
+  have hK := isCompact_closedBall (0 : ℂ) 1
+  have hsph : ∀ z ∈ sphere (0 : ℂ) 1, f z = g z := fun z hz ↦ by
+    have h : z ∉ interior (closedBall (0 : ℂ) 1) := by
+      rw [interior_closedBall _ one_ne_zero]
+      simpa using (mem_sphere_zero_iff_norm.1 hz).ge
+    exact ite_eq_right h
+  have h1 : f (-1) = -1 := by
+    rw [hsph _ (by simp)]
+    exact ite_eq_right (by norm_num)
+  have hge : ∀ z, -1 ≤ f z := fun z ↦ by
+    dsimp only [f, g]; split_ifs <;> norm_num
+  have hglb : IsGLB (f '' (closedBall (0 : ℂ) 1).extremePoints ℝ) (-1) := by
+    rw [extremePoints_disk]
+    exact IsLeast.isGLB ⟨⟨-1, by simp, h1⟩, forall_mem_image.2 fun z _ ↦ hge z⟩
+  have hglb' := (ConcaveOn.isGLB_image_extremePoints_iff hf hK).1 hglb
+  refine ⟨f, hf, fun h ↦ ?_, hglb', ?_, ?_, ?_⟩
+  · -- the points `exp (i t)` of the circle tend to `1`
+    have h2 : Tendsto (fun t : ℝ ↦ Complex.exp (t * Complex.I)) (nhdsWithin 0 (Ioi 0))
+        (nhdsWithin 1 (closedBall 0 1)) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun t ↦ by simp⟩
+      have : Continuous fun t : ℝ ↦ Complex.exp (t * Complex.I) := by fun_prop
+      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
+    have h3 : (-1 / 2 : ℝ) < f 1 := by
+      rw [hsph 1 (by simp)]; simp [g]; norm_num
+    have h4 : ∀ᶠ t : ℝ in nhdsWithin 0 (Ioi 0), t ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT one_pos
+    obtain ⟨t, ht, ht0⟩ := ((h2.eventually (h _ h3)).and h4).exists
+    rw [hsph _ (by simp)] at ht
+    have h5 : Complex.exp (t * Complex.I) ≠ 1 := fun e ↦ by
+      have h6 := congrArg Complex.im e
+      rw [Complex.exp_ofReal_mul_I_im, Complex.one_im] at h6
+      exact (Real.sin_pos_of_pos_of_lt_pi ht0.1 (by linarith [ht0.2, Real.pi_gt_three])).ne' h6
+    simp only [g, h5, ↓reduceIte] at ht
+    norm_num at ht
+  · rw [← extremePoints_disk, ConcaveOn.sInf_image_extremePoints hf hK]
+    exact hglb'.sInf_eq
+  · rw [← extremePoints_disk]
+    exact ConcaveOn.exists_mem_extremePoints_apply_le_of_isCompact hf hK (by simp)
+  · rw [← extremePoints_disk]
+    refine ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn (x := -1) hf hK.isClosed
+      (fun x d h ↦ ?_) (by simp) fun z _ ↦ h1.trans_le (hge z)
+    exact recessionCone_subset_singleton_of_isBounded isBounded_closedBall ⟨0, by simp⟩
+      (Convex.mem_recessionCone_of_forall_add_smul_mem hf.1 hK.isClosed fun t _ ↦ h t)
+
+/-- The half-strip `[0, ∞) × [0, 1]`. -/
+def halfStrip : Set (ℝ × ℝ) := Ici 0 ×ˢ Icc 0 1
+
+theorem convex_halfStrip : Convex ℝ halfStrip := (convex_Ici 0).prod (convex_Icc 0 1)
+
+theorem isClosed_halfStrip : IsClosed halfStrip := isClosed_Ici.prod isClosed_Icc
+
+theorem eq_zero_of_line_halfStrip (x d : ℝ × ℝ) (h : ∀ t : ℝ, x + t • d ∈ halfStrip) : d = 0 := by
+  have key : ∀ a b : ℝ, (∀ t : ℝ, 0 ≤ a + t * b) → b = 0 := fun a b h ↦ by
+    by_contra hb
+    have := h (-(a + 1) / b)
+    rw [div_mul_cancel₀ _ hb] at this
+    linarith
+  exact Prod.ext (key x.1 d.1 fun t ↦ (h t).1) (key x.2 d.2 fun t ↦ (h t).2.1)
+
+/-- **Closed convex sets without lines**
+(`Convex.eq_convexHull_extremePoints_add_hull_extremeDirections`,
+`Convex.eq_convexHull_extremePoints_add_recessionCone`, `Convex.extremePoints_nonempty_iff`) for the
+half-strip, where the extreme points alone do not suffice; `(1, 0)` is an extreme direction, and
+the function `x + y`, which is bounded below, attains its minimum at an extreme point. -/
+example : halfStrip = convexHull ℝ (halfStrip.extremePoints ℝ) +
+      (PointedCone.hull ℝ (extremeDirections halfStrip) : Set (ℝ × ℝ)) ∧
+    halfStrip = convexHull ℝ (halfStrip.extremePoints ℝ) + recessionCone halfStrip ∧
+    (halfStrip.extremePoints ℝ).Nonempty ∧ convexHull ℝ (halfStrip.extremePoints ℝ) ≠ halfStrip ∧
+    (1, 0) ∈ extremeDirections halfStrip ∧
+    ∃ y ∈ halfStrip.extremePoints ℝ, y.1 + y.2 ≤ 1 := by
+  have h0 : ((0, 0) : ℝ × ℝ) ∈ halfStrip := by simp [halfStrip]
+  have h1 : ((1, 0) : ℝ × ℝ) ∈ halfStrip := by simp [halfStrip]
+  refine ⟨Convex.eq_convexHull_extremePoints_add_hull_extremeDirections convex_halfStrip
+      isClosed_halfStrip eq_zero_of_line_halfStrip,
+    Convex.eq_convexHull_extremePoints_add_recessionCone convex_halfStrip isClosed_halfStrip
+      eq_zero_of_line_halfStrip,
+    (Convex.extremePoints_nonempty_iff convex_halfStrip isClosed_halfStrip ⟨_, h0⟩).2
+      eq_zero_of_line_halfStrip, fun h ↦ ?_, ⟨by simp, (0, 0), ?_, ?_⟩, ?_⟩
+  · -- the extreme points have the first coordinate `0`
+    have hsub : halfStrip.extremePoints ℝ ⊆ {p | p.1 = 0} := by
+      rintro ⟨a, b⟩ ⟨⟨ha, hb⟩, hext⟩
+      have := hext (x₁ := (0, b)) (x₂ := (2 * a, b)) ⟨mem_Ici.2 le_rfl, hb⟩
+        ⟨mem_Ici.2 (mul_nonneg zero_le_two (mem_Ici.1 ha)), hb⟩
+        ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by ext <;> simp; ring⟩
+      exact (congrArg Prod.fst this).symm
+    have := convexHull_min hsub (convex_hyperplane (LinearMap.fst ℝ ℝ ℝ).isLinear 0)
+      (h.symm.subset h1)
+    simp at this
+  · rintro _ ⟨t, ht, rfl⟩
+    exact ⟨by simpa using ht, by simp⟩
+  · rintro ⟨a, b⟩ ⟨ha, hb⟩ ⟨a', b'⟩ ⟨ha', hb'⟩ _ ⟨t, ht, rfl⟩ ⟨p, q, hp, hq, hpq, he⟩
+    have h2 : p * b + q * b' = 0 := by simpa using congrArg Prod.snd he
+    have h3 : b = 0 := by
+      have := hb.1
+      have := mul_nonneg hq.le hb'.1
+      nlinarith [mul_nonneg hp.le hb.1, (mul_eq_zero.1 (by linarith [mul_nonneg hp.le hb.1] :
+        p * b = 0)).resolve_left hp.ne']
+    exact ⟨a, ha, by simp [h3]⟩
+  · have := ConcaveOn.exists_mem_extremePoints_apply_le
+      ((LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ).concaveOn convex_halfStrip) isClosed_halfStrip
+      eq_zero_of_line_halfStrip (fun x hx d hd ↦ ⟨0, forall_mem_image.2 fun t ht ↦ ?_⟩) h1
+    · simpa using this
+    · have := Convex.add_smul_mem_of_mem_recessionCone convex_halfStrip hd hx ht
+      exact add_nonneg this.1 this.2.1
+
+/-- **Extreme directions of the recession cone** need not be extreme directions of the set: the
+region above a parabola has the direction of recession `(0, 1)` and no extreme direction, so that it
+is the convex hull of its extreme points. -/
+example : let C : Set (ℝ × ℝ) := {p | p.1 ^ 2 ≤ p.2}
+    (0, 1) ∈ recessionCone C ∧ extremeDirections C = ∅ ∧ convexHull ℝ (C.extremePoints ℝ) = C := by
+  intro C
+  have hC : Convex ℝ C := by
+    simpa [C] using (Even.convexOn_pow (n := 2) even_two).convex_epigraph
+  have hCc : IsClosed C := isClosed_le (by fun_prop) (by fun_prop)
+  have hrec : ∀ d ∈ recessionCone C, d.1 = 0 := fun d hd ↦ by
+    by_contra h0
+    have h1 : 0 < d.1 ^ 2 := by positivity
+    have h2 : ∀ t : ℝ, 0 ≤ t → (t * d.1) ^ 2 ≤ t * d.2 := fun t ht ↦ by
+      simpa [C] using Convex.add_smul_mem_of_mem_recessionCone hC hd (x := 0) (by simp [C]) ht
+    have h3 := h2 1 zero_le_one
+    have h4 := h2 ((d.2 + 1) / d.1 ^ 2) (by positivity [show 0 ≤ d.2 by nlinarith])
+    have h5 : (d.2 + 1) / d.1 ^ 2 * d.1 ^ 2 = d.2 + 1 := div_mul_cancel₀ _ h1.ne'
+    have h6 : 0 < (d.2 + 1) / d.1 ^ 2 := div_pos (by nlinarith) h1
+    nlinarith
+  have hempty : extremeDirections C = ∅ := by
+    refine eq_empty_of_forall_notMem fun d hd ↦ ?_
+    have h1 := extremeDirections_subset_recessionCone hC hCc hd
+    have h2 := hrec d h1
+    obtain ⟨hd0, x, hx⟩ := hd
+    have h3 : d.2 ≠ 0 := fun h ↦ hd0 (Prod.ext h2 h)
+    have hxC : x.1 ^ 2 ≤ x.2 := by simpa [C] using hx.1 ⟨0, by simp, rfl⟩
+    have h4 : 0 < d.2 := by
+      have := h1 0 (by simp [C])
+      simp only [C, h2, zero_add, mem_ofPred_eq] at this
+      exact lt_of_le_of_ne (by simpa using this) h3.symm
+    -- a point far up on the half-line is the midpoint of two points beside it
+    let s := (2 * |x.1| + 1) / d.2
+    have hs : s * d.2 = 2 * |x.1| + 1 := div_mul_cancel₀ _ h3
+    have h5 := hx.2 (x := (x.1 + 1, x.2 + s * d.2)) (y := (x.1 - 1, x.2 + s * d.2))
+      (z := x + s • d)
+      (by simp only [C, mem_ofPred_eq, hs]; nlinarith [le_abs_self x.1])
+      (by simp only [C, mem_ofPred_eq, hs]; nlinarith [neg_abs_le x.1])
+      ⟨s, by simp only [mem_Ici]; positivity, rfl⟩
+      ⟨1 / 2, 1 / 2, by norm_num, by norm_num, by norm_num, by ext <;> simp [h2] <;> ring⟩
+    obtain ⟨t, -, ht⟩ := h5
+    have := congrArg Prod.fst ht
+    simp [h2] at this
+  refine ⟨fun p hp ↦ ?_, hempty, ?_⟩
+  · simp only [C, mem_ofPred_eq, Prod.fst_add, Prod.snd_add, add_zero] at hp ⊢
+    linarith
+  · have h := Convex.eq_convexHull_extremePoints_add_hull_extremeDirections hC hCc
+      fun x d h ↦ ?_
+    · rw [hempty] at h
+      simpa using h.symm
+    · have h1 := hrec d (Convex.mem_recessionCone_of_forall_add_smul_mem hC hCc fun t _ ↦ h t)
+      have h2 : ∀ t : ℝ, x.1 ^ 2 ≤ x.2 + t * d.2 := fun t ↦ by simpa [C, h1] using h t
+      refine Prod.ext h1 ?_
+      by_contra h3
+      have h4 := h2 (-(x.2 + 1) / d.2)
+      rw [div_mul_cancel₀ _ h3] at h4
+      nlinarith [sq_nonneg x.1]
+
+/-- **Extreme subsets need not be convex**: `{0, 1}` is one of `[0, 1]`. -/
+example : IsExtreme ℝ (Icc (0 : ℝ) 1) {0, 1} ∧ ¬Convex ℝ ({0, 1} : Set ℝ) := by
+  constructor
+  · refine ⟨by rintro _ (rfl | rfl) <;> simp, ?_⟩
+    rintro a ⟨ha, ha'⟩ b ⟨hb, hb'⟩ _ hc ⟨p, q, hp, hq, hpq, rfl⟩
+    simp only [mem_insert_iff, mem_singleton_iff, smul_eq_mul] at hc ⊢
+    rcases hc with hc | hc
+    · exact .inl (by nlinarith [mul_nonneg hq.le hb, mul_nonneg hp.le ha])
+    · refine .inr (ha'.antisymm (not_lt.1 fun h ↦ ?_))
+      nlinarith [mul_lt_mul_of_pos_left h hp, mul_le_mul_of_nonneg_left hb' hq.le]
+  · intro h
+    have := h (x := 0) (by simp) (y := 1) (by simp) (a := 1 / 2) (b := 1 / 2) (by norm_num)
+      (by norm_num) (by norm_num)
+    norm_num at this
+
+/-- **Faces of a polyhedral set** (`IsPolyhedralSet.isExposed`, `IsPolyhedralSet.of_isExtreme`,
+`IsPolyhedralSet.finite_setOf_isExtreme`, `IsPolyhedralSet.exists_finite_subset_extremeDirections`,
+`IsPolyhedralSet.nonempty_intrinsicInterior`) for `cutQuadrant` and its edge on the line
+`x + y = 1`. -/
+example : IsExposed ℝ cutQuadrant (cutQuadrant ∩ {p | p.1 + p.2 = 1}) ∧
+    IsPolyhedralSet (cutQuadrant ∩ {p | p.1 + p.2 = 1}) ∧
+    {F | Convex ℝ F ∧ IsExtreme ℝ cutQuadrant F}.Finite ∧
+    (∃ D ⊆ extremeDirections cutQuadrant, D.Finite ∧
+      ∀ d ∈ extremeDirections cutQuadrant, ∃ e ∈ D, ∃ c : ℝ, 0 < c ∧ d = c • e) ∧
+    (intrinsicInterior ℝ cutQuadrant).Nonempty := by
+  have hP := isPolyhedralSet_cutQuadrant
+  have hc : Convex ℝ (cutQuadrant ∩ {p : ℝ × ℝ | p.1 + p.2 = 1}) := hP.convex.inter
+    (convex_hyperplane (LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ).isLinear 1)
+  have he : IsExtreme ℝ cutQuadrant (cutQuadrant ∩ {p | p.1 + p.2 = 1}) := by
+    refine ⟨inter_subset_left, fun a ha b hb c hc ⟨p, q, hp, hq, hpq, he⟩ ↦ ⟨ha, ?_⟩⟩
+    subst he
+    have h1 : p * a.1 + q * b.1 + (p * a.2 + q * b.2) = 1 := hc.2
+    refine ha.2.2.antisymm' (not_lt.1 fun h ↦ ?_)
+    nlinarith [mul_lt_mul_of_pos_left h hp, mul_le_mul_of_nonneg_left hb.2.2 hq.le]
+  exact ⟨hP.isExposed hc he, hP.of_isExtreme hc he, hP.finite_setOf_isExtreme,
+    hP.exists_finite_subset_extremeDirections,
+    hP.nonempty_intrinsicInterior ⟨(1, 0), by simp [cutQuadrant]⟩⟩
+
+/-- **The relative interior of a polyhedron without interior points**
+(`intrinsicInterior_setOf_forall_le`): the half-line `y ≤ 0`, `-y ≤ 0`, `-x ≤ 0` in the plane. The
+first two inequalities are equations on the set. -/
+example : intrinsicInterior ℝ {p : ℝ × ℝ | ∀ k, (![.snd ℝ ℝ ℝ, -.snd ℝ ℝ ℝ, -.fst ℝ ℝ ℝ] :
+    Fin 3 → ℝ × ℝ →L[ℝ] ℝ) k p ≤ (0 : Fin 3 → ℝ) k} = {p | p.2 = 0 ∧ 0 < p.1} := by
+  rw [intrinsicInterior_setOf_forall_le]
+  ext p
+  simp only [Fin.forall_fin_succ, mem_ofPred_eq]
+  constructor
+  · rintro ⟨h, h'⟩
+    have h1 := h'.2.2.1 ⟨(1, 0), by simp⟩
+    simp at h h1
+    exact ⟨h.1.antisymm h.2.1, h1⟩
+  · rintro ⟨h1, h2⟩
+    refine ⟨by simp [h1, h2.le], ?_, ?_, by simpa using fun _ _ _ _ _ _ ↦ h2, by simp⟩
+    · rintro ⟨y, hy, hy'⟩
+      simp at hy hy'
+      linarith
+    · rintro ⟨y, hy, hy'⟩
+      simp at hy hy'
+      linarith
+
+/-- **Sections and subsets** (`Convex.intrinsicInterior_inter_affineSubspace`,
+`Convex.closure_inter_affineSubspace`, `Convex.intrinsicInterior_subset_intrinsicInterior`): a line
+through the unit disk, and the set of the two points `0`, `1` in it, which is not convex. -/
+example (M : AffineSubspace ℝ ℂ) (hM : (0 : ℂ) ∈ M) :
+    intrinsicInterior ℝ (closedBall (0 : ℂ) 1 ∩ M) = intrinsicInterior ℝ (closedBall 0 1) ∩ M ∧
+    closure (closedBall (0 : ℂ) 1 ∩ M) = closure (closedBall 0 1) ∩ M ∧
+    intrinsicInterior ℝ ({0, 1} : Set ℂ) ⊆ intrinsicInterior ℝ (closedBall 0 1) := by
+  have hC := convex_closedBall (0 : ℂ) 1
+  have h0 : (0 : ℂ) ∈ intrinsicInterior ℝ (closedBall (0 : ℂ) 1) :=
+    interior_subset_intrinsicInterior (by simp [interior_closedBall])
+  refine ⟨Convex.intrinsicInterior_inter_affineSubspace hC M ⟨0, h0, hM⟩,
+    Convex.closure_inter_affineSubspace hC M ⟨0, h0, hM⟩,
+    Convex.intrinsicInterior_subset_intrinsicInterior hC ?_ ⟨0, by simp, h0⟩⟩
+  refine Subset.trans ?_ subset_closure
+  rintro _ (rfl | rfl) <;> simp
+
+/-- **Extreme rays of a cone** (`PointedCone.hull_eq_of_forall_isFaceOf`): the quadrant is generated
+by the coordinate vectors. -/
+example : PointedCone.hull ℝ {((1, 0) : ℝ × ℝ), (0, 1)} = PointedCone.nonneg ℝ (ℝ × ℝ) := by
+  refine PointedCone.hull_eq_of_forall_isFaceOf (isClosed_le continuous_const continuous_id)
+    (fun x hx hx' ↦ le_antisymm (neg_nonneg.1 hx') hx) ?_ fun ⟨a, b⟩ hd hd0 hF ↦ ?_
+  · rintro _ (rfl | rfl)
+    exacts [⟨zero_le_one, le_rfl⟩, ⟨le_rfl, zero_le_one⟩]
+  · obtain ⟨ha, hb⟩ : 0 ≤ a ∧ 0 ≤ b := hd
+    have h1 := hF.mem_of_smul_add_mem (x := (a, 0)) (y := (0, b)) (a := 1)
+      ⟨ha, le_rfl⟩ ⟨le_rfl, hb⟩ one_pos
+      (by simp)
+    obtain ⟨c, hc, h⟩ := PointedCone.mem_hull_singleton.1 h1
+    have h2 : c * a = a := congrArg Prod.fst h
+    have h3 : c * b = 0 := congrArg Prod.snd h
+    rcases mul_eq_zero.1 h3 with rfl | rfl
+    · exact ⟨(0, 1), by simp, b, hb, by ext <;> simp; linarith⟩
+    · exact ⟨(1, 0), by simp, a, ha, by ext <;> simp⟩
+
+/-- **Concave functions on a set with lines** (`ConcaveOn.exists_mem_extremePoints_inter_apply_le`):
+`min y (1 - y)` on the strip `ℝ × [0, 1]`, with any complement of the lineality space. -/
+example : ∃ (hC : Convex ℝ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ))) (M : Submodule ℝ (ℝ × ℝ)),
+    IsCompl (Convex.linealitySpace hC) M ∧
+    ∃ y ∈ ((univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)) ∩ M).extremePoints ℝ, min y.2 (1 - y.2) ≤ 1 / 2 := by
+  have hC : Convex ℝ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)) := convex_univ.prod (convex_Icc 0 1)
+  obtain ⟨M, hM⟩ := (Convex.linealitySpace hC).exists_isCompl
+  have hf : ConcaveOn ℝ (univ ×ˢ Icc 0 1 : Set (ℝ × ℝ)) fun p ↦ min p.2 (1 - p.2) :=
+    ((LinearMap.snd ℝ ℝ ℝ).concaveOn hC).inf
+      ((concaveOn_const 1 hC).sub ((LinearMap.snd ℝ ℝ ℝ).convexOn hC))
+  refine ⟨hC, M, hM, ?_⟩
+  obtain ⟨y, hy, h⟩ := ConcaveOn.exists_mem_extremePoints_inter_apply_le hf
+    (isClosed_univ.prod isClosed_Icc) hM (fun x hx d hd ↦ ⟨0, forall_mem_image.2 fun t ht ↦
+      have h := (Convex.add_smul_mem_of_mem_recessionCone hC hd hx ht).2
+      le_min h.1 (sub_nonneg.2 h.2)⟩) (x := (0, 1 / 2)) ⟨mem_univ _, by norm_num, by norm_num⟩
+  exact ⟨y, hy, h.trans (by norm_num)⟩
+
+/-- **The optimal faces of a linear program** (`mem_intrinsicInterior_setOf_isMinOn_lp_iff`,
+`mem_intrinsicInterior_setOf_isMaxOn_lp_dual_iff`): for `min 0` subject to `x₀ + x₁ = 1`, `x ≥ 0`,
+every feasible point is optimal, `(1/2, 1/2)` is a relative interior point, the vertex `(1, 0)` is
+not, and the dual solution `0` is unique. -/
+example :
+    let A : Matrix (Fin 1) (Fin 2) ℝ := !![1, 1]
+    let S := {z : Fin 2 → ℝ | (0 ≤ z ∧ A *ᵥ z = 1) ∧
+      IsMinOn (fun x ↦ (0 : Fin 2 → ℝ) ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = 1} z}
+    ![1 / 2, 1 / 2] ∈ intrinsicInterior ℝ S ∧ ![1, 0] ∈ S ∧ ![1, 0] ∉ intrinsicInterior ℝ S ∧
+    0 ∈ intrinsicInterior ℝ {w : Fin 1 → ℝ | w ᵥ* A ≤ 0 ∧
+      IsMaxOn (fun y ↦ (1 : Fin 1 → ℝ) ⬝ᵥ y) {y | y ᵥ* A ≤ 0} w} := by
+  intro A S
+  have hx : (0 : Fin 2 → ℝ) ≤ ![1 / 2, 1 / 2] := fun j ↦ by fin_cases j <;> simp
+  have hAx : A *ᵥ ![1 / 2, 1 / 2] = 1 := by
+    ext i
+    simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+    norm_num
+  have h : ∀ j, 0 < (![1 / 2, 1 / 2] : Fin 2 → ℝ) j ↔
+      ((0 : Fin 1 → ℝ) ᵥ* A) j = (0 : Fin 2 → ℝ) j := fun j ↦ by fin_cases j <;> simp
+  have h1 := fun z ↦ mem_intrinsicInterior_setOf_isMinOn_lp_iff (z := z) hx hAx
+    (y := 0) (by simp) (by simp) h
+  refine ⟨(h1 _).2 ⟨hx, hAx, h⟩, ⟨⟨fun j ↦ by fin_cases j <;> simp, ?_⟩, fun _ _ ↦ by simp⟩,
+    fun h2 ↦ ?_, ?_⟩
+  · ext i
+    simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+  · simpa using ((h1 _).1 h2).2.2 1
+  · exact (mem_intrinsicInterior_setOf_isMaxOn_lp_dual_iff hx hAx (y := 0) (by simp)
+      (by simp) h).2 ⟨by simp, h⟩
+
+end Faces
 
 end NonVacuity

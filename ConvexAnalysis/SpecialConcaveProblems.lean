@@ -429,24 +429,20 @@ theorem exists_mem_extremePoints_isComplementaritySolution {h : (ι → ℝ) →
   have hcl : IsClosed {x | 0 ≤ x ∧ 0 ≤ h x} :=
     (isClosed_le continuous_const continuous_id).inter
       (isClosed_le continuous_const (continuous_pi hcont))
-  let ℓ : (ι → ℝ) →L[ℝ] ℝ := ∑ i, ContinuousLinearMap.proj i
-  have hℓ : ∀ x, ℓ x = ∑ i, x i := fun x ↦ by simp [ℓ]
-  have hcomp : ∀ c, IsCompact ({x | 0 ≤ x ∧ 0 ≤ h x} ∩ {x | ℓ x ≤ c}) := fun c ↦ by
-    refine (isCompact_Icc (a := (0 : ι → ℝ)) (b := fun _ ↦ c)).of_isClosed_subset
-      (hcl.inter (isClosed_le ℓ.continuous continuous_const)) fun x hx ↦ ⟨hx.1.1, fun i ↦ ?_⟩
-    have h1 : ∑ i, x i ≤ c := hℓ x ▸ hx.2
-    exact (Finset.single_le_sum (fun j _ ↦ hx.1.1 j) (Finset.mem_univ i)).trans h1
-  have hgap : Continuous (complementarityGap id h) := by
-    unfold complementarityGap
-    exact continuous_finsetSum _ fun i _ ↦ (continuous_apply i).min (hcont i)
+  have hline : ∀ x d, (∀ t : ℝ, x + t • d ∈ {x | 0 ≤ x ∧ 0 ≤ h x}) → d = 0 := fun x d hd ↦ by
+    ext i
+    by_contra hi
+    have h1 := (hd (-(x i + 1) / d i)).1 i
+    rw [Pi.add_apply, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hi, Pi.zero_apply] at h1
+    linarith
   obtain ⟨z, hz⟩ := hex
   have hz' := (isComplementaritySolution_iff_isMinOn ⟨z, hz⟩).1 hz
   rw [hset] at hz'
-  obtain ⟨x, hx, hmin⟩ := ConcaveOn.exists_mem_extremePoints_isMinOn_of_isCompact_inter
+  obtain ⟨x, hx, hmin⟩ := ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn
     (concaveOn_complementarityGap hconv (g := id) (h := h)
       (fun i ↦ (LinearMap.proj i : (ι → ℝ) →ₗ[ℝ] ℝ).concaveOn hconv)
       fun i ↦ (hh i).subset (subset_univ _) hconv)
-    ℓ hcomp (hgap.lowerSemicontinuous.lowerSemicontinuousOn _) ⟨z, hz'⟩
+    hcl hline hz'.1 hz'.2
   refine ⟨x, hx, (isComplementaritySolution_iff_isMinOn ⟨z, hz⟩).2 ?_⟩
   rw [hset]
   exact ⟨extremePoints_subset hx, hmin⟩

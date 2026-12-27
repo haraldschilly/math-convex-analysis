@@ -1455,3 +1455,20 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`IsPolyhedralSet.isClosed_image_inter`](ConvexAnalysis/Closedness.lean#ConvexAnalysis.IsPolyhedralSet.isClosed_image_inter),
   [`ConvexFun.exists_eq_iInf_image_add`](ConvexAnalysis/ClosednessFunctions.lean#ConvexAnalysis.ConvexFun.exists_eq_iInf_image_add),
   [`ConvexOn.exists_isMinOn_of_isPolyhedralSet`](ConvexAnalysis/ExistenceMinimizers.lean#ConvexAnalysis.ConvexOn.exists_isMinOn_of_isPolyhedralSet).
+- **Rockafellar, Corollaries 6.5.1 and 6.5.2, Theorems 18.3, 18.5 and 19.1** (relative interiors, faces, extreme points). The results are correct as
+  printed; the book works in `ℝⁿ`, so most of this is a wider setting and no gap. *Relative interiors:* Corollary 6.5.2 states `ri C₂ ⊆ ri C₁` for a
+  convex `C₂ ⊆ cl C₁` that is not contained in the relative boundary of `C₁`. Convexity of `C₂` is not needed: a relative interior point of `C₂` lies between
+  a point of `C₂ ∩ ri C₁` and another point of `C₂`. The part of Corollary 6.5.1 on relative interiors and the description of the
+  relative interior of a polyhedron hold in every real topological vector space. *Faces:* the description of the faces of `conv V + cone U` holds in every
+  real vector space, for arbitrary `V` and `U`; polyhedral sets have finitely many faces, all exposed and polyhedral, in every dimension. The converse
+  in Theorem 19.1 needs finite dimension, since a point has finitely many faces. *Extreme points:* for Theorem 18.5 and its corollaries only the affine hull of the set
+  must have finite dimension, in any Hausdorff topological vector space. We do not claim that these versions are new; the last one is a reduction to `ℝⁿ`, and
+  Minkowski's theorem for sets with a finite-dimensional span is also in PaperLib.
+  Lean: [`Convex.intrinsicInterior_subset_intrinsicInterior`](ConvexAnalysis/RelativeInterior.lean#ConvexAnalysis.Convex.intrinsicInterior_subset_intrinsicInterior),
+  [`Convex.intrinsicInterior_inter_affineSubspace`](ConvexAnalysis/RelativeInterior.lean#ConvexAnalysis.Convex.intrinsicInterior_inter_affineSubspace),
+  [`intrinsicInterior_setOf_forall_le`](ConvexAnalysis/RelativeInterior.lean#ConvexAnalysis.intrinsicInterior_setOf_forall_le),
+  [`IsExtreme.eq_convexHull_add_hull`](ConvexAnalysis/Faces.lean#ConvexAnalysis.IsExtreme.eq_convexHull_add_hull),
+  [`IsPolyhedralSet.finite_setOf_isExtreme`](ConvexAnalysis/Faces.lean#ConvexAnalysis.IsPolyhedralSet.finite_setOf_isExtreme),
+  [`IsPolyhedralSet.isExposed`](ConvexAnalysis/Faces.lean#ConvexAnalysis.IsPolyhedralSet.isExposed),
+  [`Convex.eq_convexHull_extremePoints_add_hull_extremeDirections`](ConvexAnalysis/MinkowskiTheorem.lean#ConvexAnalysis.Convex.eq_convexHull_extremePoints_add_hull_extremeDirections),
+  [`isPolyhedralSet_iff_finite_setOf_isExtreme`](ConvexAnalysis/MinkowskiTheorem.lean#ConvexAnalysis.isPolyhedralSet_iff_finite_setOf_isExtreme).

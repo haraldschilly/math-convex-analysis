@@ -114,6 +114,7 @@ import ConvexAnalysis.KLExponent
 import ConvexAnalysis.KLPolyhedral
 import ConvexAnalysis.MinkowskiWeyl
 import ConvexAnalysis.PolyhedralSet
+import ConvexAnalysis.Faces
 import ConvexAnalysis.PolyhedralFunction
 import ConvexAnalysis.PolyhedralSeparation
 import ConvexAnalysis.PolyhedralQualification
@@ -154,6 +155,7 @@ import ConvexAnalysis.QuasiNewtonUpdates
 import ConvexAnalysis.QuasiNewtonSuperlinear
 import ConvexAnalysis.StochasticGradient
 import ConvexAnalysis.ConcaveMinimization
+import ConvexAnalysis.MinkowskiTheorem
 import ConvexAnalysis.SimplicialBranchAndBound
 import ConvexAnalysis.SimplicialSubdivision
 import ConvexAnalysis.ConicalBranchAndBound

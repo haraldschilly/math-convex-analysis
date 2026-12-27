@@ -1931,7 +1931,7 @@ Global optimization (Horst–Tuy):
   barycentric form and affineness on the simplex are proved); the epigraph and conjugate characterizations
   ([HT, Lemma IV.1, Theorem IV.5]) and the duality of [HT, Section IV.4.4]; the inequality
   `inf_K f = inf_{ext K} f` without semicontinuity in finite dimension (it needs Minkowski's theorem, which Mathlib
-  lacks). Mathlib has no convex envelope, concave minimization, simplicial subdivision or branch and bound; no open
+  lacks; done in M20-E). Mathlib has no convex envelope, concave minimization, simplicial subdivision or branch and bound; no open
   PR (searched 2026-12-03 for convex envelope, concave minimization, extreme point minimum, Bauer maximum
   principle, convex hull function, simplicial subdivision, longest edge bisection, branch and bound; #42647
   (polytopes) is related); optlib has none; ReasBook has Rockafellar's `EReal`-valued `convexHullFunction` on
@@ -3356,7 +3356,7 @@ Interval methods and qualification conditions:
     and Fact 6.14 (ii), (iv) (Borwein–Lewis on `qri`, separable spaces); Example 6.11 (i) (it refers to Example
     8.42 (iii)), (iii)–(v) (the `ℓ²` model of (iii) needs summable sequences with `|ξₙ| ≤ 4⁻ⁿ`, not cheap);
     Propositions 6.16, 6.17, Example 6.18, Fact 6.13, Proposition 6.20 (several sets), Proposition 6.21 (ii); [R]
-    Corollaries 6.3.3, 6.5.1, 6.5.2, 6.6.1, 6.8.1, Theorems 6.8 and 6.9 (6.9 is the relative interior of
+    Corollaries 6.3.3, 6.5.1, 6.5.2 (the last two done in M20-E), 6.6.1, 6.8.1, Theorems 6.8 and 6.9 (6.9 is the relative interior of
     `conv (C₁ ∪ … ∪ Cₘ)`, not of a sum; the sum is Corollary 6.6.2), and the inclusions `A (cl C) ⊆ cl (A C)`,
     `cl C + cl D ⊆ cl (C + D)` of Theorem 6.6 and Corollary 6.6.2 (true for any continuous map). Mathlib (master, 2026-12-04) has
     `intrinsicInterior` with images, products, nonemptiness and Theorem 6.1, no conical hull of a set, no core and
@@ -5379,7 +5379,7 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   (`ConcaveOn.exists_isMinOn_convexHull_add_hull_or` replaces `ConcaveOn.exists_isMinOn_genPolyhedron_or`; `convexHull_subset_genPolyhedron` is removed);
   `normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior` is now `normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior`, with the hypothesis on the set;
   `isClosed_setOf_exists_forall_le` (`HoffmanBound.lean`) has the same statement and is a corollary of `isPolyhedralSet_setOf_exists_forall_le`.
-  **Left out**: the characterization by finitely many faces (package E); the formulas of [R, Theorems 19.6, 19.7] for the sets themselves; polars and functions (package C);
+  **Left out**: the characterization by finitely many faces (done in package E); the formulas of [R, Theorems 19.6, 19.7] for the sets themselves; polars and functions (package C);
   [HT, Proposition IX.10, Corollary IX.3], which also need the extreme points of a polyhedron cut by a reverse convex constraint; facets, minimal descriptions,
   rational data and an executable elimination.
   **Findings**: Section 19 of [R] was read completely and no false statement was found. The library's versions of [R, Corollaries 19.3.2, 19.3.3] and of
@@ -5447,13 +5447,36 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   PaperLib has the image theorem if no direction of recession lies in the kernel; ReasBook has [R, Theorems 9.1, 9.2, 9.3, 9.8, 20.3, 27.1–27.3] with corollaries on `Fin n → ℝ`, without the
   common statement; TauCeti and optlib were not found to have these results. Nothing adapted.
   Reviews: Claude (`research/m20/review-D-claude.md`) and Gemini (`research/gemini-reviews/review-M20D.md`); what was done is in the section on reviews below.
-- [ ] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
+- [x] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
   on relative interiors.
-  Prepared in D (`Recession.lean`): `Convex.linealitySpace_eq_bot_iff` (no line iff the lineality space is `0`), lineality spaces of intersections and of convex subsets, the recession cone of
-  `C ∩ {x | w x = γ}`, the quotient by the lineality space contains no line, `C = K + (C ∩ L)`. Open: that the cone over a set without lines contains no line.
+  `Faces.lean`: a face is a convex set `F` with `IsExtreme ℝ C F`, without a structure. Faces of `conv V + cone U` ([R, Theorem 18.3], in every vector space, any `V`, `U`), extreme
+  directions (`extremeDirections`), extreme points and directions of such sets ([R, Corollary 18.3.1]); the nonempty faces of a polyhedron are the nonempty sets given by turning
+  inequalities into equations, so they are exposed and polyhedral, and there are finitely many, in every dimension; [R, Corollary 19.1.1]; the link to `PointedCone.IsFaceOf`.
+  `MinkowskiTheorem.lean`: a closed convex set without lines is `conv (ext C) + cone (extremeDirections C)`, the printed form of [R, Theorem 18.5], and
+  `conv (ext C) + rec C`, which follows; an extreme point exists iff there is no line ([R, Corollary 18.5.3] with its converse); Minkowski's theorem, with affinely independent points;
+  extreme rays of cones ([R, Corollary 18.5.2]). Only the affine hull must have finite dimension. The converse in [R, Theorem 19.1], finitely many
+  faces imply polyhedral, is short with these results and included, so that theorem is complete. Concave functions: [R, Theorem 32.3, Corollary 32.3.1]
+  without semicontinuity, and `inf_K f = inf_{ext K} f` (left out in M17-G).
+  `RelativeInterior.lean`: [R, Corollaries 6.5.1, 6.5.2] and the relative interior of a polyhedron. `StrictComplementarity.lean`: the relative interiors of the optimal faces of a linear
+  program and its dual are the strictly complementary solutions.
+  **Derived from the new results**: the finiteness of the extreme points and the extreme points of `conv V + cone U` (moved to `Faces.lean`); the minimum of a concave function at a vertex of
+  a polyhedron ([R, Corollary 32.3.4], `PolyhedronVertices.lean`); the vertex solution of a complementarity problem (`SpecialConcaveProblems.lean`). No statement changed.
+  Witnesses in `verify/NonVacuity.lean`: the disk, which has infinitely many extreme points and is not polyhedral; a concave function on it that is not lower semicontinuous; the half-strip; the
+  region above a parabola, with a direction of recession but no extreme direction; `{0, 1}` in `[0, 1]`; faces, relative interiors, a cone, a strip with lines, the optimal faces of a linear program.
+  **Left out**: [R, Theorem 18.2] (the relative interiors of the faces partition the set), [R, Theorems 18.6–18.8], [R, Theorems 6.8, 6.9], [R, Corollary 32.3.2]; dimensions and
+  the lattice of faces, facets. In infinite dimension the failure of Minkowski's theorem is described by hand arguments only (`MinkowskiTheorem.lean`).
+  **Findings**: [R, Section 18 up to Corollary 18.5.3, Section 19 up to Corollary 19.1.2, Section 32 on Theorem 32.3 and its corollaries] was read completely; no false statement was found. Weaker
+  hypotheses, mostly the dimension, are in `FINDINGS.md`.
+  **Mathlib and other projects** (2026-12-27): Mathlib has the Krein–Milman and Carathéodory theorems, but not Minkowski's, and nothing on faces of polyhedra. The pull requests #46264, #45046 and #44369
+  are open, and nothing here depends on them. TauCeti has Minkowski's theorem, both forms of [R, Theorem 18.5] and the faces of polyhedra; PaperLib has Minkowski's theorem and the finite face
+  lattice; ReasBook has [R, Section 18 up to Theorem 18.7, Theorem 19.1, Section 32] on `Fin n → ℝ`. Their statements were read, nothing was adapted.
 
-**Left out:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem, the lattice of faces and Straszewicz' theorem (open
-Mathlib pull requests), rational and integer polyhedra, the nonconvex theorem of Frank and Wolfe.
+**What the milestone has:** the exact calculus and duality with polyhedral terms (A), polyhedral sets with the theorem of Minkowski and Weyl (B), polyhedral functions, their conjugates and the
+value function of a linear program (C), closed images and sums and existence of minimizers from recession conditions (D), faces, extreme points and relative interiors (E). Together with these
+[R, Theorem 19.1] is complete, (a) ⇔ (b) ⇔ (c), and of [R, Sections 18–20] the results used in optimization are there.
+
+**Open:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem, dimensions and the lattice of faces, Straszewicz' theorem (Mathlib
+pull requests #45046, #44369), [R, Theorems 6.8, 6.9, 9.4–9.7, 18.2, 18.6–18.8], rational and integer polyhedra, the nonconvex theorem of Frank and Wolfe, and that the cone over a set without lines contains no line.
 
 ## Coverage of the reference texts
 
@@ -5466,7 +5489,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | about 55% (50%) | closedness of suprema, compositions, generated cones and positively homogeneous hulls (9.4–9.7); gauges and polars of functions (Section 15); faces (Section 18; partly in Mathlib), also of polyhedra (Section 19); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | about 55% (50%) | closedness of suprema, compositions, generated cones and positively homogeneous hulls (9.4–9.7); gauges and polars of functions (Section 15); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); maxima of convex functions except at extreme points (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
@@ -6821,7 +6844,7 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   technical phrases.
   **Polyhedral sets, for M20.** What is where: finitely generated cones (Carathéodory, closedness, Farkas) in
   `LinearProgramming.lean`; the nonhomogeneous Farkas lemma and the normal cone of a polyhedron in `PolyhedralDuality.lean`;
-  extreme points, for algebraic functionals, in `PolyhedronVertices.lean`; `conv V + cone U` as
+  extreme points, for algebraic functionals, in `PolyhedronVertices.lean` (since M20-E also in `Faces.lean`); `conv V + cone U` as
   `convexHull ℝ V + PointedCone.hull ℝ U` in `MinkowskiWeyl.lean` and `PolyhedralSet.lean` (since M20-B); `bendersPolyhedron` in `Decomposition.lean`; the projection onto a polyhedron in
   `DualProximalGradientExamples.lean`; the error bound in `HoffmanBound.lean`; `IsPolyhedralFun` in `PolyhedralFunction.lean`.
   Mathlib has `IsPolytope` (convex hulls of finite sets) and the cones `PointedCone.FG` and `PointedCone.DualFG`, but no

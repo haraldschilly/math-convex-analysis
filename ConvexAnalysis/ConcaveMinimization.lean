@@ -37,10 +37,12 @@ the tools of the simplicial branch and bound method for concave minimization of 
 ## Main statements
 
 * `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`: a lower semicontinuous concave
-  function on a nonempty compact convex set of a Hausdorff locally convex space attains its
-  minimum at an extreme point ([HT, Theorem I.1][HT]; **Bauer's minimum principle**);
+  function on a nonempty compact convex set of a Hausdorff locally convex space attains its minimum
+  at an extreme point ([HT, Theorem I.1][HT]; **Bauer's minimum principle**);
   `ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn`: without semicontinuity, as [HT]
-  state it, this fails on the closed unit disk.
+  state it, this fails on the closed unit disk. In finite dimension the infimum is still the one
+  over the extreme points (`ConvexAnalysis.ConcaveOn.isGLB_image_extremePoints_iff` in
+  `ConvexAnalysis.MinkowskiTheorem`).
 * `ConvexAnalysis.ConcaveOn.exists_mem_isMinOn_convexHull`: a concave function on the convex hull
   of a finite nonempty set `s` attains its minimum at a point of `s`, so the minimum over a
   polytope is the least vertex value ([HT, Section IV.4.2][HT], (15)).
@@ -144,6 +146,46 @@ namespace ConvexAnalysis
 section ExtremePoints
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {K : Set E} {f : E → ℝ}
+
+/-- A function that is concave on a set containing the half-line `y + s d`, `s ≥ 0`, and bounded
+below on this half-line does not fall below its value at the end point `y` there. For a function
+that is concave on the whole space, `ConvexAnalysis.ConcaveOn.le_apply_add_of_forall_le` gives this
+for the direction `d` from every point. -/
+theorem ConcaveOn.le_apply_add_smul_of_forall_le {C : Set E} (hf : ConcaveOn ℝ C f) {y d : E}
+    (hray : ∀ s : ℝ, 0 ≤ s → y + s • d ∈ C) {m : ℝ} (hm : ∀ s : ℝ, 0 ≤ s → m ≤ f (y + s • d))
+    {t : ℝ} (ht : 0 ≤ t) : f y ≤ f (y + t • d) := by
+  by_contra! hlt
+  have hy : y ∈ C := by simpa using hray 0 le_rfl
+  have ht0 : 0 < t := by
+    rcases ht.eq_or_lt with rfl | h
+    · simp at hlt
+    · exact h
+  -- the point `y + t d` divides the segment from `y` to `y + s d` in the ratio `t : s - t`
+  have key : ∀ s : ℝ, t ≤ s → (s - t) * (f y - f (y + t • d)) ≤ t * (f (y + t • d) - m) := by
+    intro s hs
+    have hs0 : 0 < s := ht0.trans_le hs
+    have h := hf.2 hy (hray s hs0.le) (div_nonneg (sub_nonneg.2 hs) hs0.le)
+      (div_nonneg ht0.le hs0.le) (by field_simp; ring)
+    have he : ((s - t) / s) • y + (t / s) • (y + s • d) = y + t • d := by
+      rw [smul_add, ← add_assoc, ← add_smul, smul_smul,
+        show (s - t) / s + t / s = 1 by field_simp; ring, one_smul,
+        div_mul_cancel₀ _ hs0.ne']
+    rw [he] at h
+    have hms := hm s hs0.le
+    have h' : (s - t) * f y + t * f (y + s • d) ≤ s * f (y + t • d) := by
+      have := mul_le_mul_of_nonneg_left h hs0.le
+      simp only [smul_eq_mul] at this
+      calc _ = s * ((s - t) / s * f y + t / s * f (y + s • d)) := by field_simp
+        _ ≤ _ := this
+    nlinarith [mul_le_mul_of_nonneg_left hms ht0.le]
+  have hδ : 0 < f y - f (y + t • d) := sub_pos.2 hlt
+  have h := key (t + (t * (f (y + t • d) - m) / (f y - f (y + t • d)) + 1))
+    (by
+      have := div_nonneg (mul_nonneg ht0.le
+        (sub_nonneg.2 (hm t ht0.le))) hδ.le
+      linarith)
+  rw [add_sub_cancel_left, add_mul, div_mul_cancel₀ _ hδ.ne'] at h
+  linarith
 
 /-- The minimizers of a concave function on `K` form an extreme subset of `K`. -/
 theorem ConcaveOn.isExtreme_setOf_isMinOn (hf : ConcaveOn ℝ K f) :

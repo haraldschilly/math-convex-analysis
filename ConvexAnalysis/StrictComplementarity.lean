@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.LinearProgramming
+public import ConvexAnalysis.RelativeInterior
 
 /-!
 # Strict complementarity in linear programming
@@ -21,6 +22,9 @@ Tucker). Complementary slackness alone says only that at most one of them is.
   feasible.
 * `ConvexAnalysis.isMinOn_lp_iff_forall_eq_zero`, `ConvexAnalysis.isMaxOn_lp_dual_iff_forall_eq`:
   such a pair describes the optimal faces of both programs.
+* `ConvexAnalysis.mem_intrinsicInterior_setOf_isMinOn_lp_iff`,
+  `ConvexAnalysis.mem_intrinsicInterior_setOf_isMaxOn_lp_dual_iff`: the relative interiors of the
+  optimal faces consist of the strictly complementary solutions.
 * `ConvexAnalysis.exists_tucker_complementary`: **Tucker's complementarity theorem**
   [R, Theorem 22.7][R] for a matrix, with unique supports
   (`ConvexAnalysis.tucker_complementary_support_unique`).
@@ -54,7 +58,7 @@ Tucker's complementarity theorem
 
 public section
 
-open Set Matrix
+open Set Matrix Filter Topology
 
 namespace ConvexAnalysis
 
@@ -205,6 +209,105 @@ theorem isMaxOn_lp_dual_iff_forall_eq {x : n → ℝ} {y w : m → ℝ} (hx : 0 
   refine forall_congr' fun j ↦ ?_
   rw [mul_eq_zero, sub_eq_zero, eq_comm (a := c j), or_comm, or_iff_not_imp_left]
   exact ⟨fun h2 h3 ↦ h2 h3.ne', fun h2 h3 ↦ h2 (lt_of_le_of_ne (hx j) (Ne.symm h3))⟩
+
+/-- **The relative interior of the optimal face**: for a strictly complementary pair `x`, `y` as in
+`ConvexAnalysis.isMinOn_lp_iff_forall_eq_zero`, a point `z` lies in the relative interior of the
+set of solutions iff it is feasible and strictly complementary to `y`: `z j > 0` exactly for the `j`
+whose dual constraint is active at `y`. -/
+theorem mem_intrinsicInterior_setOf_isMinOn_lp_iff {x z : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x)
+    (hAx : A *ᵥ x = b) (hy : y ᵥ* A ≤ c) (hxy : c ⬝ᵥ x = b ⬝ᵥ y)
+    (h : ∀ j, 0 < x j ↔ (y ᵥ* A) j = c j) :
+    z ∈ intrinsicInterior ℝ {z | (0 ≤ z ∧ A *ᵥ z = b) ∧
+        IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = b} z} ↔
+      0 ≤ z ∧ A *ᵥ z = b ∧ ∀ j, 0 < z j ↔ (y ᵥ* A) j = c j := by
+  have hset : {z | (0 ≤ z ∧ A *ᵥ z = b) ∧
+      IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = b} z} =
+      {z | (0 ≤ z ∧ A *ᵥ z = b) ∧ ∀ j, x j = 0 → z j = 0} := by
+    ext z
+    exact and_congr_right fun hz ↦ isMinOn_lp_iff_forall_eq_zero hx hAx hy hxy h hz.1 hz.2
+  have hconv : Convex ℝ {z | (0 ≤ z ∧ A *ᵥ z = b) ∧ ∀ j, x j = 0 → z j = 0} := by
+    rintro u ⟨⟨hu, hAu⟩, hu'⟩ v ⟨⟨hv, hAv⟩, hv'⟩ p q hp hq hpq
+    refine ⟨⟨add_nonneg (smul_nonneg hp hu) (smul_nonneg hq hv), ?_⟩, fun j hj ↦ ?_⟩
+    · rw [mulVec_add, mulVec_smul, mulVec_smul, hAu, hAv, ← add_smul, hpq, one_smul]
+    · simp [hu' j hj, hv' j hj]
+  rw [hset, Convex.mem_intrinsicInterior_iff hconv]
+  constructor
+  · rintro ⟨⟨⟨hz, hAz⟩, hz'⟩, hpro⟩
+    refine ⟨hz, hAz, fun j ↦ ?_⟩
+    rw [← h j]
+    refine ⟨fun hj ↦ (hx j).lt_of_ne fun h0 ↦ hj.ne' (hz' j h0.symm), fun hj ↦ ?_⟩
+    obtain ⟨t, ht, hzt⟩ := hpro x ⟨⟨hx, hAx⟩, fun _ hj ↦ hj⟩
+    refine (hz j).lt_of_ne fun h0 ↦ ?_
+    have h1 := hzt.1.1 j
+    simp only [Pi.zero_apply, Pi.add_apply, Pi.smul_apply, Pi.sub_apply, smul_eq_mul] at h0 h1
+    nlinarith [mul_pos ht hj]
+  · rintro ⟨hz, hAz, hzj⟩
+    have hz' : ∀ j, x j = 0 → z j = 0 := fun j hj ↦
+      ((hz j).eq_of_not_lt fun h1 ↦ ((h j).2 ((hzj j).1 h1)).ne' hj).symm
+    refine ⟨⟨⟨hz, hAz⟩, hz'⟩, fun u ⟨⟨_, hAu⟩, hu'⟩ ↦ ?_⟩
+    have hev : ∀ᶠ t : ℝ in 𝓝 0, ∀ j, 0 ≤ (z + t • (z - u)) j := by
+      rw [eventually_all]
+      intro j
+      rcases (hz j).eq_or_lt with h0 | h0
+      · have hxj : x j = 0 := ((hx j).eq_of_not_lt fun h1 ↦
+          ((hzj j).2 ((h j).1 h1)).ne h0).symm
+        exact .of_forall fun t ↦ by simp [hz' j hxj, hu' j hxj]
+      · have hc : ContinuousAt (fun t : ℝ ↦ (z + t • (z - u)) j) 0 := by fun_prop
+        exact (hc.eventually_const_lt (by simpa using h0)).mono fun t ht ↦ ht.le
+    obtain ⟨t, ht, ht0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
+      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0)).exists
+    refine ⟨t, ht0, ⟨ht, ?_⟩, fun j hj ↦ by simp [hz' j hj, hu' j hj]⟩
+    rw [mulVec_add, mulVec_smul, mulVec_sub, hAz, hAu, sub_self, smul_zero, add_zero]
+
+/-- **The relative interior of the dual optimal face**: for a strictly complementary pair `x`, `y`
+as in `ConvexAnalysis.isMinOn_lp_iff_forall_eq_zero`, a point `w` lies in the relative interior of
+the set of dual solutions iff it is dual feasible and strictly complementary to `x`. -/
+theorem mem_intrinsicInterior_setOf_isMaxOn_lp_dual_iff {x : n → ℝ} {y w : m → ℝ} (hx : 0 ≤ x)
+    (hAx : A *ᵥ x = b) (hy : y ᵥ* A ≤ c) (hxy : c ⬝ᵥ x = b ⬝ᵥ y)
+    (h : ∀ j, 0 < x j ↔ (y ᵥ* A) j = c j) :
+    w ∈ intrinsicInterior ℝ {w | w ᵥ* A ≤ c ∧
+        IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} w} ↔
+      w ᵥ* A ≤ c ∧ ∀ j, 0 < x j ↔ (w ᵥ* A) j = c j := by
+  have hset : {w | w ᵥ* A ≤ c ∧ IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} w} =
+      {w | w ᵥ* A ≤ c ∧ ∀ j, 0 < x j → (w ᵥ* A) j = c j} := by
+    ext w
+    exact and_congr_right fun hw ↦ isMaxOn_lp_dual_iff_forall_eq hx hAx hy hxy hw
+  have hconv : Convex ℝ {w | w ᵥ* A ≤ c ∧ ∀ j, 0 < x j → (w ᵥ* A) j = c j} := by
+    rintro u ⟨hu, hu'⟩ v ⟨hv, hv'⟩ p q hp hq hpq
+    have e : ∀ j, ((p • u + q • v) ᵥ* A) j = p * (u ᵥ* A) j + q * (v ᵥ* A) j := fun j ↦ by
+      simp [add_vecMul, smul_vecMul]
+    have e' : ∀ j, p * c j + q * c j = c j := fun j ↦ by rw [← add_mul, hpq, one_mul]
+    refine ⟨fun j ↦ ?_, fun j hj ↦ ?_⟩
+    · rw [e, ← e' j]
+      exact add_le_add (mul_le_mul_of_nonneg_left (hu j) hp) (mul_le_mul_of_nonneg_left (hv j) hq)
+    · rw [e, hu' j hj, hv' j hj, e']
+  have e : ∀ (w u : m → ℝ) (t : ℝ) (j : n), ((w + t • (w - u)) ᵥ* A) j =
+      (w ᵥ* A) j + t * ((w ᵥ* A) j - (u ᵥ* A) j) := fun w u t j ↦ by
+    simp [add_vecMul, smul_vecMul, sub_vecMul]
+  rw [hset, Convex.mem_intrinsicInterior_iff hconv]
+  constructor
+  · rintro ⟨⟨hw, hw'⟩, hpro⟩
+    refine ⟨hw, fun j ↦ ⟨hw' j, fun hj ↦ ?_⟩⟩
+    rw [h j]
+    obtain ⟨t, ht, hwt⟩ := hpro y ⟨hy, fun j ↦ (h j).1⟩
+    refine (hy j).eq_of_not_lt fun hlt ↦ ?_
+    have h1 := hwt.1 j
+    rw [e, hj] at h1
+    nlinarith [mul_pos ht (sub_pos.2 hlt)]
+  · rintro ⟨hw, hwj⟩
+    refine ⟨⟨hw, fun j ↦ (hwj j).1⟩, fun u ⟨_, hu'⟩ ↦ ?_⟩
+    have hev : ∀ᶠ t : ℝ in 𝓝 0, ∀ j, ((w + t • (w - u)) ᵥ* A) j ≤ c j := by
+      rw [eventually_all]
+      intro j
+      simp only [e]
+      rcases (hw j).eq_or_lt with h0 | h0
+      · exact .of_forall fun t ↦ by rw [h0, hu' j ((hwj j).2 h0)]; simp
+      · have hc : ContinuousAt (fun t : ℝ ↦ (w ᵥ* A) j + t * ((w ᵥ* A) j - (u ᵥ* A) j)) 0 := by
+          fun_prop
+        exact (hc.eventually_lt_const (by simpa using h0)).mono fun t ht ↦ ht.le
+    obtain ⟨t, ht, ht0⟩ := ((hev.filter_mono nhdsWithin_le_nhds).and
+      (self_mem_nhdsWithin : Ioi (0 : ℝ) ∈ 𝓝[>] 0)).exists
+    exact ⟨t, ht0, ht, fun j hj ↦ by rw [e, (hwj j).1 hj, hu' j hj]; simp⟩
 
 variable (A)
 

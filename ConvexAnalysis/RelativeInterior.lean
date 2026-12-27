@@ -33,6 +33,14 @@ intersections, linear images and preimages, and sums.
   interiors of convex sets `C i` meet, then `cl (⋂ C i) = ⋂ cl (C i)`, and for finitely many sets
   `ri (⋂ C i) = ⋂ ri (C i)` ([R, Theorem 6.5][R]); `ConvexAnalysis.Convex.intrinsicInterior_inter`
   is the case of two sets ([BC, Fact 6.14 (v)][BC]).
+* `ConvexAnalysis.Convex.intrinsicInterior_inter_affineSubspace`,
+  `ConvexAnalysis.Convex.closure_inter_affineSubspace`: the case of an affine subspace that meets
+  `ri C` ([R, Corollary 6.5.1][R]).
+* `ConvexAnalysis.Convex.intrinsicInterior_subset_intrinsicInterior`: `ri D ⊆ ri C` if `D ⊆ cl C`
+  meets `ri C` ([R, Corollary 6.5.2][R]).
+* `ConvexAnalysis.intrinsicInterior_setOf_forall_le`: **the relative interior of a polyhedron**
+  consists of the points that satisfy strictly every inequality that is not an equation on the
+  polyhedron.
 * `ConvexAnalysis.Convex.intrinsicInterior_image_linearMap`: `ri (A C) = A (ri C)` for a linear
   map `A` ([R, Theorem 6.6][R], [BC, Corollary 6.15 (i)][BC]).
 * `ConvexAnalysis.Convex.intrinsicInterior_add`, `ConvexAnalysis.Convex.intrinsicInterior_sub`:
@@ -48,22 +56,25 @@ The space is a finite-dimensional real normed space, the setting of Mathlib's re
 `intrinsicInterior` (its nonemptiness for nonempty convex sets, `intrinsicClosure = closure`).
 Results that hold in every real topological vector space are stated there:
 `ConvexAnalysis.eventually_add_smul_mem_of_mem_intrinsicInterior` (a point of `ri C` can be moved a
-little in every direction of the affine hull without leaving `C`) and the inclusion
-`ri (⋂ C i) ⊆ ⋂ ri (C i)` (`ConvexAnalysis.intrinsicInterior_iInter_subset`).
+little in every direction of the affine hull without leaving `C`), the inclusion
+`ri (⋂ C i) ⊆ ⋂ ri (C i)` (`ConvexAnalysis.intrinsicInterior_iInter_subset`), the relative interiors
+of polyhedra and of `C ∩ M` for an affine subspace `M`, and Corollary 6.5.2 with `intrinsicClosure`
+in place of the closure. With the closure this corollary needs finite dimension (hand argument, not
+formalized): a dense proper subspace `C` is its own relative interior and has the closure `E`, and a
+segment `D` with one end point in `C` and the other one outside has relative interior points outside
+`C`.
 
 Most proofs use the prolongation criterion and Mathlib's
 `Convex.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior`
-([R, Theorem 6.1][R]) instead of Rockafellar's reductions through Corollary 6.3.1, direct sums
-and Theorem 6.8. Not formalized, since no result here needs them: Theorem 6.8 (relative
-interiors of sections), Theorem 6.9 (the convex hull of a union), Corollary 6.3.3 (a convex
-subset of the relative boundary has lower dimension), Corollary 6.5.1 (intersection with an
-affine set that meets `ri C`), Corollary 6.5.2 (`ri C₂ ⊆ ri C₁` for `C₂ ⊆ cl C₁` not inside the
-relative boundary), Corollary 6.6.1 (`ri (λ C) = λ ri C`, the case `A = λ • id` of
-`ConvexAnalysis.Convex.intrinsicInterior_image_linearMap`), Corollary 6.8.1 (the cone generated
+([R, Theorem 6.1][R]) instead of Rockafellar's reductions through Corollary 6.3.1, direct sums and
+Theorem 6.8. Not formalized, since no result here needs them: Theorem 6.8 (relative interiors of
+sections), Theorem 6.9 (the convex hull of a union), Corollary 6.3.3 (a convex subset of the
+relative boundary has lower dimension), Corollary 6.6.1 (`ri (λ C) = λ ri C`, the case `A = λ • id`
+of `ConvexAnalysis.Convex.intrinsicInterior_image_linearMap`), Corollary 6.8.1 (the cone generated
 by `{1} × C`), and the inclusions `A (cl C) ⊆ cl (A C)` of Theorem 6.6 and
 `cl C + cl D ⊆ cl (C + D)` of Corollary 6.6.2, which hold for every continuous map.
 
-Mathlib (master, 2026-12-04) has `intrinsicInterior`, `intrinsicClosure`, their images under
+Mathlib (master, 2026-12-27) has `intrinsicInterior`, `intrinsicClosure`, their images under
 affine equivalences and isometries, products, nonemptiness, and Theorem 6.1, but none of the
 results above. The open Mathlib pull request #46264 (extreme subsets and intrinsic interiors,
 by Bjørn Solheim) proves the prolongation criterion as `Convex.mem_intrinsicInterior_iff`, with
@@ -147,6 +158,89 @@ theorem intrinsicInterior_iInter_subset {ι : Sort*} {C : ι → Set E} (hC : �
   rw [mem_iInter] at hy ⊢
   exact fun i ↦ (hC i).openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior
     (hx i) (subset_intrinsicClosure (hy i)) (mem_openSegment_add_smul_sub ht)
+
+/-- Part of [R, Corollary 6.5.2][R], in every real topological vector space, with the closure of `C`
+in its affine hull, Mathlib's `intrinsicClosure`: if a set `D` in this closure meets the relative
+interior of the convex set `C`, then the relative interior of `D` lies in that of `C`. The set `D`
+need not be convex. In finite dimension the two closures agree, see
+`ConvexAnalysis.Convex.intrinsicInterior_subset_intrinsicInterior`. -/
+theorem Convex.intrinsicInterior_subset_intrinsicInterior_of_subset_intrinsicClosure {D : Set E}
+    (hC : Convex ℝ C) (hD : D ⊆ intrinsicClosure ℝ C)
+    (hne : (D ∩ intrinsicInterior ℝ C).Nonempty) :
+    intrinsicInterior ℝ D ⊆ intrinsicInterior ℝ C := by
+  intro z hz
+  obtain ⟨x, hxD, hx⟩ := hne
+  obtain ⟨t, ht, hy⟩ :=
+    exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior hz (subset_affineSpan ℝ D hxD)
+  exact hC.openSegment_intrinsicInterior_intrinsicClosure_subset_intrinsicInterior hx (hD hy)
+    (mem_openSegment_add_smul_sub ht)
+
+omit [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] in
+/-- An affine subspace is its own relative interior. -/
+@[simp]
+theorem intrinsicInterior_affineSubspace (M : AffineSubspace ℝ E) :
+    intrinsicInterior ℝ (M : Set E) = M := by
+  refine Subset.antisymm intrinsicInterior_subset fun x hx ↦ ?_
+  refine ⟨⟨x, subset_affineSpan ℝ _ hx⟩, ?_, rfl⟩
+  have h : ((↑) : affineSpan ℝ (M : Set E) → E) ⁻¹' M = univ :=
+    eq_univ_of_forall fun y ↦ by simpa using y.2
+  rw [h, interior_univ]
+  trivial
+
+/-- Part of [R, Corollary 6.5.1][R], in every real topological vector space: if an affine subspace
+`M` meets the relative interior of a convex set `C`, the relative interior of `C ∩ M` is the part of
+the relative interior of `C` in `M`. The part on closures is
+`ConvexAnalysis.Convex.closure_inter_affineSubspace`. -/
+theorem Convex.intrinsicInterior_inter_affineSubspace (hC : Convex ℝ C) (M : AffineSubspace ℝ E)
+    (h : (intrinsicInterior ℝ C ∩ M).Nonempty) :
+    intrinsicInterior ℝ (C ∩ M) = intrinsicInterior ℝ C ∩ M := by
+  refine Subset.antisymm (subset_inter ?_ (intrinsicInterior_subset.trans inter_subset_right)) ?_
+  · obtain ⟨x, hx, hxM⟩ := h
+    exact Convex.intrinsicInterior_subset_intrinsicInterior_of_subset_intrinsicClosure hC
+      (inter_subset_left.trans subset_intrinsicClosure)
+      ⟨x, ⟨intrinsicInterior_subset hx, hxM⟩, hx⟩
+  · rintro _ ⟨⟨p, hp, rfl⟩, hpM⟩
+    have hle : affineSpan ℝ (C ∩ M) ≤ affineSpan ℝ C := affineSpan_mono ℝ inter_subset_left
+    have hle' : affineSpan ℝ (C ∩ M) ≤ M := affineSpan_le.2 inter_subset_right
+    have hpC : (p : E) ∈ C := interior_subset (s := ((↑) : affineSpan ℝ C → E) ⁻¹' C) hp
+    let j : affineSpan ℝ (C ∩ M) → affineSpan ℝ C := inclusion hle
+    have hj : Continuous j := continuous_inclusion hle
+    refine ⟨⟨p, subset_affineSpan ℝ _ ⟨hpC, hpM⟩⟩, ?_, rfl⟩
+    refine mem_interior.2 ⟨j ⁻¹' interior (((↑) : affineSpan ℝ C → E) ⁻¹' C), fun y hy ↦
+      ⟨?_, hle' y.2⟩, isOpen_interior.preimage hj, hp⟩
+    exact interior_subset (s := ((↑) : affineSpan ℝ C → E) ⁻¹' C) hy
+
+/-- **The relative interior of a polyhedron**, in every real topological vector space: a point of
+`P = {x | ∀ k, a k x ≤ β k}` lies in the relative interior iff it satisfies strictly every
+inequality that is not an equation on all of `P`. -/
+theorem intrinsicInterior_setOf_forall_le {κ : Type*} [Finite κ] (a : κ → E →L[ℝ] ℝ) (β : κ → ℝ) :
+    intrinsicInterior ℝ {x | ∀ k, a k x ≤ β k} =
+      {x | (∀ k, a k x ≤ β k) ∧
+        ∀ k, (∃ y, (∀ i, a i y ≤ β i) ∧ a k y < β k) → a k x < β k} := by
+  refine Subset.antisymm (fun x hx ↦ ⟨intrinsicInterior_subset hx, ?_⟩) ?_
+  · rintro k ⟨y, hy, hk⟩
+    obtain ⟨t, ht, hz⟩ := exists_pos_add_smul_sub_mem_of_mem_intrinsicInterior hx
+      (subset_affineSpan ℝ {x | ∀ k, a k x ≤ β k} hy)
+    have h1 := hz k
+    simp only [map_add, map_smul, map_sub, smul_eq_mul] at h1
+    refine (intrinsicInterior_subset hx k).lt_of_ne fun h ↦ ?_
+    nlinarith [mul_pos ht (sub_pos.2 hk)]
+  · rintro x ⟨hx, hlt⟩
+    refine ⟨⟨x, subset_affineSpan ℝ _ hx⟩, mem_interior.2 ⟨{y | ∀ k,
+      (∃ y, (∀ i, a i y ≤ β i) ∧ a k y < β k) → a k (y : E) < β k}, fun y hy k ↦ ?_, ?_, hlt⟩, rfl⟩
+    · by_cases hk : ∃ y, (∀ i, a i y ≤ β i) ∧ a k y < β k
+      · exact (hy k hk).le
+      · -- the inequality is an equation on `P`, hence on its affine hull
+        push Not at hk
+        have hle : affineSpan ℝ {x | ∀ k, a k x ≤ β k} ≤
+            (AffineSubspace.mk' (β k) (⊥ : Submodule ℝ ℝ)).comap (a k : E →ₗ[ℝ] ℝ).toAffineMap :=
+          affineSpan_le.2 fun z hz ↦ by simpa [sub_eq_zero] using (hz k).antisymm (hk z hz)
+        have := hle y.2
+        simp only [AffineSubspace.mem_comap, AffineSubspace.mem_mk', Submodule.mem_bot] at this
+        exact (sub_eq_zero.1 this).le
+    · simp only [ofPred_forall]
+      exact isOpen_iInter_of_finite fun k ↦ isOpen_iInter_of_finite fun _ ↦
+        isOpen_lt ((a k).continuous.comp continuous_subtypeVal) continuous_const
 
 end TopologicalVectorSpace
 
@@ -313,6 +407,23 @@ theorem Convex.closure_inter (hC : Convex ℝ C) (hD : Convex ℝ D)
   have := closure_iInter_eq (C := fun b : Bool ↦ cond b C D) (Bool.forall_bool.2 ⟨hD, hC⟩)
     (by rwa [← inter_eq_iInter_cond (intrinsicInterior ℝ)])
   rwa [← inter_eq_iInter, ← inter_eq_iInter_cond closure] at this
+
+/-- [R, Corollary 6.5.2][R]: if a set `D ⊆ cl C` is not contained in the relative boundary of the
+convex set `C`, which means that it meets `ri C`, then `ri D ⊆ ri C`. The book assumes that `D` is
+convex, which is not needed. -/
+theorem Convex.intrinsicInterior_subset_intrinsicInterior (hC : Convex ℝ C) (hD : D ⊆ closure C)
+    (hne : (D ∩ intrinsicInterior ℝ C).Nonempty) :
+    intrinsicInterior ℝ D ⊆ intrinsicInterior ℝ C :=
+  Convex.intrinsicInterior_subset_intrinsicInterior_of_subset_intrinsicClosure hC
+    (by rwa [intrinsicClosure_eq_closure]) hne
+
+/-- Part of [R, Corollary 6.5.1][R]: if an affine subspace `M` meets the relative interior of a
+convex set `C`, the closure of `C ∩ M` is the part of the closure of `C` in `M`. The part on
+relative interiors is `ConvexAnalysis.Convex.intrinsicInterior_inter_affineSubspace`. -/
+theorem Convex.closure_inter_affineSubspace (hC : Convex ℝ C) (M : AffineSubspace ℝ E)
+    (h : (intrinsicInterior ℝ C ∩ M).Nonempty) : closure (C ∩ M) = closure C ∩ M := by
+  rw [Convex.closure_inter hC M.convex (by rwa [intrinsicInterior_affineSubspace]),
+    M.isClosed_of_finiteDimensional.closure_eq]
 
 /-- [R, Theorem 6.6][R], [BC, Corollary 6.15 (i)][BC]: the relative interior of the image of a
 convex set under a linear map is the image of its relative interior. -/
