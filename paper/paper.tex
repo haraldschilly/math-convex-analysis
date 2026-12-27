@@ -28,7 +28,7 @@
 %   FINDINGS.md: entries (lines `- **`) per section: 21 false, 5 context, 43 gaps, 55 weaker hypotheses
 %   reviews of M20: 5 packages, each by Claude and Gemini: 10 (research/m20, research/gemini-reviews)
 %   CI numbers: from the Lean build and docs workflow runs for 6b94c2b, or for a later commit with the same Lean files. They
-%     are the macros \ci... below. AFTER THE PUSH: replace the values, which are still those of version 1.7.
+%     are the macros \ci... below. Set after the runs on commit 28d0266.
 % Count of the results of [R] (ROADMAP.md, "Rockafellar, result by result", 27 December 2026):
 \newcommand{\rcAll}{470}     % theorems, corollaries and lemmas in Sections 1-39
 \newcommand{\rcFull}{148}
@@ -38,18 +38,18 @@
 \newcommand{\rcRange}{31--54}   % parts counted as nothing or as full
 \newcommand{\rcFirst}{391}   % results in Sections 1-32
 \newcommand{\rcFirstPercent}{50}
-% Numbers from CI: OLD VALUES, runs of 2026-12-27 on commit 6734519 (version 1.7); to be replaced.
-\newcommand{\ciAxiomDecls}{16{,}806}     % Lean build, axiom check: "OK: N declarations"
-\newcommand{\ciAxiomVisited}{98{,}537}   % Lean build, axiom check: constants visited
-\newcommand{\ciVacTheorems}{9{,}077}    % Lean build, vacuity: "scanned N theorems"; the text says that there is no hit
-\newcommand{\ciVacSkipped}{199}     % Lean build, vacuity: "(N more ... skipped)"
-\newcommand{\ciVacPredicates}{225}  % Lean build, vacuity: "N predicates"
-\newcommand{\ciVacSets}{92}        % Lean build, vacuity: "N set-valued definitions"
-\newcommand{\ciConLeche}{509{,}159}       % Lean build, con-leche: "accepted N declarations"
-\newcommand{\ciConLecheSeconds}{106}% Lean build, con-leche: check phase, rounded to seconds
-\newcommand{\ciTenet}{519{,}248}          % docs, Tenet: "OK: N checked"
-\newcommand{\ciIndexRows}{1{,}531}      % Lean build, index of cited results: rows
-\newcommand{\ciIndexWorks}{54}     % Lean build, index of cited results: works
+% Numbers from CI: runs of 2026-12-27 on commit 28d0266, which has the Lean files of 6b94c2b.
+\newcommand{\ciAxiomDecls}{17{,}578}     % Lean build, axiom check: "OK: N declarations"
+\newcommand{\ciAxiomVisited}{99{,}592}   % Lean build, axiom check: constants visited
+\newcommand{\ciVacTheorems}{9{,}632}    % Lean build, vacuity: "scanned N theorems"; the text says that there is no hit
+\newcommand{\ciVacSkipped}{200}     % Lean build, vacuity: "(N more ... skipped)"
+\newcommand{\ciVacPredicates}{226}  % Lean build, vacuity: "N predicates"
+\newcommand{\ciVacSets}{94}        % Lean build, vacuity: "N set-valued definitions"
+\newcommand{\ciConLeche}{510{,}008}       % Lean build, con-leche: "accepted N declarations"
+\newcommand{\ciConLecheSeconds}{161}% Lean build, con-leche: check phase, rounded to seconds
+\newcommand{\ciTenet}{520{,}112}          % docs, Tenet: "OK: N checked"
+\newcommand{\ciIndexRows}{1{,}597}      % Lean build, index of cited results: rows
+\newcommand{\ciIndexWorks}{55}     % Lean build, index of cited results: works
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 % Fira Sans for text, Fira Mono for code, newtxsf (sans serif math from STIX) for formulas; the

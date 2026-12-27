@@ -5746,12 +5746,12 @@ thresholding, the KL theorem, Kurdyka and oka (C3, C4, G7, C8); omitted hypothes
 semialgebraic problems (C5–C7, G2–G4); the steps for matrix factorization (G5); the fifth statement that needs its context
 (G9); cuts, to 57 pages (C9, G10). Not adopted: a table for the false statements (G10), whose smaller items are merged and
 shortened instead; Kurdyka is still cited for the monotonicity theorem, which is part of his Lemma 2 (against G7).
-Version 1.8 (2026-12-27, reviewed by Claude and Gemini, not yet tagged) describes it at commit `6b94c2b` (M0–M21 and M27 with the eighth
+Version 1.8 (2026-12-27, tag `paper-v1.8`, reviewed by Claude and Gemini; not on aiXiv) describes it at commit `6b94c2b` (M0–M21 and M27 with the eighth
 docking run and its review): a section on polyhedral convexity (calculus with polyhedral terms, the theorem of Minkowski and Weyl, polyhedral
 functions, the value of a linear program, closedness and existence of minimizers, extreme points), which also takes over
 the rules with relative interiors; the five results of M20 under weaker hypotheses; what other projects have of these topics; the
 count of the results of [R] (macros `\rc…`). Shortened: the paragraphs on oka, PaperLib and optlib, the design chapter, the
-smaller entries on gaps. The macros `\ci…` still hold the values of version 1.7; they are set after the CI run for this state.
+smaller entries on gaps. The macros `\ci…` are from the CI runs for this state of the Lean files.
 Reviewed by Claude (`research/m20/review-paper18-claude.md`, 1–10) and Gemini (`research/gemini-reviews/review-paper18.md`, 1–12).
 Neither found a false theorem. Changed after them: the credits for polyhedral results in infinite dimension, also in `FINDINGS.md` and
 seven module docstrings (faces, duality and the sum rule for two polyhedral functions, and primal attainment are known from Luan–Yao–Yen
