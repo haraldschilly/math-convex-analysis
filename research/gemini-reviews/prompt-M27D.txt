@@ -1,0 +1,33 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M27-D: commit e7e82772 (`git show e7e82772`). New files in ConvexAnalysis/Semialgebraic/: OneVariable.lean
+(in part adapted from the Lean project chrisflav/oka, Apache-2.0) and Choice.lean. Also changed: verify/NonVacuity.lean,
+ROADMAP.md (item M27-D), CONTENTS.md, DESIGN.md, docs/references.bib. The brief is research/m27/package-D.md; package-E.md
+there describes what will use the result; the background is research/m27/survey.md (a survey, not a source). Package C is in
+Basic.lean, Definable.lean, Functions.lean of the same directory. What was left out is listed in ROADMAP.md and the module
+docstrings. The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Subsets of the line: finite unions of order-connected sets; the dichotomy for filters l with l <= cofinite and
+   TendstoIxxClass Icc: which filters satisfy the hypotheses, is the statement right for the bottom filter and at infinity?
+2. Monotonicity theorem with a finite exceptional set, for functions on R and on subsets; limits in R or infinite; curves
+   with bounded norm. Check hypotheses, the role of values outside the set, and edge cases (empty or one-point I).
+3. Growth bound |h t| ^ N <= t - a and exists_norm_sub_le_sub (the function L bounding the length of a curve): recompute;
+   is L >= 0, and is every property that package E needs (length bound, L -> 0, power bound) there?
+4. Choice: fibres unbounded, empty or not closed; the claim that g depends only on the fibre; the induction over
+   coordinates; whether finite dimension of W is needed; the version with nearly minimal values and the convention sInf = 0.
+5. Curve selection lemmas: statements against the usual curve selection lemma.
+6. Is this enough for package E? What is missing?
+7. API and names, duplication with Mathlib or the library, long proofs with a shorter route; attribution, licence, citations,
+   claims about Mathlib, TauCeti, PaperLib and oka; ROADMAP, CONTENTS and DESIGN text. Mark as "unverified" what needs
+   outside sources.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
