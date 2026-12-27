@@ -1,0 +1,37 @@
+FIRST RULE: only the shell commands listed at the end are allowed, one per call, no python, no cd, no `;` or `&&`. Any other
+command ends the run without a result. Prefer your file viewing and search tools to shell commands.
+
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M20-B: commit 456c04b (`git show --stat 456c04b`, `git show 456c04b`): polyhedral sets and the theorem
+of Minkowski and Weyl. New files: ConvexAnalysis/MinkowskiWeyl.lean, ConvexAnalysis/PolyhedralSet.lean. Changed:
+PolyhedralFunction.lean, PolyhedralOptimality.lean, PolyhedralSeparation.lean, HoffmanBound.lean, Recession.lean,
+ConcaveSuccessiveApproximation.lean, SpecialConcaveProblems.lean, verify/NonVacuity.lean, ROADMAP.md (item M20-B),
+CONTENTS.md, DESIGN.md. The brief is research/m20/package-B.md, the background research/m20/survey.md (a survey, not a
+source). The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. The definition IsPolyhedralSet (finitely many continuous functionals, any dimension): right notion, empty set, whole
+   space, dimension 0; usable for packages C, D and E in research/m20/?
+2. The theorem of Minkowski and Weyl for cones over ordered fields and for polyhedral sets: hypotheses (finite dimension,
+   surjectivity of the pairing map), empty generator sets (V empty: is the set empty, also with rays?), statements against
+   Rockafellar, Theorems 19.1 to 19.7.
+3. Images, sums, recession cones, closed hulls of unions, generated cones, strong separation of disjoint polyhedral sets:
+   true as stated with empty members, in infinite dimension? Is finite dimension claimed only where needed?
+4. The bridge to IsPolyhedralFun by indicator and epigraph: values top and bottom, improper functions.
+5. Removed or renamed public statements (genPolyhedron and its lemmas, the concave minimum theorem, the normal cone lemma):
+   is anything lost or weaker?
+6. API and one-line constructors: what is missing or awkward; duplication with the library or Mathlib; simp lemmas, dot
+   notation, names.
+7. Documentation: claims beyond what is proved, novelty, sources, ROADMAP, CONTENTS and DESIGN text. Mark as "unverified" what
+   needs the books.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
