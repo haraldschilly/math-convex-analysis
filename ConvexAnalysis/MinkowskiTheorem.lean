@@ -44,7 +44,9 @@ points alone, without semicontinuity.
   bounded below on the half-lines of `C` takes, below each of its values, a value at an extreme
   point of `C`, or of the part of `C` in a complement of the lineality space ([R, Theorem 32.3][R]);
   `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn`: if the minimum is
-  attained, then also at an extreme point ([R, Corollary 32.3.1][R]).
+  attained, then also at an extreme point ([R, Corollary 32.3.1][R]);
+  `ConvexAnalysis.ConcaveOn.eq_of_isMinOn_of_mem_intrinsicInterior`: if it is attained in the
+  relative interior, the function is constant ([R, Theorem 32.1][R]).
 * `ConvexAnalysis.ConcaveOn.isGLB_image_extremePoints_iff`,
   `ConvexAnalysis.ConcaveOn.sInf_image_extremePoints`: on a compact convex set `K` a concave
   function has the same infimum over `K` and over the extreme points of `K`;
@@ -595,6 +597,15 @@ theorem ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn
     (fun z hz d hd ↦ ⟨f x, forall_mem_image.2 fun t ht ↦
       hmin (Convex.add_smul_mem_of_mem_recessionCone hf.1 hd hz ht)⟩) hx
   exact ⟨y, hy, fun z hz ↦ hyx.trans (hmin hz)⟩
+
+omit [T2Space E] in
+/-- **A concave function with a minimizer in the relative interior is constant**
+[R, Theorem 32.1][R] (there for the maximum of a convex function on `ℝⁿ`), in every dimension. -/
+theorem ConcaveOn.eq_of_isMinOn_of_mem_intrinsicInterior (hf : ConcaveOn ℝ C f)
+    (hx : x ∈ intrinsicInterior ℝ C) (hmin : IsMinOn f C x) {y : E} (hy : y ∈ C) : f y = f x :=
+  have hxC := intrinsicInterior_subset hx
+  le_antisymm ((IsExtreme.subset_of_mem_intrinsicInterior (ConcaveOn.isExtreme_setOf_isMinOn hf)
+    subset_rfl ⟨hxC, hmin⟩ hx hy).2 hxC) (hmin hy)
 
 /-- A concave function on a compact convex set with a finite-dimensional affine hull has, below each
 of its values, a value at an extreme point. This needs neither semicontinuity nor a bound. For lower

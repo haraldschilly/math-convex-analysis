@@ -314,8 +314,8 @@ private theorem exists_iInf_eq_iInf_of_forall_le {α Q : Type*} {F : Set α} {D 
   exact ⟨q, hq, le_antisymm (hweak q hq) (hp ▸ le_iInf fun y ↦ EReal.coe_le_coe_iff.2 (hL y))⟩
 
 /-- **Zero duality gap with dual attainment under the refined Slater condition** in `EReal`, on a
-real vector space with linear functionals `ℓ k`; see `exists_iInf_lagrangian_eq_of_affine` and
-[R, Theorem 28.4][R]. -/
+real vector space with linear functionals `ℓ k`, part of [R, Theorem 28.4][R]; see
+`exists_iInf_lagrangian_eq_of_affine`. -/
 theorem exists_iInf_lagrangian_eq_of_linear (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ℓ k z ≤ β k) ∧ ∀ i, g i z < 0) :
@@ -519,7 +519,7 @@ theorem exists_isMinOn_lagrangian_of_isMinOn_of_affine (hf₀ : ConvexOn ℝ uni
 /-- **Saddle point of the Lagrangian** under the refined Slater condition: at a minimizer `x`
 there are multipliers `(μ, λ) ≥ 0` such that `(x, (μ, λ))` is a saddle point of
 `L(y, μ, λ) = f₀ y + ∑ μ i g i y + ∑ λ k (⟪a k, y⟫ - β k)` on `H × {μ ≥ 0, λ ≥ 0}`
-([R, Theorem 28.3][R], [R, Corollary 28.3.1][R]). -/
+(part of [R, Theorem 28.3][R], part of [R, Corollary 28.3.1][R]). -/
 theorem isSaddlePointOn_lagrangian_of_affine (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (a : κ → H) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
@@ -546,13 +546,13 @@ private theorem exists_stationary_of_forall_le [CompleteSpace H] (hf₀ : Convex
   obtain ⟨u₀, u, hu₀, hu, h⟩ := (mem_subdifferential_add_sum_mul_iff hf₀ hg hgc hμ).1 hv
   exact ⟨u₀, u, hu₀, hu, by rw [h, neg_add_cancel]⟩
 
-/-- **KKT under the refined Slater condition** ([R, Theorem 28.3][R] and the Kuhn–Tucker theorem
-[R, Corollary 28.3.1][R], under the hypotheses of [R, Theorem 28.2][R]): if `x` minimizes the convex
-`f₀` subject to `g i ≤ 0` (convex continuous) and `⟪a k, ·⟫ ≤ β k`, and some `z` satisfies the
-affine constraints with `g i z < 0` for all `i` (the affine constraints need only be feasible), then
-there are `μ ≥ 0`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with complementary
-slackness and `u₀ + ∑ μ i • u i + ∑ λ k • a k = 0`. No continuity of `f₀` is needed: for example
-`f₀ = |ℓ|` with a discontinuous linear functional `ℓ` on an infinite-dimensional `H`. -/
+/-- **KKT under the refined Slater condition** (part of [R, Theorem 28.3][R], part of
+[R, Corollary 28.3.1][R], the Kuhn–Tucker theorem; there with a convex set `C` as domain): if `x`
+minimizes the convex `f₀` subject to `g i ≤ 0` (convex continuous) and `⟪a k, ·⟫ ≤ β k`, and some
+`z` satisfies the affine constraints with `g i z < 0` for all `i` (the affine constraints need only
+be feasible), then there are `μ ≥ 0`, `λ ≥ 0` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with
+complementary slackness and `u₀ + ∑ μ i • u i + ∑ λ k • a k = 0`. No continuity of `f₀` is needed:
+for example `f₀ = |ℓ|` with a discontinuous linear functional `ℓ` on an infinite-dimensional `H`. -/
 theorem exists_kkt_of_isMinOn_of_affine [CompleteSpace H] (hf₀ : ConvexOn ℝ univ f₀)
     (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, Continuous (g i)) (a : κ → H) (β : κ → ℝ)
     (hslater : ∃ z, (∀ k, ⟪a k, z⟫_ℝ ≤ β k) ∧ ∀ i, g i z < 0) {x : H}
@@ -844,7 +844,7 @@ theorem isSaddlePointOn_lagrangian (hf₀ : ConvexOn ℝ univ f₀) (hg : ∀ i,
 /-! ### KKT conditions for `A y = b` and `g i y ≤ 0` -/
 
 /-- **KKT conditions are necessary** under Slater's condition [BV, Chapter 5][BV],
-[R, Theorem 28.3][R] with the Kuhn–Tucker theorem [R, Corollary 28.3.1][R] (there on `ℝⁿ`): if `x`
+part of [R, Theorem 28.3][R], part of [R, Corollary 28.3.1][R] (the Kuhn–Tucker theorem): if `x`
 minimizes the convex `f₀` subject to `g i ≤ 0` (convex continuous) and `A y = b`, and some `z` has
 `A z = b` and `g i z < 0` for all `i`, then there are `μ ≥ 0`, `ν` and subgradients `u₀ ∈ ∂f₀ x`,
 `u i ∈ ∂(g i) x` with `u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`. Compare

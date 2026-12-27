@@ -384,9 +384,9 @@ theorem isMinOn_lagrangian_of_stationary (A : H →L[ℝ] K) (b : K) {x : H} (μ
   simp only [lagrangian]
   linarith [hu₀ y]
 
-/-- **KKT conditions are sufficient** [BV, Chapter 5][BV], [R, Theorem 28.3][R], for any functions:
-if `A x = b` and there are `μ ≥ 0`, `ν` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x` with
-`u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`, then `f₀ x ≤ f₀ y` for every feasible `y`.
+/-- **KKT conditions are sufficient** [BV, Chapter 5][BV], part of [R, Theorem 28.3][R], for any
+functions: if `A x = b` and there are `μ ≥ 0`, `ν` and subgradients `u₀ ∈ ∂f₀ x`, `u i ∈ ∂(g i) x`
+with `u₀ + ∑ μ i • u i + A† ν = 0` and `μ i g i x = 0`, then `f₀ x ≤ f₀ y` for every feasible `y`.
 (`IsMinOn` does not say that `x` is feasible; with `g i x ≤ 0` it is a minimizer.) -/
 theorem isMinOn_of_kkt (A : H →L[ℝ] K) (b : K) {x : H} (hAx : A x = b) (μ : ι → ℝ) (ν : K)
     (u₀ : H) (u : ι → H) (hμ : ∀ i, 0 ≤ μ i) (hcs : ∀ i, μ i * g i x = 0)

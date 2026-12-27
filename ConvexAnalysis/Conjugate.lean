@@ -350,6 +350,22 @@ theorem fenchelConjugate_fenchelConjugate_fenchelConjugate (f : H → EReal) :
   exact le_antisymm (fenchelConjugate_fenchelConjugate_le _ u)
     (fenchelConjugate_anti (fenchelConjugate_fenchelConjugate_le f) u)
 
+/-- **At a point with a subgradient, `f` and `f**` have the same subgradients**, with
+`HasSubgradientAt.fenchelConjugate_fenchelConjugate_apply` more general than
+[R, Corollary 23.5.2][R], which is for the closure of a proper convex function on `ℝⁿ`; there the
+closure is `f**`. -/
+theorem HasSubgradientAt.subdifferential_fenchelConjugate_fenchelConjugate
+    (h : HasSubgradientAt f u x) :
+    subdifferential (ConvexAnalysis.fenchelConjugate (ConvexAnalysis.fenchelConjugate f)) x =
+      subdifferential f x :=
+  Subset.antisymm
+    (fun _ hv ↦ HasSubgradientAt.of_hasSubgradientAt_fenchelConjugate
+      (ConvexAnalysis.fenchelConjugate_fenchelConjugate_fenchelConjugate f ▸
+        HasSubgradientAt.hasSubgradientAt_fenchelConjugate hv)
+      h.fenchelConjugate_fenchelConjugate_apply)
+    fun _ hv ↦ HasSubgradientAt.hasSubgradientAt_fenchelConjugate
+      (HasSubgradientAt.hasSubgradientAt_fenchelConjugate hv)
+
 /-- `f* 0 = -inf f`. -/
 theorem fenchelConjugate_apply_zero (f : H → EReal) : fenchelConjugate f 0 = -⨅ x, f x := by
   simp only [fenchelConjugate, inner_zero_right, EReal.coe_zero, zero_sub]

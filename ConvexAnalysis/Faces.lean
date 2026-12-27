@@ -698,7 +698,7 @@ section FiniteDimensional
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {C F : Set E}
 
-/-- **The faces of a closed convex set are closed** [R, Corollary 18.1.1][R], in finite
+/-- **The faces of a closed convex set are closed**, part of [R, Corollary 18.1.1][R], in finite
 dimension. -/
 theorem IsExtreme.isClosed (hF : IsExtreme ℝ C F) (hFc : Convex ℝ F) (hC : IsClosed C) :
     IsClosed F := by

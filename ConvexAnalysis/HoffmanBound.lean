@@ -25,9 +25,6 @@ Kurdyka–Łojasiewicz exponents (`KLPolyhedral.lean`) and linear convergence wi
   `y`, `‖x - y‖ ≤ c r`, if every condition is violated by at most `r` at `x`.
 * `ConvexAnalysis.exists_sum_abs_le_mul_norm_sum_smul`: one constant that bounds the coefficients of
   all linear combinations of linearly independent vectors among finitely many given ones.
-* `ConvexAnalysis.isClosed_setOf_exists_forall_le`: the right sides `b` for which `ℓ i y ≤ b i` has
-  a solution form a closed set, a consequence of
-  `ConvexAnalysis.isPolyhedralSet_setOf_exists_forall_le`.
 
 ## Implementation notes
 
@@ -282,14 +279,5 @@ theorem exists_infDist_le_sum_inner [Fintype ι] {κ : Type*} [Fintype κ] {H : 
         ∀ x, infDist x {y | (∀ i, ⟪a i, y⟫_ℝ ≤ b i) ∧ ∀ j, ⟪e j, y⟫_ℝ = d j} ≤
           c * (∑ i, max (⟪a i, x⟫_ℝ - b i) 0 + ∑ j, |⟪e j, x⟫_ℝ - d j|) :=
   exists_infDist_le_sum (fun i ↦ innerₗ H (a i)) fun j ↦ innerₗ H (e j)
-
-/-! ### Consistent right sides -/
-
-/-- **The right sides for which a finite linear system is consistent form a closed set**: the `b`
-such that `ℓ i y ≤ b i` for all `i` has a solution `y`. They form even a polyhedral set
-(`ConvexAnalysis.isPolyhedralSet_setOf_exists_forall_le`). The space needs no topology. -/
-theorem isClosed_setOf_exists_forall_le {ι E : Type*} [Finite ι] [AddCommGroup E] [Module ℝ E]
-    (ℓ : ι → E →ₗ[ℝ] ℝ) : IsClosed {b : ι → ℝ | ∃ y, ∀ i, ℓ i y ≤ b i} :=
-  (isPolyhedralSet_setOf_exists_forall_le ℓ).isClosed
 
 end ConvexAnalysis

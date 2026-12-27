@@ -690,7 +690,8 @@ theorem ConvexFun.ne_bot_of_lowerSemicontinuous (hf : ConvexFun f) {x : E}
   exact EReal.coe_ne_bot r h
 
 /-- A convex function with a finite value at a point where it is lower semicontinuous is
-proper. -/
+proper, more general than [R, Corollary 7.2.1][R], where the function is lower semicontinuous
+everywhere. -/
 theorem ConvexFun.isProper_of_lowerSemicontinuous (hf : ConvexFun f) {x : E}
     (hlsc : LowerSemicontinuousAt f x) {r : ℝ} (hx : f x = r) : IsProper f :=
   ⟨fun y ↦ bot_lt_iff_ne_bot.2 (hf.ne_bot_of_lowerSemicontinuous hlsc hx y), x,

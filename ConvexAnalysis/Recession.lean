@@ -231,8 +231,9 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTop
   [ContinuousSMul ℝ E] {C : Set E} {d x : E}
 
 /-- If a closed convex set contains one half-line `x + t • d`, `t ≥ 0`, then `d ∈ rec C`: the
-half-lines in direction `d` from all points of `C` lie in `C` [R, Theorem 8.3][R]. The proof goes
-through Mathlib's asymptotic cone (`Convex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone`). -/
+half-lines in direction `d` from all points of `C` lie in `C`, part of [R, Theorem 8.3][R], which
+also has the statement for the relative interior. The proof goes through Mathlib's asymptotic cone
+(`Convex.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone`). -/
 theorem Convex.mem_recessionCone_of_forall_add_smul_mem (hC : Convex ℝ C) (hcl : IsClosed C)
     (h : ∀ t : ℝ, 0 ≤ t → x + t • d ∈ C) : d ∈ recessionCone C := by
   have hd : d ∈ asymptoticCone ℝ C := by
@@ -246,7 +247,8 @@ theorem Convex.mem_recessionCone_of_forall_add_smul_mem (hC : Convex ℝ C) (hcl
     hC.smul_vadd_mem_of_isClosed_of_mem_asymptoticCone hcl zero_le_one hd hy
 
 /-- For a closed convex set and a point `x ∈ C`, `d ∈ rec C` iff the half-line `x + t • d`,
-`t ≥ 0`, lies in `C`: the recession cone does not depend on the base point [R, Theorem 8.3][R]. -/
+`t ≥ 0`, lies in `C`: the recession cone does not depend on the base point, part of
+[R, Theorem 8.3][R]. -/
 theorem Convex.mem_recessionCone_iff_of_mem (hC : Convex ℝ C) (hcl : IsClosed C) (hx : x ∈ C) :
     d ∈ recessionCone C ↔ ∀ t : ℝ, 0 ≤ t → x + t • d ∈ C :=
   ⟨fun hd _ ht ↦ Convex.add_smul_mem_of_mem_recessionCone hC hd hx ht,
@@ -866,7 +868,7 @@ theorem ConvexFun.recessionFunction_le_coe_iff (hf : ConvexFun f) (hlsc : LowerS
   simp_rw [EReal.coe_add, hr]
 
 /-- For a proper lower semicontinuous convex `f`, `d` is a direction of recession, `rec f d ≤ 0`,
-iff `t ↦ f (x + t • d)` is bounded above by `f x` on `t ≥ 0` for one `x ∈ dom f`
+iff `t ↦ f (x + t • d)` is bounded above by `f x` on `t ≥ 0` for one `x ∈ dom f`, part of
 [R, Theorem 8.6][R]. -/
 theorem ConvexFun.recessionFunction_nonpos_iff (hf : ConvexFun f) (hlsc : LowerSemicontinuous f)
     (hp : IsProper f) (hx : x ∈ effectiveDomain f) :

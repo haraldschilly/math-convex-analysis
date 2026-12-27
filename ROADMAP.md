@@ -5378,7 +5378,7 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   **Changed statements**: `genPolyhedron` is gone, `convexHull ℝ V + PointedCone.hull ℝ U` is the only form of a set given by generators
   (`ConcaveOn.exists_isMinOn_convexHull_add_hull_or` replaces `ConcaveOn.exists_isMinOn_genPolyhedron_or`; `convexHull_subset_genPolyhedron` is removed);
   `normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior` is now `normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior`, with the hypothesis on the set;
-  `isClosed_setOf_exists_forall_le` (`HoffmanBound.lean`) has the same statement and is a corollary of `isPolyhedralSet_setOf_exists_forall_le`.
+  that the consistent right sides of a linear system form a closed set is now part of `isPolyhedralSet_setOf_exists_forall_le`.
   **Left out**: the characterization by finitely many faces (done in package E); the formulas of [R, Theorems 19.6, 19.7] for the sets themselves; polars and functions (package C);
   [HT, Proposition IX.10, Corollary IX.3], which also need the extreme points of a polyhedron cut by a reverse convex constraint; facets, minimal descriptions,
   rational data and an executable elimination.
@@ -5497,7 +5497,7 @@ other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | 42% of the theorems, corollaries and lemmas, 50% in Sections 1–32 (count of 2026-12-27, after M20, below; the older estimates by section weight were 50% and 55%) | closures of convex functions and their relative interiors (7.2–7.6, 6.8, 6.9); suprema, compositions, positively homogeneous hulls (9.4–9.7); convergence and Lipschitz bounds for families (Section 10); domains and level sets through conjugates (13.3–13.5, Section 14); gauges and polars of functions (Section 15); convex hulls of functions (17.1); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); systems of convex inequalities (Section 21); directional derivatives (23.1–23.4, Sections 24, 25); bifunctions, saddle functions and minimax (Sections 29, 30, 33–39) |
+| [R] | 43% of the theorems, corollaries and lemmas, 50% in Sections 1–32 (count of 2026-12-27, after M20, below; the older estimates by section weight were 50% and 55%) | closures of convex functions and their relative interiors (7.2.2–7.6, 6.8, 6.9); suprema, compositions, positively homogeneous hulls (9.4–9.7); convergence and Lipschitz bounds for families (Section 10); domains and level sets through conjugates (13.3–13.5, Section 14); gauges and polars of functions (Section 15); convex hulls of functions (17.1); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); systems of convex inequalities (Section 21); maxima of convex functions (32.1.1, 32.2.1, 32.4); directional derivatives (23.1–23.4, Sections 24, 25); bifunctions, saddle functions and minimax (Sections 29, 30, 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
@@ -5513,22 +5513,27 @@ Count of 2026-12-27, at the end of M20. Counted are the numbered theorems, corol
 their headings in the book: 470. The marks *full*, *part* and *open* and the weight one half for a part are those of the count
 of Beck below; examples and definitions have no numbers in this book. The starting point were the citations that the index of
 cited results reads. For results without a citation the statement was compared with what the library and Mathlib have, mostly
-by name and topic; this is coarser than the count of Beck, and no second reader has checked it.
+by name and topic; this is coarser than the count of Beck. A second reader checked a sample of 55 results of Sections 1–32
+and found 4 classified wrongly, each by one step, and 7 more by a search among the others. After that the results
+counted as full because of a citation were compared with the book once more, and six of them became parts (8.3, 17.1, 18.1.1,
+28.3, 28.3.1, 28.4). The results counted as open were not searched for again one by one. In Section 32 a statement for concave
+real-valued functions counts for the convex functions of the book, and improper polyhedral functions, which the definition here excludes,
+are not counted as missing.
 
 | Part | Sections | full / part / open | covered |
 |---|---|---|---|
-| I | 1–5 | 29 / 15 / 5 | 74% |
-| II | 6–10 | 33 / 16 / 35 | 49% |
-| III | 11–16 | 12 / 27 / 36 | 34% |
-| IV | 17–22 | 35 / 8 / 28 | 55% |
-| V | 23–26 | 22 / 11 / 16 | 56% |
-| VI | 27–32 | 21 / 13 / 29 | 44% |
-| VII | 33–37 | 0 / 3 / 55 | 3% |
+| I | 1–5 | 28 / 16 / 5 | 73% |
+| II | 6–10 | 32 / 17 / 35 | 48% |
+| III | 11–16 | 11 / 28 / 36 | 33% |
+| IV | 17–22 | 33 / 10 / 28 | 54% |
+| V | 23–26 | 23 / 12 / 14 | 59% |
+| VI | 27–32 | 19 / 18 / 26 | 44% |
+| VII | 33–37 | 2 / 3 / 53 | 6% |
 | VIII | 38, 39 | 0 / 0 / 21 | 0% |
-| all | 1–39 | 152 / 93 / 225 | 42% |
+| all | 1–39 | 148 / 104 / 218 | 43% |
 
-Without Sections 33–39 it is 50% of 391 results. With parts counted as nothing or as full the overall figure is 32% or 52%.
-The sections M20 worked on are at 91% (19, polyhedral sets and functions), 78% (6), 67% (27), 62% (18, 20), 61% (9) and 53% (23);
+Without Sections 33–39 it is 50% of 391 results. With parts counted as nothing or as full the overall figure is 31% or 54%.
+The sections M20 worked on are at 91% (19, polyhedral sets and functions), 78% (6), 72% (27), 62% (20, 23), 61% (9) and 59% (18);
 Section 26 (Legendre functions) is complete. The earlier estimate of 55% was too high as a share of results: it gave little weight
 to the many corollaries in Sections 10, 13–15 and 33–39.
 
@@ -6976,3 +6981,12 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   repository gives seven hits that were not there at the seventh run. Four are the title of [BC], one is a phrase on relative interiors; the
   other two (a row of `CONTENTS.md`, a line of a review) were reworded.
   All local checks pass (the external checker con-leche was left to CI); the vacuity scan covers the eleven changed modules (423 theorems, no hit).
+  **Review** (by Claude, not involved in the docking): no statement got weaker and the derivations are right. The findings concern the count
+  of [R], a stale summary and leftovers. Eleven classifications were corrected after a comparison with the book, six more in a check
+  of the results counted as full (list in the coverage section); the total is now 43%, 50% in Sections 1–32. The docstrings now say
+  "part of" or "special case of" where that is the case. New are two short statements, `HasSubgradientAt.subdifferential_fenchelConjugate_fenchelConjugate`
+  ([R, Corollary 23.5.2]) and `ConcaveOn.eq_of_isMinOn_of_mem_intrinsicInterior` ([R, Theorem 32.1]). The theorem that the consistent right sides
+  of a linear system form a closed set is removed from `HoffmanBound.lean`: it was unused and is one step from the polyhedral version.
+  `PolyhedralFunction.lean` no longer imports `HoffmanBound.lean`, and three rows of `GETTING_STARTED.md` name their hypotheses in full.
+  Not changed: `exists_mem_extremePoints_lp` (`BasicFeasible.lean`) keeps its short proof from Carathéodory's theorem for cones instead of
+  using the existence of extreme points in closed convex sets without lines.

@@ -6,8 +6,8 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.FenchelRockafellar
+public import ConvexAnalysis.PolyhedralDuality
 public import ConvexAnalysis.PolyhedralFunction
-public import ConvexAnalysis.PolyhedralSeparation
 
 /-!
 # Exact duality with polyhedral terms

@@ -96,7 +96,8 @@ variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [Conti
   [ContinuousSMul ℝ E] [FiniteDimensional ℝ E]
 
 omit [TopologicalSpace E] [ContinuousAdd E] [ContinuousSMul ℝ E] in
-/-- **Carathéodory's theorem with a fixed number of points** [R, Theorem 17.1][R]: in a space of
+/-- **Carathéodory's theorem with a fixed number of points**, special case of
+[R, Theorem 17.1][R], which also allows directions: in a space of
 dimension `n`, the convex hull of a nonempty set `s` is the image of `Δ × sⁿ⁺¹`, with `Δ` the
 standard simplex in `ℝⁿ⁺¹`, under `(w, z) ↦ ∑ j, w j • z j`. Mathlib's
 `eq_pos_convex_span_of_mem_convexHull` gives affinely independent points, at most `n + 1` of

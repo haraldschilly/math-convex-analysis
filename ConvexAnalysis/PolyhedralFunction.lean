@@ -5,7 +5,8 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.HoffmanBound
+public import ConvexAnalysis.FiniteSum
+public import ConvexAnalysis.PolyhedralSet
 public import ConvexAnalysis.SubgradientExistence
 public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
@@ -14,8 +15,7 @@ public import Mathlib.Analysis.Convex.Strong.InnerProductSpace
 
 Functions `P : H → (-∞, ∞]` whose epigraph is the solution set of finitely many continuous linear
 inequalities [R, Section 19][R]: maxima of finitely many affine functions on a polyhedron, and `⊤`
-outside. The file has the constructions that problems from applications use, and an existence
-theorem for minimizers of `h (A x) + P x` with strongly convex `h`, which need not be coercive. The
+outside. The file has the constructions that problems from applications use. The Kurdyka–Łojasiewicz
 exponent `1 / 2` of these functions is in `KLPolyhedral.lean`.
 
 ## Main definitions
@@ -462,7 +462,7 @@ end Polyhedral
 
 /-! ### Subgradients and strong convexity -/
 
-section Minimizers
+section Subgradients
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {P : H → EReal} {z : H}
 
@@ -503,6 +503,6 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_of_midpoint {H K : Type*} [AddCommGrou
   simp only [smul_eq_mul] at h1
   linarith
 
-end Minimizers
+end Subgradients
 
 end ConvexAnalysis

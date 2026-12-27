@@ -82,7 +82,7 @@ PAIRS = [
     ("Beck", "Theorem", "8.31", "projectedSubgradient_best_le_of_strongConvexOn", True, ""),
     ("Neumaier1990", "Theorem", "4.5.12", "IntervalArith.not_forall_rad_gaussInv_le", True, "counterexample"),
     ("Neumaier1990", "Theorem", "4.4.1", "IntervalArith.IsHMatrix.fixedPointInv_le", True, ""),
-    ("R", "Theorem", "28.3", "isMinOn_of_kkt", True, ""),
+    ("R", "Theorem", "28.3", "isMinOn_of_kkt", True, "part"),
     ("R", "Theorem", "23.4", "ConvexFun.nonempty_subdifferential_of_mem_interior", True, "special case"),
     ("RW", "Theorem", "8.49", "limitingSubdifferential_coe_subset_clarkeSubdifferential", True, ""),
     ("GranasDugundji2003", "Theorem", "(5.8.2)", "IsKKMMap.iInter_nonempty_of_isCompact", True, ""),

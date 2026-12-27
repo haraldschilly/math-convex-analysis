@@ -6,6 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.DampedNewton
+public import ConvexAnalysis.HoffmanBound
 public import ConvexAnalysis.KLCalculus
 public import ConvexAnalysis.Lasso
 public import ConvexAnalysis.PolyhedralImage
