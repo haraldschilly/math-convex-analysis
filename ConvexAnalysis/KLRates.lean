@@ -55,7 +55,9 @@ nonconvex functions.
   `ConvexAnalysis.IsDescentSeqTo.eventually_succ_le_mul_rpow` (**superlinear values**),
   `ConvexAnalysis.IsDescentSeqTo.eventually_norm_sub_succ_le_mul_rpow` (**superlinear iterates**),
   `ConvexAnalysis.IsDescentSeqTo.eventually_forall_le_rpow` (**sublinear**), and
-  `ConvexAnalysis.IsDescentSeqTo.rates`, the three regimes in `O` form.
+  `ConvexAnalysis.IsDescentSeqTo.rates`, the three regimes in `O` form, and
+  `ConvexAnalysis.IsDescentSeqTo.exists_isBigO_rpow`, a polynomial rate for an exponent that is not
+  known.
   `ConvexAnalysis.IsDescentSeqTo.eventually_tsum_le` is the bound of the remaining length for a
   given desingularizing function.
 * Descent sequences, from a known index on: `ConvexAnalysis.IsDescentSeqTo.forall_eq_of_forall_ge`,
@@ -1216,6 +1218,27 @@ theorem rates (h : IsDescentSeqTo f a b x z) (hKL : HasKLExponentAt f z θ) (hθ
     · exact isBigO_rpow_of_le (by positivity) (Real.rpow_nonneg hg0 _) (by positivity)
         (by positivity) (fun _ ↦ norm_nonneg _)
         fun k ↦ (norm_sub_le_tsum_norm_sub hs hx (N + k)).trans (hN k).2
+
+/-- **A Kurdyka–Łojasiewicz exponent `θ ∈ [0, 1)` gives at least a polynomial rate**: a descent
+sequence with cluster point `z` at which `f` has some exponent below `1` satisfies
+`f (x k) - f z = O(k ^ (-p))` and `‖x k - z‖ = O(k ^ (-p))` for some `p > 0`. This is what remains
+of `ConvexAnalysis.IsDescentSeqTo.rates` if `θ` is not known, as for semialgebraic functions. -/
+theorem exists_isBigO_rpow (h : IsDescentSeqTo f a b x z) (hKL : HasKLExponentAt f z θ)
+    (hθ1 : θ < 1) : ∃ p : ℝ, 0 < p ∧
+      (fun k ↦ (f (x k)).toReal - (f z).toReal) =O[atTop] (fun k : ℕ ↦ (k : ℝ) ^ (-p)) ∧
+      (fun k ↦ ‖x k - z‖) =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-p) := by
+  -- enlarge the exponent to `θ' > 1 / 2`
+  set θ' := max θ (3 / 4)
+  have h1 : θ' < 1 := max_lt hθ1 (by norm_num)
+  have h2 : 1 / 2 < θ' := (by norm_num : (1 / 2 : ℝ) < 3 / 4).trans_le (le_max_right _ _)
+  obtain ⟨h3, h4⟩ := (h.rates (hKL.mono (le_max_left _ _)) (by linarith) h1).2.2 h2
+  have hp : 0 < (1 - θ') / (2 * θ' - 1) := div_pos (by linarith) (by linarith)
+  refine ⟨_, hp, h3.trans (IsBigO.of_bound 1 ?_), h4⟩
+  filter_upwards [eventually_ge_atTop 1] with k hk
+  have hk' : (1 : ℝ) ≤ k := by exact_mod_cast hk
+  rw [one_mul, Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity)]
+  refine Real.rpow_le_rpow_of_exponent_le hk' (neg_le_neg ?_)
+  exact div_le_div_of_nonneg_right (by linarith) (by linarith)
 
 end IsDescentSeqTo
 

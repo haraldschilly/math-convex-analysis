@@ -52,7 +52,8 @@ convergence theorem of Attouch, Bolte and Svaiter
   [BST, Theorem 3.1][BolteSabachTeboulle2014]), its form at a KL cluster point in Hilbert spaces
   `ConvexAnalysis.palm_tendsto_of_hasKLPropertyAt`, its form with a Lipschitz gradient and
   constant steps `ConvexAnalysis.palm_const_exists_tendsto_of_isKLFunction`, and the existence of
-  PALM iterates `ConvexAnalysis.exists_isPALMSeq`.
+  PALM iterates `ConvexAnalysis.exists_isPALMSeq`, also with steps that depend on the iterates
+  (`ConvexAnalysis.exists_isPALMSeq_of_adaptive`).
 * The proximal gradient method for nonconvex `g`, with the same results:
   `ConvexAnalysis.proxGrad_add_mul_norm_sub_sq_le`, `ConvexAnalysis.proxGrad_summable_norm_sub_sq`,
   `ConvexAnalysis.proxGrad_tendsto_norm_sub_of_mapClusterPt`,
@@ -109,9 +110,9 @@ The convergence rates of both methods under a Łojasiewicz exponent
 [BST, Remark 3.4][BolteSabachTeboulle2014] are in `KLRates.lean`.
 
 Not formalized: PALM with `p > 2` blocks [BST, Section 3.6][BolteSabachTeboulle2014]; the inexact
-forward–backward method of [ABS, Section 5][AttouchBolteSvaiter2013] (`g` continuous on its domain);
-the projected gradient method [ABS, Theorem 5.3][AttouchBolteSvaiter2013] as a separate statement
-(it is the proximal gradient method with `g` the indicator of a closed set).
+forward–backward method of [ABS, Section 5][AttouchBolteSvaiter2013] (`g` continuous on its domain).
+The projected gradient method [ABS, Theorem 5.3][AttouchBolteSvaiter2013] for semialgebraic data is
+`ConvexAnalysis.projectedGradient_exists_tendsto_of_isSemialgebraic`.
 
 optlib (`Optlib/Algorithm/BCD`, by Chenyi Li, Bowen Yang and Yifan Bai) proves the convergence of
 its block coordinate descent method for real valued `f`, `g`, a coupling with a globally Lipschitz
@@ -245,21 +246,19 @@ private theorem palm_const_pos {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0
 
 variable [CompleteSpace H] [CompleteSpace K]
 
-/-- **Sufficient decrease of PALM** [BST, Lemma 3.3 (i)][BolteSabachTeboulle2014]: if `Φ` has the
-gradient `Φ'`, `x ↦ ∇ₓΦ (x, y)` is `L₁ y`-Lipschitz and `y ↦ ∇_y Φ (x, y)` is `L₂ x`-Lipschitz,
-and the steps satisfy `γ s k L₁ (y k) ≤ 1`, `γ t k L₂ (x (k + 1)) ≤ 1` with `γ > 1` and
-`s k, t k ≤ τ₁`, then `Ψ (z (k + 1)) + (1 - 1 / γ) / (2 τ₁) ‖z (k + 1) - z k‖² ≤ Ψ (z k)`, for
-every `f`, `g`. [BST] takes `s k = 1 / (γ₁ L₁ (y k))`, `t k = 1 / (γ₂ L₂ (x (k + 1)))` with
-`L₁ (y k) ≥ λ₁⁻ > 0`, `L₂ (x (k + 1)) ≥ λ₂⁻ > 0`, which is the case `γ = min γ₁ γ₂`,
-`τ₁ = max (1 / (γ₁ λ₁⁻)) (1 / (γ₂ λ₂⁻))`. The lower bound `τ₀` serves only to make the steps
-positive. -/
-theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L₁ : K → ℝ}
+/-- **Sufficient decrease in one step of PALM**, with hypotheses only on this step: if `Φ` has the
+gradient `Φ'` with block Lipschitz moduli `L₁ y`, `L₂ x`, and `0 < s k, t k ≤ τ₁`,
+`γ s k L₁ (y k) ≤ 1`, `γ t k L₂ (x (k + 1)) ≤ 1` with `γ > 1`, then
+`Ψ (z (k + 1)) + (1 - 1 / γ) / (2 τ₁) ‖z (k + 1) - z k‖² ≤ Ψ (z k)`. For steps that depend on the
+iterates this comes before any bound on the iterates, hence before a positive lower bound of the
+steps; `ConvexAnalysis.palm_add_mul_norm_sub_sq_le` is the form for the whole sequence. -/
+theorem palm_add_mul_norm_sub_sq_le_of_step (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L₁ : K → ℝ}
     {L₂ : H → ℝ}
     (hL₁ : ∀ y x x', ‖(Φ' (toLp 2 (x, y))).fst - (Φ' (toLp 2 (x', y))).fst‖ ≤ L₁ y * ‖x - x'‖)
     (hL₂ : ∀ x y y', ‖(Φ' (toLp 2 (x, y))).snd - (Φ' (toLp 2 (x, y'))).snd‖ ≤ L₂ x * ‖y - y'‖)
-    {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀) (hs : ∀ k, s k ∈ Icc τ₀ τ₁)
-    (ht : ∀ k, t k ∈ Icc τ₀ τ₁) (hsL : ∀ k, γ * s k * L₁ (z k).snd ≤ 1)
-    (htL : ∀ k, γ * t k * L₂ (z (k + 1)).fst ≤ 1) (hz : IsPALMSeq f g Φ' s t z) (k : ℕ) :
+    {γ τ₁ : ℝ} (hγ : 1 < γ) {k : ℕ} (hsk : 0 < s k) (htk : 0 < t k) (hs : s k ≤ τ₁)
+    (ht : t k ≤ τ₁) (hsL : γ * s k * L₁ (z k).snd ≤ 1)
+    (htL : γ * t k * L₂ (z (k + 1)).fst ≤ 1) (hz : IsPALMSeq f g Φ' s t z) :
     f (z (k + 1)).fst + g (z (k + 1)).snd + Φ (z (k + 1)) +
         (((1 - γ⁻¹) / (2 * τ₁) * ‖z (k + 1) - z k‖ ^ 2 : ℝ) : EReal) ≤
       f (z k).fst + g (z k).snd + Φ (z k) := by
@@ -267,8 +266,6 @@ theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L
   set y := (z k).snd
   set x' := (z (k + 1)).fst
   set y' := (z (k + 1)).snd
-  have hsk : 0 < s k := hτ₀.trans_le (hs k).1
-  have htk : 0 < t k := hτ₀.trans_le (ht k).1
   have hγ0 : 0 < γ := one_pos.trans hγ
   -- the two blocks, by the sufficient decrease of a proximal gradient step
   have hb1 := (hz k).1.add_coe_add_mul_norm_sub_sq_le (h := fun u ↦ Φ (toLp 2 (u, y)))
@@ -286,7 +283,7 @@ theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L
   set c₂ := 1 / (2 * t k) - L₂ x' / 2
   set a := (1 - γ⁻¹) / (2 * τ₁)
   -- the real constants: `c₁, c₂ ≥ a`
-  have hτ₁ : 0 < τ₁ := hsk.trans_le (hs k).2
+  have hτ₁ : 0 < τ₁ := hsk.trans_le hs
   have hc : ∀ {r L : ℝ}, 0 < r → r ≤ τ₁ → γ * r * L ≤ 1 → a ≤ 1 / (2 * r) - L / 2 := by
     intro r L hr hrτ hrL
     have h1 : a ≤ (1 - γ⁻¹) / (2 * r) :=
@@ -301,8 +298,8 @@ theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L
         nlinarith
       linarith
     exact h1.trans h2
-  have hc₁ : a ≤ c₁ := hc hsk (hs k).2 (hsL k)
-  have hc₂ : a ≤ c₂ := hc htk (ht k).2 (htL k)
+  have hc₁ : a ≤ c₁ := hc hsk hs hsL
+  have hc₂ : a ≤ c₂ := hc htk ht htL
   have hnorm : ‖z (k + 1) - z k‖ ^ 2 = ‖x' - x‖ ^ 2 + ‖y' - y‖ ^ 2 := prod_norm_sq_eq_of_L2 _
   have key : f x' + g y' + ((Φ (z (k + 1)) + c₁ * ‖x' - x‖ ^ 2 + c₂ * ‖y' - y‖ ^ 2 : ℝ) : EReal) +
       (P : EReal) ≤ f x + g y + (Φ (z k) : EReal) + (P : EReal) :=
@@ -318,6 +315,27 @@ theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L
   refine add_le_add le_rfl (EReal.coe_le_coe_iff.2 ?_)
   rw [hnorm]
   nlinarith [sq_nonneg ‖x' - x‖, sq_nonneg ‖y' - y‖]
+
+/-- **Sufficient decrease of PALM** [BST, Lemma 3.3 (i)][BolteSabachTeboulle2014]: if `Φ` has the
+gradient `Φ'`, `x ↦ ∇ₓΦ (x, y)` is `L₁ y`-Lipschitz and `y ↦ ∇_y Φ (x, y)` is `L₂ x`-Lipschitz,
+and the steps satisfy `γ s k L₁ (y k) ≤ 1`, `γ t k L₂ (x (k + 1)) ≤ 1` with `γ > 1` and
+`s k, t k ≤ τ₁`, then `Ψ (z (k + 1)) + (1 - 1 / γ) / (2 τ₁) ‖z (k + 1) - z k‖² ≤ Ψ (z k)`, for
+every `f`, `g`. [BST] takes `s k = 1 / (γ₁ L₁ (y k))`, `t k = 1 / (γ₂ L₂ (x (k + 1)))` with
+`L₁ (y k) ≥ λ₁⁻ > 0`, `L₂ (x (k + 1)) ≥ λ₂⁻ > 0`, which is the case `γ = min γ₁ γ₂`,
+`τ₁ = max (1 / (γ₁ λ₁⁻)) (1 / (γ₂ λ₂⁻))`. The lower bound `τ₀` serves only to make the steps
+positive. -/
+theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L₁ : K → ℝ}
+    {L₂ : H → ℝ}
+    (hL₁ : ∀ y x x', ‖(Φ' (toLp 2 (x, y))).fst - (Φ' (toLp 2 (x', y))).fst‖ ≤ L₁ y * ‖x - x'‖)
+    (hL₂ : ∀ x y y', ‖(Φ' (toLp 2 (x, y))).snd - (Φ' (toLp 2 (x, y'))).snd‖ ≤ L₂ x * ‖y - y'‖)
+    {γ τ₀ τ₁ : ℝ} (hγ : 1 < γ) (hτ₀ : 0 < τ₀) (hs : ∀ k, s k ∈ Icc τ₀ τ₁)
+    (ht : ∀ k, t k ∈ Icc τ₀ τ₁) (hsL : ∀ k, γ * s k * L₁ (z k).snd ≤ 1)
+    (htL : ∀ k, γ * t k * L₂ (z (k + 1)).fst ≤ 1) (hz : IsPALMSeq f g Φ' s t z) (k : ℕ) :
+    f (z (k + 1)).fst + g (z (k + 1)).snd + Φ (z (k + 1)) +
+        (((1 - γ⁻¹) / (2 * τ₁) * ‖z (k + 1) - z k‖ ^ 2 : ℝ) : EReal) ≤
+      f (z k).fst + g (z k).snd + Φ (z k) :=
+  palm_add_mul_norm_sub_sq_le_of_step hΦ hL₁ hL₂ hγ (hτ₀.trans_le (hs k).1) (hτ₀.trans_le (ht k).1)
+    (hs k).2 (ht k).2 (hsL k) (htL k) hz
 
 /-- **Square-summable steps of PALM** [BST, Lemma 3.3 (ii)][BolteSabachTeboulle2014]: under the
 hypotheses of `ConvexAnalysis.palm_add_mul_norm_sub_sq_le`, if `f` and `g` are finite somewhere and
@@ -774,6 +792,29 @@ theorem exists_isPALMSeq [ProperSpace H] [ProperSpace K] (hf : LowerSemicontinuo
     toLp 2 (P k (w.fst - s k • (Φ' w).fst), Q k (w.snd - t k •
       (Φ' (toLp 2 (P k (w.fst - s k • (Φ' w).fst), w.snd))).snd))
   exact ⟨fun k ↦ Nat.rec z₀ T k, rfl, fun k ↦ ⟨hP _ _, hQ _ _⟩⟩
+
+omit [CompleteSpace H] [CompleteSpace K] in
+/-- **Existence of PALM iterates with steps that depend on the iterates**, as in
+[BST, Section 3.1][BolteSabachTeboulle2014]: for lower semicontinuous `f`, `g` that are finite
+somewhere and bounded below, and positive functions `σ : K → ℝ`, `τ : H → ℝ`, there are PALM
+iterates from every starting point with the steps `s k = σ (y k)` and `t k = τ (x (k + 1))`, in
+finite dimension. The choice of [BST] is `σ y = 1 / (γ₁ L₁ y)`, `τ x = 1 / (γ₂ L₂ x)`. For steps
+given in advance see `ConvexAnalysis.exists_isPALMSeq`. -/
+theorem exists_isPALMSeq_of_adaptive [ProperSpace H] [ProperSpace K] (hf : LowerSemicontinuous f)
+    (hg : LowerSemicontinuous g) (hfdom : (effectiveDomain f).Nonempty)
+    (hgdom : (effectiveDomain g).Nonempty) {a₁ a₂ : ℝ} (hfa : ∀ x, (a₁ : EReal) ≤ f x)
+    (hga : ∀ y, (a₂ : EReal) ≤ g y) {σ : K → ℝ} {τ : H → ℝ} (hσ : ∀ y, 0 < σ y)
+    (hτ : ∀ x, 0 < τ x) (Φ' : WithLp 2 (H × K) → WithLp 2 (H × K)) (z₀ : WithLp 2 (H × K)) :
+    ∃ z, z 0 = z₀ ∧
+      IsPALMSeq f g Φ' (fun k ↦ σ (z k).snd) (fun k ↦ τ (z (k + 1)).fst) z := by
+  choose P hP using fun (y : K) (u : H) ↦ LowerSemicontinuous.exists_isProxAt_const_mul
+    (b := 0) hf hfdom (by simpa using hfa) (hσ y) (by simp) u
+  choose Q hQ using fun (x : H) (u : K) ↦ LowerSemicontinuous.exists_isProxAt_const_mul
+    (b := 0) hg hgdom (by simpa using hga) (hτ x) (by simp) u
+  let X : WithLp 2 (H × K) → H := fun w ↦ P w.snd (w.fst - σ w.snd • (Φ' w).fst)
+  let T : WithLp 2 (H × K) → WithLp 2 (H × K) := fun w ↦
+    toLp 2 (X w, Q (X w) (w.snd - τ (X w) • (Φ' (toLp 2 (X w, w.snd))).snd))
+  exact ⟨fun k ↦ Nat.rec z₀ (fun _ w ↦ T w) k, rfl, fun k ↦ ⟨hP _ _, hQ _ _⟩⟩
 
 end PALM
 

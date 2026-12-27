@@ -13,6 +13,8 @@ If you prefer to read code first, open the worked examples. Each is one small pr
 | [`Lasso.lean`](Examples/Lasso.lean) | the optimality condition with subgradients, soft thresholding, error bounds for ISTA and FISTA |
 | [`NonlinearProgram.lean`](Examples/NonlinearProgram.lean) | a KKT point, LICQ, the second-order condition, a strict local solution, convergence of SQP |
 | [`GlobalOptimization.lean`](Examples/GlobalOptimization.lean) | a nonconvex function: bounds for the minimum, the unique minimizer, the Piyavskii–Shubert method |
+| [`SparseLeastSquares.lean`](Examples/SparseLeastSquares.lean) | iterative hard thresholding: linear convergence, the two possible limits, a run that stops at a point that is not a solution |
+| [`MatrixFactorization.lean`](Examples/MatrixFactorization.lean) | nonnegative matrix factorization with a sparse factor: semialgebraic terms with the tactic fun_prop, convergence of PALM to a critical point |
 
 ## Add the library to a project
 

@@ -125,6 +125,9 @@ import ConvexAnalysis.Semialgebraic.Choice
 import ConvexAnalysis.Semialgebraic.Examples
 import ConvexAnalysis.Semialgebraic.Extended
 import ConvexAnalysis.SemialgebraicKL
+import ConvexAnalysis.SemialgebraicDescent
+import ConvexAnalysis.SparseLeastSquares
+import ConvexAnalysis.BilinearLeastSquares
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants
 import ConvexAnalysis.Lasso
