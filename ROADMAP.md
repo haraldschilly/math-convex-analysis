@@ -5394,13 +5394,31 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   `recessionCone_convexHull_add_hull` without a topology; every multiple in finite dimension; the constructors for matrices, points, subspaces and `Set.pi`; recession cones of
   images and sums; extreme points; tags of the citations, notes on other libraries, direct examples in `verify/NonVacuity.lean`. The rows of the reviews for package C are
   noted there. The numbers of the results of [R] that Gemini could not check were compared with the book.
-- [ ] C. Polyhedral functions: images with attainment, conjugates, subdifferentials, attained infimal convolutions ([R, Theorems 19.2, 23.10,
+- [x] C. Polyhedral functions: images with attainment, conjugates, subdifferentials, attained infimal convolutions ([R, Theorems 19.2, 23.10,
   Corollaries 19.3.4, 20.1.1]); the value function of a linear program; strict complementarity (Goldman–Tucker).
-  From the reviews of B, to be proved here: a function with a polyhedral epigraph and one finite value never takes the value `⊥` (needed before
-  `isPolyhedralFun_iff_isPolyhedralSet_epigraph` applies to an image); the support function of `conv V + cone U`; the form of an `IsPolyhedralFun` by generators
-  ([R, Corollary 19.1.2]). Already checked by the reviewer: the epigraph of an image is the image of the epigraph under `A × id`, and the epigraph of the value function
-  of a linear program in standard form is polyhedral by `IsPolyhedralSet.image`. For infimal convolutions in infinite dimension compare Luan, Yao and Yen
-  (arXiv:1705.06892, Proposition 3.12); `exists_surjective_forall_eq_preimage` is the tool for such reductions.
+  `PolyhedralImage.lean`: a polyhedral epigraph and one finite value exclude the value `⊥`, and all functions with a polyhedral epigraph
+  (`isPolyhedralSet_epigraph_iff`); images under linear maps ([R, Corollary 19.3.1]), partial minimization and infimal convolution ([R, Corollary 19.3.4],
+  `epi (f □ g) = epi f + epi g`), with attainment. Attainment, partial minimization and infimal convolution hold in every dimension, from the projections of
+  polyhedral sets in a product (`IsPolyhedralSet.image_snd`, `image_fst`, new in `PolyhedralSet.lean`); for a general linear map the target must have finite dimension
+  (`isPolyhedralFun_iInf_image_zero_iff`). Images may be `⊥`: the epigraph is polyhedral without a condition, the function if one value is finite or iff no value is `⊥`.
+  `PolyhedralConjugate.lean`: generators of polyhedral functions, both directions ([R, Corollary 19.1.2]); conjugates ([R, Theorem 19.2]), support functions and polars
+  ([R, Corollaries 19.2.1, 19.2.2]) in finite dimension, which is needed (`isPolyhedralFun_fenchelConjugate_zero_iff`); the support function of `conv V + cone U` for all sets;
+  `∂P x` as convex hull of the active slopes plus cone of the active constraints in every inner product space, the directional derivative, equal to the difference quotient for small
+  steps, polyhedral in every Hilbert space, and polyhedral subdifferentials in finite dimension ([R, Theorem 23.10]).
+  `PolyhedralDualQualification.lean`: `f □ g = (f* + g*)*` with attainment for a polyhedral `f`, for two polyhedral functions in every dimension, and for finitely many functions
+  ([R, Corollary 20.1.1]); primal attainment and zero gap for `f + g ∘ A` ([R, Corollary 31.2.1 (b)] and the remark after it on polyhedral functions) in four cases, two polyhedral functions
+  in every dimension through the value function. The term that is not polyhedral has to be lower semicontinuous (counterexample in `verify/NonVacuity.lean`).
+  `LinearProgramValue.lean`: `lpValue A c b`, polyhedral iff the dual program is feasible; subgradients are the dual solutions; sensitivity in a direction; the values `⊤` and `⊥`.
+  `StrictComplementarity.lean`: the theorem of Goldman and Tucker, by the LP duality theorem for `max x j` over the solutions; Tucker's complementarity theorem ([R, Theorem 22.7]).
+  `Decomposition.lean`: the value function of a polyhedral problem is polyhedral (`IsValueFunction.isPolyhedralFun`, now all of [HT, Proposition VIII.1]). Section 5 of `Examples/LinearProgram.lean`.
+  **Left out**: [HT, Theorem VIII.4] is in the library since M17 (`benders_length_le`) and needs nothing from here; a definition of the directional derivative, which nothing needed
+  so far; optimal faces, bases and ranges of the right-hand side; strict complementarity in inequality form; uniqueness of the supports in [R, Theorem 22.7]; conjugates in infinite
+  dimension in the wider sense of Luan, Yao and Yen; `f □ g` with relative interiors for two functions, which is the `sri` form of `SriQualification.lean` or the finite family with two members.
+  **Findings**: the results of [R, Sections 19, 20.1, 22.7, 23.10, 29.1, 29.2, 31.2] used here are correct as printed. Several hold in every dimension, which is partly known
+  (Luan, Yao, Yen, arXiv:1705.06892, Proposition 3.12, Theorems 3.9, 4.14), see `FINDINGS.md`.
+  **Mathlib and other projects** (2026-12-27): no polyhedral functions, value functions or strict complementarity in Mathlib, and no open pull request on them found. PaperLib has strict
+  complementarity over ordered fields with optimal faces, sensitivity bounds and polyhedral functions; ReasBook has results of [R, Sections 19, 20, 23] on `Fin n → ℝ`; TauCeti and optlib were
+  not found to have these results. Nothing adapted.
 - [ ] D. Closedness of images, sums and infimal convolutions under recession conditions ([R, Theorems 9.1, 9.2, 20.3]) and existence of minimizers over
   closed and polyhedral sets ([R, Theorem 27.3]).
 - [ ] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
@@ -5420,7 +5438,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | about 55% (50%) | closedness criteria (Section 9); gauges and polars of functions (Section 15); faces (Section 18; partly in Mathlib) and polyhedral functions (rest of Section 19); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | about 55% (50%) | closedness criteria (Section 9); gauges and polars of functions (Section 15); faces (Section 18; partly in Mathlib), also of polyhedra (Section 19); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |

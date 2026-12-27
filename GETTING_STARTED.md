@@ -8,7 +8,7 @@ If you prefer to read code first, open the worked examples. Each is one small pr
 | Example | What it shows |
 |---|---|
 | [`ConvexFunctions.lean`](Examples/ConvexFunctions.lean) | `ConvexOn` and `ConvexFun`, constraints, a subgradient, a conjugate, a proximal point |
-| [`LinearProgram.lean`](Examples/LinearProgram.lean) | an optimal plan certified by dual prices; the optimal value; a bound for changed supplies; the standard form |
+| [`LinearProgram.lean`](Examples/LinearProgram.lean) | an optimal plan certified by dual prices; the optimal value; a bound for changed supplies; the standard form; the optimal value as a function of the supplies |
 | [`ConvexProgram.lean`](Examples/ConvexProgram.lean) | a convex program with constraints, certified by multipliers; an error bound for gradient descent |
 | [`AffineConstraints.lean`](Examples/AffineConstraints.lean) | multipliers for affine constraints without an interior point; the sum rule for a function and a polyhedron |
 | [`Lasso.lean`](Examples/Lasso.lean) | the optimality condition with subgradients, soft thresholding, error bounds for ISTA and FISTA |

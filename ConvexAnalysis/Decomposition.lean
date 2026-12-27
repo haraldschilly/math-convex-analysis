@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.LinearProgramming
 public import ConvexAnalysis.RectangularBranchAndBound
+public import ConvexAnalysis.PolyhedralImage
 public import ConvexAnalysis.PolyhedronVertices
 public import ConvexAnalysis.ConcaveSuccessiveApproximation
 
@@ -39,7 +40,9 @@ decomposition, which finds the constraints of `{(x, t) | g x ≤ t}` one by one.
 
 * `ConvexAnalysis.isMinOn_iff_of_isValueFunction`: **the problems in `(x, y)` and in `x` are
   equivalent** [HT, Proposition VIII.2][HT]; `ConvexAnalysis.convexOn_sInf_image_fiber`: `g` is
-  convex [HT, Proposition VIII.1][HT]; `ConvexAnalysis.le_add_of_mem_lowerBounds_relaxed`: lower
+  convex, and polyhedral if `Ω` is polyhedral
+  (`ConvexAnalysis.IsValueFunction.isPolyhedralFun`)
+  [HT, Proposition VIII.1][HT]; `ConvexAnalysis.le_add_of_mem_lowerBounds_relaxed`: lower
   bounds from an underestimator of `f` [HT, Proposition VIII.3][HT].
 * `ConvexAnalysis.exists_nonneg_mulVec_le_and_dotProduct_le_iff_extremePoints`,
   `ConvexAnalysis.setOf_exists_eq_relaxedSet_bendersCut`: **the finitely many Benders cuts describe
@@ -187,6 +190,42 @@ theorem convexOn_sInf_image_fiber [AddCommGroup E] [Module ℝ E] [AddCommGroup 
   have h4 := mul_le_mul_of_nonneg_left hy2'.le hq
   have h5 : p * ε + q * ε = ε := by rw [← add_mul, hpq, one_mul]
   linarith
+
+/-- **The value function of a polyhedral problem is polyhedral** ([HT, Proposition VIII.1][HT]): if
+`Ω` is polyhedral and `d` is a polyhedral function, for example a continuous linear functional
+(`ConvexAnalysis.isPolyhedralFun_coe_clm_sub`), as in the book, then the value function `g`,
+extended by `⊤` outside of the projection of `Ω`, is polyhedral. So finitely many affine functions
+(cuts) describe `g`, and finitely many inequalities its domain. The spaces may have any dimension.
+The projection itself is polyhedral by `ConvexAnalysis.IsPolyhedralSet.image_fst`. -/
+theorem IsValueFunction.isPolyhedralFun [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (hg : IsValueFunction Ω d g) (hΩ : IsPolyhedralSet Ω)
+    (hd : IsPolyhedralFun fun y ↦ ((d y : ℝ) : EReal)) :
+    IsPolyhedralFun fun x ↦ ((g x : ℝ) : EReal) + convexIndicator (Prod.fst '' Ω) x := by
+  have hΦ : IsPolyhedralFun fun p : F × E ↦
+      ((d p.1 : ℝ) : EReal) + convexIndicator Ω (p.2, p.1) :=
+    (hd.comp (.fst ℝ F E)).add
+      (hΩ.isPolyhedralFun_convexIndicator.comp (.prod (.snd ℝ F E) (.fst ℝ F E)))
+  have e : (fun x ↦ ((g x : ℝ) : EReal) + convexIndicator (Prod.fst '' Ω) x) =
+      fun x ↦ ⨅ y, ((d y : ℝ) : EReal) + convexIndicator Ω (x, y) := by
+    funext x
+    by_cases hx : x ∈ Prod.fst '' Ω
+    · obtain ⟨⟨y, hy : (x, y) ∈ Ω, he⟩, hle⟩ := hg x hx
+      rw [convexIndicator_of_mem hx, add_zero]
+      refine le_antisymm (le_iInf fun y' ↦ ?_) (iInf_le_of_le y ?_)
+      · by_cases hy' : (x, y') ∈ Ω
+        · rw [convexIndicator_of_mem hy', add_zero]
+          exact EReal.coe_le_coe_iff.2 (hle ⟨y', hy', rfl⟩)
+        · simp [convexIndicator_of_notMem hy']
+      · rw [convexIndicator_of_mem hy, add_zero, he]
+    · rw [convexIndicator_of_notMem hx, EReal.coe_add_top, eq_comm, iInf_eq_top]
+      intro y
+      rw [convexIndicator_of_notMem fun hy ↦ hx ⟨(x, y), hy, rfl⟩, EReal.coe_add_top]
+  refine (isPolyhedralFun_iff_isPolyhedralSet_epigraph fun x ↦ bot_lt_iff_ne_bot.2 ?_).2 ?_
+  · by_cases hx : x ∈ Prod.fst '' Ω
+    · simp [convexIndicator_of_mem hx]
+    · simp [convexIndicator_of_notMem hx]
+  · rw [e]
+    exact isPolyhedralSet_epigraph_iInf_prodMk hΦ.isPolyhedralSet_epigraph
 
 /-- **Lower bounds** ([HT, Proposition VIII.3][HT]): if `ψ ≤ f` on `M`, every lower bound of
 `ψ x + d y` over the points of `Ω` with `x ∈ M` is a lower bound of `f + g` on `M`. In the book

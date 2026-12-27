@@ -106,23 +106,54 @@ def cₛ : Fin 5 → ℝ := ![-30, -60, 0, 0, 0]
 /-- The plan with its slacks: only glass doors are left over. -/
 def xₛ : Fin 5 → ℝ := ![12, 4, 0, 0, 4]
 
+/-- `xₛ` is feasible. -/
+theorem xₛ_feasible : 0 ≤ xₛ ∧ Aₛ *ᵥ xₛ = b := by
+  constructor
+  · simp only [Pi.le_def, Fin.forall_fin_succ]
+    norm_num [xₛ]
+  · simp only [funext_iff, Fin.forall_fin_succ]
+    norm_num [Aₛ, b, xₛ, mulVec, dotProduct, Fin.sum_univ_succ]
+
+/-- The negative prices are feasible for the dual program. -/
+theorem neg_y_feasible : (-y) ᵥ* Aₛ ≤ cₛ := by
+  simp only [Pi.le_def, Fin.forall_fin_succ]
+  norm_num [Aₛ, cₛ, y, vecMul, dotProduct, Fin.sum_univ_succ]
+
 /-- **Optimality by complementary slackness.** For feasible `xₛ` and `-y`,
 `lp_complementary_slackness` says that the values agree if and only if every product
 `(cₛ j - ((-y)ᵀ Aₛ) j) * xₛ j` is zero. -/
 example : IsMinOn (fun x ↦ cₛ ⬝ᵥ x) {x | 0 ≤ x ∧ Aₛ *ᵥ x = b} xₛ := by
-  have hx : 0 ≤ xₛ := by
-    simp only [Pi.le_def, Fin.forall_fin_succ]
-    norm_num [xₛ]
-  have hAx : Aₛ *ᵥ xₛ = b := by
-    simp only [funext_iff, Fin.forall_fin_succ]
-    norm_num [Aₛ, b, xₛ, mulVec, dotProduct, Fin.sum_univ_succ]
-  have hy : (-y) ᵥ* Aₛ ≤ cₛ := by
-    simp only [Pi.le_def, Fin.forall_fin_succ]
-    norm_num [Aₛ, cₛ, y, vecMul, dotProduct, Fin.sum_univ_succ]
   have hslack : ∀ j, (cₛ j - ((-y) ᵥ* Aₛ) j) * xₛ j = 0 := by
     simp only [Fin.forall_fin_succ]
     norm_num [Aₛ, cₛ, xₛ, y, vecMul, dotProduct, Fin.sum_univ_succ]
-  exact (lp_isMinOn_and_isMaxOn_of_eq Aₛ b cₛ hx hAx hy
-    ((lp_complementary_slackness Aₛ b cₛ hx hAx hy).2 hslack)).1
+  exact (lp_isMinOn_and_isMaxOn_of_eq Aₛ b cₛ xₛ_feasible.1 xₛ_feasible.2 neg_y_feasible
+    ((lp_complementary_slackness Aₛ b cₛ xₛ_feasible.1 xₛ_feasible.2 neg_y_feasible).2 hslack)).1
+
+/-! ### 5. The optimal value as a function of the supplies
+
+`lpValue Aₛ cₛ b'` is the optimal value for the supplies `b'`, an extended real number: `⊤` if no
+plan is feasible. -/
+
+/-- **The optimal value is a polyhedral convex function of the supplies**: the largest of finitely
+many affine functions, where the program is feasible. The only hypothesis is that the dual program
+has a feasible point. -/
+theorem isPolyhedralFun_value : IsPolyhedralFun (lpValue Aₛ cₛ) :=
+  isPolyhedralFun_lpValue_iff.2 ⟨-y, neg_y_feasible⟩
+
+/-- For the given supplies the value is `-600`, the negative profit. -/
+theorem value_eq : lpValue Aₛ cₛ b = ((-600 : ℝ) : EReal) := by
+  have h : b ⬝ᵥ -y = -600 := by rw [dotProduct_neg, values.2]
+  rw [← h]
+  refine lpValue_eq_of_eq xₛ_feasible.1 xₛ_feasible.2 neg_y_feasible (h ▸ ?_)
+  norm_num [cₛ, xₛ, dotProduct, Fin.sum_univ_succ]
+
+/-- **The prices are a subgradient of the value**: for all supplies `b'` the value is at least
+`-600 - (b' - b) ⬝ᵥ y`. By `forall_lpValue_add_le_iff` the vectors with this property are exactly
+the solutions of the dual program. -/
+example (b' : Fin 3 → ℝ) :
+    ((-600 : ℝ) : EReal) + (((b' - b) ⬝ᵥ -y : ℝ) : EReal) ≤ lpValue Aₛ cₛ b' := by
+  have h := (forall_lpValue_add_le_iff (y := -y) (value_eq ▸ EReal.coe_ne_bot _)).2
+    ⟨neg_y_feasible, by rw [value_eq, dotProduct_neg, values.2]⟩ b'
+  rwa [value_eq] at h
 
 end Examples.LinearProgram

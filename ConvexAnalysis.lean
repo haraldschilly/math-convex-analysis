@@ -121,6 +121,8 @@ import ConvexAnalysis.PolyhedralCalculus
 import ConvexAnalysis.PolyhedralImage
 import ConvexAnalysis.PolyhedralConjugate
 import ConvexAnalysis.PolyhedralDualQualification
+import ConvexAnalysis.LinearProgramValue
+import ConvexAnalysis.StrictComplementarity
 import ConvexAnalysis.PolyhedralOptimality
 import ConvexAnalysis.PolyhedralLinearRate
 import ConvexAnalysis.KLRates

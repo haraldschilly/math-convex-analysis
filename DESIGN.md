@@ -152,7 +152,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsPolyhedralFun P`: the epigraph is the solution set of finitely many continuous linear inequalities, and `P` never takes the
   value `⊥`. Polyhedral sets are `IsPolyhedralSet C`: the solution set of finitely many continuous linear inequalities, indexed by
   `Fin n`; new statements about polyhedra use it unless they need the inequalities themselves (multipliers). A set given by
-  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. Descent methods under KL take the
+  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. The image of `P` under
+  a linear map is written `fun y ↦ ⨅ (x) (_ : A x = y), P x`; since images may be `⊥`, results on them come for the epigraph without
+  a condition, and for `IsPolyhedralFun` with one finite value. The value function of a linear program in standard form is `lpValue A c`. Descent methods under KL take the
   conditions of Attouch–Bolte–Svaiter (sufficient decrease, relative error, continuity) as hypotheses on the
   sequence; for the rates they are bundled with their constants in `IsDescentSeqTo f a b x z`. PALM
   iterates are the predicate `IsPALMSeq f g Φ' s t z` on `z : ℕ → WithLp 2 (H × K)`, with step sizes (`s k = 1 / c k`
