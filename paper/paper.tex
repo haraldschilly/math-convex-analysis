@@ -27,20 +27,19 @@
 %   FINDINGS.md: entries (lines `- **`) per section: 21 false, 5 context, 43 gaps, 50 weaker hypotheses
 %   reviews of M27: 5 packages, each by Claude and Gemini: 10 (research/m27, research/gemini-reviews)
 %   CI numbers: from the Lean build and docs workflow runs for d9d51cf, or for a later commit with the same Lean files. They
-%     are the macros \ci... below; until a number is inserted, the PDF shows [CI] in red.
-% Numbers from CI. Replace \cipending, for example by 15{,}740.
-\newcommand{\cipending}{\textcolor{red}{[CI]}}
-\newcommand{\ciAxiomDecls}{\cipending}     % Lean build, axiom check: "OK: N declarations"
-\newcommand{\ciAxiomVisited}{\cipending}   % Lean build, axiom check: constants visited
-\newcommand{\ciVacTheorems}{\cipending}    % Lean build, vacuity: "scanned N theorems"; the text says that there is no hit
-\newcommand{\ciVacSkipped}{\cipending}     % Lean build, vacuity: "(N more ... skipped)"
-\newcommand{\ciVacPredicates}{\cipending}  % Lean build, vacuity: "N predicates"
-\newcommand{\ciVacSets}{\cipending}        % Lean build, vacuity: "N set-valued definitions"
-\newcommand{\ciConLeche}{\cipending}       % Lean build, con-leche: "accepted N declarations"
-\newcommand{\ciConLecheSeconds}{\cipending}% Lean build, con-leche: check phase, rounded to seconds
-\newcommand{\ciTenet}{\cipending}          % docs, Tenet: "OK: N checked"
-\newcommand{\ciIndexRows}{\cipending}      % Lean build, index of cited results: rows
-\newcommand{\ciIndexWorks}{\cipending}     % Lean build, index of cited results: works
+%     are the macros \ci... below.
+% Numbers from CI: runs of 2026-12-27 on commit 6734519, whose Lean files are those of d9d51cf.
+\newcommand{\ciAxiomDecls}{16{,}806}     % Lean build, axiom check: "OK: N declarations"
+\newcommand{\ciAxiomVisited}{98{,}537}   % Lean build, axiom check: constants visited
+\newcommand{\ciVacTheorems}{9{,}077}    % Lean build, vacuity: "scanned N theorems"; the text says that there is no hit
+\newcommand{\ciVacSkipped}{199}     % Lean build, vacuity: "(N more ... skipped)"
+\newcommand{\ciVacPredicates}{225}  % Lean build, vacuity: "N predicates"
+\newcommand{\ciVacSets}{92}        % Lean build, vacuity: "N set-valued definitions"
+\newcommand{\ciConLeche}{509{,}159}       % Lean build, con-leche: "accepted N declarations"
+\newcommand{\ciConLecheSeconds}{106}% Lean build, con-leche: check phase, rounded to seconds
+\newcommand{\ciTenet}{519{,}248}          % docs, Tenet: "OK: N checked"
+\newcommand{\ciIndexRows}{1{,}531}      % Lean build, index of cited results: rows
+\newcommand{\ciIndexWorks}{54}     % Lean build, index of cited results: works
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 % Fira Sans for text, Fira Mono for code, newtxsf (sans serif math from STIX) for formulas; the
