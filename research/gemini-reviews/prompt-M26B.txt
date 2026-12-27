@@ -1,0 +1,35 @@
+FIRST RULE: only the shell commands listed at the end are allowed, one per call, no python, no cd, no `;` or `&&`. Any other
+command ends the run without a result. Prefer your file viewing and search tools to shell commands.
+
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M26-B: commit b3441f9 (`git show --stat b3441f9`, `git show b3441f9`): the Lagrange multiplier rule for
+Lipschitz data with a set constraint. New files: ConvexAnalysis/ClarkeOuterChain.lean, ConstraintResidual.lean,
+ConvexAlternative.lean, ClarkeMultiplierRule.lean. Changed: ClarkeBanach.lean, Clarke.lean, KKT.lean, verify/NonVacuity.lean,
+FINDINGS.md, ROADMAP.md (item M26-B), CONTENTS.md, DESIGN.md. The brief is research/m26/package-B.md, the background
+research/m26/survey.md (a survey, not a source). The conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. The key lemma in ClarkeOuterChain.lean and the residual, the approximate rule, the Ekeland step and the limit in
+   ConstraintResidual.lean: hypotheses, use of completeness, true and useful as stated?
+2. The multiplier rule (Clarke, Theorems 6.1.1 and 6.1.3): IsClarkeMultiplier, the penalty constant k > K, the normalization, local
+   completeness of C near x in place of a closed set in a Banach space, complementary slackness, signs. Is anything vacuous or
+   weaker than the cited theorem?
+3. The separated forms, Fritz John and KKT, in the dual and in Hilbert spaces; NoAbnormalMultiplierAt and its dependence on k; Slater
+   on the active constraints (Clarke, Proposition 6.3.1), Mangasarian-Fromovitz, the inequality-only versions for any set C.
+4. ConvexAlternative.lean and the changes in KKT.lean, ClarkeBanach.lean and Clarke.lean: no statement weaker than before (compare
+   with `git show b3441f9^:ConvexAnalysis/KKT.lean`); Beck, Lemma 3.76 and Theorem 3.77; Rockafellar, Theorem 21.1.
+5. API: missing basic lemmas, names, consistency with the smooth KKT files (IsKKTPoint, the sign translation), duplication with
+   Mathlib or the library; what packages C, D and E in research/m26/ need.
+6. Documentation: claims beyond what is proved, the FINDINGS entry on weaker hypotheses, tags at citations, ROADMAP, CONTENTS and
+   DESIGN text. Mark as "unverified" what needs the books.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
