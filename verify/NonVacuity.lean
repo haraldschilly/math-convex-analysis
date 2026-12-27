@@ -315,6 +315,10 @@ the exponent for arbitrary data, and `IsPolyhedralFun.exists_forall_le_pow_comp_
 disc, `semialg` for the set of approximate Fréchet subgradients of a nonconvex function,
 `IsSemialgebraicFun.iInf`, `IsSemialgebraic.isSemialgebraicFun_infDist` for sparse vectors and for
 matrices of rank one),
+`Semialgebraic.OneVariable` and `Semialgebraic.Choice` (the monotonicity theorem for a function
+with a jump and for one that is semialgebraic only on an interval, limits, growth of `(√t, t)` at
+`0`; choice for `x y > 1`, whose fibres are unbounded and open, nearly minimal points where the
+infimum is not attained, a curve that ends at a cusp),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
 `|x| ^ (3/2)` with superlinearly convergent values and iterates:
@@ -19765,11 +19769,11 @@ example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
 
 end KLPolyhedral
 
-/-! ### `Semialgebraic`: `Basic`, `Definable`, `Functions` and `Examples` -/
+/-! ### `Semialgebraic`: `Basic`, `Definable`, `Functions`, `Examples`, `OneVariable`, `Choice` -/
 
 section Semialgebraic
 
-open scoped InnerProductSpace
+open scoped InnerProductSpace Topology
 
 /-- **The Tarski–Seidenberg theorem** (`IsSemialgebraic.image_fst`) for the hyperbola `x y = 1`,
 whose projection is `{x | x ≠ 0}`: the projection of an algebraic set need not be closed. -/
@@ -19874,6 +19878,120 @@ example : ¬ IsSemialgebraicFun fun x : ℝ ↦ (⌊x⌋ : ℝ) := fun h ↦ by
   convert hf using 1
   ext x
   exact ⟨fun ⟨n, hn⟩ ↦ by simp [← hn], fun hx ↦ ⟨⌊x⌋, hx⟩⟩
+
+/-- **Subsets of the line** (`isSemialgebraic_real_iff_exists_sUnion`): the solutions of
+`t³ ≤ t` are a finite union of intervals, and (`IsSemialgebraic.eventually_or_eventually_not`) they
+contain all large `t` or none. -/
+example : (∃ C : Set (Set ℝ), C.Finite ∧ (∀ I ∈ C, I.OrdConnected) ∧ {t : ℝ | t ^ 3 ≤ t} = ⋃₀ C) ∧
+    ((∀ᶠ t in atTop, t ∈ {t : ℝ | t ^ 3 ≤ t}) ∨ ∀ᶠ t in atTop, t ∉ {t : ℝ | t ^ 3 ≤ t}) := by
+  have h : IsSemialgebraic {t : ℝ | t ^ 3 ≤ t} := by semialg
+  exact ⟨isSemialgebraic_real_iff_exists_sUnion.1 h,
+    h.eventually_or_eventually_not atTop_le_cofinite⟩
+
+/-- **The monotonicity theorem** (`IsSemialgebraicFun.exists_finset_continuousAt_strictMonoOn`,
+`IsSemialgebraicFun.exists_strictMonoOn_Ioo_left`) for a function that is not continuous: `t²` for
+`t < 1` and `-1 / t` for `t ≥ 1`. The exceptional set contains the point `1`. -/
+example : ∃ h : ℝ → ℝ, IsSemialgebraicFun h ∧ ¬ ContinuousAt h 1 ∧
+    (∃ Z : Finset ℝ, 1 ∈ Z ∧ (∀ t ∉ Z, ContinuousAt h t) ∧ ∀ I : Set ℝ, I.OrdConnected →
+      Disjoint I Z → (∃ c, ∀ t ∈ I, h t = c) ∨ StrictMonoOn h I ∨ StrictAntiOn h I) ∧
+    ∃ b < 1, ContinuousOn h (Ioo b 1) := by
+  have hh : IsSemialgebraicFun fun t : ℝ ↦ if t < 1 then t ^ 2 else -1 / t := by semialg
+  have hnot : ¬ ContinuousAt (fun t : ℝ ↦ if t < 1 then t ^ 2 else -1 / t) 1 := fun hc ↦ by
+    have h1 : Tendsto (fun t : ℝ ↦ if t < 1 then t ^ 2 else -1 / t) (𝓝[<] 1) (𝓝 (-1)) := by
+      have := hc.tendsto.mono_left (nhdsWithin_le_nhds (s := Iio 1))
+      simpa using this
+    have h2 : Tendsto (fun t : ℝ ↦ if t < 1 then t ^ 2 else -1 / t) (𝓝[<] 1) (𝓝 1) := by
+      have h3 : Tendsto (fun t : ℝ ↦ t ^ 2) (𝓝[<] 1) (𝓝 1) := by
+        simpa using ((continuous_pow 2).tendsto (1 : ℝ)).mono_left nhdsWithin_le_nhds
+      refine h3.congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with t ht using (ite_eq_left ht).symm
+    have := tendsto_nhds_unique h1 h2
+    norm_num at this
+  obtain ⟨Z, h1, h2⟩ := hh.exists_finset_continuousAt_strictMonoOn
+  obtain ⟨b, hb, h3, -⟩ := hh.exists_strictMonoOn_Ioo_left 1
+  exact ⟨_, hh, hnot, ⟨Z, by_contra fun h ↦ hnot (h1 1 h), h1, h2⟩, b, hb, h3⟩
+
+/-- **A function on an interval** (`IsSemialgebraic.exists_finset_continuousAt_strictMonoOn`):
+`1 / t` on `(0, 1)`, continued by the sine, which is not semialgebraic. -/
+example : ∃ Z : Finset ℝ, ∀ I ⊆ Ioo (0 : ℝ) 1, I.OrdConnected → Disjoint I Z →
+    (∃ c, ∀ t ∈ I, (if t < 1 then 1 / t else Real.sin t) = c) ∨
+      StrictMonoOn (fun t : ℝ ↦ if t < 1 then 1 / t else Real.sin t) I ∨
+      StrictAntiOn (fun t : ℝ ↦ if t < 1 then 1 / t else Real.sin t) I := by
+  have h1 : IsSemialgebraic {p : ℝ × ℝ | p.1 ∈ Ioo (0 : ℝ) 1 ∧ 1 / p.1 = p.2} := by semialg
+  have h2 : IsSemialgebraic {p : ℝ × ℝ | p.1 ∈ Ioo (0 : ℝ) 1 ∧
+      (fun t : ℝ ↦ if t < 1 then 1 / t else Real.sin t) p.1 = p.2} := by
+    refine (congrArg _ (Set.ext fun p ↦ ?_)).mp h1
+    exact and_congr_right fun hp ↦ by simp only [ite_eq_left hp.2]
+  obtain ⟨Z, -, h⟩ := IsSemialgebraic.exists_finset_continuousAt_strictMonoOn
+    (h := fun t : ℝ ↦ if t < 1 then 1 / t else Real.sin t) h2
+  exact ⟨Z, h⟩
+
+/-- **Limits** (`IsSemialgebraicFun.exists_tendsto_or`,
+`IsSemialgebraicFun.exists_tendsto_of_norm_le`) for `1 / t` at `0+` and for the bounded curve
+`(t / |t|, t)` at `0-`. -/
+example : ((∃ y, Tendsto (fun t : ℝ ↦ 1 / t) (𝓝[>] 0) (𝓝 y)) ∨
+      Tendsto (fun t : ℝ ↦ 1 / t) (𝓝[>] 0) atTop ∨ Tendsto (fun t : ℝ ↦ 1 / t) (𝓝[>] 0) atBot) ∧
+    ∃ q, Tendsto (fun t : ℝ ↦ (t / |t|, t)) (𝓝[<] 0) (𝓝 q) := by
+  have h1 : IsSemialgebraicFun fun t : ℝ ↦ 1 / t := by fun_prop
+  have h2 : IsSemialgebraicFun fun t : ℝ ↦ (t / |t|, t) := by fun_prop
+  refine ⟨h1.exists_tendsto_or (nhdsGT_le_cofinite 0),
+    h2.exists_tendsto_of_norm_le (nhdsLT_le_cofinite 0) (C := 1) ?_⟩
+  filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 0 by norm_num)] with t ht
+  refine max_le ?_ ?_
+  · simpa [abs_div] using div_self_le_one |t|
+  · rw [Real.norm_eq_abs, abs_le]
+    exact ⟨ht.1.le, ht.2.le.trans zero_le_one⟩
+
+/-- **Growth and length of a curve** (`IsSemialgebraicFun.exists_norm_sub_le_sub`,
+`IsSemialgebraicFun.exists_norm_sub_pow_le`) for `(√t, t)`, which is not Lipschitz at `0`. -/
+example : (∃ N : ℕ, 0 < N ∧ ∀ᶠ t in 𝓝[>] (0 : ℝ), ‖(√t, t) - (0, 0)‖ ^ N ≤ t - 0) ∧
+    ∃ L : ℝ → ℝ, IsSemialgebraicFun L ∧ ∃ b > 0,
+      ∀ s ∈ Ioo 0 b, ∀ t ∈ Ioo 0 b, s ≤ t → ‖(√t, t) - (√s, s)‖ ≤ L t - L s := by
+  have h1 : IsSemialgebraicFun fun t : ℝ ↦ (√t, t) := by fun_prop
+  have h2 : Tendsto (fun t : ℝ ↦ (√t, t)) (𝓝[>] 0) (𝓝 (0, 0)) := by
+    have hc : Continuous fun t : ℝ ↦ (√t, t) := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨L, hL, -, -, b, hb, -, -, h3, -⟩ := h1.exists_norm_sub_le_sub h2
+  exact ⟨h1.exists_norm_sub_pow_le h2, L, hL, b, hb, h3⟩
+
+/-- **Choice with unbounded fibres that are not closed**
+(`IsSemialgebraic.exists_isSemialgebraicFun_mem`): a semialgebraic `g` with `x · g x > 1` for all
+`x ≠ 0`. -/
+example : ∃ g : ℝ → ℝ, IsSemialgebraicFun g ∧ ∀ x ≠ 0, 1 < x * g x := by
+  have hS : IsSemialgebraic {p : ℝ × ℝ | 1 < p.1 * p.2} := by semialg
+  obtain ⟨g, hg, h, -⟩ := hS.exists_isSemialgebraicFun_mem
+  exact ⟨g, hg, fun x hx ↦ h x ⟨2 / x, by simp [mul_div_cancel₀ _ hx]⟩⟩
+
+/-- Choice with parameters in a space of infinite dimension: a number larger than the first member
+of a sequence. -/
+example : ∃ g : (ℕ → ℝ) → ℝ, IsSemialgebraicFun g ∧ ∀ v, v 0 < g v := by
+  have hS : IsSemialgebraic {p : (ℕ → ℝ) × ℝ | p.1 0 < p.2} :=
+    (show IsSemialgebraic {q : ℝ × ℝ | q.1 < q.2} by semialg).preimage_linearMap
+      ((LinearMap.proj (φ := fun _ : ℕ ↦ ℝ) 0).prodMap (LinearMap.id (R := ℝ) (M := ℝ)))
+  obtain ⟨g, hg, h, -⟩ := hS.exists_isSemialgebraicFun_mem
+  exact ⟨g, hg, fun v ↦ h v ⟨v 0 + 1, lt_add_one (v 0)⟩⟩
+
+/-- **Nearly minimal points** (`IsSemialgebraic.exists_isSemialgebraicFun_lt_sInf_add`) of
+`1 / (1 + w²)` on `w ≥ t`, whose infimum `0` is not attained. -/
+example : ∃ g : ℝ → ℝ, IsSemialgebraicFun g ∧ ∀ t > 0, t ≤ g t ∧
+    1 / (1 + g t ^ 2) < sInf ((fun w ↦ 1 / (1 + w ^ 2)) '' Ici t) + t := by
+  obtain ⟨g, hg, h⟩ := IsSemialgebraic.exists_isSemialgebraicFun_lt_sInf_add
+    (V := ℝ) (C := fun t ↦ Ici t) (f := fun _ w : ℝ ↦ 1 / (1 + w ^ 2)) (ε := fun t ↦ t)
+    (by semialg) (by fun_prop) (by fun_prop)
+  exact ⟨g, hg, fun t ht ↦ h t nonempty_Ici ht⟩
+
+/-- **The curve selection lemma** (`IsSemialgebraic.exists_curve_of_mem_closure`) at the end point
+`(0, 0)` of the open upper branch of the cusp `y² = x³`. -/
+example : ∃ γ : ℝ → ℝ × ℝ, IsSemialgebraicFun γ ∧ ∃ b > 0, ContinuousOn γ (Ioo 0 b) ∧
+    (∀ t ∈ Ioo 0 b, 0 < (γ t).2 ∧ (γ t).2 ^ 2 = (γ t).1 ^ 3) ∧ Tendsto γ (𝓝[>] 0) (𝓝 (0, 0)) := by
+  have hA : IsSemialgebraic {p : ℝ × ℝ | 0 < p.2 ∧ p.2 ^ 2 = p.1 ^ 3} := by semialg
+  refine hA.exists_curve_of_mem_closure ?_
+  have hc : Continuous fun t : ℝ ↦ (t ^ 2, t ^ 3) := by fun_prop
+  have h1 : Tendsto (fun t : ℝ ↦ (t ^ 2, t ^ 3)) (𝓝[>] 0) (𝓝 (0, 0)) := by
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  refine mem_closure_of_tendsto h1 ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  exact ⟨pow_pos ht 3, by ring⟩
 
 end Semialgebraic
 

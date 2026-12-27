@@ -5246,7 +5246,25 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   vacuous statement, the definition confirmed. Changed after them: a false remark on infinite dimension; projections, quantifiers,
   compositions and infima without hypotheses on the dimension; rules for linear maps, matrices and further norms; products, closure,
   interior, suprema; more formulas for `semialg` and a clear error message; citations; shorter proofs.
-- [ ] D. Semialgebraic functions of one variable, semialgebraic choice.
+- [x] D. Semialgebraic functions of one variable, semialgebraic choice. Done (2026-12-27), two files in `ConvexAnalysis/Semialgebraic/`.
+  `OneVariable.lean` (adapted in part from `chrisflav/oka`, same commit as in package C; source and changes in the header): the
+  semialgebraic subsets of the line are exactly the finite unions of intervals (order-connected sets); a semialgebraic property
+  holds near an end or fails near it, for `t → a+`, `t → a-`, `t → ∞`, `t → -∞` in one theorem; the monotonicity theorem: continuous
+  outside a finite set, and constant or strictly monotone on each interval that avoids it, for functions on `ℝ` and for functions
+  with semialgebraic graph over a subset; limits in `[-∞, ∞]` at an end, convergence of bounded curves `ℝ → W`; the growth bound
+  `|h t| ^ N ≤ t - a` if `h t → 0` for `t → a+`, and `‖γ t - q‖ ^ N ≤ t - a` for curves; `exists_norm_sub_le_sub`: a continuous `L` with
+  `‖γ t - γ s‖ ≤ L t - L s` and `L t ^ N ≤ t - a`, the input of the curve lemma of package E.
+  `Choice.lean` (not from oka, which has compact fibres over the line only): for semialgebraic `S ⊆ V × W` a semialgebraic `g : V → W` with
+  `(v, g v) ∈ S` over the projection of `S`, without closedness or boundedness of the fibres; `g v` depends only on the fibre. `V` may have
+  any dimension; `W` must have finite dimension, as every semialgebraic map has its values in such a space. Consequences: nearly minimal
+  points of a function on the fibres, a continuous curve in `S` near an end point, the curve selection lemma.
+  **Left out**: differentiability outside a finite set (Kurdyka, Lemma 2, has it; package E does without), so also the `C¹` form of curve
+  selection; bounds for the exponent `N`; growth bounds from below and for functions that tend to infinity; cell decomposition;
+  general o-minimal structures.
+  **Mathlib and other projects**: Mathlib has no semialgebraic sets, no o-minimality, no monotonicity theorem and no definable choice, and no open
+  pull request has them. TauCeti has the monotonicity theorem, definable choice and curve selection for o-minimal
+  structures; PaperLib has monotonicity, limits, polynomial bounds and definable choice. The results are therefore not new; nothing is
+  adapted from these two.
 - [ ] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM.
 - [ ] a docking pass and the paper, as the order of the plan asks for it.
 

@@ -120,6 +120,8 @@ import ConvexAnalysis.Semialgebraic.ParametricSignDiagram
 import ConvexAnalysis.Semialgebraic.Basic
 import ConvexAnalysis.Semialgebraic.Definable
 import ConvexAnalysis.Semialgebraic.Functions
+import ConvexAnalysis.Semialgebraic.OneVariable
+import ConvexAnalysis.Semialgebraic.Choice
 import ConvexAnalysis.Semialgebraic.Examples
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants

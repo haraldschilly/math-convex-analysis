@@ -164,7 +164,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   have the attribute `fun_prop`, and the tactic `semialg` proves `IsSemialgebraic {x | φ x}` along a first-order formula `φ`.
   The dimension is a hypothesis only where it is needed: projections and
   quantifiers do without it, and a semialgebraic map has values in a finite-dimensional space
-  (`IsSemialgebraicFun.finiteDimensional`).
+  (`IsSemialgebraicFun.finiteDimensional`). Functions of one variable are defined on all of `ℝ`; a function on an interval is
+  given by its graph over the interval (`isSemialgebraicFun_indicator`). The ends of intervals are filters `l` such as `𝓝[>] a`
+  and `atTop`, with the hypothesis `l ≤ cofinite`.
 - Smooth nonlinear programs follow [NW]: one family `c : ι → H → ℝ` with equality indices `E : Set ι` and
   `c i ≥ 0` otherwise, the Lagrangian `nlpLagrangian f c λ = f - ∑ λ i c i` (the convex KKT files use `g i ≤ 0` and
   `+ μ i g i`), Mathlib's `posTangentConeAt` as tangent cone, gradients in the cones and constraint qualifications,
