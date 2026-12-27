@@ -1441,3 +1441,14 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_add_comp_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun`](ConvexAnalysis/PolyhedralDualQualification.lean#ConvexAnalysis.exists_add_comp_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun),
   [`isPolyhedralFun_fenchelConjugate_zero_iff`](ConvexAnalysis/PolyhedralConjugate.lean#ConvexAnalysis.isPolyhedralFun_fenchelConjugate_zero_iff),
   [`isPolyhedralFun_iInf_image_zero_iff`](ConvexAnalysis/PolyhedralImage.lean#ConvexAnalysis.isPolyhedralFun_iInf_image_zero_iff).
+- **Rockafellar, Theorems 9.1, 9.2, 20.3 and 27.3** (closed images and sums, attained infima, existence of minimizers). The results are correct as
+  printed; the versions here are slightly wider and put the separate polyhedral cases into one statement. For a polyhedral set `P`, a closed convex set `C` and a
+  linear map `A`, the image `A (P ∩ C)` is closed if every common direction of recession of `P` and `C` in the kernel of `A` is the
+  direction of a line in `C`; nothing is asked of `P`. With `P` the whole space this is Theorem 9.1, and applied to `(x, y) ↦ x + y` it is
+  Theorem 20.3. In the same way Theorem 9.2 holds for `f + g` with a closed `f` and a polyhedral `g`. In the polyhedral case of Theorem 27.3
+  the book asks that the function is constant, on the whole space and in both senses, along each common direction of recession. It suffices that a real valued
+  function, convex and lower semicontinuous on the polyhedral set only, is constant on the set along those directions of the set along which it never
+  increases. An example is `max (-x, 0)` on `[0, ∞)`. We do not claim that these versions are new; the literature was not searched systematically.
+  Lean: [`IsPolyhedralSet.isClosed_image_inter`](ConvexAnalysis/Closedness.lean#ConvexAnalysis.IsPolyhedralSet.isClosed_image_inter),
+  [`ConvexFun.exists_eq_iInf_image_add`](ConvexAnalysis/ClosednessFunctions.lean#ConvexAnalysis.ConvexFun.exists_eq_iInf_image_add),
+  [`ConvexOn.exists_isMinOn_of_isPolyhedralSet`](ConvexAnalysis/ExistenceMinimizers.lean#ConvexAnalysis.ConvexOn.exists_isMinOn_of_isPolyhedralSet).

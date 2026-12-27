@@ -246,3 +246,5 @@ import ConvexAnalysis.SpectralFunctionExamples
 import ConvexAnalysis.SingularValueFunction
 import ConvexAnalysis.SingularValueFunctionExamples
 import ConvexAnalysis.Closedness
+import ConvexAnalysis.ClosednessFunctions
+import ConvexAnalysis.ExistenceMinimizers

@@ -5423,12 +5423,28 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   complementarity over ordered fields with optimal faces, sensitivity bounds and polyhedral functions; ReasBook has results of [R, Sections 19, 20, 23] on `Fin n → ℝ`; TauCeti and optlib were
   not found to have these results. Nothing adapted.
   Reviews: Claude (`research/m20/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M20C.md`); what was done is in the section on reviews below.
-- [ ] D. Closedness of images, sums and infimal convolutions under recession conditions ([R, Theorems 9.1, 9.2, 20.3]) and existence of minimizers over
+- [x] D. Closedness of images, sums and infimal convolutions under recession conditions ([R, Theorems 9.1, 9.2, 20.3]) and existence of minimizers over
   closed and polyhedral sets ([R, Theorem 27.3]).
-  There since C: the polyhedral cases of the recession functions of images and infimal convolutions (`IsPolyhedralFun.recessionFunction_iInf_image`,
-  `IsPolyhedralFun.recessionFunction_infimalConvolution`) and of existence ([R, Corollary 27.3.2], `IsPolyhedralFun.exists_isMinOn_of_isPolyhedralSet`); the attainment step
-  `exists_eq_iInf_of_isClosed` (item 3 of the brief: the set of `t` with `f x ≤ t` for some `x` in the fibre is closed) for any function. Still open here: the recession
-  function of a partial minimum in every dimension (C has it for images with a target of finite dimension).
+  `Closedness.lean`: one theorem, from which the rest follows: `A (P ∩ C)` is closed for polyhedral `P` and closed convex `C` in finite dimension, if every common direction of
+  recession in the kernel of `A` is a lineality direction of `C`, and its recession cone is `A (rec P ∩ rec C)`. The proof divides by the lineality space of `C`; `P` is only mapped.
+  From it: [R, Theorem 9.1], sums and differences ([R, Theorem 20.3, Corollaries 9.1.1, 9.1.2], finite families with some polyhedral members), strong separation
+  ([R, Corollaries 11.4.1, 20.3.1]), closed convex hulls of finite unions ([R, Theorem 9.8, Corollary 9.8.1]) through the closed cone over a closed convex set ([R, Theorem 8.2],
+  every dimension). The target of a map is any Hausdorff topological vector space.
+  `ClosednessFunctions.lean`: images of `f + g` with `f` closed and `g` polyhedral: lower semicontinuous, never `⊥`, attained, with the recession function; then
+  [R, Theorem 9.2], partial minimization, infimal convolutions of a closed and a polyhedral, of two closed and of finitely many closed functions ([R, Corollaries 9.2.1, 9.2.2]).
+  `ExistenceMinimizers.lean`: `f + g`, the intersection of a polyhedral and a closed set, both parts of [R, Theorem 27.3], [R, Corollary 27.3.1], `f ∘ L` over a polyhedral set
+  of any dimension; for `ConvexOn` with conditions on the values, where convexity, lower semicontinuity and constancy are needed on the set only (through Hoffman's bound).
+  `Recession.lean`: recession cones of preimages, products, intersections; the lineality space and division by it; recession functions of sums ([R, Theorem 9.3]).
+  `ConvexFun.exists_isMinOn_of_recessionFunction_nonpos_imp` ([R, Theorem 27.1 (b)]) moved to `ExistenceMinimizers.lean`, now a corollary.
+  The recession function of a partial minimum of a polyhedral function in every dimension (open since C) is `IsPolyhedralFun.recessionFunction_iInf_prodMk`.
+  Example for readers: `Examples/ExistenceOfSolutions.lean`. Counterexamples in `verify/NonVacuity.lean`: `x > 0`, `x y ≥ 1` plus a line; `x` on that set, constant along its one direction
+  of recession along which it does not increase, without a minimizer; on `ℓ²` an image that is not closed and a function without a minimizer.
+  **Left out**: [R, Theorems 9.4–9.7, Corollary 9.8.3]; [R, Corollary 27.3.3] with infinitely many constraints and Helly's theorem; that polynomial convex functions satisfy the hypothesis of
+  [R, Corollary 27.3.1]. `IsPolyhedralFun.exists_isMinOn_quadratic_add` ([R, Corollary 27.3.1] for quadratic functions) keeps its proof, which is short.
+  **Findings**: no false statement in [R, Sections 8, 9, 20, 27] as far as used; slightly weaker hypotheses, see `FINDINGS.md`.
+  **Mathlib and other projects** (2026-12-27): no criterion for closed images or sums in Mathlib and no open pull request on it found (it has the asymptotic cone and the lineality space of a cone).
+  PaperLib has the image theorem if no direction of recession lies in the kernel; ReasBook has [R, Theorems 9.1, 9.2, 9.3, 9.8, 20.3, 27.1–27.3] with corollaries on `Fin n → ℝ`, without the
+  common statement; TauCeti and optlib were not found to have these results. Nothing adapted.
 - [ ] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
   on relative interiors.
 
@@ -5446,7 +5462,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | about 55% (50%) | closedness criteria (Section 9); gauges and polars of functions (Section 15); faces (Section 18; partly in Mathlib), also of polyhedra (Section 19); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | about 55% (50%) | closedness of suprema, compositions, generated cones and positively homogeneous hulls (9.4–9.7); gauges and polars of functions (Section 15); faces (Section 18; partly in Mathlib), also of polyhedra (Section 19); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |

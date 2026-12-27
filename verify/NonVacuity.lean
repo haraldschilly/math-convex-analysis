@@ -673,6 +673,10 @@ dimension, and that `IsPolyhedralSet.closure_convexHull_iUnion` needs the closur
 partial minimum with the value `⊥`, half-spaces in `ℓ²`, a half-plane with the unit disc, and two
 examples without primal attainment: a convex function that is not lower semicontinuous, and an
 operator on `ℓ²` whose range is not closed),
+`Closedness`, `ClosednessFunctions` and `ExistenceMinimizers` (the set `x > 0`, `x y ≥ 1` with a
+line, with a half-plane and as the feasible set of a linear function without a minimizer; a
+half-plane with the unit disc and with a parallel strip; `exp` on `[0, ∞)` and on `ℝ`; `exp □ |x|`;
+two examples on `ℓ²` that finite dimension is needed),
 `LinearProgramValue` and `StrictComplementarity` (programs with one constraint, one with a vertex
 that is not strictly complementary, one with an infeasible dual program, and the shadow price `1`),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
@@ -20725,7 +20729,7 @@ example : IsClosed ((fun p : ℝ × ℝ ↦ p.1 - p.2) '' cutQuadrant) ∧
 /-- **A projection that is not closed**: the closed convex set `x > 0`, `x y ≥ 1` has the projection
 `(0, ∞)`. So `IsPolyhedralSet.image` fails for closed convex sets, and this set is not
 polyhedral. -/
-example : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} ∧
+theorem projection_not_isClosed : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} ∧
     IsClosed {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} ∧
     ¬ IsClosed (Prod.fst '' {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2}) ∧
     ¬ IsPolyhedralSet {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} := by
@@ -21584,5 +21588,439 @@ example : IsPolyhedralFun fun x : ℝ ↦ ((max (1 - x) 0 : ℝ) : EReal) +
     exact max_le (by simp only [id]; linarith) hz
 
 end PolyhedralFunctions
+
+section ClosedImages
+
+/-- The closed convex set `x > 0`, `x y ≥ 1` in the plane, which is not polyhedral. -/
+def hyperbolaSet : Set (ℝ × ℝ) := {p | 0 < p.1 ∧ 1 ≤ p.1 * p.2}
+
+theorem convex_hyperbolaSet : Convex ℝ hyperbolaSet := projection_not_isClosed.1
+
+theorem isClosed_hyperbolaSet : IsClosed hyperbolaSet := projection_not_isClosed.2.1
+
+theorem one_mem_hyperbolaSet : ((1, 1) : ℝ × ℝ) ∈ hyperbolaSet := by simp [hyperbolaSet]
+
+/-- The directions of recession of `hyperbolaSet` have nonnegative coordinates. -/
+theorem nonneg_of_mem_recessionCone_hyperbolaSet {d : ℝ × ℝ} (hd : d ∈ recessionCone hyperbolaSet) :
+    0 ≤ d.1 ∧ 0 ≤ d.2 := by
+  have h : ∀ t : ℝ, 0 ≤ t → 0 < 1 + t * d.1 ∧ 0 < 1 + t * d.2 := fun t ht ↦ by
+    obtain ⟨h1, h2⟩ := Convex.add_smul_mem_of_mem_recessionCone convex_hyperbolaSet hd
+      one_mem_hyperbolaSet ht
+    simp only [Prod.fst_add, Prod.snd_add, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at h1 h2
+    exact ⟨h1, (pos_iff_pos_of_mul_pos (one_pos.trans_le h2)).1 h1⟩
+  have key : ∀ a : ℝ, (∀ t : ℝ, 0 ≤ t → 0 < 1 + t * a) → 0 ≤ a := fun a ha ↦ by
+    by_contra! h0
+    have := ha (-a)⁻¹ (inv_nonneg.2 (by linarith))
+    rw [inv_neg, neg_mul, inv_mul_cancel₀ h0.ne] at this
+    linarith
+  exact ⟨key _ fun t ht ↦ (h t ht).1, key _ fun t ht ↦ (h t ht).2⟩
+
+/-- `(0, 1)` is a direction of recession of `hyperbolaSet`. -/
+theorem mem_recessionCone_hyperbolaSet : ((0, 1) : ℝ × ℝ) ∈ recessionCone hyperbolaSet :=
+  fun p hp ↦ ⟨by simpa using hp.1, by
+    have := hp.1
+    have := hp.2
+    simp only [Prod.fst_add, Prod.snd_add, add_zero, mul_add, mul_one]
+    linarith⟩
+
+/-- **The condition on the directions of recession is needed** in `IsPolyhedralSet.isClosed_add`,
+`Convex.isClosed_add` and `Convex.isClosed_image`: the sum of `hyperbolaSet` and the line `x = 0` is
+the open half-plane `x > 0`. The direction `(0, 1)` of `hyperbolaSet`, whose opposite is a direction
+of the line, is no direction of a line in `hyperbolaSet`. -/
+example : Convex ℝ hyperbolaSet ∧ IsClosed hyperbolaSet ∧ IsPolyhedralSet {p : ℝ × ℝ | p.1 = 0} ∧
+    {p : ℝ × ℝ | p.1 = 0} + hyperbolaSet = {p | 0 < p.1} ∧
+    ¬IsClosed ({p : ℝ × ℝ | p.1 = 0} + hyperbolaSet) := by
+  have e : {p : ℝ × ℝ | p.1 = 0} + hyperbolaSet = {p | 0 < p.1} := by
+    ext ⟨x, y⟩
+    constructor
+    · rintro ⟨p, hp : p.1 = 0, q, hq, hpq⟩
+      have : p.1 + q.1 = x := congrArg Prod.fst hpq
+      change 0 < x
+      rw [← this, hp, zero_add]
+      exact hq.1
+    · intro (hx : 0 < x)
+      exact ⟨(0, y - x⁻¹), rfl, (x, x⁻¹), ⟨hx, (mul_inv_cancel₀ hx.ne').ge⟩, by simp⟩
+  refine ⟨convex_hyperbolaSet, isClosed_hyperbolaSet, isPolyhedralSet_setOf_eq (.fst ℝ ℝ ℝ) 0, e,
+    fun h ↦ ?_⟩
+  rw [e] at h
+  have h1 := h.preimage (f := fun x : ℝ ↦ (x, (0 : ℝ))) (by fun_prop)
+  have h2 : (fun x : ℝ ↦ (x, (0 : ℝ))) ⁻¹' {p | 0 < p.1} = Ioi 0 := rfl
+  rw [h2] at h1
+  have h3 := h1.closure_eq
+  rw [closure_Ioi] at h3
+  exact lt_irrefl (0 : ℝ) (h3.subset self_mem_Ici)
+
+/-- **A closed image** (`Convex.isClosed_image`, `Convex.recessionCone_image`,
+`Convex.closure_image`): the sums `x + y` of the points of `hyperbolaSet`. -/
+example :
+    let A : ℝ × ℝ →ₗ[ℝ] ℝ := LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ
+    IsClosed (A '' hyperbolaSet) ∧
+      recessionCone (A '' hyperbolaSet) = A '' recessionCone hyperbolaSet ∧
+      closure (A '' hyperbolaSet) = A '' closure hyperbolaSet := by
+  intro A
+  have h : ∀ d ∈ recessionCone hyperbolaSet, A d = 0 → -d ∈ recessionCone hyperbolaSet := by
+    intro d hd (h0 : d.1 + d.2 = 0)
+    obtain ⟨h1, h2⟩ := nonneg_of_mem_recessionCone_hyperbolaSet hd
+    have : d = 0 := Prod.ext (by simp; linarith) (by simp; linarith)
+    simpa [this] using zero_mem_recessionCone hyperbolaSet
+  exact ⟨Convex.isClosed_image convex_hyperbolaSet isClosed_hyperbolaSet A h,
+    Convex.recessionCone_image convex_hyperbolaSet isClosed_hyperbolaSet ⟨_, one_mem_hyperbolaSet⟩
+      A h,
+    Convex.closure_image convex_hyperbolaSet A (by rwa [isClosed_hyperbolaSet.closure_eq])⟩
+
+/-- **Finite dimension is needed** in `Convex.isClosed_image`: for the operator on `ℓ²` from
+`exists_mem_closure_range_notMem_range` and the whole space the condition holds, and the range is
+not closed. -/
+example : ∃ T : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2,
+    (∀ d ∈ recessionCone (univ : Set (lp (fun _ : ℕ ↦ ℝ) 2)), T d = 0 → -d ∈ recessionCone univ) ∧
+      ¬IsClosed (T '' univ) := by
+  obtain ⟨T, v, hv, hv'⟩ := exists_mem_closure_range_notMem_range
+  refine ⟨T, by simp, fun h ↦ hv' ?_⟩
+  rw [image_univ] at h
+  rwa [h.closure_eq] at hv
+
+/-- **A half-plane and the unit disc, and a half-plane and a parallel strip**
+(`IsPolyhedralSet.isClosed_add`, `IsPolyhedralSet.recessionCone_add_of_isClosed`): the disc has no
+direction of recession; the directions of the strip are directions of lines. -/
+example : IsClosed ({p : ℝ × ℝ | 0 ≤ p.2} + Metric.closedBall 0 1) ∧
+    IsClosed ({p : ℝ × ℝ | 0 ≤ p.2} + {p | -1 ≤ p.2 ∧ p.2 ≤ 1}) ∧
+    recessionCone ({p : ℝ × ℝ | 0 ≤ p.2} + {p | -1 ≤ p.2 ∧ p.2 ≤ 1}) =
+      recessionCone {p : ℝ × ℝ | 0 ≤ p.2} + recessionCone {p | -1 ≤ p.2 ∧ p.2 ≤ 1} := by
+  have hP : IsPolyhedralSet {p : ℝ × ℝ | 0 ≤ p.2} := isPolyhedralSet_setOf_ge (.snd ℝ ℝ ℝ) 0
+  have hS : IsPolyhedralSet {p : ℝ × ℝ | -1 ≤ p.2 ∧ p.2 ≤ 1} :=
+    (isPolyhedralSet_setOf_ge (.snd ℝ ℝ ℝ) (-1)).inter (isPolyhedralSet_setOf_le (.snd ℝ ℝ ℝ) 1)
+  have hS' : ∀ d ∈ recessionCone {p : ℝ × ℝ | 0 ≤ p.2}, -d ∈ recessionCone
+      {p : ℝ × ℝ | -1 ≤ p.2 ∧ p.2 ≤ 1} → d ∈ recessionCone {p : ℝ × ℝ | -1 ≤ p.2 ∧ p.2 ≤ 1} := by
+    intro d _ hd
+    have h1 := (hd (0, 1) (by simp)).2
+    have h2 := (hd (0, -1) (by simp)).1
+    simp only [Prod.snd_add, Prod.snd_neg] at h1 h2
+    have h0 : d.2 = 0 := by linarith
+    intro p hp
+    simpa [h0] using hp
+  refine ⟨hP.isClosed_add (convex_closedBall _ _) Metric.isClosed_closedBall fun d _ hd ↦ ?_,
+    hP.isClosed_add hS.convex hS.isClosed hS', hP.recessionCone_add_of_isClosed hS.convex
+      hS.isClosed ⟨0, by simp⟩ ⟨0, by simp⟩ hS'⟩
+  have := recessionCone_subset_singleton_of_isBounded Metric.isBounded_closedBall
+    ⟨0, Metric.mem_closedBall_self zero_le_one⟩ hd
+  obtain rfl : d = 0 := neg_eq_zero.1 this
+  exact zero_mem_recessionCone _
+
+/-- **Strong separation** (`IsPolyhedralSet.exists_le_lt_le_of_disjoint_of_isClosed`,
+`Convex.exists_le_lt_le_of_disjoint`) of the half-plane `x + y ≤ 0` and `hyperbolaSet`. -/
+example : ∃ (w : ℝ × ℝ →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ {p : ℝ × ℝ | p.1 + p.2 ≤ 0}, w x ≤ γ) ∧
+    ∀ x ∈ hyperbolaSet, δ ≤ w x := by
+  have hP : IsPolyhedralSet {p : ℝ × ℝ | p.1 + p.2 ≤ 0} :=
+    isPolyhedralSet_setOf_le (ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ) 0
+  have hd : Disjoint {p : ℝ × ℝ | p.1 + p.2 ≤ 0} hyperbolaSet := by
+    rw [Set.disjoint_left]
+    rintro p (hp : p.1 + p.2 ≤ 0) ⟨h1, h2⟩
+    nlinarith
+  have h : ∀ d ∈ recessionCone {p : ℝ × ℝ | p.1 + p.2 ≤ 0}, d ∈ recessionCone hyperbolaSet →
+      d = 0 := fun d h1 h2 ↦ by
+    have h3 : 0 + d.1 + (0 + d.2) ≤ 0 := h1 0 (by simp)
+    obtain ⟨h4, h5⟩ := nonneg_of_mem_recessionCone_hyperbolaSet h2
+    exact Prod.ext (by simp; linarith) (by simp; linarith)
+  have := Convex.exists_le_lt_le_of_disjoint hP.convex hP.isClosed convex_hyperbolaSet
+    isClosed_hyperbolaSet hd fun d h1 h2 ↦ by
+      rw [h d h1 h2, neg_zero]
+      exact ⟨zero_mem_recessionCone _, zero_mem_recessionCone _⟩
+  exact hP.exists_le_lt_le_of_disjoint_of_isClosed convex_hyperbolaSet isClosed_hyperbolaSet hd
+    fun d h1 h2 ↦ by rw [h d h1 h2, neg_zero]; exact zero_mem_recessionCone _
+
+/-- **The closed convex hull of a union** (`closure_convexHull_iUnion_eq_iUnion`,
+`recessionCone_closure_convexHull_iUnion`) of the line `y = 0` and the point `(0, 1)`: here the
+convex hull itself is not closed. **Sets with the same recession cone**
+(`isClosed_convexHull_iUnion_of_recessionCone_eq`): two parallel lines. -/
+example :
+    let C : Bool → Set (ℝ × ℝ) := fun b ↦ bif b then {p | p.2 = 0} else {(0, 1)}
+    (closure (convexHull ℝ (⋃ b, C b)) = ⋃ (t : Bool → ℝ) (_ : (∀ b, 0 ≤ t b) ∧ ∑ b, t b = 1),
+      ∑ b, (t b • C b + recessionCone (C b))) ∧
+    recessionCone (closure (convexHull ℝ (⋃ b, C b))) = ∑ b, recessionCone (C b) ∧
+    IsClosed (convexHull ℝ (⋃ b : Bool, {p : ℝ × ℝ | p.2 = bif b then 0 else 1})) := by
+  intro C
+  have hrec : ∀ r : ℝ, recessionCone {p : ℝ × ℝ | p.2 = r} = {p | p.2 = 0} := fun r ↦ by
+    ext d
+    refine ⟨fun h ↦ ?_, fun (h : d.2 = 0) p (hp : p.2 = r) ↦ ?_⟩
+    · have := h (0, r) rfl
+      simpa using this
+    · simp [h, hp]
+  have hcv : ∀ r : ℝ, IsPolyhedralSet {p : ℝ × ℝ | p.2 = r} := fun r ↦
+    isPolyhedralSet_setOf_eq (.snd ℝ ℝ ℝ) r
+  have hC : ∀ b, Convex ℝ (C b) := by
+    rintro (_ | _)
+    · exact convex_singleton _
+    · exact (hcv 0).convex
+  have hCc : ∀ b, IsClosed (C b) := by
+    rintro (_ | _)
+    · exact isClosed_singleton
+    · exact (hcv 0).isClosed
+  have hne : ∀ b, (C b).Nonempty := by
+    rintro (_ | _)
+    · exact singleton_nonempty _
+    · exact ⟨0, rfl⟩
+  have h : ∀ z : Bool → ℝ × ℝ, (∀ b, z b ∈ recessionCone (C b)) → ∑ b, z b = 0 →
+      ∀ b, -z b ∈ recessionCone (C b) := by
+    intro z hz h0 b
+    have h1 : z false = 0 := recessionCone_subset_singleton_of_isBounded
+      Bornology.isBounded_singleton
+      (hne false) (hz false)
+    rw [Fintype.sum_bool, h1, add_zero] at h0
+    have : z b = 0 := by cases b <;> assumption
+    rw [this, neg_zero]
+    exact zero_mem_recessionCone _
+  exact ⟨closure_convexHull_iUnion_eq_iUnion hC hCc hne h,
+    recessionCone_closure_convexHull_iUnion hC hCc hne h,
+    isClosed_convexHull_iUnion_of_recessionCone_eq (fun b ↦ (hcv _).convex)
+      (fun b ↦ (hcv _).isClosed) fun b _ ↦ hrec _⟩
+
+/-! #### Functions -/
+
+theorem convexFun_exp : ConvexFun fun x : ℝ ↦ ((Real.exp x : ℝ) : EReal) :=
+  convexFun_coe_iff.2 convexOn_exp
+
+theorem lowerSemicontinuous_exp : LowerSemicontinuous fun x : ℝ ↦ ((Real.exp x : ℝ) : EReal) :=
+  (continuous_coe_real_ereal.comp Real.continuous_exp).lowerSemicontinuous
+
+theorem isProper_exp : IsProper fun x : ℝ ↦ ((Real.exp x : ℝ) : EReal) := isProper_coe _
+
+theorem recessionFunction_exp_nonneg (d : ℝ) :
+    0 ≤ recessionFunction (fun x : ℝ ↦ ((Real.exp x : ℝ) : EReal)) d :=
+  isProper_exp.recessionFunction_nonneg (m := 0)
+    (fun x ↦ EReal.coe_le_coe_iff.2 (Real.exp_pos x).le) d
+
+theorem recessionFunction_abs_pos {d : ℝ} (hd : d ≠ 0) :
+    0 < recessionFunction (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) d :=
+  (isProper_coe _).recessionFunction_pos_iff.2 ⟨0, by
+    rw [EReal.coe_lt_coe_iff]
+    simpa using hd⟩
+
+theorem recessionFunction_abs_nonneg (d : ℝ) :
+    0 ≤ recessionFunction (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) d :=
+  (isProper_coe _).recessionFunction_nonneg (m := 0)
+    (fun x ↦ EReal.coe_le_coe_iff.2 (abs_nonneg x)) d
+
+theorem convexFun_abs : ConvexFun fun x : ℝ ↦ ((|x| : ℝ) : EReal) :=
+  convexFun_coe_iff.2 (convexOn_norm convex_univ)
+
+theorem lowerSemicontinuous_abs : LowerSemicontinuous fun x : ℝ ↦ ((|x| : ℝ) : EReal) :=
+  (continuous_coe_real_ereal.comp continuous_abs).lowerSemicontinuous
+
+theorem isPolyhedralFun_abs : IsPolyhedralFun fun x : ℝ ↦ ((|x| : ℝ) : EReal) := by
+  simpa using isPolyhedralFun_mul_abs zero_le_one (.id ℝ ℝ)
+
+/-- **Partial minimization** (`ConvexFun.lowerSemicontinuous_iInf_prodMk`,
+`ConvexFun.exists_eq_iInf_prodMk`, `ConvexFun.recessionFunction_iInf_prodMk`) of `(x - y)²` over
+`x`. -/
+example :
+    let Φ : ℝ × ℝ → EReal := fun p ↦ (((p.1 - p.2) ^ 2 : ℝ) : EReal)
+    LowerSemicontinuous (fun y ↦ ⨅ x, Φ (x, y)) ∧ IsProper (fun y ↦ ⨅ x, Φ (x, y)) ∧
+      (∀ y, ∃ x, Φ (x, y) = ⨅ x, Φ (x, y)) ∧
+      recessionFunction (fun y ↦ ⨅ x, Φ (x, y)) = fun e ↦ ⨅ d, recessionFunction Φ (d, e) := by
+  intro Φ
+  have hc : ConvexFun Φ := convexFun_coe_iff.2
+    (((even_two.convexOn_pow (𝕜 := ℝ)).comp_linearMap (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ)))
+  have hl : LowerSemicontinuous Φ :=
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+  have hp : IsProper Φ := isProper_coe _
+  have h : ∀ d, recessionFunction Φ (d, 0) ≤ 0 → recessionFunction Φ (-d, 0) ≤ 0 := fun d hd ↦ by
+    have h1 := hp.recessionFunction_nonpos_iff.1 hd 0
+    simp only [Φ, EReal.coe_le_coe_iff] at h1
+    obtain rfl : d = 0 := by simpa using h1.antisymm (by simpa using sq_nonneg d)
+    simpa using hd
+  exact ⟨hc.lowerSemicontinuous_iInf_prodMk hl hp h, hc.isProper_iInf_prodMk hl hp h,
+    hc.exists_eq_iInf_prodMk hl hp h, hc.recessionFunction_iInf_prodMk hl hp h⟩
+
+/-- **Infimal convolution** of `exp` and `|x|`, with the second function as a polyhedral one
+(`ConvexFun.lowerSemicontinuous_infimalConvolution_of_isPolyhedralFun`,
+`ConvexFun.exists_infimalConvolution_eq_add_of_isPolyhedralFun`) and as a closed one
+(`ConvexFun.recessionFunction_infimalConvolution`). -/
+example :
+    let f : ℝ → EReal := fun x ↦ ((Real.exp x : ℝ) : EReal)
+    let g : ℝ → EReal := fun x ↦ ((|x| : ℝ) : EReal)
+    LowerSemicontinuous (infimalConvolution f g) ∧
+      (∀ x, ∃ y, infimalConvolution f g x = f y + g (x - y)) ∧
+      recessionFunction (infimalConvolution f g) =
+        infimalConvolution (recessionFunction f) (recessionFunction g) := by
+  intro f g
+  have h : ∀ d, recessionFunction f d + recessionFunction g (-d) ≤ 0 → d = 0 := fun d hd ↦ by
+    by_contra h0
+    exact ((recessionFunction_abs_pos (neg_ne_zero.2 h0)).trans_le
+      (le_add_of_nonneg_left (recessionFunction_exp_nonneg d))).not_ge hd
+  have h1 : ∀ d, recessionFunction f d + recessionFunction g (-d) ≤ 0 →
+      recessionFunction f (-d) ≤ recessionFunction g (-d) := fun d hd ↦ by
+    rw [h d hd, neg_zero, isProper_exp.recessionFunction_zero,
+      (isProper_coe _).recessionFunction_zero]
+  exact ⟨convexFun_exp.lowerSemicontinuous_infimalConvolution_of_isPolyhedralFun
+      lowerSemicontinuous_exp isProper_exp isPolyhedralFun_abs h1,
+    convexFun_exp.exists_infimalConvolution_eq_add_of_isPolyhedralFun lowerSemicontinuous_exp
+      isProper_exp isPolyhedralFun_abs h1,
+    convexFun_exp.recessionFunction_infimalConvolution lowerSemicontinuous_exp isProper_exp
+      convexFun_abs lowerSemicontinuous_abs (isProper_coe _) fun d hd ↦ by
+        have := hd
+        rw [h d hd] at this ⊢
+        simpa using this⟩
+
+/-- **Infimal convolution of finitely many functions** (`exists_eq_iInf_sum`,
+`lowerSemicontinuous_iInf_sum`): the least `∑ i, |z i|` for numbers `z i` with a given sum. -/
+example (n : ℕ) [NeZero n] :
+    LowerSemicontinuous (fun x : ℝ ↦ ⨅ (z : Fin n → ℝ) (_ : ∑ i, z i = x),
+      ∑ i, ((|z i| : ℝ) : EReal)) ∧
+    ∀ x : ℝ, ∃ z : Fin n → ℝ, ∑ i, z i = x ∧ ∑ i, ((|z i| : ℝ) : EReal) =
+      ⨅ (z : Fin n → ℝ) (_ : ∑ i, z i = x), ∑ i, ((|z i| : ℝ) : EReal) := by
+  have h : ∀ z : Fin n → ℝ, ∑ i, z i = 0 →
+      ∑ i, recessionFunction (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (z i) ≤ 0 →
+      ∑ i, recessionFunction (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (-z i) ≤ 0 := fun z _ hz ↦ by
+    have : ∀ i, z i = 0 := fun i ↦ by
+      by_contra h0
+      have h1 := Finset.single_le_sum
+        (f := fun j ↦ recessionFunction (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (z j))
+        (fun j _ ↦ recessionFunction_abs_nonneg (z j)) (Finset.mem_univ i)
+      exact ((recessionFunction_abs_pos h0).trans_le h1).not_ge hz
+    simp only [this, neg_zero] at hz ⊢
+    exact hz
+  exact ⟨lowerSemicontinuous_iInf_sum (f := fun (_ : Fin n) (x : ℝ) ↦ ((|x| : ℝ) : EReal))
+      (fun _ ↦ convexFun_abs) (fun _ ↦ lowerSemicontinuous_abs)
+      (fun _ ↦ isProper_coe _) h,
+    exists_eq_iInf_sum (f := fun (_ : Fin n) (x : ℝ) ↦ ((|x| : ℝ) : EReal))
+      (fun _ ↦ convexFun_abs) (fun _ ↦ lowerSemicontinuous_abs)
+      (fun _ ↦ isProper_coe _) h⟩
+
+/-! #### Existence of minimizers -/
+
+/-- **`exp` has a minimizer on `[0, ∞)`** (`ConvexOn.exists_isMinOn_of_isClosed`,
+`ConvexFun.exists_isMinOn_of_isClosed`), **and none on `ℝ`**, where `-1` is a common direction of
+recession. -/
+example : (∃ z ∈ Ici (0 : ℝ), IsMinOn Real.exp (Ici 0) z) ∧
+    (∃ z ∈ Ici (0 : ℝ), IsMinOn (fun x ↦ ((Real.exp x : ℝ) : EReal)) (Ici 0) z) ∧
+    ¬∃ z, IsMinOn Real.exp univ z := by
+  have hd : ∀ d ∈ recessionCone (Ici (0 : ℝ)), d ≠ 0 → 0 < d := fun d hd h0 ↦
+    lt_of_le_of_ne (by simpa using hd 0 self_mem_Ici) h0.symm
+  refine ⟨ConvexOn.exists_isMinOn_of_isClosed (convexOn_exp.subset (subset_univ _) (convex_Ici 0))
+    Real.continuous_exp.continuousOn.lowerSemicontinuousOn isClosed_Ici ⟨0, self_mem_Ici⟩
+      fun d h h0 ↦ ⟨0, self_mem_Ici, 1, zero_le_one, by simpa using hd d h h0⟩,
+    convexFun_exp.exists_isMinOn_of_isClosed lowerSemicontinuous_exp isProper_exp (convex_Ici 0)
+      isClosed_Ici ⟨0, self_mem_Ici⟩ fun d h h0 ↦ isProper_exp.recessionFunction_pos_iff.2
+        ⟨0, EReal.coe_lt_coe_iff.2 (by simpa using hd d h h0)⟩, ?_⟩
+  rintro ⟨z, hz⟩
+  have : Real.exp z ≤ Real.exp (z - 1) := hz (mem_univ _)
+  linarith [Real.exp_le_exp.1 this]
+
+/-- **A common direction of constancy** (`ConvexOn.exists_isMinOn_of_isPolyhedralSet`): `|x|` on the
+half-plane `y ≥ 0`, along `(0, 1)`. **For a closed set this is not enough**: `x` is constant along
+`(0, 1)` and increases along the other directions of recession of `hyperbolaSet`, but it has no
+minimizer there. -/
+example : (∃ z ∈ {p : ℝ × ℝ | 0 ≤ p.2}, IsMinOn (fun p : ℝ × ℝ ↦ |p.1|) {p | 0 ≤ p.2} z) ∧
+    (∀ d ∈ recessionCone hyperbolaSet,
+      (∀ p ∈ hyperbolaSet, ∀ t : ℝ, 0 ≤ t → (p + t • d).1 ≤ p.1) →
+        ∀ p ∈ hyperbolaSet, (p + d).1 = p.1) ∧
+    ¬∃ z ∈ hyperbolaSet, IsMinOn (fun p : ℝ × ℝ ↦ p.1) hyperbolaSet z := by
+  refine ⟨?_, fun d hd h p _ ↦ ?_, ?_⟩
+  · refine ConvexOn.exists_isMinOn_of_isPolyhedralSet ?_
+      (continuous_fst.abs.continuousOn.lowerSemicontinuousOn)
+      (isPolyhedralSet_setOf_ge (.snd ℝ ℝ ℝ) 0) ⟨0, by simp⟩ fun d _ h p _ ↦ ?_
+    · exact ((convexOn_norm convex_univ).comp_linearMap (LinearMap.fst ℝ ℝ ℝ)).subset
+        (subset_univ _) (isPolyhedralSet_setOf_ge (.snd ℝ ℝ ℝ) 0).convex
+    · have h1 := h 0 (by simp) 1 zero_le_one
+      have h2 : d.1 = 0 := by simpa using h1
+      simp [h2]
+  · have h1 := h _ one_mem_hyperbolaSet 1 zero_le_one
+    have h2 := (nonneg_of_mem_recessionCone_hyperbolaSet hd).1
+    simp only [one_smul, Prod.fst_add] at h1 ⊢
+    linarith
+  · rintro ⟨z, hz, hmin⟩
+    have h0 := hz.1
+    have : z.1 ≤ z.1 / 2 := hmin (show (z.1 / 2, (z.1 / 2)⁻¹) ∈ hyperbolaSet from
+      ⟨by positivity, (mul_inv_cancel₀ (by positivity)).ge⟩)
+    linarith
+
+/-- **Both kinds of sets** (`ConvexFun.exists_isMinOn_inter`): `x` over the part
+of `hyperbolaSet` with `y ≤ 5`. **Affine directions**
+(`ConvexFun.exists_isMinOn_of_isPolyhedralSet_of_le`): `x` over the half-plane `x ≥ 0`. **A sum with
+a polyhedral function** (`ConvexFun.exists_isMinOn_add_of_isPolyhedralFun`): `exp x + |x|`. -/
+example : (∃ z ∈ {p : ℝ × ℝ | p.2 ≤ 5} ∩ hyperbolaSet,
+      IsMinOn (fun p : ℝ × ℝ ↦ ((p.1 : ℝ) : EReal)) ({p | p.2 ≤ 5} ∩ hyperbolaSet) z) ∧
+    (∃ z ∈ {p : ℝ × ℝ | 0 ≤ p.1}, IsMinOn (fun p : ℝ × ℝ ↦ ((p.1 : ℝ) : EReal)) {p | 0 ≤ p.1} z) ∧
+    ∃ z : ℝ, IsMinOn (fun x : ℝ ↦ ((Real.exp x : ℝ) : EReal) + ((|x| : ℝ) : EReal)) univ z := by
+  have hf : IsPolyhedralFun fun p : ℝ × ℝ ↦ ((p.1 : ℝ) : EReal) := by
+    simpa using isPolyhedralFun_coe_clm_sub (.fst ℝ ℝ ℝ) 0
+  have hp : IsProper fun p : ℝ × ℝ ↦ ((p.1 : ℝ) : EReal) := isProper_coe _
+  have hr : ∀ d : ℝ × ℝ, recessionFunction (fun p : ℝ × ℝ ↦ ((p.1 : ℝ) : EReal)) d = d.1 := by
+    refine fun d ↦ le_antisymm (hp.recessionFunction_le_coe_iff.2 fun x ↦ ?_) ?_
+    · rw [← EReal.coe_add]
+      rfl
+    · refine le_trans ?_ (sub_le_recessionFunction (f := fun p : ℝ × ℝ ↦ ((p.1 : ℝ) : EReal))
+        (x := 0) (EReal.coe_lt_top _) d)
+      simp
+  refine ⟨?_, ?_, ?_⟩
+  · refine hf.convexFun.exists_isMinOn_inter hf.lowerSemicontinuous hp
+      (isPolyhedralSet_setOf_le (.snd ℝ ℝ ℝ) 5) convex_hyperbolaSet isClosed_hyperbolaSet
+      ⟨(1, 1), by norm_num, one_mem_hyperbolaSet⟩ fun d h1 h2 h3 ↦ ?_
+    have h4 : (0 : ℝ) + d.2 + 5 ≤ 5 := by
+      have := h1 (0, 5) (by simp)
+      simp only [mem_ofPred_eq, Prod.snd_add] at this
+      linarith
+    obtain ⟨h5, h6⟩ := nonneg_of_mem_recessionCone_hyperbolaSet h2
+    rw [hr, ← EReal.coe_zero, EReal.coe_le_coe_iff] at h3
+    obtain rfl : d = 0 := Prod.ext (by simp; linarith) (by simp; linarith)
+    simpa [hr] using zero_mem_recessionCone hyperbolaSet
+  · refine hf.convexFun.exists_isMinOn_of_isPolyhedralSet_of_le hf.lowerSemicontinuous hp
+      (isPolyhedralSet_setOf_ge (.fst ℝ ℝ ℝ) 0) ⟨0, by simp⟩ (fun d _ _ ↦ ?_) (m := 0)
+      fun p hp ↦ EReal.coe_le_coe_iff.2 hp
+    rw [hr, hr, ← EReal.coe_neg]
+    rfl
+  · refine convexFun_exp.exists_isMinOn_add_of_isPolyhedralFun lowerSemicontinuous_exp isProper_exp
+      isPolyhedralFun_abs fun d hd ↦ ?_
+    obtain rfl : d = 0 := by
+      by_contra h0
+      exact ((recessionFunction_abs_pos h0).trans_le
+        (le_add_of_nonneg_left (recessionFunction_exp_nonneg d))).not_ge hd
+    rw [neg_zero, isProper_exp.recessionFunction_zero, (isProper_coe _).recessionFunction_zero]
+
+/-- **Finite dimension is needed** in `ConvexFun.exists_isMinOn_of_recessionFunction_nonpos_imp`:
+for the operator `T` on `ℓ²` and the vector `v` from `exists_mem_closure_range_notMem_range`, the
+function `‖T x - v‖` satisfies the condition and has no minimizer. -/
+example : ∃ f : lp (fun _ : ℕ ↦ ℝ) 2 → ℝ, ConvexOn ℝ univ f ∧ Continuous f ∧
+    (∀ d, recessionFunction (fun x ↦ (f x : EReal)) d ≤ 0 →
+      recessionFunction (fun x ↦ (f x : EReal)) (-d) ≤ 0) ∧ ¬∃ z, IsMinOn f univ z := by
+  obtain ⟨T, v, hv, hv'⟩ := exists_mem_closure_range_notMem_range
+  refine ⟨fun x ↦ ‖T x - v‖, ?_, by fun_prop, fun d hd ↦ ?_, ?_⟩
+  · refine ⟨convex_univ, fun x _ y _ a b ha hb hab ↦ ?_⟩
+    have e : T (a • x + b • y) - v = a • (T x - v) + b • (T y - v) := by
+      rw [map_add, map_smul, map_smul, smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab,
+        one_smul]
+    dsimp only
+    rw [e, smul_eq_mul, smul_eq_mul]
+    refine (norm_add_le _ _).trans_eq ?_
+    rw [norm_smul, norm_smul, Real.norm_of_nonneg ha, Real.norm_of_nonneg hb]
+  · have hp : IsProper fun x ↦ ((‖T x - v‖ : ℝ) : EReal) := isProper_coe _
+    have h1 : ∀ n : ℕ, (n : ℝ) * ‖T d‖ ≤ ‖v‖ + ‖v‖ := fun n ↦ by
+      have h2 : ∀ n : ℕ, ‖T ((n : ℝ) • d) - v‖ ≤ ‖v‖ := fun n ↦ by
+        induction n with
+        | zero => simp
+        | succ n ih =>
+          have := hp.recessionFunction_nonpos_iff.1 hd ((n : ℝ) • d)
+          rw [EReal.coe_le_coe_iff] at this
+          refine le_trans (le_of_eq ?_) (this.trans ih)
+          push_cast
+          rw [add_smul, one_smul]
+      calc (n : ℝ) * ‖T d‖ = ‖T ((n : ℝ) • d)‖ := by
+            rw [map_smul, norm_smul, Real.norm_natCast]
+        _ ≤ ‖T ((n : ℝ) • d) - v‖ + ‖v‖ := norm_le_norm_sub_add _ _
+        _ ≤ _ := by gcongr; exact h2 n
+    have h3 : T d = 0 := by
+      by_contra h0
+      obtain ⟨n, hn⟩ := exists_nat_gt ((‖v‖ + ‖v‖) / ‖T d‖)
+      rw [div_lt_iff₀ (norm_pos_iff.2 h0)] at hn
+      exact (h1 n).not_gt hn
+    exact hp.recessionFunction_nonpos_iff.2 fun x ↦ by simp [h3]
+  · rintro ⟨z, hz⟩
+    have h0 : 0 < ‖T z - v‖ := norm_pos_iff.2 fun h ↦ hv' ⟨z, sub_eq_zero.1 h⟩
+    obtain ⟨_, ⟨x, rfl⟩, hx⟩ := Metric.mem_closure_iff.1 hv _ h0
+    have : ‖T z - v‖ ≤ ‖T x - v‖ := hz (mem_univ x)
+    rw [dist_comm, dist_eq_norm] at hx
+    exact hx.not_ge this
+
+end ClosedImages
 
 end NonVacuity
