@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
-public import ConvexAnalysis.SubgradientExistence
+public import ConvexAnalysis.PolyhedralSet
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import Mathlib.Analysis.Convex.Cone.Dual
@@ -25,15 +25,14 @@ section 1).
   a point of a finitely generated cone is a nonnegative combination of linearly independent
   generators.
 * `ConvexAnalysis.isClosed_finiteCone`: a finitely generated cone `{∑ j, l j • v j | l ≥ 0}` in a
-  Hausdorff real topological vector space is closed. Mathlib's Farkas lemmas
-  (`ProperCone.hyperplane_separation`) are stated for closed cones; Mathlib does not yet have the
-  Minkowski–Weyl theorem, which would give this.
+  Hausdorff real topological vector space is closed.
 * `ConvexAnalysis.exists_strongDual_of_notMem_finiteCone`: **Farkas' lemma**, a point outside a
   finitely generated cone is separated from it by a linear functional.
 * `ConvexAnalysis.exists_nonneg_mulVec_eq_iff`: Farkas' lemma for matrices,
   `(∃ x ≥ 0, A x = b) ↔ ∀ y, yᵀ A ≥ 0 → b ⬝ᵥ y ≥ 0`.
-* `ConvexAnalysis.isClosed_of_fg`, `ConvexAnalysis.properConeOfFG`: the bridge to Mathlib's
-  `PointedCone.FG` and `ProperCone`, to which Mathlib's Farkas and double-dual theorems apply.
+* `ConvexAnalysis.coe_hull_range_eq`, `ConvexAnalysis.properConeOfFG`: the bridge to Mathlib's
+  `PointedCone.hull` and `ProperCone`, to which Mathlib's Farkas and double-dual theorems
+  (`ProperCone.hyperplane_separation_point`) apply.
 * Farkas variants `ConvexAnalysis.exists_nonneg_mulVec_le_iff` and
   `ConvexAnalysis.exists_mulVec_le_iff`.
 * For the linear program `min c ⬝ᵥ x` s.t. `A x = b`, `x ≥ 0` and its dual `max b ⬝ᵥ y` s.t.
@@ -41,10 +40,10 @@ section 1).
   (`ConvexAnalysis.lp_feasible_and_dual_feasible_iff`,
   `ConvexAnalysis.not_bddBelow_lp_of_dual_infeasible`,
   `ConvexAnalysis.not_bddAbove_lp_dual_of_infeasible`, `ConvexAnalysis.lp_sInf_eq_sSup`), the
-  inequality form `ConvexAnalysis.exists_lp_free_strong_duality`, and: -
-  `ConvexAnalysis.lp_weak_duality`: `b ⬝ᵥ y ≤ c ⬝ᵥ x` for feasible `x` and `y`; -
-  `ConvexAnalysis.exists_isMinOn_lp`: a feasible primal bounded below has a minimizer; -
-  `ConvexAnalysis.exists_lp_strong_duality`: then the dual has a solution with the same value; -
+  inequality form `ConvexAnalysis.exists_lp_free_strong_duality`;
+  `ConvexAnalysis.lp_weak_duality`: `b ⬝ᵥ y ≤ c ⬝ᵥ x` for feasible `x` and `y`;
+  `ConvexAnalysis.exists_isMinOn_lp`: a feasible primal bounded below has a minimizer;
+  `ConvexAnalysis.exists_lp_strong_duality`: then the dual has a solution with the same value;
   `ConvexAnalysis.lp_complementary_slackness`: feasible `x`, `y` have equal values iff
   `x j (c j - (yᵀ A) j) = 0` for all `j`.
 * `ConvexAnalysis.lp_le_weak_duality`, `ConvexAnalysis.lp_le_isMaxOn_and_isMinOn_of_eq`: weak
@@ -63,12 +62,12 @@ names of existence theorems the prefix follows `exists_`, as in
 
 Carathéodory's theorem is proved by induction on the set of generators: if they are linearly
 dependent, a linear relation with a positive coefficient removes one generator from every
-representation. So a finitely generated cone is the finite union of the cones of its linearly
-independent sets of generators, and each of these is the image of the closed orthant under an
-injective linear map, a closed embedding; hence the cone is closed. LP
-duality then needs no Slater condition: the primal minimum is attained because the cone
-`{(A x, c ⬝ᵥ x + s) | x ≥ 0, s ≥ 0}` is closed, and the dual solution comes from Farkas' lemma
-for the system `yᵀ A ≤ c`, `b ⬝ᵥ y ≥ min`.
+representation. That a finitely generated cone is closed follows from the theorem of Minkowski and
+Weyl (`ConvexAnalysis.isClosed_of_fg` in `ConvexAnalysis.MinkowskiWeyl`): in its span the cone is
+given by finitely many inequalities. LP duality then needs no Slater condition: the primal minimum
+is attained because the feasible set is polyhedral
+(`ConvexAnalysis.IsPolyhedralSet.exists_isMinOn`), and the dual solution consists of the multipliers
+of Farkas' lemma for linear functionals (`ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_le`).
 
 ## References
 
@@ -187,78 +186,7 @@ theorem exists_linearIndepOn_of_mem_finiteCone (v : ι → E) {x : E}
   obtain ⟨l', hl'0, hl's, h⟩ := exists_of_mem_finsetCone v s hxs
   exact ⟨s, l', hs, hl'0, hl's, h⟩
 
-variable [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
-
-/-- A cone with linearly independent generators is closed. -/
-private theorem isClosed_finsetCone_of_linearIndepOn (v : ι → E) (s : Finset ι)
-    (hind : LinearIndepOn ℝ v (s : Set ι)) : IsClosed (finsetCone v s) := by
-  classical
-  let L : (ι → ℝ) →ₗ[ℝ] E × (ι → ℝ) := LinearMap.prod
-    (∑ j ∈ s, (LinearMap.proj j : (ι → ℝ) →ₗ[ℝ] ℝ).smulRight (v j))
-    (LinearMap.pi fun j ↦ if j ∈ s then 0 else LinearMap.proj j)
-  have hL : ∀ l, L l = (∑ j ∈ s, l j • v j, fun j ↦ if j ∈ s then 0 else l j) := by
-    intro l
-    refine Prod.ext ?_ (funext fun j ↦ ?_)
-    · simp [L]
-    · by_cases hj : j ∈ s <;> simp [L, hj]
-  have hker : LinearMap.ker L = ⊥ := by
-    refine LinearMap.ker_eq_bot'.2 fun l hl ↦ ?_
-    rw [hL, Prod.mk_eq_zero] at hl
-    have hoff : ∀ j ∉ s, l j = 0 := fun j hj ↦ by
-      have := congrFun hl.2 j
-      simpa [hj] using this
-    funext j
-    by_cases hj : j ∈ s
-    · exact linearIndepOn_finset_iff.1 hind l hl.1 j hj
-    · exact hoff j hj
-  have hcl : IsClosed (L '' Set.pi univ fun _ ↦ Ici 0) :=
-    (LinearMap.isClosedEmbedding_of_injective hker).isClosedMap _
-      (isClosed_set_pi fun _ _ ↦ isClosed_Ici)
-  have heq : finsetCone v s = (fun x ↦ (x, (0 : ι → ℝ))) ⁻¹' (L '' Set.pi univ fun _ ↦ Ici 0) := by
-    ext x
-    constructor
-    · rintro ⟨l, hl0, hls, rfl⟩
-      refine ⟨l, fun j _ ↦ hl0 j, ?_⟩
-      rw [hL]
-      refine Prod.ext rfl (funext fun j ↦ ?_)
-      by_cases hj : j ∈ s <;> simp [hj, hls]
-    · rintro ⟨l, hl0, hLl⟩
-      rw [hL, Prod.mk.injEq] at hLl
-      refine ⟨l, fun j ↦ hl0 j (mem_univ j), fun j hj ↦ ?_, hLl.1⟩
-      have := congrFun hLl.2 j
-      simpa [hj] using this
-  rw [heq]
-  exact hcl.preimage (continuous_id.prodMk continuous_const)
-
-/-- A **finitely generated cone is closed** in a Hausdorff real topological vector space; on `ℝⁿ`
-this is part of [R, Theorem 19.1][R] ((c) ⇒ (b)), proved there with Carathéodory's theorem as
-here (`exists_linearIndepOn_of_mem_finiteCone`). -/
-theorem isClosed_finiteCone (v : ι → E) :
-    IsClosed {x | ∃ l : ι → ℝ, (∀ j, 0 ≤ l j) ∧ ∑ j, l j • v j = x} := by
-  have : {x | ∃ l : ι → ℝ, (∀ j, 0 ≤ l j) ∧ ∑ j, l j • v j = x} =
-      ⋃ s ∈ {s : Finset ι | LinearIndepOn ℝ v (s : Set ι)}, finsetCone v s := by
-    ext x
-    simp only [mem_iUnion, exists_prop]
-    constructor
-    · intro hx
-      obtain ⟨s, l, hs, hl0, hls, rfl⟩ := exists_linearIndepOn_of_mem_finiteCone v hx
-      refine ⟨s, hs, l, hl0, hls, (Finset.sum_subset (Finset.subset_univ s) fun j _ hj ↦ ?_)⟩
-      rw [hls j hj, zero_smul]
-    · rintro ⟨s, -, hxs⟩
-      obtain ⟨l, hl0, -, h⟩ := exists_of_mem_finsetCone v s hxs
-      exact ⟨l, hl0, h⟩
-  rw [this]
-  exact (Set.toFinite _).isClosed_biUnion fun s hs ↦ isClosed_finsetCone_of_linearIndepOn v s hs
-
-end Cone
-
-section MathlibCones
-
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
-  [ContinuousSMul ℝ E] [T2Space E] {ι : Type*} [Fintype ι]
-
-omit [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] in
-/-- The ad hoc cone of `isClosed_finiteCone` is Mathlib's `PointedCone.hull ℝ (range v)`. -/
+/-- The cone `{∑ j, l j • v j | l ≥ 0}` is Mathlib's `PointedCone.hull ℝ (range v)`. -/
 theorem coe_hull_range_eq (v : ι → E) :
     (PointedCone.hull ℝ (range v) : Set E) =
       {x | ∃ l : ι → ℝ, (∀ j, 0 ≤ l j) ∧ ∑ j, l j • v j = x} := by
@@ -270,19 +198,22 @@ theorem coe_hull_range_eq (v : ι → E) :
   · rintro ⟨l, hl, rfl⟩
     exact ⟨fun j ↦ ⟨l j, hl j⟩, rfl⟩
 
-/-- A finitely generated pointed cone is closed: the `PointedCone.FG` form. -/
-theorem isClosed_of_fg {C : PointedCone ℝ E} (hC : C.FG) : IsClosed (C : Set E) := by
-  obtain ⟨s, rfl⟩ := hC
-  have : (s : Set E) = range (fun x : s ↦ (x : E)) := by simp
-  rw [this, coe_hull_range_eq]
-  exact isClosed_finiteCone _
+variable [TopologicalSpace E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E]
+
+/-- A **finitely generated cone is closed** in a Hausdorff real topological vector space; on `ℝⁿ`
+this is part of [R, Theorem 19.1][R] ((c) ⇒ (b)). It is `ConvexAnalysis.isClosed_of_fg` for the cone
+written with coefficients. -/
+theorem isClosed_finiteCone (v : ι → E) :
+    IsClosed {x | ∃ l : ι → ℝ, (∀ j, 0 ≤ l j) ∧ ∑ j, l j • v j = x} := by
+  rw [← coe_hull_range_eq]
+  exact isClosed_of_fg (Submodule.fg_span (finite_range v))
 
 /-- A finitely generated pointed cone as a `ProperCone`, to which Mathlib's Farkas lemmas
 (`ProperCone.hyperplane_separation_point`) and double-dual theorems apply. -/
 def properConeOfFG {C : PointedCone ℝ E} (hC : C.FG) :
     ProperCone ℝ E := ⟨C, isClosed_of_fg hC⟩
 
-end MathlibCones
+end Cone
 
 section Farkas
 
@@ -296,30 +227,10 @@ Hausdorff locally convex space, a point `b` outside the cone generated by finite
 theorem exists_strongDual_of_notMem_finiteCone (v : ι → E) {b : E}
     (hb : ¬∃ l : ι → ℝ, (∀ j, 0 ≤ l j) ∧ ∑ j, l j • v j = b) :
     ∃ φ : StrongDual ℝ E, (∀ j, φ (v j) ≤ 0) ∧ 0 < φ b := by
-  classical
-  set C := {x | ∃ l : ι → ℝ, (∀ j, 0 ≤ l j) ∧ ∑ j, l j • v j = x}
-  have hC : Convex ℝ C := by
-    rintro _ ⟨l, hl, rfl⟩ _ ⟨l', hl', rfl⟩ a a' ha ha' _
-    refine ⟨a • l + a' • l', fun j ↦ ?_, ?_⟩
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-      exact add_nonneg (mul_nonneg ha (hl j)) (mul_nonneg ha' (hl' j))
-    · simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, add_smul, Finset.sum_add_distrib,
-        Finset.smul_sum, mul_smul]
-  obtain ⟨φ, u, hφ, hu⟩ := geometric_hahn_banach_closed_point hC (isClosed_finiteCone v) hb
-  have hu0 : 0 < u := by simpa using hφ 0 ⟨0, fun _ ↦ le_rfl, by simp⟩
-  refine ⟨φ, fun j ↦ ?_, hu0.trans hu⟩
-  by_contra hj
-  rw [not_le] at hj
-  have hmem : (u / φ (v j)) • v j ∈ C := by
-    refine ⟨fun i ↦ if i = j then u / φ (v j) else 0, fun i ↦ ?_, ?_⟩
-    · dsimp only
-      split_ifs
-      · exact (div_pos hu0 hj).le
-      · exact le_rfl
-    · simp [ite_smul]
-  have := hφ _ hmem
-  rw [map_smul, smul_eq_mul, div_mul_cancel₀ _ hj.ne'] at this
-  exact lt_irrefl _ this
+  obtain ⟨φ, hφ, hφb⟩ := (properConeOfFG (C := PointedCone.hull ℝ (range v))
+    (Submodule.fg_span (finite_range v))).hyperplane_separation_point (x₀ := b)
+      fun h ↦ hb ((coe_hull_range_eq v).le h)
+  exact ⟨-φ, fun j ↦ by simpa using hφ _ (Submodule.subset_span ⟨j, rfl⟩), by simpa using hφb⟩
 
 end Farkas
 
@@ -332,14 +243,6 @@ private theorem strongDual_pi_apply [DecidableEq m] (φ : StrongDual ℝ (m → 
     φ z = z ⬝ᵥ fun i ↦ φ fun j ↦ if i = j then 1 else 0 := by
   have := LinearMap.pi_apply_eq_sum_univ (φ : (m → ℝ) →ₗ[ℝ] ℝ) z
   simpa [dotProduct, smul_eq_mul] using this
-
-omit [Fintype m] in
-/-- `∑ j, x j • (A·j, c j) = (A x, c ⬝ᵥ x)`. -/
-private theorem sum_smul_col (A : Matrix m n ℝ) (c x : n → ℝ) :
-    ∑ j, x j • ((fun i ↦ A i j, c j) : (m → ℝ) × ℝ) = (A *ᵥ x, c ⬝ᵥ x) := by
-  refine Prod.ext (funext fun i ↦ ?_) ?_
-  · simp [Prod.fst_sum, Finset.sum_apply, mulVec, dotProduct, mul_comm]
-  · simp [Prod.snd_sum, dotProduct, mul_comm]
 
 /-- **Farkas' lemma for matrices** [BV, Chapter 5][BV], a reformulation of
 [R, Corollary 22.3.1][R]: `A x = b` has a solution `x ≥ 0` iff `b ⬝ᵥ y ≥ 0` for every `y` with
@@ -446,42 +349,9 @@ on the feasible set has a minimizer [BV, Chapter 5][BV]. No Slater condition is 
 theorem exists_isMinOn_lp (hfeas : ∃ x, 0 ≤ x ∧ A *ᵥ x = b)
     (hbdd : BddBelow ((fun x ↦ c ⬝ᵥ x) '' {x | 0 ≤ x ∧ A *ᵥ x = b})) :
     ∃ x ∈ {x | 0 ≤ x ∧ A *ᵥ x = b}, IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = b} x := by
-  set S := (fun x ↦ c ⬝ᵥ x) '' {x | 0 ≤ x ∧ A *ᵥ x = b}
-  have hne : S.Nonempty := by
-    obtain ⟨x, hx⟩ := hfeas
-    exact ⟨_, x, hx, rfl⟩
-  set p := sInf S
-  set v : Option n → (m → ℝ) × ℝ := fun o ↦ o.elim (0, 1) fun j ↦ (fun i ↦ A i j, c j)
-  have hsum : ∀ l : Option n → ℝ,
-      ∑ o, l o • v o = (A *ᵥ fun j ↦ l (some j), (c ⬝ᵥ fun j ↦ l (some j)) + l none) := by
-    intro l
-    rw [Fintype.sum_option]
-    simp only [v, Option.elim_none, Option.elim_some]
-    rw [sum_smul_col]
-    refine Prod.ext ?_ ?_ <;> simp [add_comm]
-  have hmem : ((b, p) : (m → ℝ) × ℝ) ∈ closure {x | ∃ l : Option n → ℝ, (∀ j, 0 ≤ l j) ∧
-      ∑ j, l j • v j = x} := by
-    rw [Metric.mem_closure_iff]
-    intro ε hε
-    obtain ⟨_, ⟨x, ⟨hx0, hAx⟩, rfl⟩, hlt⟩ := exists_lt_of_csInf_lt hne
-      (show p < p + ε by linarith)
-    have hpx : p ≤ c ⬝ᵥ x := csInf_le hbdd ⟨x, ⟨hx0, hAx⟩, rfl⟩
-    refine ⟨(b, c ⬝ᵥ x), ⟨fun o ↦ o.elim 0 x, fun o ↦ ?_, ?_⟩, ?_⟩
-    · cases o
-      · exact le_rfl
-      · exact hx0 _
-    · rw [hsum]
-      simp [hAx]
-    · rw [Prod.dist_eq, dist_self, Real.dist_eq, abs_sub_comm, abs_of_nonneg (by linarith)]
-      simp only [max_lt_iff]
-      exact ⟨hε, by linarith⟩
-  rw [(isClosed_finiteCone v).closure_eq] at hmem
-  obtain ⟨l, hl0, hl⟩ := hmem
-  rw [hsum, Prod.mk.injEq] at hl
-  refine ⟨fun j ↦ l (some j), ⟨fun j ↦ hl0 _, hl.1⟩, fun x' hx' ↦ ?_⟩
-  have : p ≤ c ⬝ᵥ x' := csInf_le hbdd ⟨x', hx', rfl⟩
-  change c ⬝ᵥ _ ≤ c ⬝ᵥ x'
-  linarith [hl0 none, hl.2]
+  have h := isPolyhedralSet_setOf_mulVec_eq_and_nonneg A b
+  simp only [and_comm (a := A *ᵥ _ = b)] at h
+  exact h.exists_isMinOn hfeas (dotProductBilin ℝ ℝ c) hbdd
 
 /-- **Strong duality for linear programs** [BV, Chapter 5][BV]: if the primal `min c ⬝ᵥ x` s.t.
 `A x = b`, `x ≥ 0` is feasible and bounded below, then it has a solution `x`, the dual
@@ -491,36 +361,26 @@ theorem exists_lp_strong_duality (hfeas : ∃ x, 0 ≤ x ∧ A *ᵥ x = b)
     ∃ x y, 0 ≤ x ∧ A *ᵥ x = b ∧ y ᵥ* A ≤ c ∧ c ⬝ᵥ x = b ⬝ᵥ y := by
   classical
   obtain ⟨x, ⟨hx0, hAx⟩, hxmin⟩ := exists_isMinOn_lp A b c hfeas hbdd
-  -- Gale's lemma for the system `yᵀ A ≤ c`, `-(b ⬝ᵥ y) ≤ -(c ⬝ᵥ x)`
-  obtain ⟨y, hy⟩ := (exists_mulVec_le_iff (fromRows Aᵀ (of fun (_ : Unit) ↦ -b))
-      (Sum.elim c fun _ ↦ -(c ⬝ᵥ x))).2 fun z hz hzM ↦ by
-    set l := z ∘ Sum.inl
-    set τ := z (Sum.inr ())
-    have hl : 0 ≤ l := fun j ↦ hz _
-    have hAl : A *ᵥ l = τ • b := by
-      rw [vecMul_fromRows, vecMul_transpose] at hzM
-      rw [← sub_eq_zero, ← hzM]
-      ext i
-      simp [τ, l, vecMul, dotProduct, sub_eq_add_neg]
-    have e : Sum.elim c (fun _ ↦ -(c ⬝ᵥ x)) ⬝ᵥ z = c ⬝ᵥ l - τ * c ⬝ᵥ x := by
-      rw [← Sum.elim_comp_inl_inr z, sumElim_dotProduct_sumElim]
-      simp [τ, l, dotProduct, sub_eq_add_neg, mul_comm]
-    rw [e, sub_nonneg]
-    rcases (show 0 ≤ τ from hz _).lt_or_eq with hτ | hτ
-    · -- `l / τ` is feasible
-      have h : c ⬝ᵥ x ≤ c ⬝ᵥ (τ⁻¹ • l) := hxmin ⟨smul_nonneg (inv_nonneg.2 hτ.le) hl,
-        by rw [mulVec_smul, hAl, smul_smul, inv_mul_cancel₀ hτ.ne', one_smul]⟩
-      rwa [dotProduct_smul, smul_eq_mul, le_inv_mul_iff₀ hτ] at h
-    · -- `l` is a direction of recession
-      rw [← hτ, zero_smul] at hAl
-      have h : c ⬝ᵥ x ≤ c ⬝ᵥ (x + l) :=
-        hxmin ⟨add_nonneg hx0 hl, by rw [mulVec_add, hAx, hAl, add_zero]⟩
-      rw [← hτ, zero_mul]
-      linarith [dotProduct_add c x l]
-  rw [fromRows_mulVec, Sum.elim_le_elim_iff, mulVec_transpose] at hy
-  refine ⟨x, y, hx0, hAx, hy.1, le_antisymm ?_ (lp_weak_duality A b c hx0 hAx hy.1)⟩
-  have h : -b ⬝ᵥ y ≤ -(c ⬝ᵥ x) := hy.2 ()
-  rwa [neg_dotProduct, neg_le_neg_iff] at h
+  -- Farkas' lemma for `-c ⬝ᵥ z ≤ -c ⬝ᵥ x` on the feasible set
+  obtain ⟨l, hl, hsum, hle⟩ := exists_nonneg_sum_smul_eq_of_forall_le
+    (Sum.elim (fun j ↦ -LinearMap.proj j) (Sum.elim (fun i ↦ LinearMap.proj i ∘ₗ A.mulVecLin)
+      fun i ↦ -(LinearMap.proj i ∘ₗ A.mulVecLin))) (Sum.elim 0 (Sum.elim b (-b)))
+    ⟨x, by simpa [hAx] using fun j ↦ hx0 j⟩ (ℓ₀ := -dotProductBilin ℝ ℝ c)
+    (δ := -(c ⬝ᵥ x)) fun z hz ↦ by
+      simp only [Sum.forall, Sum.elim_inl, Sum.elim_inr, LinearMap.neg_apply, Pi.zero_apply,
+        neg_nonpos, LinearMap.proj_apply, LinearMap.comp_apply, mulVecLin_apply, Pi.neg_apply,
+        neg_le_neg_iff] at hz
+      exact neg_le_neg (hxmin ⟨hz.1, le_antisymm hz.2.1 hz.2.2⟩)
+  set y : m → ℝ := fun i ↦ l (.inr (.inr i)) - l (.inr (.inl i))
+  have hy : y ᵥ* A ≤ c := fun j ↦ by
+    have h := LinearMap.congr_fun hsum (Pi.single j 1)
+    simp [LinearMap.sum_apply, Pi.single_apply] at h
+    have := hl (.inl j)
+    simp [y, vecMul, dotProduct, sub_mul, Finset.sum_sub_distrib]
+    linarith
+  refine ⟨x, y, hx0, hAx, hy, le_antisymm ?_ (lp_weak_duality A b c hx0 hAx hy)⟩
+  simp [y, dotProduct, mul_sub, Finset.sum_sub_distrib, mul_comm] at hle ⊢
+  linarith
 
 /-- Feasible `x`, `y` with equal values are optimal. -/
 theorem lp_isMinOn_and_isMaxOn_of_eq {x : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x) (hAx : A *ᵥ x = b)

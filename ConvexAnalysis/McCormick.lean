@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.BranchAndBound
 public import ConvexAnalysis.ConcaveMinimization
+public import ConvexAnalysis.MinkowskiTheorem
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Data.Matrix.Mul
@@ -161,8 +162,8 @@ of vertices.
   functions, `ConcaveOn.exists_le_of_mem_convexHull`, in each variable. For a bilinear map
   `B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ` plus linear terms (`ConvexAnalysis.exists_isMinOn_convexHull_prod`) it
   is [HT, Proposition IX.1][HT] for bounded polyhedra; the extreme points of `conv s` are a subset
-  of `s` with the same convex hull (`ConvexAnalysis.convexHull_extremePoints_convexHull`, from the
-  Krein–Milman theorem, in Hausdorff locally convex spaces), which gives the pair of vertices
+  of `s` with the same convex hull (`ConvexAnalysis.convexHull_extremePoints_convexHull`, from
+  Minkowski's theorem, in Hausdorff topological vector spaces), which gives the pair of vertices
   (`ConvexAnalysis.exists_mem_extremePoints_isMinOn_convexHull_prod`). [HT] states
   Proposition IX.1 for polyhedra with a finite optimal value; for unbounded ones it is
   `ConvexAnalysis.exists_mem_extremePoints_isMinOn_polyhedron_prod`. For biconcave functions on a
@@ -1072,22 +1073,22 @@ theorem exists_isMinOn_convexHull_prod (B : E →ₗ[ℝ] F →ₗ[ℝ] ℝ) (c 
     ring
 
 variable [TopologicalSpace E] [T2Space E] [IsTopologicalAddGroup E] [ContinuousSMul ℝ E]
-  [LocallyConvexSpace ℝ E]
 
 /-- The convex hull of a finite set `s` is the convex hull of its extreme points, in a Hausdorff
-locally convex space (from the Krein–Milman theorem `closure_convexHull_extremePoints`). -/
+topological vector space (Minkowski's theorem, `ConvexAnalysis.IsCompact.convexHull_extremePoints`).
+-/
 theorem convexHull_extremePoints_convexHull {s : Set E} (hs : s.Finite) :
     convexHull ℝ ((convexHull ℝ s).extremePoints ℝ) = convexHull ℝ s := by
-  have hfin : ((convexHull ℝ s).extremePoints ℝ).Finite :=
-    hs.subset (extremePoints_convexHull_subset (𝕜 := ℝ))
-  rw [← (hfin.isCompact_convexHull (𝕜 := ℝ)).isClosed.closure_eq]
-  exact closure_convexHull_extremePoints (hs.isCompact_convexHull (𝕜 := ℝ)) (convex_convexHull ℝ s)
+  have : FiniteDimensional ℝ (vectorSpan ℝ (convexHull ℝ s)) := by
+    rw [← direction_affineSpan, affineSpan_convexHull, direction_affineSpan]
+    exact finite_vectorSpan_of_finite ℝ hs
+  exact IsCompact.convexHull_extremePoints (hs.isCompact_convexHull (𝕜 := ℝ))
+    (convex_convexHull ℝ s)
 
 variable [TopologicalSpace F] [T2Space F] [IsTopologicalAddGroup F] [ContinuousSMul ℝ F]
-  [LocallyConvexSpace ℝ F]
 
 /-- **A function concave in each variable attains its minimum over a product of polytopes at a
-pair of vertices**: `conv s × conv t`, for finite nonempty `s`, `t` in Hausdorff locally convex
+pair of vertices**: `conv s × conv t`, for finite nonempty `s`, `t` in Hausdorff topological vector
 spaces (for example finite-dimensional ones), and `φ` as in
 `ConvexAnalysis.exists_isMinOn_convexHull_prod_of_concaveOn`. With `φ` bilinear plus linear terms
 this is [HT, Proposition IX.1][HT] for bounded polyhedra, in its "pair of vertices" form. -/
@@ -1102,8 +1103,8 @@ theorem exists_mem_extremePoints_isMinOn_convexHull_prod {φ : E × F → ℝ} {
   have := exists_isMinOn_convexHull_prod_of_concaveOn (φ := φ)
     (hs.subset (extremePoints_convexHull_subset (𝕜 := ℝ)))
     (ht.subset (extremePoints_convexHull_subset (𝕜 := ℝ)))
-    ((hs.isCompact_convexHull (𝕜 := ℝ)).extremePoints_nonempty (hs'.mono (subset_convexHull ℝ s)))
-    ((ht.isCompact_convexHull (𝕜 := ℝ)).extremePoints_nonempty (ht'.mono (subset_convexHull ℝ t)))
+    (convexHull_nonempty_iff.1 (hs₁ ▸ convexHull_nonempty_iff.2 hs'))
+    (convexHull_nonempty_iff.1 (ht₁ ▸ convexHull_nonempty_iff.2 ht'))
     (by rw [hs₁, ht₁]; exact h₁) (by rw [ht₁]; exact h₂)
   rwa [hs₁, ht₁] at this
 

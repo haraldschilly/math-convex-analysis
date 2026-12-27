@@ -152,7 +152,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsPolyhedralFun P`: the epigraph is the solution set of finitely many continuous linear inequalities, and `P` never takes the
   value `⊥`. Polyhedral sets are `IsPolyhedralSet C`: the solution set of finitely many continuous linear inequalities, indexed by
   `Fin n`; new statements about polyhedra use it unless they need the inequalities themselves (multipliers). A set given by
-  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. A face of `C` is a set `F` with
+  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. Farkas' lemma for linear functionals
+  (`exists_nonneg_sum_smul_eq_of_forall_le`) and the theorem of Minkowski and Weyl are proved over ordered fields in `MinkowskiWeyl.lean`; linear
+  programming, multipliers for affine constraints and separation from polyhedra are derived from them. A face of `C` is a set `F` with
   `Convex ℝ F ∧ IsExtreme ℝ C F` (`IsExtreme` does not include convexity), without a structure; `extremeDirections C` are the directions of
   the half-lines that are faces, and "`C` contains no line" is written `∀ x d, (∀ t : ℝ, x + t • d ∈ C) → d = 0`. The image of `P` under
   a linear map is written `fun y ↦ ⨅ (x) (_ : A x = y), P x`; since images may be `⊥`, results on them come for the epigraph without

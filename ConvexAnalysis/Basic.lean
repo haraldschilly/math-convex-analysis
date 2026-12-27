@@ -184,6 +184,18 @@ theorem IsProper.isMinOn_coe_add_iff {f : α → ℝ} {g : α → EReal} (hg : I
     rw [hs, hr, ← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
     exact hmin w r hr
 
+/-- If `p ≤ s + q` for all real `s ≥ a`, then `p ≤ a + q` in `EReal`. -/
+theorem coe_le_add_coe_of_forall {a : EReal} {p q : ℝ}
+    (h : ∀ s : ℝ, a ≤ s → p ≤ s + q) : (p : EReal) ≤ a + (q : EReal) := by
+  induction a with
+  | bot =>
+    have := h (p - q - 1) bot_le
+    linarith
+  | top => simp
+  | coe r =>
+    rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+    exact h r le_rfl
+
 end Order
 
 section Scaling

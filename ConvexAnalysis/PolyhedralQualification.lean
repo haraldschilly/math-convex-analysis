@@ -12,9 +12,9 @@ public import ConvexAnalysis.PolyhedralSeparation
 /-!
 # Exact duality with polyhedral terms
 
-Lagrange multipliers for affine constraints, and Fenchel–Rockafellar duality with dual attainment
-for `f + g ∘ A`, without interior points and without lower semicontinuity, under four
-qualifications:
+Lagrange multipliers for affine equations and for polyhedral functions, and Fenchel–Rockafellar
+duality with dual attainment for `f + g ∘ A`, without interior points and without lower
+semicontinuity, under four qualifications:
 
 * (a) `g` is polyhedral, and `dom g` contains a relative interior point of `A (dom f)`;
 * (b) `f` and `g` are polyhedral, and `dom g` meets `A (dom f)`;
@@ -31,15 +31,12 @@ in `ConvexAnalysis.PolyhedralOptimality`.
 
 ## Main statements
 
-* `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior`: **Lagrange
-  multipliers for affine constraints**: if a convex `F : E → [-∞, ∞]` on a real vector space is
-  bounded below by `p` under finitely many constraints `ℓ k x ≤ β k`, and some relative interior
-  point of `dom F` is feasible, then `p ≤ F x + ∑ λ k (ℓ k x - β k)` for some `λ ≥ 0` and all `x`.
-  Variants: constraints on `M x` for a linear map `M`
-  (`ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior_image`), linear
-  equations (`ConvexAnalysis.exists_linearMap_of_le_of_mem_algebraicRelativeInterior_image`), and
-  polyhedral `F` with any feasible point of `dom F`
-  (`ConvexAnalysis.IsPolyhedralFun.exists_lagrangeMultipliers_of_le`).
+* `ConvexAnalysis.exists_linearMap_of_le_of_mem_algebraicRelativeInterior_image`: **a Lagrange
+  multiplier for linear equations** `B x = z₀`: the form of the multiplier theorem
+  `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior_image` (in
+  `ConvexAnalysis.PolyhedralDuality`, for constraints `ℓ k (M x) ≤ β k`) with a linear functional as
+  multiplier. `ConvexAnalysis.IsPolyhedralFun.exists_lagrangeMultipliers_of_le`: for polyhedral `F`,
+  any feasible point of `dom F` is enough.
 * **Strong Fenchel–Rockafellar duality** `-f* (A† w) - g* (-w) = inf_x f x + g (A x)` for some `w`:
   `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun` and the three
   other forms ([BC, Fact 15.25][BC] and [R, Corollary 31.2.1][R]), and the zero duality gap
@@ -52,7 +49,8 @@ in `ConvexAnalysis.PolyhedralOptimality`.
 
 ## Implementation notes
 
-All results rest on the multiplier theorem. It separates the polyhedron
+All results rest on the multiplier theorem of `ConvexAnalysis.PolyhedralDuality`. It separates the
+polyhedron
 `{(y, s) | ∀ k, y k ≤ β k, s ≤ p}` from the set of all `(y, s)` with `y k = ℓ k x`, `F x ≤ s`, by
 `ConvexAnalysis.Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt`; this takes place in the space
 of the constraint values, so the space of `x` may have any dimension. The qualification makes the
@@ -125,124 +123,6 @@ section Multipliers
 
 variable {E V : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup V] [Module ℝ V]
   {F : E → EReal} {κ : Type*} [Fintype κ]
-
-/-- If `p ≤ s + q` for all real `s ≥ a`, then `p ≤ a + q` in `EReal`. -/
-private theorem coe_le_add_coe_of_forall {a : EReal} {p q : ℝ}
-    (h : ∀ s : ℝ, a ≤ s → p ≤ s + q) : (p : EReal) ≤ a + (q : EReal) := by
-  induction a with
-  | bot =>
-    have := h (p - q - 1) bot_le
-    linarith
-  | top => simp
-  | coe r =>
-    rw [← EReal.coe_add, EReal.coe_le_coe_iff]
-    exact h r le_rfl
-
-/-- **Lagrange multipliers for affine constraints without an interior point**, more general than
-[R, Corollary 28.2.2][R]: let `F : E → [-∞, ∞]` be convex on a real vector space and let `p` be a
-lower bound of `F` under the constraints `ℓ k (M x) ≤ β k`. If a feasible point `y₀` of `M (dom F)`
-lies in its relative interior, there are multipliers `λ ≥ 0` with
-`p ≤ F x + ∑ λ k (ℓ k (M x) - β k)` for all `x`. The space may have any dimension and `F` need
-neither be proper nor lower semicontinuous. With `M = id` this is
-`ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior`. -/
-theorem exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior_image (hF : ConvexFun F)
-    (M : E →ₗ[ℝ] V) (ℓ : κ → V →ₗ[ℝ] ℝ) (β : κ → ℝ) {y₀ : V}
-    (hy₀ : y₀ ∈ algebraicRelativeInterior (M '' effectiveDomain F)) (h₀ : ∀ k, ℓ k y₀ ≤ β k)
-    {p : ℝ} (hp : ∀ x, (∀ k, ℓ k (M x) ≤ β k) → (p : EReal) ≤ F x) :
-    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧
-      ∀ x, (p : EReal) ≤ F x + ((∑ k, lam k * (ℓ k (M x) - β k) : ℝ) : EReal) := by
-  classical
-  set L : E →ₗ[ℝ] κ → ℝ := LinearMap.pi ℓ ∘ₗ M
-  have hL : ∀ x k, L x k = ℓ k (M x) := fun _ _ ↦ rfl
-  -- the image of the epigraph of `F` in the space of the constraint values
-  set D : Set ((κ → ℝ) × ℝ) := {q | ∃ x, L x = q.1 ∧ F x ≤ q.2}
-  have hD : Convex ℝ D := by
-    have h1 := hF.linear_image (L.prodMap LinearMap.id)
-    convert h1 using 1
-    ext ⟨y, s⟩
-    constructor
-    · rintro ⟨x, rfl, hx⟩
-      exact ⟨(x, s), hx, rfl⟩
-    · rintro ⟨⟨x, t⟩, hx, heq⟩
-      obtain ⟨rfl, rfl⟩ := Prod.mk.inj heq
-      exact ⟨x, rfl, hx⟩
-  obtain ⟨x₀, hx₀, rfl⟩ := algebraicRelativeInterior_subset hy₀
-  have hmem : ∀ x ∈ effectiveDomain F, ∃ s : ℝ, (L x, s) ∈ D := fun x hx ↦
-    (mem_effectiveDomain_iff_exists_le.1 hx).imp fun s hs ↦ ⟨x, rfl, hs⟩
-  obtain ⟨lam, hlam, hle, ⟨q, hqD, hq⟩⟩ := Convex.exists_nonneg_sum_mul_le_of_forall_exists_lt hD
-    ⟨_, (hmem x₀ hx₀).choose_spec⟩
-    (fun o : Option κ ↦ o.elim (LinearMap.snd ℝ (κ → ℝ) ℝ)
-      fun k ↦ LinearMap.proj k ∘ₗ LinearMap.fst ℝ (κ → ℝ) ℝ) (fun o ↦ o.elim p β) (by
-      -- a relative interior point of `D` can be lowered
-      rintro ⟨y, s⟩ hq
-      by_contra! hall
-      have hs : s ≤ p := by simpa using hall none
-      have hy : ∀ k, y k ≤ β k := fun k ↦ by simpa using hall (some k)
-      obtain ⟨x, hx, hxs⟩ := intrinsicInterior_subset hq
-      simp only at hx hxs
-      subst hx
-      obtain ⟨t, ht, x', hx', hx's⟩ := ((Convex.mem_intrinsicInterior_iff hD).1 hq).2 (L x, p + 1)
-        ⟨x, rfl, hxs.trans (by exact_mod_cast hs.trans (by linarith))⟩
-      simp only [Prod.mk_sub_mk, sub_self, Prod.smul_mk, smul_zero, Prod.mk_add_mk, add_zero,
-        smul_eq_mul] at hx' hx's
-      have h1 := (hp x' fun k ↦ by rw [← hL, hx']; exact hy k).trans hx's
-      rw [EReal.coe_le_coe_iff] at h1
-      nlinarith)
-  simp only [Fintype.sum_option, Option.elim, LinearMap.snd_apply, LinearMap.comp_apply,
-    LinearMap.proj_apply, LinearMap.fst_apply] at hle hq
-  set σ := lam none
-  -- the hyperplane is not vertical
-  have hσ : 0 < σ := by
-    refine (hlam none).lt_of_ne fun h0 ↦ ?_
-    replace h0 : σ = 0 := h0.symm
-    simp only [h0, zero_mul, zero_add] at hle hq
-    obtain ⟨x₁, hx₁, hx₁s⟩ := hqD
-    have hx₁d : x₁ ∈ effectiveDomain F := mem_effectiveDomain_iff_exists_le.2 ⟨_, hx₁s⟩
-    set w : V →ₗ[ℝ] ℝ := -∑ k, lam (some k) • ℓ k
-    have hw : ∀ x, w (M x) = -∑ k, lam (some k) * L x k := fun x ↦ by simp [w, hL]
-    have hbx₀ : ∑ k, lam (some k) * L x₀ k ≤ ∑ k, lam (some k) * β k :=
-      Finset.sum_le_sum fun k _ ↦ mul_le_mul_of_nonneg_left (h₀ k) (hlam _)
-    have h1 := Convex.apply_eq_of_mem_algebraicRelativeInterior
-      (hF.convex_effectiveDomain.linear_image M) hy₀ w (by
-        rintro _ ⟨x, hx, rfl⟩
-        obtain ⟨s, hs⟩ := hmem x hx
-        have := hle _ hs
-        rw [hw, hw]
-        linarith) (mem_image_of_mem M hx₁d)
-    rw [hw, hw, hx₁] at h1
-    linarith
-  refine ⟨fun k ↦ lam (some k) / σ, fun k ↦ div_nonneg (hlam _) hσ.le, fun x ↦ ?_⟩
-  have key : ∀ s : ℝ, F x ≤ s → p ≤ s + ∑ k, lam (some k) / σ * (ℓ k (M x) - β k) := fun s hs ↦ by
-    have h1 := hle (L x, s) ⟨x, rfl, hs⟩
-    have h2 : σ * ∑ k, lam (some k) / σ * (ℓ k (M x) - β k) =
-        ∑ k, lam (some k) * L x k - ∑ k, lam (some k) * β k := by
-      rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun k _ ↦ ?_
-      rw [hL]
-      field_simp
-    refine le_of_mul_le_mul_left ?_ hσ
-    rw [mul_add, h2]
-    linarith
-  exact coe_le_add_coe_of_forall key
-
-/-- **Lagrange multipliers for affine constraints without an interior point**, more general than
-[R, Corollary 28.2.2][R] (there `E = ℝⁿ` and `F` is proper with a finite optimal value): let
-`F : E → [-∞, ∞]` be convex on a real vector space, and let some point `x₀` of the relative interior
-of `dom F` satisfy `ℓ k x₀ ≤ β k` for all `k`, possibly with equality. Then every lower bound `p` of
-`F` on the polyhedron `{x | ∀ k, ℓ k x ≤ β k}` has multipliers `λ ≥ 0` with
-`p ≤ F x + ∑ λ k (ℓ k x - β k)` for all `x`. The case `dom F = E` is
-`ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_linear`. The relative interior is the one of
-[BC, Definition 6.9][BC], which contains `intrinsicInterior ℝ (dom F)`
-(`ConvexAnalysis.Convex.intrinsicInterior_subset_algebraicRelativeInterior`) and equals it in finite
-dimension. -/
-theorem exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior (hF : ConvexFun F)
-    (ℓ : κ → E →ₗ[ℝ] ℝ) (β : κ → ℝ) {x₀ : E}
-    (hx₀ : x₀ ∈ algebraicRelativeInterior (effectiveDomain F)) (h₀ : ∀ k, ℓ k x₀ ≤ β k)
-    {p : ℝ} (hp : ∀ x, (∀ k, ℓ k x ≤ β k) → (p : EReal) ≤ F x) :
-    ∃ lam : κ → ℝ, (∀ k, 0 ≤ lam k) ∧
-      ∀ x, (p : EReal) ≤ F x + ((∑ k, lam k * (ℓ k x - β k) : ℝ) : EReal) :=
-  exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior_image hF LinearMap.id ℓ β
-    (by simpa using hx₀) h₀ hp
 
 /-- **A multiplier for linear equations**: if `p ≤ F x` whenever `M x = b`, for a convex
 `F : E → [-∞, ∞]` and a linear map `M` into a finite-dimensional space, and `b` lies in the relative

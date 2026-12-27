@@ -6,8 +6,8 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.MinkowskiWeyl
-public import ConvexAnalysis.PolyhedralDuality
 public import ConvexAnalysis.Recession
+public import Mathlib.Analysis.Convex.Cone.Dual
 public import Mathlib.Topology.Algebra.ContinuousAffineMap
 
 /-!
@@ -33,6 +33,8 @@ hence closed.
   `ConvexAnalysis.isPolyhedralSet_setOf_mulVec_eq_and_nonneg`), affine subspaces
   (`ConvexAnalysis.isPolyhedralSet_affineSubspace`), intersections, products, preimages, translates,
   multiples.
+* `ConvexAnalysis.convex_setOf_forall_le`, `ConvexAnalysis.isClosed_setOf_forall_le`: solution sets
+  of any number of linear inequalities are convex, and closed for continuous functionals.
 * **`ConvexAnalysis.isPolyhedralSet_iff_exists_finset`**: the theorem of Minkowski and Weyl.
 * `ConvexAnalysis.isPolyhedralSet_and_isBounded_iff_exists_finset`: bounded polyhedral sets are the
   convex hulls of finite sets.
@@ -120,6 +122,21 @@ open Set Filter Topology Bornology Module
 open scoped Pointwise InnerProductSpace Matrix
 
 namespace ConvexAnalysis
+
+/-! ### Solution sets of any number of inequalities -/
+
+/-- A polyhedron `{x | ∀ k, ℓ k x ≤ β k}` is convex; the index type need not be finite. -/
+theorem convex_setOf_forall_le {κ E : Type*} [AddCommGroup E] [Module ℝ E] (ℓ : κ → E →ₗ[ℝ] ℝ)
+    (β : κ → ℝ) : Convex ℝ {x : E | ∀ k, ℓ k x ≤ β k} := by
+  simp only [ofPred_forall]
+  exact convex_iInter fun k ↦ convex_halfSpace_le (ℓ k).isLinear _
+
+/-- A polyhedron `{x | ∀ k, a k x ≤ b k}` is closed if the functionals `a k` are continuous; the
+index type need not be finite. -/
+theorem isClosed_setOf_forall_le {κ F : Type*} [AddCommGroup F] [Module ℝ F] [TopologicalSpace F]
+    (a : κ → F →L[ℝ] ℝ) (b : κ → ℝ) : IsClosed {x : F | ∀ k, a k x ≤ b k} := by
+  simp only [ofPred_forall]
+  exact isClosed_iInter fun k ↦ isClosed_le (a k).continuous continuous_const
 
 /-! ### Definition and constructors -/
 

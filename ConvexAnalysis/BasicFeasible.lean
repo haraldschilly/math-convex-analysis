@@ -6,7 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.5
 module
 
 public import ConvexAnalysis.LinearProgramming
-public import ConvexAnalysis.ConcaveMinimization
+public import ConvexAnalysis.MinkowskiTheorem
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.LinearAlgebra.Matrix.Rank
 
@@ -60,9 +60,8 @@ passage to bases uses `A.rank = Fintype.card m`. Nor is `m < n` assumed.
 
 Theorem 13.2 (i) follows from Carathéodory's theorem for cones
 (`ConvexAnalysis.exists_linearIndepOn_of_mem_finiteCone`) instead of [NW]'s minimal-support
-argument, which is the same induction. For (ii), the solutions form the feasible set of a program
-with the extra row `c ⬝ᵥ x = min`, and an extreme subset of the feasible set, so a vertex of the
-solution set from (i) is a vertex of the feasible set.
+argument, which is the same induction. (ii) is the theorem on concave functions on a closed convex
+set without lines (`ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn`).
 
 The basic point is defined with `Classical.epsilon`; `ConvexAnalysis.IsLPBasis.eq_basicPoint`
 identifies it, which is how concrete basic points are computed.
@@ -249,36 +248,19 @@ theorem exists_mem_extremePoints_isMinOn_lp
     (hsol : ∃ x ∈ {x | 0 ≤ x ∧ A *ᵥ x = b}, IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} x) :
     ∃ x ∈ {x | 0 ≤ x ∧ A *ᵥ x = b}.extremePoints ℝ,
       IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} x := by
-  classical
-  obtain ⟨x₀, hx₀, hmin⟩ := hsol
-  -- the solutions are the feasible points of the program with the extra row `c ⬝ᵥ x = c ⬝ᵥ x₀`
-  set A' : Matrix (m ⊕ Unit) n ℝ := fromRows A (of fun _ ↦ c)
-  set b' : m ⊕ Unit → ℝ := Sum.elim b fun _ ↦ c ⬝ᵥ x₀
-  have hA' : ∀ x, A' *ᵥ x = b' ↔ A *ᵥ x = b ∧ c ⬝ᵥ x = c ⬝ᵥ x₀ := by
-    intro x
-    simp only [A', b', fromRows_mulVec]
-    constructor
-    · intro h
-      exact ⟨by simpa using congrArg (fun f ↦ f ∘ Sum.inl) h,
-        by simpa [mulVec, dotProduct] using congrFun h (Sum.inr ())⟩
-    · rintro ⟨h1, h2⟩
-      ext (i | i)
-      · simp [h1]
-      · simpa [mulVec, dotProduct] using h2
-  have hset : {x | 0 ≤ x ∧ A' *ᵥ x = b'} =
-      {x | x ∈ {x | 0 ≤ x ∧ A *ᵥ x = b} ∧ IsMinOn (c ⬝ᵥ ·) {x | 0 ≤ x ∧ A *ᵥ x = b} x} := by
-    ext x
-    simp only [mem_ofPred_eq, hA']
-    constructor
-    · rintro ⟨hx, hAx, hcx⟩
-      exact ⟨⟨hx, hAx⟩, fun w hw ↦ by
-        change c ⬝ᵥ x ≤ c ⬝ᵥ w; rw [hcx]; exact hmin hw⟩
-    · rintro ⟨⟨hx, hAx⟩, hxmin⟩
-      exact ⟨hx, hAx, le_antisymm (hxmin hx₀) (hmin ⟨hx, hAx⟩)⟩
-  obtain ⟨x, hx⟩ := exists_mem_extremePoints_lp A' b' ⟨x₀, hx₀.1, (hA' x₀).2 ⟨hx₀.2, rfl⟩⟩
-  rw [hset] at hx
-  exact ⟨x, (isExtreme_setOf_isMinOn_lp A b c).extremePoints_subset_extremePoints hx,
-    (extremePoints_subset hx).2⟩
+  obtain ⟨x, hx, hmin⟩ := hsol
+  refine ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn
+    ((dotProductBilin ℝ ℝ c).concaveOn ((convex_Ici 0).inter
+      ((convex_singleton b).linear_preimage A.mulVecLin)))
+    (isClosed_Ici.inter (isClosed_singleton.preimage (by fun_prop : Continuous (A *ᵥ ·))))
+    (fun y d hd ↦ ?_) hx hmin
+  -- a line in the orthant is constant
+  ext j
+  by_contra hj
+  have h := (hd (-(y j + 1) / d j)).1 j
+  simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, Pi.zero_apply] at h hj
+  rw [div_mul_cancel₀ _ hj] at h
+  linarith
 
 /-! ### Bases and basic feasible points -/
 

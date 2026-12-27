@@ -42,11 +42,12 @@ exponent `1 / 2` of these functions is in `KLPolyhedral.lean`.
   `ConvexAnalysis.isPolyhedralFun_iff_isPolyhedralSet_epigraph` (epigraphs),
   `ConvexAnalysis.IsPolyhedralFun.isPolyhedralSet_setOf_le` (sublevel sets) and
   `ConvexAnalysis.IsPolyhedralFun.isPolyhedralSet_effectiveDomain` (domains).
-* `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_comp_add`: **existence of minimizers** of
-  `h (A x) + P x` for strongly convex `h`, if the function is bounded below.
 * `ConvexAnalysis.StrongConvexOn.mul_norm_sub_sq_le_of_midpoint`: strong convexity of `h` at a
-  midpoint for the values of `h (A x) + P x`, behind the existence theorem and the growth in
-  `KLPolyhedral.lean`.
+  midpoint for the values of `h (A x) + P x`, behind the growth in `ConvexAnalysis.KLPolyhedral`.
+
+Minimizers exist if the function is bounded below: `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn`
+(in `ConvexAnalysis.PolyhedralImage`), and `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_comp_add`
+(in `ConvexAnalysis.KLPolyhedral`) for `h (A x) + P x` with strongly convex `h`.
 
 ## Implementation notes
 
@@ -62,7 +63,7 @@ semicontinuity, indicators, compositions with linear maps, maxima of affine func
 dimension the representation as such a maximum, which is the definition here, and Lipschitz
 continuity on the domain. The constant `⊤` is polyhedral here and not there; this keeps sums and
 compositions free of conditions on the domains. It also has the existence of minimizers of linear
-functions on polyhedra; the sums, multiples and the existence theorem above were not found there.
+functions on polyhedra; the sums and multiples were not found there.
 Nothing is adapted from it. Mathlib has no polyhedral functions.
 
 ## References
@@ -71,8 +72,7 @@ Nothing is adapted from it. Mathlib has no polyhedral functions.
 
 ## Tags
 
-polyhedral function, polyhedron, piecewise linear, indicator function, hinge loss, existence of
-minimizers
+polyhedral function, polyhedron, piecewise linear, indicator function, hinge loss
 -/
 
 @[expose] public section
@@ -460,7 +460,7 @@ theorem isPolyhedralFun_convexIndicator_nonneg {ι : Type*} [Fintype ι] :
 
 end Polyhedral
 
-/-! ### Subgradients and minimizers -/
+/-! ### Subgradients and strong convexity -/
 
 section Minimizers
 
@@ -502,95 +502,6 @@ theorem StrongConvexOn.mul_norm_sub_sq_le_of_midpoint {H K : Type*} [AddCommGrou
   rw [map_add, map_smul, map_smul] at h2
   simp only [smul_eq_mul] at h1
   linarith
-
-/-- **Existence of minimizers for `h (A x) + P x`** with a strongly convex real `h` and a polyhedral
-`P`: if the function is bounded below and somewhere finite, it has a minimizer, although it need not
-be coercive. The values `A x` have to lie in a finite-dimensional space, `H` may be any normed
-space. For a minimizing sequence `x k`, strong convexity makes `A (x k)` a Cauchy sequence, and the
-pairs `(w, p)` with `A y = w`, `P y ≤ p` for some `y` form a closed set
-(`ConvexAnalysis.isClosed_setOf_exists_forall_le`). -/
-theorem IsPolyhedralFun.exists_isMinOn_comp_add {H : Type*} [NormedAddCommGroup H]
-    [NormedSpace ℝ H] {P : H → EReal} {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
-    [FiniteDimensional ℝ K] (hP : IsPolyhedralFun P) (A : H →L[ℝ] K) {h : K → ℝ} {μ : ℝ}
-    (hμ : 0 < μ) (hh : StrongConvexOn univ μ h) (hne : ∃ x, P x < ⊤) {m : ℝ}
-    (hm : ∀ x, (m : EReal) ≤ (h (A x) : EReal) + P x) :
-    ∃ w, P w < ⊤ ∧ IsMinOn (fun x ↦ (h (A x) : EReal) + P x) univ w := by
-  have hPb := hP.bot_lt
-  have hPc := hP.convexFun
-  obtain ⟨n₁, n₂, a, b, c, d, hab⟩ := hP
-  have hhc : Continuous h := continuousOn_univ.1
-    ((hh.convexOn (by intro r; positivity)).continuousOn isOpen_univ)
-  -- the values `(h (A x) + p)` with `P x ≤ p`, and their infimum `s`
-  set V : Set ℝ := {t | ∃ x p, P x ≤ ((p : ℝ) : EReal) ∧ t = h (A x) + p} with hV
-  have hVb : BddBelow V := ⟨m, by
-    rintro t ⟨x, p, hp, rfl⟩
-    have := (hm x).trans (add_le_add_right hp _)
-    exact_mod_cast this⟩
-  have hVne : V.Nonempty := by
-    obtain ⟨x, hx⟩ := hne
-    exact ⟨_, x, (P x).toReal, (EReal.coe_toReal hx.ne (hPb x).ne').ge, rfl⟩
-  set s := sInf V with hs
-  obtain ⟨t, -, hts, htV⟩ := exists_seq_tendsto_sInf hVne hVb
-  choose x p hp ht using htV
-  have ht' : Tendsto (fun k ↦ h (A (x k)) + p k) atTop (𝓝 s) := hts.congr ht
-  -- strong convexity at midpoints
-  have hmid : ∀ j k, μ / 4 * ‖A (x j) - A (x k)‖ ^ 2 ≤
-      (h (A (x j)) + p j - s) + (h (A (x k)) + p k - s) := fun j k ↦
-    StrongConvexOn.mul_norm_sub_sq_le_of_midpoint hh hPc (A : H →ₗ[ℝ] K) (mem_univ _) (mem_univ _)
-      (hp j) (hp k) fun r hr ↦ csInf_le hVb ⟨_, r, hr, rfl⟩
-  have hcau : CauchySeq fun k ↦ A (x k) := by
-    refine Metric.cauchySeq_iff'.2 fun ε hε ↦ ?_
-    have h4 : 0 < μ / 4 * ε ^ 2 / 2 := by positivity
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (ht'.eventually (gt_mem_nhds (lt_add_of_pos_right s h4)))
-    refine ⟨N, fun k hk ↦ ?_⟩
-    rw [dist_eq_norm]
-    refine lt_of_pow_lt_pow_left₀ 2 hε.le (lt_of_mul_lt_mul_left ?_ (by positivity : 0 ≤ μ / 4))
-    linarith [hmid k N, hN k hk, hN N le_rfl]
-  obtain ⟨w, hw⟩ := cauchySeq_tendsto_of_complete hcau
-  have hpw : Tendsto p atTop (𝓝 (s - h w)) := by
-    simpa using ht'.sub ((hhc.tendsto w).comp hw)
-  -- the limit is attained
-  set e := stdOrthonormalBasis ℝ K
-  have hcl := isClosed_setOf_exists_forall_le
-    (Sum.elim (Sum.elim (fun i ↦ (a i : H →ₗ[ℝ] ℝ)) fun j ↦ (c j : H →ₗ[ℝ] ℝ))
-      (Sum.elim (fun j ↦ (innerₗ K (e j)) ∘ₗ (A : H →ₗ[ℝ] K))
-        fun j ↦ -((innerₗ K (e j)) ∘ₗ (A : H →ₗ[ℝ] K))))
-  set B : K × ℝ → (Fin (n₁ + 1) ⊕ Fin n₂) ⊕ (Fin (Module.finrank ℝ K) ⊕
-      Fin (Module.finrank ℝ K)) → ℝ := fun q ↦ Sum.elim (Sum.elim (fun i ↦ b i + q.2) d)
-    (Sum.elim (fun j ↦ ⟪e j, q.1⟫_ℝ) fun j ↦ -⟪e j, q.1⟫_ℝ) with hB
-  have hBc : Continuous B := by
-    refine continuous_pi ?_
-    rintro ((i | j) | (j | j)) <;> simp only [hB, Sum.elim_inl, Sum.elim_inr] <;> fun_prop
-  obtain ⟨y, hy⟩ := hcl.mem_of_tendsto ((hBc.tendsto (w, s - h w)).comp (hw.prodMk_nhds hpw))
-    (Eventually.of_forall fun k ↦ by
-      have h1 := (hab (x k) (p k)).1 (hp k)
-      refine ⟨x k, ?_⟩
-      rintro ((i | j) | (j | j))
-      · have := h1.1 i
-        change a i (x k) ≤ b i + p k
-        linarith
-      · exact h1.2 j
-      · exact le_rfl
-      · exact le_rfl)
-  have hAy : A y = w := e.repr.injective (by
-    ext j
-    rw [e.repr_apply_apply, e.repr_apply_apply]
-    have h1 : ⟪e j, A y⟫_ℝ ≤ ⟪e j, w⟫_ℝ := hy (.inr (.inl j))
-    have h2 : -⟪e j, A y⟫_ℝ ≤ -⟪e j, w⟫_ℝ := hy (.inr (.inr j))
-    linarith)
-  have hPy : P y ≤ ((s - h w : ℝ) : EReal) := (hab y _).2 ⟨fun i ↦ by
-    have : a i y ≤ b i + (s - h w) := hy (.inl (.inl i))
-    linarith, fun j ↦ hy (.inl (.inr j))⟩
-  refine ⟨y, hPy.trans_lt (EReal.coe_lt_top _), isMinOn_iff.2 fun v _ ↦ ?_⟩
-  by_cases hv : P v = ⊤
-  · simp only [hv, EReal.coe_add_top, le_top]
-  · have hv' := EReal.coe_toReal hv (hPb v).ne'
-    have h1 : s ≤ h (A v) + (P v).toReal := csInf_le hVb ⟨v, _, hv'.ge, rfl⟩
-    calc (h (A y) : EReal) + P y ≤ (h w : EReal) + ((s - h w : ℝ) : EReal) := by
-          rw [hAy]; exact add_le_add_right hPy _
-      _ = (s : EReal) := by rw [← EReal.coe_add]; congr 1; ring
-      _ ≤ ((h (A v) + (P v).toReal : ℝ) : EReal) := EReal.coe_le_coe_iff.2 h1
-      _ = _ := by rw [EReal.coe_add, hv']
 
 end Minimizers
 

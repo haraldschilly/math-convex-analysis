@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Convex.Combination
 public import Mathlib.Geometry.Convex.Cone.DualFinite
 public import Mathlib.LinearAlgebra.Dual.Lemmas
+public import Mathlib.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # The theorem of Minkowski and Weyl
@@ -29,6 +30,11 @@ vector spaces.
   `ConvexAnalysis.PointedCone.fg_dual`, `ConvexAnalysis.PointedCone.dual_dual_flip_of_fg`: finitely
   generated cones are closed under intersections, preimages and duals, and equal their double duals;
   for intersections and double duals the space may have any dimension.
+* **`ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_nonneg`**,
+  **`ConvexAnalysis.exists_nonneg_sum_smul_eq_of_forall_le`**: Farkas' lemma for finitely many
+  linear functionals, homogeneous and nonhomogeneous, in every dimension.
+* `ConvexAnalysis.isClosed_of_fg`: a finitely generated cone in a Hausdorff real topological vector
+  space is closed.
 * **`ConvexAnalysis.exists_finset_setOf_forall_le_eq`** (inequalities to generators) and
   **`ConvexAnalysis.exists_convexHull_add_hull_eq_setOf_forall_le`** (generators to inequalities).
 * `ConvexAnalysis.mem_convexHull_add_hull_iff`, `ConvexAnalysis.mem_hull_iff_prod_zero_mem_hull`:
@@ -42,13 +48,15 @@ vector spaces.
 finitely generated cone in a finitely generated cone: this is the step of the double description
 method. Adding a ray to a cone given by inequalities gives a cone given by inequalities: this is
 Fourier–Motzkin elimination of the multiplier of the ray. Neither step needs closedness, separation
-or Farkas' lemma, so the proof holds over every linearly ordered field, and
-`ConvexAnalysis.PointedCone.dual_dual_flip_of_fg` is a consequence. Finite dimension is used for the
+or Farkas' lemma, so the proof holds over every linearly ordered field. The double dual
+(`ConvexAnalysis.PointedCone.dual_dual_flip_of_fg`), from it Farkas' lemma, and the closedness of
+finitely generated cones are consequences; the duality of `ConvexAnalysis.LinearProgramming` and
+`ConvexAnalysis.PolyhedralDuality` rests on them. Finite dimension is used for the
 start of the inductions: the whole space is finitely generated, and the zero cone is given by
 finitely many inequalities. Intersections and double duals reduce to the span of the cones. Convex
 sets reduce to cones by homogenization. Rockafellar's proof of [R, Theorem 19.1][R] goes through the
-faces of the set and Carathéodory's theorem; the characterization by finitely many faces is not
-formalized here.
+faces of the set and Carathéodory's theorem; the characterization by finitely many faces is
+`ConvexAnalysis.isPolyhedralSet_iff_finite_setOf_isExtreme` in `ConvexAnalysis.MinkowskiTheorem`.
 
 *Generators.* The library has one notion of a set given by generators, the expression
 `convexHull 𝕜 V + (PointedCone.hull 𝕜 U : Set E)`. Mathlib's `Submodule.FG` and `PointedCone.DualFG`
@@ -69,12 +77,12 @@ there; the proofs were written independently, and no code was taken.
 
 ## References
 
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 19.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 19, 22.
 
 ## Tags
 
 Minkowski–Weyl theorem, polyhedral cone, finitely generated cone, polyhedron, double description,
-Fourier–Motzkin elimination, homogenization
+Fourier–Motzkin elimination, homogenization, Farkas' lemma, theorem of the alternative
 -/
 
 public section
@@ -410,6 +418,109 @@ theorem PointedCone.dual_dual_flip_of_fg (hp : Function.Surjective p) (hC : C.FG
   exact h2
 
 end Cone
+
+/-! ### Farkas' lemma for linear functionals -/
+
+section Farkas
+
+variable {κ : Type*} [Fintype κ]
+
+/-- **Farkas' lemma** for linear functionals, more general than [R, Corollary 22.3.1][R]: on a
+vector space of any dimension over a linearly ordered field, if `ℓ₀ y ≥ 0` whenever `ℓ k y ≥ 0` for
+all `k`, then `ℓ₀` is a nonnegative combination of the finitely many `ℓ k`. -/
+theorem exists_nonneg_sum_smul_eq_of_forall_nonneg (ℓ : κ → E →ₗ[𝕜] 𝕜) {ℓ₀ : E →ₗ[𝕜] 𝕜}
+    (h : ∀ y, (∀ k, 0 ≤ ℓ k y) → 0 ≤ ℓ₀ y) :
+    ∃ lam : κ → 𝕜, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • ℓ k = ℓ₀ := by
+  classical
+  have key : ℓ₀ ∈ PointedCone.hull 𝕜 (range ℓ) := by
+    refine (PointedCone.dual_dual_flip_of_fg
+      (p := (LinearMap.id : Dual 𝕜 (Dual 𝕜 E) →ₗ[𝕜] Dual 𝕜 (Dual 𝕜 E))) Function.surjective_id
+      (Submodule.fg_span (finite_range ℓ))).le ?_
+    intro Φ hΦ
+    -- a functional `Φ` on the dual space is the evaluation at a point on finitely many elements
+    set L : E →ₗ[𝕜] Option κ → 𝕜 := LinearMap.pi fun o ↦ o.elim ℓ₀ ℓ
+    obtain ⟨y, hy⟩ : (fun o : Option κ ↦ Φ (o.elim ℓ₀ ℓ)) ∈ LinearMap.range L := by
+      by_contra hv
+      obtain ⟨f, hf, hker⟩ := Submodule.exists_le_ker_of_notMem hv
+      have hsum : ∀ v : Option κ → 𝕜, f v = ∑ o, f (Pi.single o 1) * v o := fun v ↦ by
+        conv_lhs => rw [← Finset.univ_sum_single v, map_sum]
+        refine Finset.sum_congr rfl fun o _ ↦ ?_
+        rw [mul_comm, ← smul_eq_mul, ← map_smul, ← Pi.single_smul, smul_eq_mul, mul_one]
+      have h0 : ∑ o : Option κ, f (Pi.single o 1) • o.elim ℓ₀ ℓ = 0 := LinearMap.ext fun x ↦ by
+        have := (hsum _).symm.trans (LinearMap.mem_ker.1 (hker ⟨x, rfl⟩))
+        simpa [L, LinearMap.sum_apply] using this
+      refine hf ((hsum _).trans ?_)
+      simpa only [map_sum, map_smul, smul_eq_mul, map_zero] using congrArg Φ h0
+    have hy' : ∀ o : Option κ, (o.elim ℓ₀ ℓ : E →ₗ[𝕜] 𝕜) y = Φ (o.elim ℓ₀ ℓ) := congrFun hy
+    change 0 ≤ Φ ℓ₀
+    exact (h y fun k ↦ (hΦ (Submodule.subset_span ⟨k, rfl⟩)).trans_eq (hy' (some k)).symm).trans_eq
+      (hy' none)
+  obtain ⟨c, hc⟩ := (Submodule.mem_span_range_iff_exists_fun _).1 key
+  exact ⟨fun k ↦ c k, fun k ↦ (c k).2, hc⟩
+
+/-- **Farkas' lemma, nonhomogeneous form**, more general than [R, Theorem 22.3][R]: on a vector
+space of any dimension over a linearly ordered field, if the polyhedron
+`P = {y | ∀ k, ℓ k y ≤ β k}` is nonempty and `ℓ₀ ≤ δ` on `P`, then `ℓ₀ = ∑ λ k • ℓ k` with `λ ≥ 0`
+and `∑ λ k β k ≤ δ`. -/
+theorem exists_nonneg_sum_smul_eq_of_forall_le (ℓ : κ → E →ₗ[𝕜] 𝕜) (β : κ → 𝕜)
+    (hP : ∃ z, ∀ k, ℓ k z ≤ β k) {ℓ₀ : E →ₗ[𝕜] 𝕜} {δ : 𝕜}
+    (h : ∀ y, (∀ k, ℓ k y ≤ β k) → ℓ₀ y ≤ δ) :
+    ∃ lam : κ → 𝕜, (∀ k, 0 ≤ lam k) ∧ ∑ k, lam k • ℓ k = ℓ₀ ∧ ∑ k, lam k * β k ≤ δ := by
+  -- homogenize: `ℓ k y ≤ β k s` and `0 ≤ s` imply `ℓ₀ y ≤ δ s`
+  set g : (E →ₗ[𝕜] 𝕜) → 𝕜 → E × 𝕜 →ₗ[𝕜] 𝕜 := fun φ γ ↦
+    γ • LinearMap.snd 𝕜 E 𝕜 - φ ∘ₗ LinearMap.fst 𝕜 E 𝕜
+  have hg : ∀ φ γ y s, g φ γ (y, s) = γ * s - φ y := fun _ _ _ _ ↦ rfl
+  obtain ⟨lam, hlam, hsum⟩ := exists_nonneg_sum_smul_eq_of_forall_nonneg
+    (fun o : Option κ ↦ o.elim (g 0 1) fun k ↦ g (ℓ k) (β k)) (ℓ₀ := g ℓ₀ δ) (by
+      rintro ⟨y, s⟩ hy
+      have hs : 0 ≤ s := by simpa [hg] using hy none
+      have hk : ∀ k, ℓ k y ≤ β k * s := fun k ↦ by simpa [hg] using hy (some k)
+      rw [hg, sub_nonneg]
+      rcases hs.lt_or_eq with hs | rfl
+      · have := h (s⁻¹ • y) fun k ↦ by
+          rw [map_smul, smul_eq_mul, inv_mul_le_iff₀ hs, mul_comm]
+          exact hk k
+        rwa [map_smul, smul_eq_mul, inv_mul_le_iff₀ hs, mul_comm] at this
+      · obtain ⟨z, hz⟩ := hP
+        rw [mul_zero]
+        by_contra! hpos
+        have := h (z + ((δ - ℓ₀ z + 1) / ℓ₀ y) • y) fun k ↦ by
+          have h1 := mul_nonpos_of_nonneg_of_nonpos (div_nonneg
+            (by linarith [h z hz] : 0 ≤ δ - ℓ₀ z + 1) hpos.le) ((hk k).trans_eq (mul_zero _))
+          rw [map_add, map_smul, smul_eq_mul]
+          linarith [hz k]
+        rw [map_add, map_smul, smul_eq_mul, div_mul_cancel₀ _ hpos.ne'] at this
+        linarith)
+  rw [Fintype.sum_option] at hsum
+  refine ⟨fun k ↦ lam (some k), fun k ↦ hlam _, LinearMap.ext fun y ↦ ?_, ?_⟩
+  · simpa [hg] using LinearMap.congr_fun hsum (y, 0)
+  · have h1 := LinearMap.congr_fun hsum (0, 1)
+    simp [hg] at h1
+    linarith [hlam none]
+
+end Farkas
+
+/-! ### Closedness -/
+
+/-- A cone with `PointedCone.FG` is closed in a Hausdorff real topological vector space of any
+dimension; on `ℝⁿ` this is part of [R, Theorem 19.1][R]. In its span the cone is given by finitely
+many inequalities, with continuous functionals. -/
+theorem isClosed_of_fg {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [ContinuousSMul ℝ E] [T2Space E] {C : PointedCone ℝ E}
+    (hC : C.FG) : IsClosed (C : Set E) := by
+  set W : Submodule ℝ E := .span ℝ C
+  have : FiniteDimensional ℝ W := .of_fg hC.span
+  obtain ⟨s, hs⟩ := PointedCone.dualFG_of_fg (p := .id) Function.surjective_id
+    (PointedCone.fg_comap hC W.subtype)
+  have h1 : IsClosed ((C.comap W.subtype : PointedCone ℝ W) : Set W) := by
+    have h2 : ((C.comap W.subtype : PointedCone ℝ W) : Set W) = ⋂ φ ∈ s, {x | 0 ≤ φ x} := by
+      rw [← hs]; ext; simp
+    rw [h2]
+    exact isClosed_biInter fun φ _ ↦
+      isClosed_le continuous_const φ.continuous_of_finiteDimensional
+  convert (Submodule.isClosed_of_finiteDimensional W).isClosedMap_subtypeVal _ h1 using 1
+  ext x
+  exact ⟨fun hx ↦ ⟨⟨x, Submodule.subset_span hx⟩, hx, rfl⟩, by rintro ⟨y, hy, rfl⟩; exact hy⟩
 
 /-! ### Convex sets -/
 

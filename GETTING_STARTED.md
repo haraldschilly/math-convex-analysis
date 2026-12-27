@@ -152,6 +152,10 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
 | a minimizer exists on an unbounded set | `ConvexOn.exists_isMinOn_of_isPolyhedralSet`, `ConvexOn.exists_isMinOn_of_isClosed` | finite dimension, and a condition on the directions of recession of the set; with a bounded sublevel set use `LowerSemicontinuousOn.exists_isMinOn_of_isBounded`, for `φ (L x)` with a linear `L` see `Examples/ExistenceOfSolutions.lean` |
 | a continuous linear functional on a compact convex set has its minimum at an extreme point | `exists_mem_extremePoints_isMinOn_of_isCompact`, for a box with `extremePoints_Icc_pi` | nonempty set in a Hausdorff locally convex space of any dimension; for the maximum take `-ℓ` |
 | a concave function has its minimum or infimum at extreme points | `ConcaveOn.exists_mem_extremePoints_isMinOn_of_isMinOn`, `ConcaveOn.isGLB_image_extremePoints_iff` | finite dimension; the first: a closed convex set without lines and an attained minimum, the second: a compact convex set; no semicontinuity |
+| a set given by linear constraints is polyhedral | `isPolyhedralSet_setOf_mulVec_le`, `isPolyhedralSet_setOf_mulVec_eq_and_nonneg`, `isPolyhedralSet_pi_Icc`, `IsPolyhedralSet.inter` | none; equal to `conv V + cone U` with finite `V`, `U` by `isPolyhedralSet_iff_exists_finset` (finite dimension) |
+| a linear image or a sum of sets is closed | `IsPolyhedralSet.image`, `IsPolyhedralSet.add`, then `IsPolyhedralSet.isClosed`; `Convex.isClosed_image`, `IsPolyhedralSet.isClosed_add` | polyhedral sets need no condition; closed convex sets need finite dimension and a condition on their directions of recession |
+| a linear functional has a minimum on a polyhedron | `IsPolyhedralSet.exists_isMinOn` | nonempty, bounded below on the set |
+| a convex quadratic program has a solution | `IsPolyhedralFun.exists_isMinOn_quadratic_add` | feasible and bounded below; the constraints and the linear term form the polyhedral function |
 | a point solves a lasso problem | `isMinOn_lasso_iff` | the weight is `≥ 0`; an equivalence |
 | a point minimizes a convex function without constraints | `IsProper.zero_mem_subdifferential_iff`, `ConvexOn.isMinOn_of_hasGradientAt_eq_zero` | the first needs no convexity |
 | … on a convex set `C` | `ConvexOn.isMinOn_iff_neg_mem_normalCone_of_hasGradientAt` | convex on `C`, a gradient at `x`; with a subgradient use `isMinOn_of_mem_subdifferential_neg_mem_normalCone` |
@@ -159,6 +163,8 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
 | … under constraints `c i x ≥ 0`, from a KKT point | `IsKKTPoint.isMinOn_of_convex` | convex `f`, concave inequality constraints, affine equality constraints |
 | a KKT point solves a convex quadratic program | `IsQPKKTPoint.isMinOn` | the matrix is symmetric and positive semidefinite |
 | multipliers exist at a solution of a convex program | `exists_kkt_of_isMinOn_of_hasGradientAt` | a Slater point |
+| … if all constraints are affine | `isMinOn_setOf_inner_le_iff_exists_multipliers`; for real-valued functions with further constraints `exists_kkt_of_isMinOn_of_affine` | a feasible point in the relative interior of the domain, no Slater point for the affine constraints |
+| the sum rule `∂(f + g) x = ∂f x + ∂g x` | `subdifferential_add_of_isPolyhedralFun`, `subdifferential_add_of_intrinsicInterior` | a common point of the domains, in the relative interior of the domain of each function that is not polyhedral |
 | a KKT point is a strict local solution | `IsKKTPoint.eventually_lt_of_hasGradientAt` | the second-order condition on the critical cone |
 | an error bound for gradient descent | `gradientDescent_rate`, `acceleratedGradient_rate` | convex, the gradient is `L`-Lipschitz on the whole space, the step size is at most `1 / L` |
 | … for the proximal gradient method | `ista_rate`, `fista_rate` | in addition the nonsmooth part is convex, lower semicontinuous and proper |

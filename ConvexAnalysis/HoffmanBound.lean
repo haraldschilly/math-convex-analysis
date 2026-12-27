@@ -5,7 +5,8 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.PolyhedralSet
+public import ConvexAnalysis.LinearProgramming
+public import ConvexAnalysis.PolyhedralDuality
 
 /-!
 # Hoffman's error bound for linear systems

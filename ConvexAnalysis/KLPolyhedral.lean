@@ -8,7 +8,7 @@ module
 public import ConvexAnalysis.DampedNewton
 public import ConvexAnalysis.KLCalculus
 public import ConvexAnalysis.Lasso
-public import ConvexAnalysis.PolyhedralFunction
+public import ConvexAnalysis.PolyhedralImage
 public import Mathlib.Analysis.InnerProductSpace.Positive
 
 /-!
@@ -37,9 +37,11 @@ convergence of the proximal gradient method that follows is in `PolyhedralLinear
   `ConvexAnalysis.IsPolyhedralFun.hasKLExponent_quadratic_add`,
   `ConvexAnalysis.hasKLExponent_iInf_quadratic_add`: least squares and convex quadratics plus
   polyhedral functions, and minima of the latter.
-* `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_leastSquares_add`,
-  `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_quadratic_add`: **existence of minimizers** of
-  these functions, if they are bounded below.
+* `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_comp_add`: **existence of minimizers** of
+  `h (A x) + P x` for strongly convex `h`, if the function is bounded below;
+  `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_leastSquares_add`,
+  `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_quadratic_add`: least squares and convex
+  quadratics.
 
 ## Implementation notes
 
@@ -435,6 +437,50 @@ theorem IsPolyhedralFun.hasKLExponent_leastSquares_add (hP : IsPolyhedralFun P) 
   hP.hasKLExponent_comp_add (h := fun y ↦ ((‖y - b‖ ^ 2 / 2 : ℝ) : EReal))
     (isLocallyStrongConvexFun_coe_of_strongConvexOn one_pos
       (strongConvexOn_univ_norm_sub_sq_div_two b)) A
+
+/-- **Existence of minimizers for `h (A x) + P x`** with a strongly convex real `h` and a polyhedral
+`P`: if the function is bounded below and somewhere finite, it has a minimizer, although it need not
+be coercive. The values `A x` have to lie in a finite-dimensional space, `H` may be any normed
+space. The partial minimum `y ↦ inf {P x | A x = y}` is polyhedral and attained
+(`ConvexAnalysis.IsPolyhedralFun.iInf_image`), and `h` plus this function is strongly convex. -/
+theorem IsPolyhedralFun.exists_isMinOn_comp_add {H : Type*} [NormedAddCommGroup H]
+    [NormedSpace ℝ H] {P : H → EReal} {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+    [FiniteDimensional ℝ K] (hP : IsPolyhedralFun P) (A : H →L[ℝ] K) {h : K → ℝ} {μ : ℝ}
+    (hμ : 0 < μ) (hh : StrongConvexOn univ μ h) (hne : ∃ x, P x < ⊤) {m : ℝ}
+    (hm : ∀ x, (m : EReal) ≤ (h (A x) : EReal) + P x) :
+    ∃ w, P w < ⊤ ∧ IsMinOn (fun x ↦ (h (A x) : EReal) + P x) univ w := by
+  -- the partial minimum of `P` on the fibres of `A` is polyhedral
+  set Q : K → EReal := fun y ↦ ⨅ (x) (_ : (A : H →ₗ[ℝ] K) x = y), P x with hQdef
+  have hbot : ∀ y, Q y ≠ ⊥ := fun y ↦ ((EReal.bot_lt_coe (m - h y)).trans_le <| le_iInf₂ <| by
+    rintro x rfl
+    rw [EReal.coe_sub]
+    exact EReal.sub_le_of_le_add' (hm x)).ne'
+  have hQle : ∀ x, Q (A x) ≤ P x := fun x ↦
+    iInf₂_le (f := fun z (_ : (A : H →ₗ[ℝ] K) z = A x) ↦ P z) x rfl
+  obtain ⟨x₀, hx₀⟩ := hne
+  have hQ : IsPolyhedralFun Q :=
+    hP.iInf_image (A : H →ₗ[ℝ] K) (hbot (A x₀)) ((hQle x₀).trans_lt hx₀).ne
+  have hhc : Continuous h := continuousOn_univ.1
+    ((hh.convexOn (by intro r; positivity)).continuousOn isOpen_univ)
+  have hx₀' : (h (A x₀) : EReal) + Q (A x₀) < ⊤ :=
+    EReal.add_lt_top (EReal.coe_ne_top _) ((hQle x₀).trans_lt hx₀).ne
+  obtain ⟨y, hy, -⟩ := ((strongConvexFun_coe_iff.2 hh).add_convexFun hQ.convexFun
+    (fun _ ↦ EReal.bot_lt_coe _) hQ.bot_lt).existsUnique_isMinOn hμ
+    (LowerSemicontinuous.add_ereal (Continuous.lowerSemicontinuous_coe hhc)
+      hQ.lowerSemicontinuous)
+    ⟨fun x ↦ EReal.bot_lt_add_iff.2 ⟨EReal.bot_lt_coe _, hQ.bot_lt x⟩,
+      A x₀, hx₀'⟩
+  have hyt : Q y < ⊤ := lt_top_iff_ne_top.2 fun hy' ↦
+    ((hy (mem_univ (A x₀))).trans_lt hx₀').ne (by simp [hy'])
+  obtain ⟨x, hx, -⟩ : ∃ x, ∃ (_ : (A : H →ₗ[ℝ] K) x = y), P x < ⊤ := by
+    simpa only [hQdef, iInf_lt_iff] using hyt
+  obtain ⟨w, hw, hPw⟩ := exists_eq_iInf_image hP.isPolyhedralSet_epigraph (A : H →ₗ[ℝ] K)
+    ⟨x, hx⟩ (hbot y)
+  refine ⟨w, hPw.trans_lt hyt, fun v _ ↦ ?_⟩
+  have hw' : A w = y := hw
+  change (h (A w) : EReal) + P w ≤ h (A v) + P v
+  rw [hw', hPw]
+  exact (hy (mem_univ (A v))).trans (add_le_add_right (hQle v) _)
 
 /-- **Existence of solutions of least squares problems with a polyhedral term**: `‖A x - b‖² / 2 +
 P x` has a minimizer if it is bounded below and somewhere finite, for example if `P` is the

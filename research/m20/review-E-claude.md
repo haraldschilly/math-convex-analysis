@@ -22,7 +22,7 @@ Reviewed: commit 79b51af against e227697. I found no false or vacuous statement,
 - *Proposal* (compiled): `IsGLB (f '' C.extremePoints ℝ) m ↔ IsGLB (f '' C) m` under the hypotheses of `ConcaveOn.exists_mem_extremePoints_apply_le`. The proof is that of the compact case.
 
 **4. The half-line hypothesis of `exists_pos_smul_mem_of_mem_extremeDirections` is weaker than the book's, so the theorem is slightly stronger. The docstring should say so.**
-- The book asks that no half-line in `C` contains an unbounded set of points of `S`. The theorem asks this only for half-lines in the direction `d`.
+- The book asks that `S ∩ L` is bounded for every half-line `L` in `C`. The theorem asks this only for half-lines in the direction `d`.
 - For this `d` the two conditions agree. The quantifier over all `x : E` adds nothing: if `{t | x + t • d ∈ V}` is unbounded above, then by convexity a half-line in direction `d` lies in `C`.
 - The proof uses the bound only for the one half-line that is a face.
 

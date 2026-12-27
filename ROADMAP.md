@@ -159,8 +159,8 @@ Useful: for `x ∈ C` the normal cone is an inner dual cone, `N_C x = ProperCone
 - [x] strong duality for linear programs (standard form, matrices), with attainment on both sides and no Slater
   condition, and the full duality theorem (all feasibility cases, `sInf = sSup`, the dual of the dual, the inequality
   form): Carathéodory's theorem for cones (`exists_linearIndepOn_of_mem_finiteCone`, [R, Corollary 17.1.2]),
-  finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; Mathlib lacks
-  Minkowski–Weyl), Farkas' lemma for cones (locally convex spaces) and matrices with variants, the bridge to Mathlib's
+  finitely generated cones are closed (`isClosed_finiteCone`, in any Hausdorff real TVS; since M20
+  from the theorem of Minkowski and Weyl), Farkas' lemma for cones (locally convex spaces) and matrices with variants, the bridge to Mathlib's
   `PointedCone.FG` and `ProperCone`, weak duality, existence of a primal solution
 - [x] complementary slackness, and the duality gap `∑ (c j - (yᵀ A) j) x j`
 
@@ -2746,8 +2746,8 @@ Linear and quadratic programming (Nocedal–Wright):
   linear independence of columns in terms of `A v = 0` (`linearIndepOn_col_iff`); the vertices of
   `{x | 0 ≤ x ∧ A x = b}` are the feasible points with linearly independent support columns, for every `A`
   (`mem_extremePoints_lp_iff`), finitely many (`finite_extremePoints_lp`); Theorem 13.2 (i), (ii) for vertices
-  from Carathéodory's theorem for cones and the extreme subset of solutions (`exists_mem_extremePoints_lp`,
-  `exists_mem_extremePoints_isMinOn_lp`, `isExtreme_setOf_isMinOn_lp`, derived from
+  from Carathéodory's theorem for cones (`exists_mem_extremePoints_lp`) and, since M20, from the theorem on concave functions on closed
+  convex sets without lines (`exists_mem_extremePoints_isMinOn_lp`); the solutions are an extreme subset (`isExtreme_setOf_isMinOn_lp`, derived from
   `ConcaveOn.isExtreme_setOf_isMinOn` of `ConcaveMinimization.lean`); bases `IsLPBasis A B` (`Finset`, `m`
   linearly independent columns) and `basicPoint A b B` with its characterization (`IsLPBasis.eq_basicPoint`);
   bases exist iff `A.rank = card m` (`IsLPBasis.rank_eq`, `exists_isLPBasis_superset`); under full row rank
@@ -5335,7 +5335,7 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   `PolyhedralSeparation.lean`: proper separation ([R, Theorem 11.3], as an equivalence), separation of a convex set from a polyhedron with the
   multipliers of the inequalities ([R, Theorem 20.2], also for an empty polyhedron, then without `w ≠ 0`), a supporting functional at a point outside the relative
   interior (for E), Farkas' lemma for infeasible systems, strong separation of disjoint polyhedra in every dimension ([R, Corollary 19.3.3], for B).
-  `PolyhedralQualification.lean`: one multiplier theorem for finitely many affine constraints on a real vector space, for convex functions with values in
+  `PolyhedralQualification.lean`: one multiplier theorem (since the docking run in `PolyhedralDuality.lean`) for finitely many affine constraints on a real vector space, for convex functions with values in
   `[-∞, ∞]` (more general than [R, Corollary 28.2.2]); from it one affine sandwich for each of the conditions (a) `g` polyhedral, `dom g ∩ ri A(dom f) ≠ ∅`,
   (b) both polyhedral, `dom g ∩ A(dom f) ≠ ∅`, (c) `K` finite-dimensional, `ri dom g ∩ ri A(dom f) ≠ ∅`, (d) `f` polyhedral, `K` finite-dimensional,
   `ri dom g ∩ A(dom f) ≠ ∅` (needed for the dual problem in C); then duality with attainment, zero gap, and Fenchel duality (`A = id`, [R, Theorem 31.1 (a)]).
@@ -5474,6 +5474,7 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   lattice; ReasBook has [R, Section 18 up to Theorem 18.8 (18.7 and 18.8 for bounded sets), Theorem 19.1, Section 32] on `Fin n → ℝ`. Their statements were read, nothing was adapted;
   the proof of [R, Theorem 18.5] in TauCeti has the same structure as ours, see `MinkowskiTheorem.lean`.
   Reviews: Claude (`research/m20/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M20E.md`); what was done is in the section on reviews below.
+- [x] the docking pass (eighth run, see Reviews), and a count of what the library has of [R] (see the coverage section).
 
 **What the milestone has:** the exact calculus and duality with polyhedral terms (A), polyhedral sets with the theorem of Minkowski and Weyl (B), polyhedral functions, their conjugates and the
 value function of a linear program, strict complementarity (C), closed images and sums and existence of minimizers from recession conditions (D), faces, extreme points and relative interiors (E). Together with these
@@ -5481,21 +5482,21 @@ value function of a linear program, strict complementarity (C), closed images an
 Theorems 19.6 and 19.7; Corollary 20.2.1 (a common point of a polyhedral set and `ri C₂` in terms of support functions), Theorem 20.4 (a polyhedral set between a compact convex set and the interior of a convex one),
 Theorem 20.5 (polyhedral sets are locally simplicial).
 
-**Open:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem, the lattice of faces, Straszewicz' theorem (Mathlib
+**Open:** `qri` beyond the present results (Borwein–Lewis; in the first scope of M20, open until something needs it), Helly's theorem for families without a common direction of recession ([R, Section 21]; Mathlib has it for finite and for compact families), the lattice of faces, Straszewicz' theorem (Mathlib
 pull requests #45046, #44369), [R, Theorems 6.8, 6.9, 9.4–9.7, 18.2, 18.4, 18.6–18.8, 20.4, 20.5, Corollaries 18.7.1, 20.2.1, 32.3.2], rational and integer polyhedra, the nonconvex theorem of Frank and Wolfe, and that the cone over a set without lines contains no line.
 
 ## Coverage of the reference texts
 
 Estimated after M17 (2026-12-05), by chapter and section weight; rough figures, no new survey. The figures before
 M17 (survey of 2026-12-03) are in parentheses. The lists of gaps are updated after M19 (2026-12-26), the percentages
-only where the entry says so. The row on Beck is a count of single results after M21 and not comparable with the
-other rows or with its earlier figures (55% before M17, 62% after it).
+only where the entry says so. The rows on Beck and on [R] are counts of single results and not comparable with the
+other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 
 | Text | Coverage | Main remaining gaps |
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | about 55% (50%), from before M20 | closedness of suprema, compositions, generated cones and positively homogeneous hulls (9.4–9.7); gauges and polars of functions (Section 15); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); maxima of convex functions except at extreme points (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | 42% of the theorems, corollaries and lemmas, 50% in Sections 1–32 (count of 2026-12-27, after M20, below; the older estimates by section weight were 50% and 55%) | closures of convex functions and their relative interiors (7.2–7.6, 6.8, 6.9); suprema, compositions, positively homogeneous hulls (9.4–9.7); convergence and Lipschitz bounds for families (Section 10); domains and level sets through conjugates (13.3–13.5, Section 14); gauges and polars of functions (Section 15); convex hulls of functions (17.1); Straszewicz' theorem and the partition into faces (18.2, 18.6–18.8); systems of convex inequalities (Section 21); directional derivatives (23.1–23.4, Sections 24, 25); bifunctions, saddle functions and minimax (Sections 29, 30, 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |
@@ -5504,6 +5505,31 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
 | Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the multiplier rule, calmness and value functions (Chapter 6); inverse functions (7.1) |
+
+### Rockafellar, result by result
+
+Count of 2026-12-27, at the end of M20. Counted are the numbered theorems, corollaries and lemmas of all 39 sections, found by
+their headings in the book: 470. The marks *full*, *part* and *open* and the weight one half for a part are those of the count
+of Beck below; examples and definitions have no numbers in this book. The starting point were the citations that the index of
+cited results reads. For results without a citation the statement was compared with what the library and Mathlib have, mostly
+by name and topic; this is coarser than the count of Beck, and no second reader has checked it.
+
+| Part | Sections | full / part / open | covered |
+|---|---|---|---|
+| I | 1–5 | 29 / 15 / 5 | 74% |
+| II | 6–10 | 33 / 16 / 35 | 49% |
+| III | 11–16 | 12 / 27 / 36 | 34% |
+| IV | 17–22 | 35 / 8 / 28 | 55% |
+| V | 23–26 | 22 / 11 / 16 | 56% |
+| VI | 27–32 | 21 / 13 / 29 | 44% |
+| VII | 33–37 | 0 / 3 / 55 | 3% |
+| VIII | 38, 39 | 0 / 0 / 21 | 0% |
+| all | 1–39 | 152 / 93 / 225 | 42% |
+
+Without Sections 33–39 it is 50% of 391 results. With parts counted as nothing or as full the overall figure is 32% or 52%.
+The sections M20 worked on are at 91% (19, polyhedral sets and functions), 78% (6), 67% (27), 62% (18, 20), 61% (9) and 53% (23);
+Section 26 (Legendre functions) is complete. The earlier estimate of 55% was too high as a share of results: it gave little weight
+to the many corollaries in Sections 10, 13–15 and 33–39.
 
 ### Beck, result by result
 
@@ -5519,7 +5545,7 @@ results and found two classified wrongly, both too low. After it, the theorems, 
 were searched for once more by statement: 13 results of the count went up (3.11, 3.13 and 6.56 to full; 3.18, 3.19,
 3.21, 3.22, 3.25, 4.23, 5.30, 8.2, 8.20 and 10.27 to part), and 10.29, counted as full before, is now there with its
 part (c) and with backtracking. Since M20-A (2026-12-27) 3.18, 3.40 and 4.15 are there in full,
-without lower semicontinuity; the table includes them.
+without lower semicontinuity; the table includes them, and the docking run after M20 compared the three with the book again.
 
 | Chapter | theorems, lemmas, corollaries: full / part / open | covered | definitions, examples: full / part / open | covered, all |
 |---|---|---|---|---|
@@ -5547,12 +5573,12 @@ counts as full where the book has a general norm only as a frame; and a definiti
 under another name. The other way round, all examples have the same weight as theorems, although several are numerical
 experiments. Results that the search missed would raise the figure.
 
-The main gaps, by number. Several results are there only in part because the library assumes lower semicontinuity where the
-book does not (3.19 and 4.5, for example).
+The main gaps, by number. The corollary 3.19 and the properness of the conjugate without lower semicontinuity (4.5) follow in a few
+lines from 3.18 as it is since M20-A, but are not stated, so they still count as parts.
 
 - **Chapters 2–4** (tools): one-dimensional closed convex functions (2.22); half the squared norm
-  minus half the squared distance to any set (2.17); the corollary (3.19) of the existence of subgradients at relative
-  interior points (3.18) without lower semicontinuity and unbounded subdifferentials (3.20); directional derivatives of convex functions as statements of their
+  minus half the squared distance to any set (2.17); a subgradient at some point of the domain (3.19) and unbounded
+  subdifferentials (3.20); directional derivatives of convex functions as statements of their
   own (3.21, 3.22, 3.25 and the max formula 3.26 are there only through Clarke's derivative) and the directional derivative
   of a maximum without continuity (3.24; the library has the maximum for Clarke regular functions, by subdifferentials);
   the scalar chain rule (3.47) and explicit subdifferentials of compositions with norms and of the
@@ -6909,3 +6935,37 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   **For the docking run**: `convexHull_extremePoints_convexHull` (`McCormick.lean`) follows from Minkowski's theorem without local convexity; `finite_extremePoints_lp` (`BasicFeasible.lean`) follows
   from `isPolyhedralSet_setOf_mulVec_eq_and_nonneg` and `IsPolyhedralSet.finite_extremePoints`; recount the coverage of [R].
   All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the ten changed modules (387 theorems, no hit).
+- 2026-12-27, eighth run of the `mathlib-sync` skill, on M20 (the files written or changed since `d9d51cf`): Mathlib
+  stays at `affbfc3`. Master was 46 commits ahead, with nothing that we use or track. All sixteen tracked PRs are open. **Mathlib**: of
+  the new theorems whose statements use only Mathlib's notions, 72 from the files on polyhedra, faces, relative interiors, closedness
+  and existence were pasted into a file that imports only Mathlib; 49 of them elaborated there and were tried with `exact?`, and none
+  was found. The printed form of the other 23 could not be read back, so these were not tried.
+  **Older results derived from those of M20**, with the same names:
+  - The theorem of Minkowski and Weyl is now the base. `isClosed_of_fg` (finitely generated cones are closed) moved from
+    `LinearProgramming.lean` to `MinkowskiWeyl.lean` and follows from it; the proof with linearly independent generators is gone.
+    Farkas' lemma for linear functionals, `exists_nonneg_sum_smul_eq_of_forall_le`, moved there from `PolyhedralDuality.lean`; it no longer
+    needs Hilbert spaces and closed cones, and holds over every linearly ordered field.
+  - Linear programs: `exists_isMinOn_lp` from the attained minimum on polyhedral sets, `exists_lp_strong_duality` from Farkas' lemma for
+    functionals, `exists_strongDual_of_notMem_finiteCone` from Mathlib's `ProperCone.hyperplane_separation_point`, and
+    `exists_mem_extremePoints_isMinOn_lp` from the theorem on concave functions on closed convex sets without lines.
+  - The multiplier theorem for extended-valued functions moved from `PolyhedralQualification.lean` to `PolyhedralDuality.lean`;
+    `exists_lagrangeMultipliers_of_le_of_linear`, which had a proof of 65 lines of its own, is a special case.
+  - `IsPolyhedralFun.exists_isMinOn_comp_add` moved to `KLPolyhedral.lean`, next to its uses, and follows from the image of a
+    polyhedral function and the minimizer of a strongly convex function, without a minimizing sequence.
+  - `convexHull_extremePoints_convexHull` (`McCormick.lean`) from Minkowski's theorem.
+
+  A script compared the statements of all public declarations before and after. None disappeared. New are `exists_nonneg_sum_smul_eq_of_forall_nonneg`
+  (homogeneous Farkas' lemma) and `coe_le_add_coe_of_forall` (`Basic.lean`, private before). Three statements are more general:
+  `exists_nonneg_sum_smul_eq_of_forall_le` (ordered fields in place of `ℝ`), and `convexHull_extremePoints_convexHull` and
+  `exists_mem_extremePoints_isMinOn_convexHull_prod`, which no longer assume local convexity. The scan for identical statements finds
+  the two intended pairs of the seventh run, the linter no unused argument. 201732 → 201430 lines.
+  **Left**: `finite_extremePoints_lp` (`BasicFeasible.lean`) keeps its proof, because it allows infinitely many equations, where the feasible set is not given
+  as a polyhedral set; the vertex theorems of `PolyhedronVertices.lean` for spaces without a topology, whose steps are used on their own;
+  `exists_linearIndepOn_of_mem_finiteCone` until Mathlib has the conic theorem of Carathéodory (#44900).
+  **Counts**: [R] was counted result by result for the first time (42%, Sections 1–32 50%; the table is in the coverage section). For Beck, 3.18, 3.40 and 4.15
+  were compared with the book: all three are there in full, and the table is right. **Documentation**: rows on polyhedra in
+  `GETTING_STARTED.md`; `CONTENTS.md` and the module docstrings follow the moves. The list of open items named Helly's theorem without
+  saying that Mathlib has it for finite and compact families; corrected. **Wording**: `tools/text_overlap.py` over the whole
+  repository gives seven hits that were not there at the seventh run. Four are the title of [BC], one is a phrase on relative interiors; the
+  other two (a row of `CONTENTS.md`, a line of a review) were reworded.
+  All local checks pass (the external checker con-leche was left to CI); the vacuity scan covers the eleven changed modules (423 theorems, no hit).
