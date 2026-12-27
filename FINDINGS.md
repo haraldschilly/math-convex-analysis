@@ -909,7 +909,8 @@ counterexample to the first reading and the statement under the contextual one.
   `f x = max (10 |x|) (100 |x| - 90)`, `φ s = s / 100 + 2 (1 - exp (-s))`, `c = 1/2` and `r₀ = 1` the conclusion fails at
   `x = 9/10`. The values of `f` that occur are what matters. Theorem 5 is not affected.
   Lean: [`exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt),
-  [`HasSubgradientAt.le_mul_norm_of_infDist_le`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasSubgradientAt.le_mul_norm_of_infDist_le),
+  [`HasSubgradientAt.le_deriv_mul_norm_of_errorBound`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasSubgradientAt.le_deriv_mul_norm_of_errorBound)
+  (the corollary with the condition on `(0, ∞)`),
   [`ConvexFun.hasKLPropertyAt_of_errorBound`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound).
 
 ## Weaker hypotheses than in the source
@@ -1329,7 +1330,7 @@ counterexample to the first reading and the statement under the contextual one.
   [`IsAbsPermSymmetric.prox_comp_singularValueVector`](ConvexAnalysis/SingularValueFunction.lean#ConvexAnalysis.IsAbsPermSymmetric.prox_comp_singularValueVector),
   [`fenchelConjugate_apply_linearIsometryEquiv`](ConvexAnalysis/NormalDecomposition.lean#ConvexAnalysis.fenchelConjugate_apply_linearIsometryEquiv).
 - **Li–Pong 2018, Theorems 3.1 and 3.3 and Corollary 3.1** (the Kurdyka–Łojasiewicz exponent of a minimum of finitely
-  many functions and of a block separable sum): lower semicontinuity, for the exponent at a point only there, is enough.
+  many functions and of a block separable sum; read in arXiv:1602.02915v6, the published version was not compared): lower semicontinuity, for the exponent at a point only there, is enough.
   The paper assumes also that the minimum, or every term of the sum, is continuous on the domain of its limiting
   subdifferential. The exponent `0` is allowed for sums as well, all rules hold in infinite-dimensional spaces, and they
   come with constants. For minima, PaperLib
@@ -1338,11 +1339,23 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`HasKLExponentAtWith.iInf`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAtWith.iInf),
   [`HasKLExponent.iInf`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponent.iInf),
   [`HasKLExponentAtWith.sum_piLp_of_le_half`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half),
-  [`HasKLExponentAt.sum_piLp`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAt.sum_piLp).
+  [`HasKLExponentAtWith.sum_piLp_of_half_le`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_half_le),
+  [`HasKLExponentAt.sum_piLp`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponentAt.sum_piLp),
+  [`HasKLExponent.sum_piLp`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponent.sum_piLp).
+  In finite dimension the functions of a minimum need not have subgradients where they are finite:
+  [`HasKLExponent.iInf_of_nonneg`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.HasKLExponent.iInf_of_nonneg).
 - **Li–Pong 2018, Corollary 5.1 (i)** (the exponent `1/2` for the minimum of finitely many functions `h (A x) + P_i x` with
-  polyhedral `P_i`): `h` need not be differentiable; it is enough that `h` is convex, lower semicontinuous and strongly
-  convex near every point of its domain, which is then open. The paper assumes also that `h` is twice continuously
+  polyhedral `P_i`; read in arXiv:1602.02915v6, the published version was not compared): `h` need not be differentiable; it is
+  enough that `h` is convex, lower semicontinuous and strongly convex near every point of its domain, which is then open. The paper assumes also that `h` is twice continuously
   differentiable and that the minimum is continuous on the domain of its limiting subdifferential. Here `h` and `A` may depend on `i`, and `x`
-  may range over a Hilbert space.
+  may range over a Hilbert space, if the range of every `A` has finite dimension. For one function `h (A x) + P x`, lower
+  semicontinuity of `h` and completeness of the space are not needed either.
   Lean: [`IsPolyhedralFun.hasKLExponent_comp_add`](ConvexAnalysis/KLPolyhedral.lean#ConvexAnalysis.IsPolyhedralFun.hasKLExponent_comp_add),
   [`hasKLExponent_iInf_comp_add`](ConvexAnalysis/KLPolyhedral.lean#ConvexAnalysis.hasKLExponent_iInf_comp_add).
+- **Rockafellar–Wets, Proposition 10.5** (*Variational Analysis*, third printing; subgradients of a separable sum
+  `f_1(x_1) + … + f_m(x_m)` of lower semicontinuous functions): the book assumes `df_i(x_i)(0) = 0` for every `i`. For the
+  two formulas `∂f(x) = ∂f_1(x_1) × … × ∂f_m(x_m)`, for regular and for general subgradients, this is not needed, and the
+  one for regular subgradients holds without lower semicontinuity. The condition does not follow from the others: it fails
+  for `-√|x|` at `0`. The other parts of the proposition (horizon subgradients, subderivatives) are not formalized.
+  Lean: [`hasFrechetSubgradientAt_sum_piLp_iff`](ConvexAnalysis/LimitingCalculus.lean#ConvexAnalysis.hasFrechetSubgradientAt_sum_piLp_iff),
+  [`mem_limitingSubdifferential_sum_piLp_iff`](ConvexAnalysis/LimitingCalculus.lean#ConvexAnalysis.mem_limitingSubdifferential_sum_piLp_iff).

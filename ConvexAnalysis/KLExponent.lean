@@ -66,7 +66,7 @@ example [FrankelGarrigosPeypouquet2015], call `1 - θ` the exponent.
 
 The calculus rules of [LiPong2018] for minima, compositions and block separable sums are in
 `KLCalculus.lean`, the exponent `1 / 2` of polyhedral problems such as the lasso in
-`KLPolyhedral.lean`.
+`KLPolyhedral.lean`, and linear convergence for them in `PolyhedralLinearRate.lean`.
 
 Other work: PaperLib (`google-deepmind/formal-papers`, Lean 4) has the exponent of extended real
 valued functions with limiting subgradients, for `θ ∈ (0, 1)` (`LojasiewiczExponent.lean`), with
@@ -400,11 +400,11 @@ theorem HasSubgradientAt.sub_le_infDist_mul_norm {S : Set H} {m : ℝ} {x u : H}
 
 /-- **An error bound gives a Kurdyka–Łojasiewicz exponent for convex functions**: if `f` is convex
 and `dist (x, [f ≤ f z]) ≤ c (f x - f z) ^ (1 - θ)` near `z` where `f z < f x < f z + η`, then `f`
-has the exponent `θ` at `z` with the constant `c`. It is the case `φ s = c s ^ (1 - θ)` of
-[Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017] (there at a minimizer, for lower
-semicontinuous `f`), with a better constant; for general `φ` see
-`ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound`. If `z` is a minimizer, the sublevel set
-`[f ≤ f z]` is the set of minimizers. -/
+has the exponent `θ` at `z` with the constant `c`. For `θ ∈ [0, 1)` this is the case
+`φ s = c s ^ (1 - θ)` of [Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017] (there at a
+minimizer, for lower semicontinuous `f`), with the same constant; here every real `θ` is allowed.
+For general `φ` see `ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound`. If `z` is a minimizer,
+the sublevel set `[f ≤ f z]` is the set of minimizers. -/
 theorem ConvexFun.hasKLExponentAtWith_of_errorBound (hf : ConvexFun f)
     (hz : (limitingSubdifferential f z).Nonempty) (hc : 0 < c) {η : ℝ} (hη : 0 < η)
     (h : ∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) →

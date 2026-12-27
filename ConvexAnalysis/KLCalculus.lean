@@ -22,17 +22,21 @@ convergence rates of `KLRates.lean` depend on it. For convex functions, an error
 
 * `ConvexAnalysis.HasKLExponentAtWith.iInf`, `ConvexAnalysis.HasKLExponentAt.iInf`,
   `ConvexAnalysis.HasKLExponent.iInf`: **minima of finitely many functions**
-  [Li–Pong, Theorem 3.1, Corollary 3.1][LiPong2018].
+  [Li–Pong, Theorem 3.1, Corollary 3.1][LiPong2018]; in finite dimension, for `θ ≥ 0`,
+  `ConvexAnalysis.HasKLExponent.iInf_of_nonneg` needs no subgradients of the functions.
 * `ConvexAnalysis.HasKLExponentAt.sum_piLp`: **separable sums**
   [Li–Pong, Theorem 3.3][LiPong2018]; the constant is unchanged for `θ ≤ 1 / 2`
   (`ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half`) and grows by the factor
   `m ^ (θ - 1 / 2)` for `m` terms and `θ ≥ 1 / 2`
-  (`ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_half_le`).
+  (`ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_half_le`). For two blocks on `WithLp 2 (H × K)`
+  see `ConvexAnalysis.HasKLExponentAt.add_prod`.
 * `ConvexAnalysis.HasKLExponentAt.comp`: **compositions** with a map whose derivative is surjective
-  [Li–Pong, Theorem 3.2][LiPong2018].
+  [Li–Pong, Theorem 3.2][LiPong2018]; for affine maps with the exact constant
+  `ConvexAnalysis.HasKLExponentAtWith.comp_add_const`.
 * `ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound`: **a convex function with an error bound
   has the KL property** [Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017]. The form for
-  exponents is `ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_errorBound`.
+  exponents is `ConvexAnalysis.ConvexFun.hasKLExponentAtWith_of_errorBound`, the global form
+  `ConvexAnalysis.HasSubgradientAt.le_deriv_mul_norm_of_errorBound`.
 * `ConvexAnalysis.exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt`: in the global form of
   that result the condition on `φ` is needed for all values of `f`, not only for small ones.
 
@@ -52,11 +56,13 @@ global result (Corollary 6 (ii)) requires it on `(0, r₀)` without introducing 
 direction of both, from the KL inequality to an error bound, is not formalized: it uses the
 subgradient flow.
 
-Not formalized: the exponents of Moreau envelopes, of the potential functions with a quadratic
-coupling, and of functions with a Luo–Tseng error bound (the remaining results of Sections 3 and 4
-of [LiPong2018]); PaperLib has the first two (`MoreauKL.lean`, `PointwiseMinKL.lean`). For separable
-sums it has only the case of an added power `|w| ^ q` of a real variable (`SeparableKL.lean`).
-optlib, ReasBook and Mathlib have no calculus of exponents.
+Not formalized: the exponents of Moreau envelopes [Li–Pong, Theorem 3.4][LiPong2018], from a
+Lagrangian relaxation [Li–Pong, Theorem 3.5][LiPong2018], of the potential functions with a
+quadratic coupling [Li–Pong, Theorem 3.6][LiPong2018], of partly smooth functions
+[Li–Pong, Theorem 3.7][LiPong2018], and of functions with a Luo–Tseng error bound
+[Li–Pong, Theorem 4.1][LiPong2018]. PaperLib has the first and the third (`MoreauKL.lean`,
+`PointwiseMinKL.lean`). For separable sums it has only the case of an added power `|w| ^ q` of a
+real variable (`SeparableKL.lean`). optlib, ReasBook and Mathlib have no calculus of exponents.
 
 ## References
 
@@ -88,9 +94,8 @@ variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H →
 /-- **From an error bound to the KL inequality at one point**: let `f ≤ m` on `S`, `f x > m` and
 `dist (x, S) ≤ p`. If `c p ≤ (f x - m) d`, then `d ‖u‖ ≥ c` for every subgradient `u` of `f` at `x`.
 With `p = φ (f x - m)` and `d = φ' (f x - m)` the condition is `c φ s ≤ s φ' s` at `s = f x - m`: it
-is needed only at the values that occur. This gives the global statement that corresponds to
-[Bolte et al., Corollary 6 (ii)][BolteNguyenPeypouquetSuter2017] when `c φ s ≤ s φ' s` holds at
-every value `s > 0` of `f - min f`. -/
+is needed only at the values that occur. The global statement for functions `φ` is
+`ConvexAnalysis.HasSubgradientAt.le_deriv_mul_norm_of_errorBound`. -/
 theorem HasSubgradientAt.le_mul_norm_of_infDist_le {S : Set H} {m c d p : ℝ} {x u : H}
     (hu : HasSubgradientAt f u x) (hS : S.Nonempty) (hm : ∀ y ∈ S, f y ≤ m)
     (hx : (m : EReal) < f x) (hc : 0 ≤ c) (hp : infDist x S ≤ p)
@@ -108,6 +113,26 @@ theorem HasSubgradientAt.le_mul_norm_of_infDist_le {S : Set H} {m c d p : ℝ} {
     _ = c * p * ‖u‖ := by ring
     _ ≤ ((f x).toReal - m) * d * ‖u‖ := mul_le_mul_of_nonneg_right hd (norm_nonneg u)
     _ = _ := by ring
+
+/-- **A global error bound with a moderate function gives a global KL inequality**, corrected form
+of [Bolte et al., Corollary 6 (ii)][BolteNguyenPeypouquetSuter2017]: let `[f ≤ m]` be nonempty, for
+example `m = min f`, and `dist (x, [f ≤ m]) ≤ φ (f x - m)` for all `x` with `m < f x < ⊤`. If
+`c φ s ≤ s φ' s` for **all** `s > 0`, then `φ' (f x - m) ‖u‖ ≥ c` for all `x` with `f x > m` and all
+subgradients `u` of `f` at `x`. The reference has `m = 0`, a proper, convex, lower semicontinuous
+`f` and a desingularizing function `φ`, none of which is needed, and asks for the condition on `φ`
+only for `s` in an interval `(0, r₀)` with an unspecified `r₀`; that is not enough for a fixed `r₀`
+(`ConvexAnalysis.exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt`). -/
+theorem HasSubgradientAt.le_deriv_mul_norm_of_errorBound {φ : ℝ → ℝ} {m c : ℝ} (hc : 0 ≤ c)
+    (hm : ∃ y, f y ≤ m) (hφ : ∀ s > 0, c * φ s ≤ s * deriv φ s)
+    (h : ∀ x, (m : EReal) < f x → f x < ⊤ → infDist x {y | f y ≤ m} ≤ φ ((f x).toReal - m))
+    {x u : H} (hx : (m : EReal) < f x) (hu : HasSubgradientAt f u x) :
+    c ≤ deriv φ ((f x).toReal - m) * ‖u‖ := by
+  obtain ⟨t, ht⟩ := hu.exists_coe
+  refine hu.le_mul_norm_of_infDist_le (S := {y | f y ≤ m}) hm (fun y hy ↦ hy) hx hc
+    (h x hx (ht ▸ EReal.coe_lt_top t)) (hφ _ ?_)
+  rw [ht, EReal.coe_lt_coe_iff] at hx
+  rw [ht, EReal.toReal_coe]
+  linarith
 
 /-- **An error bound with a moderate function gives the KL property**
 [Bolte et al., Theorem 5 (ii)][BolteNguyenPeypouquetSuter2017]: if `f` is convex and
@@ -140,15 +165,15 @@ theorem ConvexFun.hasKLPropertyAt_of_errorBound (hf : ConvexFun f)
   rw [hr, EReal.toReal_coe, deriv_const_mul_field, mul_assoc, ← div_eq_inv_mul, one_le_div hc]
   exact h3
 
-/-- **Moderate behaviour near `0` is not enough for a global KL inequality.** There are a convex
+/-- **Moderate behaviour near `0` is not enough for a global KL inequality**, compare
+[Bolte et al., Corollary 6 (ii)][BolteNguyenPeypouquetSuter2017]. There are a convex
 `f : ℝ → ℝ` with minimum `f 0 = 0` and a `φ` that is desingularizing on every `[0, η)`, with
 `s φ' s ≥ φ s / 2` for `0 < s < 1` and `dist (x, argmin f) ≤ φ (f x)` for all `x`, such that
 `φ' (f x) ‖u‖ < 1 / 2` for some `x` with `f x > 0` and a subgradient `u` of `f` at `x`. Here
-`f x = max (10 |x|) (100 |x| - 90)`, `φ s = s / 100 + 2 (1 - exp (-s))` and `x = 9 / 10`. So in
-[Bolte et al., Corollary 6 (ii)][BolteNguyenPeypouquetSuter2017], where the range `(0, r₀)` of the
-condition `s φ' s ≥ c φ s` is not specified, it has to be `(0, ∞)`, or at least contain the values
-of `f`; with that reading the statement is
-`ConvexAnalysis.HasSubgradientAt.le_mul_norm_of_infDist_le`. -/
+`f x = max (10 |x|) (100 |x| - 90)`, `φ s = s / 100 + 2 (1 - exp (-s))` and `x = 9 / 10`. So in the
+reference, where the range `(0, r₀)` of the condition `s φ' s ≥ c φ s` is not specified, it has to
+be `(0, ∞)`, or at least contain the values of `f`; with that reading the statement is
+`ConvexAnalysis.HasSubgradientAt.le_deriv_mul_norm_of_errorBound`. -/
 theorem exists_errorBound_moderate_near_zero_and_deriv_mul_norm_lt :
     ∃ (f : ℝ → ℝ) (φ : ℝ → ℝ), ConvexOn ℝ univ f ∧ IsMinOn f univ 0 ∧ f 0 = 0 ∧
       (∀ η, IsDesingularizing η φ) ∧ (∀ s ∈ Ioo (0 : ℝ) 1, 1 / 2 * φ s ≤ s * deriv φ s) ∧
@@ -233,21 +258,21 @@ section Min
 
 variable {ι : Type*} [Finite ι] {F : ι → H → EReal}
 
-/-- **The KL exponent of a minimum of finitely many functions** [Li–Pong, Theorem 3.1][LiPong2018]:
-if the functions that attain the minimum at `z` have the exponent `θ` there with the constant `c`,
-so has the minimum, if it is subdifferentiable at `z`. The functions have to be lower semicontinuous
-at `z` only; the reference assumes in addition that the minimum is continuous on the domain of its
-subdifferential. -/
-theorem HasKLExponentAtWith.iInf (hz : (limitingSubdifferential (fun x ↦ ⨅ i, F i x) z).Nonempty)
-    (hc : 0 < c) (hlsc : ∀ i, LowerSemicontinuousAt (F i) z)
-    (h : ∀ i, F i z = ⨅ j, F j z → HasKLExponentAtWith c (F i) z θ) :
+/-- The rule for minima in terms of the inequality for Fréchet subgradients of the functions that
+attain the minimum. These need not be subdifferentiable at `z`. -/
+private theorem HasKLExponentAtWith.iInf_aux
+    (hz : (limitingSubdifferential (fun x ↦ ⨅ i, F i x) z).Nonempty) (hc : 0 < c)
+    (hlsc : ∀ i, LowerSemicontinuousAt (F i) z)
+    (h : ∀ i, F i z = ⨅ j, F j z → ∃ η : ℝ, 0 < η ∧ ∀ᶠ x in 𝓝 z, F i z < F i x →
+      F i x < F i z + (η : ℝ) → ∀ u, HasFrechetSubgradientAt (F i) u x →
+        ((F i x).toReal - (F i z).toReal) ^ θ ≤ c * ‖u‖) :
     HasKLExponentAtWith c (fun x ↦ ⨅ i, F i x) z θ := by
   obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
   -- one `η i` for every index: the inequality for the active ones, a gap for the others
   have key : ∀ i, ∃ η > 0, ∀ᶠ x in 𝓝 z, ((r : ℝ) : EReal) < F i x → F i x < (r : EReal) + (η : ℝ) →
       ∀ u, HasFrechetSubgradientAt (F i) u x → ((F i x).toReal - r) ^ θ ≤ c * ‖u‖ := fun i ↦ by
     by_cases hi : F i z = ⨅ j, F j z
-    · obtain ⟨-, -, η, hη, h1⟩ := hasKLExponentAtWith_iff_frechet.1 (h i hi)
+    · obtain ⟨η, hη, h1⟩ := h i hi
       rw [hi, hr, EReal.toReal_coe] at h1
       exact ⟨η, hη, h1⟩
     · have h1 : ((r : ℝ) : EReal) < F i z := hr ▸ lt_of_le_of_ne (iInf_le _ i) (Ne.symm hi)
@@ -257,19 +282,30 @@ theorem HasKLExponentAtWith.iInf (hz : (limitingSubdifferential (fun x ↦ ⨅ i
       rw [← EReal.coe_add, add_sub_cancel] at h4
       exact absurd h4 hx.not_gt
   choose η hη hev using key
-  obtain ⟨δ, hδ, hδη⟩ : ∃ δ > 0, ∀ i, δ ≤ η i := by
-    cases isEmpty_or_nonempty ι
-    · exact ⟨1, one_pos, fun i ↦ isEmptyElim i⟩
-    · obtain ⟨i, hi⟩ := Finite.exists_min η
-      exact ⟨η i, hη i, hi⟩
-  refine hasKLExponentAtWith_iff_frechet.2 ⟨hz, hc, δ, hδ, ?_⟩
+  obtain ⟨i₀, -⟩ := exists_eq_iInf_of_lt_top (F := F) (x := z) (hr ▸ EReal.coe_lt_top r)
+  have : Nonempty ι := ⟨i₀⟩
+  obtain ⟨i₁, hi₁⟩ := Finite.exists_min η
+  refine hasKLExponentAtWith_iff_frechet.2 ⟨hz, hc, η i₁, hη i₁, ?_⟩
   filter_upwards [eventually_all.2 hev] with x hx h1 h2 u hu
   obtain ⟨i, hi⟩ := exists_eq_iInf_of_lt_top hu.mem_effectiveDomain
   rw [hr, EReal.toReal_coe]
   rw [hr, ← hi] at h1
   rw [hr, ← hi] at h2
   rw [← hi]
-  exact hx i h1 (h2.trans_le (by gcongr; exact_mod_cast hδη i)) u (hu.of_iInf hi)
+  exact hx i h1 (h2.trans_le (by gcongr; exact_mod_cast hi₁ i)) u (hu.of_iInf hi)
+
+/-- **The KL exponent of a minimum of finitely many functions** [Li–Pong, Theorem 3.1][LiPong2018]:
+if the functions that attain the minimum at `z` have the exponent `θ` there with the constant `c`,
+so has the minimum, if it is subdifferentiable at `z`. The functions have to be lower semicontinuous
+at `z` only; the reference assumes in addition that the minimum is continuous on the domain of its
+subdifferential. -/
+theorem HasKLExponentAtWith.iInf (hz : (limitingSubdifferential (fun x ↦ ⨅ i, F i x) z).Nonempty)
+    (hlsc : ∀ i, LowerSemicontinuousAt (F i) z)
+    (h : ∀ i, F i z = ⨅ j, F j z → HasKLExponentAtWith c (F i) z θ) :
+    HasKLExponentAtWith c (fun x ↦ ⨅ i, F i x) z θ := by
+  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
+  obtain ⟨i, hi⟩ := exists_eq_iInf_of_lt_top (F := F) (x := z) (hr ▸ EReal.coe_lt_top r)
+  exact .iInf_aux hz (h i hi).pos hlsc fun i hi ↦ (hasKLExponentAtWith_iff_frechet.1 (h i hi)).2.2
 
 /-- **The KL exponent of a minimum of finitely many functions**
 [Li–Pong, Theorem 3.1][LiPong2018], without the constant:
@@ -285,7 +321,7 @@ theorem HasKLExponentAt.iInf (hz : (limitingSubdifferential (fun x ↦ ⨅ i, F 
     · exact ⟨0, fun h ↦ absurd h hi⟩
   choose c hc using this
   obtain ⟨C, hC⟩ := (Set.finite_range c).bddAbove
-  exact ⟨max C 1, HasKLExponentAtWith.iInf hz (by positivity) hlsc fun i hi ↦
+  exact ⟨max C 1, HasKLExponentAtWith.iInf hz hlsc fun i hi ↦
     (hc i hi).mono_const ((hC (mem_range_self i)).trans (le_max_left _ _))⟩
 
 /-- **A minimum of finitely many lower semicontinuous functions with the KL exponent `θ` has the
@@ -299,6 +335,70 @@ theorem HasKLExponent.iInf (hlsc : ∀ i, LowerSemicontinuous (F i))
   refine HasKLExponentAt.iInf hx (fun i ↦ hlsc i x) fun i hi ↦ h i x (hdom i x ?_ ?_)
   · rw [hi, hr]; exact EReal.bot_lt_coe r
   · rw [hi, hr]; exact EReal.coe_lt_top r
+
+/-- At a point `z` where `f` is finite but has no limiting subgradient, the KL inequality with an
+exponent `θ ≥ 0` and any constant `c > 0` holds for Fréchet subgradients near `z`, in finite
+dimension: a bounded sequence of subgradients at points `x k → z` with `f (x k) → f z` would have a
+cluster point in `∂_L f z`. -/
+theorem exists_eventually_rpow_le_of_limitingSubdifferential_eq_empty [ProperSpace H] {r : ℝ}
+    (hr : f z = r) (hz : limitingSubdifferential f z = ∅) (hc : 0 < c) (hθ : 0 ≤ θ) :
+    ∃ η : ℝ, 0 < η ∧ ∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) →
+      ∀ u, HasFrechetSubgradientAt f u x → ((f x).toReal - (f z).toReal) ^ θ ≤ c * ‖u‖ := by
+  by_contra! h0
+  have h1 : ∀ k : ℕ, ∃ x u, dist x z < 1 / (k + 1) ∧ f z < f x ∧
+      f x < f z + ((1 / (k + 1) : ℝ) : EReal) ∧ HasFrechetSubgradientAt f u x ∧
+      c * ‖u‖ < ((f x).toReal - (f z).toReal) ^ θ := fun k ↦ by
+    have hk : (0 : ℝ) < 1 / (k + 1) := by positivity
+    have := h0 _ hk
+    obtain ⟨x, ⟨h2, h3, u, hu, h4⟩, h5⟩ := (this.and_eventually (ball_mem_nhds z hk)).exists
+    exact ⟨x, u, h5, h2, h3, hu, h4⟩
+  choose x u hxz hlt hlt' hu hle using h1
+  choose a ha using fun k ↦ (hu k).exists_coe
+  simp only [ha, hr, EReal.toReal_coe, ← EReal.coe_add, EReal.coe_lt_coe_iff] at hlt hlt' hle
+  have hub : ∀ k, u k ∈ closedBall (0 : H) c⁻¹ := fun k ↦ by
+    have hk : (1 : ℝ) / (k + 1) ≤ 1 := div_le_one_of_le₀ (by linarith [k.cast_nonneg (α := ℝ)])
+      (by positivity)
+    have h2 : (a k - r) ^ θ ≤ 1 := Real.rpow_le_one (sub_pos.2 (hlt k)).le
+      (by linarith [hlt' k]) hθ
+    rw [mem_closedBall_zero_iff, ← one_div, le_div_iff₀ hc, mul_comm]
+    exact (hle k).le.trans h2
+  obtain ⟨v, -, σ, hσ, hv⟩ := (isCompact_closedBall (0 : H) c⁻¹).tendsto_subseq hub
+  have h2 := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  have hx : Tendsto x atTop (𝓝 z) := tendsto_iff_dist_tendsto_zero.2
+    (squeeze_zero (fun _ ↦ dist_nonneg) (fun k ↦ (hxz k).le) h2)
+  have hfa : Tendsto a atTop (𝓝 r) := tendsto_of_tendsto_of_tendsto_of_le_of_le
+    tendsto_const_nhds (by simpa using h2.const_add r) (fun k ↦ (hlt k).le) fun k ↦ (hlt' k).le
+  have : v ∈ limitingSubdifferential f z := mem_limitingSubdifferential_of_tendsto_of_eq_coe hr
+    (hx.comp hσ.tendsto_atTop) (by
+      simpa only [Function.comp_def, ha] using
+        EReal.tendsto_coe.2 (hfa.comp hσ.tendsto_atTop)) hv
+    (Eventually.of_forall fun k ↦ (hu (σ k)).mem_limitingSubdifferential)
+  rw [hz] at this
+  exact this
+
+/-- **A minimum of finitely many lower semicontinuous functions with the KL exponent `θ ≥ 0` has the
+exponent `θ`**, in finite dimension, variant of [Li–Pong, Corollary 3.1][LiPong2018]: here the
+functions need not be subdifferentiable where they are finite. Compare
+`ConvexAnalysis.HasKLExponent.iInf`, which has no condition on the dimension or on `θ`. -/
+theorem HasKLExponent.iInf_of_nonneg [ProperSpace H] (hlsc : ∀ i, LowerSemicontinuous (F i))
+    (hθ : 0 ≤ θ) (h : ∀ i, HasKLExponent (F i) θ) :
+    HasKLExponent (fun x ↦ ⨅ i, F i x) θ := by
+  intro x hx
+  obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hx.choose_spec
+  have : ∀ i, ∃ c, (limitingSubdifferential (F i) x).Nonempty →
+      HasKLExponentAtWith c (F i) x θ := fun i ↦ by
+    by_cases hi : (limitingSubdifferential (F i) x).Nonempty
+    · obtain ⟨c, hc⟩ := h i x hi
+      exact ⟨c, fun _ ↦ hc⟩
+    · exact ⟨0, fun h ↦ absurd h hi⟩
+  choose c hc using this
+  obtain ⟨C, hC⟩ := (Set.finite_range c).bddAbove
+  refine ⟨max C 1, .iInf_aux hx (by positivity) (fun i ↦ hlsc i x) fun i hi ↦ ?_⟩
+  by_cases hne : (limitingSubdifferential (F i) x).Nonempty
+  · exact (hasKLExponentAtWith_iff_frechet.1 ((hc i hne).mono_const
+      ((hC (mem_range_self i)).trans (le_max_left _ _)))).2.2
+  · exact exists_eventually_rpow_le_of_limitingSubdifferential_eq_empty (hi.trans hr)
+      (not_nonempty_iff_eq_empty.1 hne) (by positivity) hθ
 
 end Min
 
@@ -406,10 +506,10 @@ private theorem HasKLExponentAtWith.sum_piLp_aux {C : ℝ}
     (by rw [ha, hr, ← EReal.coe_add]; exact EReal.coe_lt_coe_iff.2 (hlt i)) (u i) (hu i)
   rwa [ha, hr, EReal.toReal_coe, EReal.toReal_coe] at this
 
-/-- **The KL exponent of a separable sum** `x ↦ ∑ i, f i (x i)` with the same constant, for
-`0 ≤ θ ≤ 1 / 2`: if every `f i` has the exponent `θ` with the constant `c` at `z i`, so has the sum
-at `z`. This is [Li–Pong, Theorem 3.3][LiPong2018] for equal exponents, with the constant and for
-`θ = 0` as well; the terms have to be lower semicontinuous at `z i` only. -/
+/-- **The KL exponent of a separable sum** `x ↦ ∑ i, f i (x i)` for `0 ≤ θ ≤ 1 / 2`, with the same
+constant, variant of [Li–Pong, Theorem 3.3][LiPong2018]: if every `f i` has the exponent `θ` with
+the constant `c` at `z i`, so has the sum at `z`. The reference has no constant and `θ > 0`; the
+terms have to be lower semicontinuous at `z i` only. -/
 theorem HasKLExponentAtWith.sum_piLp_of_le_half
     (hlsc : ∀ i, LowerSemicontinuousAt (f i) (z i)) (hc : 0 < c) (hθ : 0 ≤ θ) (hθ' : θ ≤ 1 / 2)
     (h : ∀ i, HasKLExponentAtWith c (f i) (z i) θ) :
@@ -422,8 +522,9 @@ theorem HasKLExponentAtWith.sum_piLp_of_le_half
       exact Real.rpow_sum_le_sum_rpow S (fun i hi ↦ (ht i hi).le) (by positivity) (by linarith)
   rwa [one_mul] at this
 
-/-- **The KL exponent of a separable sum** of `m` terms for `θ ≥ 1 / 2`: the constant grows by the
-factor `m ^ (θ - 1 / 2)`. Compare `ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half`. -/
+/-- **The KL exponent of a separable sum** of `m` terms for `θ ≥ 1 / 2`, with a constant that grows
+by the factor `m ^ (θ - 1 / 2)`, variant of [Li–Pong, Theorem 3.3][LiPong2018]. Compare
+`ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half`. -/
 theorem HasKLExponentAtWith.sum_piLp_of_half_le [Nonempty ι]
     (hlsc : ∀ i, LowerSemicontinuousAt (f i) (z i)) (hθ : 1 / 2 ≤ θ)
     (h : ∀ i, HasKLExponentAtWith c (f i) (z i) θ) :
@@ -470,6 +571,75 @@ theorem HasKLExponent.sum_piLp (hlsc : ∀ i, LowerSemicontinuous (f i)) (hθ : 
   .sum_piLp (fun i ↦ hlsc i (x i)) hθ fun i ↦
     h i (x i) ⟨u i, (mem_limitingSubdifferential_sum_piLp_iff fun i ↦ hlsc i (x i)).1 hu i⟩
 
+/-- **The KL exponent of a separable sum of two functions** `(x, y) ↦ f x + g y` on the Hilbert
+product `WithLp 2 (H × K)`, on which `PALM.lean` works, special case of
+[Li–Pong, Theorem 3.3][LiPong2018] (two blocks). For the constants see the sums over `PiLp 2 E`,
+`ConvexAnalysis.HasKLExponentAtWith.sum_piLp_of_le_half`. -/
+theorem HasKLExponentAt.add_prod {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K]
+    {g : K → EReal} {f : H → EReal} {z : WithLp 2 (H × K)} (hf : LowerSemicontinuousAt f z.fst)
+    (hg : LowerSemicontinuousAt g z.snd) (hθ : 0 ≤ θ) (h₁ : HasKLExponentAt f z.fst θ)
+    (h₂ : HasKLExponentAt g z.snd θ) :
+    HasKLExponentAt (fun w : WithLp 2 (H × K) ↦ f w.fst + g w.snd) z θ := by
+  obtain ⟨c₁, h₁⟩ := h₁
+  obtain ⟨c₂, h₂⟩ := h₂
+  have hc := h₁.pos.trans_le (le_max_left c₁ c₂)
+  obtain ⟨⟨u₁, hu₁⟩, -, η₁, hη₁, hev₁⟩ :=
+    hasKLExponentAtWith_iff_frechet.1 (h₁.mono_const (le_max_left c₁ c₂))
+  obtain ⟨⟨u₂, hu₂⟩, -, η₂, hη₂, hev₂⟩ :=
+    hasKLExponentAtWith_iff_frechet.1 (h₂.mono_const (le_max_right c₁ c₂))
+  obtain ⟨r₁, hr₁⟩ := exists_coe_of_mem_limitingSubdifferential hu₁
+  obtain ⟨r₂, hr₂⟩ := exists_coe_of_mem_limitingSubdifferential hu₂
+  set δ := min η₁ η₂ / 2 with hδ
+  have hδ0 : 0 < δ := by positivity
+  have hδ₁ : 2 * δ ≤ η₁ := by rw [hδ]; linarith [min_le_left η₁ η₂]
+  have hδ₂ : 2 * δ ≤ η₂ := by rw [hδ]; linarith [min_le_right η₁ η₂]
+  have hfst : Tendsto (fun w : WithLp 2 (H × K) ↦ w.fst) (𝓝 z) (𝓝 z.fst) :=
+    (WithLp.fstL 2 ℝ H K).continuous.tendsto z
+  have hsnd : Tendsto (fun w : WithLp 2 (H × K) ↦ w.snd) (𝓝 z) (𝓝 z.snd) :=
+    (WithLp.sndL 2 ℝ H K).continuous.tendsto z
+  refine ⟨2 ^ θ * max c₁ c₂, hasKLExponentAtWith_iff_frechet.2 ⟨⟨WithLp.toLp 2 (u₁, u₂),
+    mem_limitingSubdifferential_prod hu₁ hu₂⟩, by positivity, δ, hδ0, ?_⟩⟩
+  filter_upwards [hfst.eventually hev₁, hsnd.eventually hev₂,
+    hfst.eventually (hf _ (show ((r₁ - δ : ℝ) : EReal) < f z.fst by
+      rw [hr₁]; exact EReal.coe_lt_coe_iff.2 (by linarith))),
+    hsnd.eventually (hg _ (show ((r₂ - δ : ℝ) : EReal) < g z.snd by
+      rw [hr₂]; exact EReal.coe_lt_coe_iff.2 (by linarith)))]
+    with w hw₁ hw₂ hl₁ hl₂ h3 h4 u hu
+  rw [hasFrechetSubgradientAt_prod_iff] at hu
+  obtain ⟨a₁, ha₁⟩ := hu.1.exists_coe
+  obtain ⟨a₂, ha₂⟩ := hu.2.exists_coe
+  rw [ha₁, gt_iff_lt, EReal.coe_lt_coe_iff] at hl₁
+  rw [ha₂, gt_iff_lt, EReal.coe_lt_coe_iff] at hl₂
+  simp only [ha₁, ha₂, hr₁, hr₂, ← EReal.coe_add, EReal.coe_lt_coe_iff, EReal.toReal_coe]
+    at h3 h4 hw₁ hw₂ ⊢
+  have key := rpow_le_of_le_sum (θ := θ) (c := max c₁ c₂) (C := 2 ^ θ) (s := a₁ + a₂ - (r₁ + r₂))
+    (t := ![a₁ - r₁, a₂ - r₂]) (a := ![‖u.fst‖, ‖u.snd‖]) (by linarith)
+    (by simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]; linarith)
+    hc.le (by positivity) hθ (by
+      intro i
+      fin_cases i
+      · exact fun h ↦ hw₁ (sub_pos.1 h) (by linarith) _ hu.1
+      · exact fun h ↦ hw₂ (sub_pos.1 h) (by linarith) _ hu.2) fun S hS ht ↦ ?_
+  · rwa [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero,
+      ← WithLp.prod_norm_eq_of_L2] at key
+  · obtain ⟨i, hi, hmax⟩ := S.exists_max_image (![a₁ - r₁, a₂ - r₂] : Fin 2 → ℝ) hS
+    have h5 : ∑ j ∈ S, ![a₁ - r₁, a₂ - r₂] j ≤ 2 * ![a₁ - r₁, a₂ - r₂] i := by
+      refine (Finset.sum_le_card_nsmul S _ _ hmax).trans ?_
+      rw [nsmul_eq_mul]
+      gcongr
+      · exact (ht i hi).le
+      · exact_mod_cast (Finset.card_le_univ S).trans_eq (Fintype.card_fin 2)
+    calc (∑ j ∈ S, ![a₁ - r₁, a₂ - r₂] j) ^ (2 * θ)
+        ≤ (2 * ![a₁ - r₁, a₂ - r₂] i) ^ (2 * θ) :=
+          Real.rpow_le_rpow (Finset.sum_nonneg fun j hj ↦ (ht j hj).le) h5 (by positivity)
+      _ = (2 ^ θ) ^ 2 * ![a₁ - r₁, a₂ - r₂] i ^ (2 * θ) := by
+          rw [Real.mul_rpow two_pos.le (ht i hi).le, mul_comm 2 θ, Real.rpow_mul two_pos.le,
+            Real.rpow_two]
+      _ ≤ _ := by
+          gcongr
+          exact Finset.single_le_sum (f := fun j ↦ ![a₁ - r₁, a₂ - r₂] j ^ (2 * θ))
+            (fun j hj ↦ Real.rpow_nonneg (ht j hj).le _) hi
+
 end Sum
 
 /-! ### Compositions -/
@@ -479,35 +649,28 @@ section Comp
 variable {K : Type*} [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace H]
   [CompleteSpace K] {g : K → EReal} {F : H → K}
 
-/-- **The KL exponent of a composition** `g ∘ F` with a constant: if `g` has the exponent `θ` with
-the constant `c` at `F z`, `F` is `C¹` at `z` and `R` is a bounded right inverse of `F' z`, then
-`g ∘ F` has the exponent `θ` at `z` with every constant larger than `c ‖R‖`. The smallest `‖R‖` is
-`1 / σ` for the smallest singular value `σ` of `F' z`. See `ConvexAnalysis.HasKLExponentAt.comp`. -/
-theorem HasKLExponentAtWith.comp (h : HasKLExponentAtWith c g (F z) θ) (hF : ContDiffAt ℝ 1 F z)
-    {R : K →L[ℝ] H} (hR : fderiv ℝ F z ∘L R = ContinuousLinearMap.id ℝ K) (hc : c * ‖R‖ < c') :
+/-- The rule for compositions, with the condition on the constant `c'` that the proof uses. -/
+private theorem HasKLExponentAtWith.comp_aux (h : HasKLExponentAtWith c g (F z) θ)
+    (hF : ContDiffAt ℝ 1 F z)
+    {R : K →L[ℝ] H} (hR : fderiv ℝ F z ∘L R = ContinuousLinearMap.id ℝ K) (hc0 : 0 < c')
+    (h1 : ∀ᶠ x in 𝓝 z, 0 < 1 - ‖R‖ * ‖fderiv ℝ F x - fderiv ℝ F z‖ ∧
+      c * ‖R‖ ≤ c' * (1 - ‖R‖ * ‖fderiv ℝ F x - fderiv ℝ F z‖)) :
     HasKLExponentAtWith c' (g ∘ F) z θ := by
   have hs : Function.Surjective (fderiv ℝ F z) := fun k ↦ ⟨R k, congr($hR k)⟩
-  have hc0 : 0 < c' := (mul_nonneg h.pos.le (norm_nonneg R)).trans_lt hc
   obtain ⟨hz, hcpos, η, hη, hev⟩ := hasKLExponentAtWith_iff_frechet.1 h
   have hD : ContinuousAt (fderiv ℝ F) z := hF.continuousAt_fderiv one_ne_zero
   refine hasKLExponentAtWith_iff_frechet.2 ⟨?_, hc0, η, hη, ?_⟩
   · rw [limitingSubdifferential_comp_of_surjective hF hs]
     exact hz.image _
-  have h1 : ∀ᶠ x in 𝓝 z, c * ‖R‖ < c' * (1 - ‖R‖ * ‖fderiv ℝ F x - fderiv ℝ F z‖) := by
-    have : ContinuousAt (fun x ↦ c' * (1 - ‖R‖ * ‖fderiv ℝ F x - fderiv ℝ F z‖)) z :=
-      continuousAt_const.mul (continuousAt_const.sub
-        (continuousAt_const.mul (hD.sub continuousAt_const).norm))
-    exact this.eventually (lt_mem_nhds (by simpa using hc))
   filter_upwards [hF.continuousAt.eventually hev, h1, hF.eventually (by simp),
-    eventually_surjective_of_continuousAt hD hs] with x hx h2 h3 h4 h5 h6 u hu
+    eventually_surjective_of_continuousAt hD hs] with x hx ⟨ht0, h2⟩ h3 h4 h5 h6 u hu
   have hu' : u ∈ frechetSubdifferential (g ∘ F) x := hu
   rw [frechetSubdifferential_comp_of_surjective (h3.hasStrictFDerivAt_fderiv one_ne_zero) h4] at hu'
   obtain ⟨v, hv, rfl⟩ := hu'
   refine (hx h5 h6 v hv).trans ?_
   set D := fderiv ℝ F x
   set t := 1 - ‖R‖ * ‖D - fderiv ℝ F z‖ with ht
-  have ht0 : 0 < t := pos_of_mul_pos_right
-    ((mul_nonneg hcpos.le (norm_nonneg R)).trans_lt h2) hc0.le
+  replace ht0 : 0 < t := ht0
   -- `v = R† D† v - R† (D - F' z)† v`
   have e : v = (R†) ((D†) v) - (R†) (((D - fderiv ℝ F z)†) v) := by
     have : (R†) (((fderiv ℝ F z)†) v) = v := by
@@ -531,6 +694,36 @@ theorem HasKLExponentAtWith.comp (h : HasKLExponentAtWith c g (F z) θ) (hF : Co
     _ = c * ‖R‖ * ‖(D†) v‖ := by ring
     _ ≤ c' * t * ‖(D†) v‖ := by gcongr
     _ = _ := by ring
+
+/-- **The KL exponent of a composition** `g ∘ F` with a constant: if `g` has the exponent `θ` with
+the constant `c` at `F z`, `F` is `C¹` at `z` and `R` is a bounded right inverse of `F' z`, then
+`g ∘ F` has the exponent `θ` at `z` with every constant larger than `c ‖R‖`. The smallest `‖R‖` is
+`1 / σ` for the smallest singular value `σ` of `F' z`. See `ConvexAnalysis.HasKLExponentAt.comp`. -/
+theorem HasKLExponentAtWith.comp (h : HasKLExponentAtWith c g (F z) θ) (hF : ContDiffAt ℝ 1 F z)
+    {R : K →L[ℝ] H} (hR : fderiv ℝ F z ∘L R = ContinuousLinearMap.id ℝ K) (hc : c * ‖R‖ < c') :
+    HasKLExponentAtWith c' (g ∘ F) z θ := by
+  have hD : ContinuousAt (fderiv ℝ F) z := hF.continuousAt_fderiv one_ne_zero
+  have h0 : ContinuousAt (fun x ↦ 1 - ‖R‖ * ‖fderiv ℝ F x - fderiv ℝ F z‖) z :=
+    continuousAt_const.sub (continuousAt_const.mul (hD.sub continuousAt_const).norm)
+  refine h.comp_aux hF hR ((mul_nonneg h.pos.le (norm_nonneg R)).trans_lt hc)
+    ((h0.eventually (lt_mem_nhds (by simp))).and
+      (((continuousAt_const (y := c')).mul h0).eventually (lt_mem_nhds (by simpa using hc)) |>.mono
+        fun _ h ↦ le_of_lt h))
+
+/-- **The KL exponent of a composition with an affine map** `x ↦ A x + v`, with the exact constant,
+variant of [Li–Pong, Theorem 3.2][LiPong2018]: if `g` has the exponent `θ` with the constant `c` at
+`A z + v` and `R ≠ 0` is a bounded right inverse of `A`, then `x ↦ g (A x + v)` has the exponent `θ`
+at `z` with the constant `c ‖R‖`. For a translation or a surjective isometry this is `c`. Only for
+`K = 0` is `R = 0`. -/
+theorem HasKLExponentAtWith.comp_add_const {A : H →L[ℝ] K} {v : K}
+    (h : HasKLExponentAtWith c g (A z + v) θ) {R : K →L[ℝ] H}
+    (hR : A ∘L R = ContinuousLinearMap.id ℝ K) (hR0 : R ≠ 0) :
+    HasKLExponentAtWith (c * ‖R‖) (fun x ↦ g (A x + v)) z θ := by
+  have hd : ∀ x, fderiv ℝ (fun x ↦ A x + v) x = A := fun x ↦
+    (A.hasFDerivAt.add_const v).fderiv
+  refine HasKLExponentAtWith.comp_aux (F := fun x ↦ A x + v) h (by fun_prop) (by rwa [hd])
+    (mul_pos h.pos (norm_pos_iff.2 hR0)) (Eventually.of_forall fun x ↦ ?_)
+  simp [hd]
 
 /-- **The KL exponent of a composition** [Li–Pong, Theorem 3.2][LiPong2018]: if `g` has the exponent
 `θ` at `F z`, `F` is `C¹` at `z` and `F' z` is surjective, then `g ∘ F` has the exponent `θ` at `z`.

@@ -5196,18 +5196,29 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   (`FINDINGS.md`). **Left out**: Moreau envelopes and the potential functions of Li–Pong (PaperLib has them), the converse
   from the KL property to an error bound (it needs the subgradient flow). Mathlib has neither KL inequalities nor subdifferentials of
   nonconvex functions, in the pinned version or in open pull requests.
-  **B2, exponent 1/2, done** (2026-12-27), two files. `HoffmanBound.lean`: Hoffman's bound for finitely many linear
-  inequalities and equations with functionals on any real seminormed space, empty families and zero functionals included.
-  `KLPolyhedral.lean`: polyhedral functions `IsPolyhedralFun` (the epigraph is given by finitely many inequalities), the
-  exponent `1/2` for `h (A x) + P x` with `h` locally strongly convex and `P` polyhedral, and for minima of finitely many such
-  functions (Li–Pong, Corollary 5.1 (i), without smoothness and without continuity of the minimum), the special cases least
-  squares and convex quadratics; linear convergence of the proximal gradient method (`γ L < 2`), and
-  `ista_exists_forall_le_pow` for the lasso, with hypotheses only on the data and the step. The proof goes through the error
-  bound and `ConvexFun.hasKLExponentAtWith_of_errorBound`, not through Luo–Tseng. **Left out**: nonconvex quadratics
-  (Corollary 5.2; PaperLib has them on polyhedra), condition (ii) of Corollary 5.1, explicit constants in the rate and in
-  Hoffman's bound, existence of minimizers for general polyhedral problems (it is a hypothesis there, proved for the lasso).
-  Mathlib has no Hoffman bound, polyhedral functions or error bounds, in the pinned version or in open pull requests;
-  PaperLib has Hoffman's bound for inequalities in finite dimension. Nothing adapted.
+  **B2, exponent 1/2, done** (2026-12-27), four files. `HoffmanBound.lean`: Hoffman's bound for finitely many linear
+  inequalities and equations with functionals on any real seminormed space, empty families and zero functionals included, and
+  closedness of the set of consistent right sides. `PolyhedralFunction.lean`: polyhedral functions `IsPolyhedralFun` with the
+  usual constructions, and existence of minimizers of `h (A x) + P x` for strongly convex `h`, if bounded below.
+  `KLPolyhedral.lean`: the exponent `1/2` for `h (A x) + P x` with `h` locally strongly convex, `P` polyhedral and an `A` with
+  finite-dimensional range, and for minima of finitely many such functions with `h` lower semicontinuous (Li–Pong,
+  Corollary 5.1 (i), without smoothness and without continuity of the minimum), the special cases least squares and convex
+  quadratics. `PolyhedralLinearRate.lean`: linear convergence of the proximal gradient method (`γ L < 2`) for `h (A x) + P x`,
+  given a minimizer, and with hypotheses only on the data and the step for the lasso, nonnegative least squares and least squares
+  on a nonempty polyhedron. The proof goes through the error bound and `ConvexFun.hasKLExponentAtWith_of_errorBound`, not through
+  Luo–Tseng. **Left out**: nonconvex quadratics (Corollary 5.2; PaperLib has them on polyhedra), condition (ii) of
+  Corollary 5.1, Theorems 3.4–3.7 and 4.1 of Li and Pong, explicit constants in the rate and in Hoffman's bound, existence of
+  minimizers for `h` that is only locally strongly convex (it fails for the logistic loss alone). Mathlib has no Hoffman bound,
+  polyhedral functions or error bounds, in the pinned version or in open pull requests. PaperLib has Hoffman's bound for
+  inequalities in finite dimension, and for equations at points of the polyhedron (`exists_hoffman_bound_inter_affine`); its
+  `IsPolyhedralConvexFun` is the notion here for proper functions; `RestartedFastGradient.lean` has quadratic growth of least
+  squares on compact polyhedra and a linear rate of a restarted accelerated method. Nothing adapted.
+  **Reviews** by Claude (`research/m27/review-B-claude.md`) and Gemini (`research/gemini-reviews/review-M27B.md`): no false or
+  vacuous statement. Changed after them: a false remark on a constant in a docstring; the descriptions of PaperLib; existence of
+  minimizers, so that nonnegative least squares needs no assumption on solutions; the rate for `h (A x) + P x`; more
+  constructions for both predicates; the corrected global form of Corollary 6 (ii) as a theorem; values with `q^(2k)`; the exact
+  constant for affine maps, sums of two blocks, and minima in finite dimension without subgradients (`HasKLExponent.iInf_of_nonneg`,
+  useful for package E).
 - [ ] C. Semialgebraic sets and the Tarski–Seidenberg theorem; the first step decides whether the port is feasible.
 - [ ] D. Semialgebraic functions of one variable, semialgebraic choice.
 - [ ] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM.

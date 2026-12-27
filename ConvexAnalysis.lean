@@ -112,6 +112,8 @@ import ConvexAnalysis.HoffmanBound
 import ConvexAnalysis.KLCalculus
 import ConvexAnalysis.KLExponent
 import ConvexAnalysis.KLPolyhedral
+import ConvexAnalysis.PolyhedralFunction
+import ConvexAnalysis.PolyhedralLinearRate
 import ConvexAnalysis.KLRates
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants

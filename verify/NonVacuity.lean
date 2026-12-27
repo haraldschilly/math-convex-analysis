@@ -297,12 +297,17 @@ with an active constraint and a Slater point), `KakutaniFanGlicksberg`
 `KLCalculus` and `LimitingCalculus` (`HasKLExponent.iInf` and `HasKLExponent.comp` for
 `min (x² / 2) ((x - 2)² / 2)`, `HasKLExponentAtWith.sum_piLp_of_le_half` for the `ℓ¹` norm on `ℝ³`,
 `HasKLExponentAt.comp` for `(x + y + x y)² / 2`, `ConvexFun.hasKLPropertyAt_of_errorBound` for
-`max (|x| - 1) 0`, which has no growth at the minimizer `1`),
-`HoffmanBound` and `KLPolyhedral` (`ista_exists_forall_le_pow` for the LASSO problem
-`(x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2` with a matrix that is not injective and an objective that is not
-strongly convex; `exists_infDist_le_sum_inner` with a zero vector among the inequalities;
-`IsPolyhedralFun.hasKLExponent_comp_add` for `exp (x₁ + x₂) + |x₁|`,
-`hasKLExponent_iInf_quadratic_add` for `min (x² / 2) |x - 1|`),
+`max (|x| - 1) 0`, which has no growth at the minimizer `1`,
+`HasSubgradientAt.le_deriv_mul_norm_of_errorBound` for `|x|`, and
+`HasKLExponentAtWith.comp_add_const`, `HasKLExponentAt.add_prod`, `HasKLExponent.iInf_of_nonneg`),
+`HoffmanBound`, `PolyhedralFunction`, `KLPolyhedral` and `PolyhedralLinearRate`
+(`ista_exists_forall_le_pow` for the LASSO problem `(x₁ + x₂ - 1)² / 2 + ‖x‖₁ / 2` with a matrix
+that is not injective and an objective that is not strongly convex; `exists_infDist_le_sum_inner`
+with a zero vector among the inequalities; `IsPolyhedralFun.hasKLExponent_comp_add` for
+`exp (x₁ + x₂) + |x₁|`, `hasKLExponent_iInf_quadratic_add` for `min (x² / 2) |x - 1|`,
+`nonnegLeastSquares_exists_forall_le_pow` for `(x₁ + x₂ - 1)² / 2` over `x ≥ 0`,
+`IsPolyhedralFun.exists_isMinOn_quadratic_add` with a singular matrix; the logistic loss plus `ℓ¹`:
+the exponent for arbitrary data, and `IsPolyhedralFun.exists_forall_le_pow_comp_add`),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
 `|x| ^ (3/2)` with superlinearly convergent values and iterates:
@@ -4628,6 +4633,18 @@ example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
     rw [fderiv_sub_const, fderiv_fun_id]
     exact fun y ↦ ⟨y, rfl⟩
 
+/-- **The rule in finite dimension** (`HasKLExponent.iInf_of_nonneg`) needs no subgradients: a
+minimum of `|x|` and the function `⊤`, which has none. -/
+example : HasKLExponent (fun x : ℝ ↦ ⨅ i : Fin 2,
+    (![fun x ↦ ((‖x‖ : ℝ) : EReal), fun _ ↦ ⊤] : Fin 2 → ℝ → EReal) i x) 0 := by
+  refine .iInf_of_nonneg (fun i ↦ ?_) le_rfl fun i ↦ ?_
+  · fin_cases i
+    · exact (continuous_coe_real_ereal.comp continuous_norm).lowerSemicontinuous
+    · exact lowerSemicontinuous_const
+  · fin_cases i
+    · exact hasKLExponent_norm
+    · exact fun x hx ↦ absurd hx.choose_spec.1 (by simp)
+
 /-- **A separable sum** (`HasKLExponentAtWith.sum_piLp_of_le_half`): the `ℓ¹` norm on `ℝ³` has the
 exponent `0` at `0` with the constant `1` of `|·|`, since a sign vector has norm at least `1`. -/
 example : HasKLExponentAtWith 1
@@ -4684,6 +4701,37 @@ example : HasKLPropertyAt (fun x : ℝ ↦ ((max (|x| - 1) 0 : ℝ) : EReal)) 1 
     abs_of_pos (by linarith : 0 < |x| - 1)]
   simp only [EReal.toReal_coe]
   simp [h2.le]
+
+/-- **The global form** (`HasSubgradientAt.le_deriv_mul_norm_of_errorBound`): for `|x|` with
+`φ s = s` and `c = 1`, subgradients at `x ≠ 0` have norm at least `1`. -/
+example {x u : ℝ} (hx : x ≠ 0) (hu : HasSubgradientAt (fun y : ℝ ↦ ((|y| : ℝ) : EReal)) u x) :
+    1 ≤ ‖u‖ := by
+  have h := hu.le_deriv_mul_norm_of_errorBound (m := 0) (c := 1) (φ := fun s ↦ s) zero_le_one
+    ⟨0, by simp⟩ (fun s _ ↦ by simp) (fun y _ _ ↦ by
+      refine (Metric.infDist_le_dist_of_mem (show (0 : ℝ) ∈ _ by simp)).trans ?_
+      simp) (by simpa using hx)
+  simpa using h
+
+/-- **A translation keeps the constant** (`HasKLExponentAtWith.comp_add_const`), and **a sum of two
+blocks** (`HasKLExponentAt.add_prod`), for `‖x‖² / 2`. -/
+example : HasKLExponentAt (fun w : WithLp 2 (ℝ × ℝ) ↦ ((‖w.fst‖ ^ 2 / 2 : ℝ) : EReal) +
+    ((‖w.snd‖ ^ 2 / 2 : ℝ) : EReal)) 0 (1 / 2) ∧
+    ∀ c, HasKLExponentAtWith c (fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) 0 (1 / 2) →
+      HasKLExponentAtWith c (fun x : ℝ ↦ ((‖x - 3‖ ^ 2 / 2 : ℝ) : EReal)) 3 (1 / 2) := by
+  have hc : LowerSemicontinuous fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal) :=
+    (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+  have h0 : HasKLExponentAt (fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) 0 (1 / 2) := by
+    refine hasKLExponent_norm_sq _ ?_
+    rw [limitingSubdifferential_coe_of_contDiffAt ((contDiff_norm_sq ℝ).div_const 2).contDiffAt]
+    exact singleton_nonempty _
+  refine ⟨.add_prod (f := fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal))
+    (g := fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) (hc _) (hc _) (by norm_num) h0 h0,
+    fun c h ↦ ?_⟩
+  have := HasKLExponentAtWith.comp_add_const (z := (3 : ℝ)) (A := ContinuousLinearMap.id ℝ ℝ)
+    (v := (-3 : ℝ)) (R := ContinuousLinearMap.id ℝ ℝ)
+    (g := fun x : ℝ ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) (c := c) (θ := 1 / 2) (by simpa using h) rfl
+    (fun h ↦ one_ne_zero (congr($h 1)))
+  simpa [ContinuousLinearMap.norm_id, sub_eq_add_neg] using this
 
 end KLCalculus
 
@@ -19526,7 +19574,7 @@ example : ∃ X Z Y : ℕ → Matrix (Fin 2) (Fin 3) ℝ, Z 0 = 0 ∧ Y 0 = 0 �
 
 end SpectralFunctions
 
-/-! ### `HoffmanBound` and `KLPolyhedral` -/
+/-! ### `HoffmanBound`, `PolyhedralFunction`, `KLPolyhedral` and `PolyhedralLinearRate` -/
 
 section KLPolyhedral
 
@@ -19574,7 +19622,7 @@ minimizers are not unique, with the step `γ = 9 / 10` beyond `1 / ‖A‖² = 1
 example (x₀ : EuclideanSpace ℝ (Fin 2)) : (¬Function.Injective lassoA) ∧
     ∃ w, IsMinOn lassoF univ w ∧ ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k,
       ‖lassoIstaSeq lassoA 1 (1 / 2) (9 / 10) x₀ k - w‖ ≤ C * q ^ k ∧
-      lassoF (lassoIstaSeq lassoA 1 (1 / 2) (9 / 10) x₀ k) - lassoF w ≤ C * q ^ k := by
+      lassoF (lassoIstaSeq lassoA 1 (1 / 2) (9 / 10) x₀ k) - lassoF w ≤ C * q ^ (2 * k) := by
   refine ⟨fun h ↦ ?_, ista_exists_forall_le_pow lassoA 1 (by norm_num) (by norm_num)
     (by rw [norm_lassoA_sq]; norm_num) fun _ ↦ rfl⟩
   have h1 : (WithLp.toLp 2 ![1, -1] : EuclideanSpace ℝ (Fin 2)) = 0 :=
@@ -19593,17 +19641,105 @@ example : HasKLExponent (fun x ↦ ((‖lassoA x - 1‖ ^ 2 / 2 : ℝ) : EReal) 
 (`IsPolyhedralFun.hasKLExponent_comp_add`): `exp (x₁ + x₂) + |x₁|` on the plane. -/
 example : HasKLExponent (fun x : EuclideanSpace ℝ (Fin 2) ↦ ((Real.exp (lassoA x) : ℝ) : EReal) +
     ((1 * |EuclideanSpace.proj (𝕜 := ℝ) 0 x| : ℝ) : EReal)) (1 / 2) := by
-  refine (isPolyhedralFun_mul_abs zero_le_one _).hasKLExponent_comp_add
-    (h := fun t : ℝ ↦ ((Real.exp t : ℝ) : EReal))
-    (isLocallyStrongConvexFun_coe convexOn_exp fun r _ ↦ ⟨Real.exp (-r), Real.exp_pos _, ?_⟩) lassoA
-  refine strongConvexOn_of_hessian (convex_ball 0 r) (f' := Real.exp)
-    (A := fun t ↦ ContinuousLinearMap.toSpanSingleton ℝ (Real.exp t))
-    (fun t _ ↦ (Real.hasDerivAt_exp t).hasGradientAt')
-    (fun t _ ↦ (Real.hasDerivAt_exp t).hasFDerivAt)
-    fun t ht v ↦ ?_
-  have h1 : -r ≤ t := (abs_lt.1 (by simpa using ht)).1.le
-  have h2 := mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 h1) (sq_nonneg v)
-  simpa [pow_two, mul_assoc, mul_comm, mul_left_comm] using h2
+  exact (isPolyhedralFun_mul_abs zero_le_one _).hasKLExponent_comp_add
+    (isLocallyStrongConvexFun_coe_of_deriv2_pos Real.hasDerivAt_exp Real.hasDerivAt_exp
+      Real.continuous_exp Real.exp_pos) lassoA
+
+/-- The logistic loss is locally strongly convex, but not strongly convex. -/
+theorem isLocallyStrongConvexFun_logisticLoss (y : ℝ) :
+    IsLocallyStrongConvexFun fun t ↦ ((logisticLoss y t : ℝ) : EReal) :=
+  isLocallyStrongConvexFun_coe_of_deriv2_pos (h'' := logisticCurv) (hasDerivAt_logisticLoss y)
+    (fun t ↦ (Real.hasDerivAt_sigmoid t).sub_const y)
+    (by unfold logisticCurv; fun_prop) logisticCurv_pos
+
+/-- **Nonnegative least squares** (`nonnegLeastSquares_exists_forall_le_pow`): the projected
+gradient method with the step `9 / 10` for `min (x₁ + x₂ - 1)² / 2` over `x ≥ 0` converges linearly
+from every starting point; all points of the segment from `(1, 0)` to `(0, 1)` are minimizers. -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x : ℕ → EuclideanSpace ℝ (Fin 2), x 0 = x₀ ∧
+    ∃ w, (∀ i, 0 ≤ w i) ∧ IsMinOn (fun y ↦ ‖lassoA y - 1‖ ^ 2 / 2) {y | ∀ i, 0 ≤ y i} w ∧
+      ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k ∧
+        ‖lassoA (x k) - 1‖ ^ 2 / 2 - ‖lassoA w - 1‖ ^ 2 / 2 ≤ C * q ^ (2 * k) := by
+  let T : EuclideanSpace ℝ (Fin 2) → EuclideanSpace ℝ (Fin 2) := fun x ↦ WithLp.toLp 2 fun i ↦
+    max ((x - (9 / 10 : ℝ) • lassoA.adjoint (lassoA x - 1)) i) 0
+  exact ⟨fun k ↦ T^[k] x₀, rfl, nonnegLeastSquares_exists_forall_le_pow lassoA 1 (by norm_num)
+    (by rw [norm_lassoA_sq]; norm_num) fun k ↦ Function.iterate_succ_apply' T k x₀⟩
+
+/-- **Logistic regression with an `ℓ¹` term has the exponent `1 / 2`**, for arbitrary data: labels
+`y j` and a data matrix `A` with rows in any number, `∑ j, l (y j) ((A x) j) + μ ‖x‖₁`. The loss is
+a separable sum of functions that are not strongly convex. -/
+theorem hasKLExponent_logistic_add_l1 {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (A : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ κ) (y : κ → ℝ) {μ : ℝ} (hμ : 0 ≤ μ) :
+    HasKLExponent (fun x ↦ (∑ j, ((logisticLoss (y j) (A x j) : ℝ) : EReal)) +
+      ((μ * ∑ i, |x i| : ℝ) : EReal)) (1 / 2) :=
+  (isPolyhedralFun_mul_sum_abs hμ).hasKLExponent_comp_add
+    (h := fun w : EuclideanSpace ℝ κ ↦ ∑ j, ((logisticLoss (y j) (w j) : ℝ) : EReal))
+    (isLocallyStrongConvexFun_sum_piLp (h := fun j t ↦ ((logisticLoss (y j) t : ℝ) : EReal))
+      fun j ↦ isLocallyStrongConvexFun_logisticLoss (y j)) A
+
+/-- **Linear convergence for logistic loss plus `ℓ¹`**
+(`IsPolyhedralFun.exists_forall_le_pow_comp_add`): `l 1 (x₁ + x₂) + ‖x‖₁ / 2` in the plane, with the
+minimizer `0`, the Lipschitz constant `1 / 4` of the derivative of the loss and the step `3`. -/
+example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x : ℕ → EuclideanSpace ℝ (Fin 2), x 0 = x₀ ∧
+    ∃ w, IsMinOn (fun x ↦ ((logisticLoss 1 (lassoA x) : ℝ) : EReal) +
+        ((1 / 2 * ∑ i, |x i| : ℝ) : EReal)) univ w ∧
+      ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k := by
+  let T := proxGradStep (fun x ↦ lassoA.adjoint (Real.sigmoid (lassoA x) - 1))
+    (fun x : EuclideanSpace ℝ (Fin 2) ↦ ((1 / 2 * ∑ i, |x i| : ℝ) : EReal)) 3
+  have hlip : ∀ s t : ℝ, ‖(Real.sigmoid s - 1) - (Real.sigmoid t - 1)‖ ≤ 1 / 4 * ‖s - t‖ :=
+    fun s t ↦ convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := fun t ↦ Real.sigmoid t - 1) (f' := logisticCurv)
+      (fun t _ ↦ ((Real.hasDerivAt_sigmoid t).sub_const 1).hasDerivWithinAt)
+      (fun t _ ↦ by
+        rw [Real.norm_eq_abs, abs_of_pos (logisticCurv_pos t)]
+        exact logisticCurv_le t) (mem_univ t) (mem_univ s)
+  have hmin : IsMinOn (fun x ↦ ((logisticLoss 1 (lassoA x) : ℝ) : EReal) +
+      ((1 / 2 * ∑ i, |x i| : ℝ) : EReal)) univ 0 := isMinOn_iff.2 fun x _ ↦ by
+    -- `log (1 + e ^ s) - s ≥ log 2 - s / 2`
+    rw [← EReal.coe_add, ← EReal.coe_add, EReal.coe_le_coe_iff]
+    set s := lassoA x with hs
+    have hs' : s = x 0 + x 1 := by simp [hs, PiLp.inner_apply, Fin.sum_univ_two]
+    have h1 : 2 * Real.exp (s / 2) ≤ 1 + Real.exp s := by
+      have : Real.exp s = Real.exp (s / 2) ^ 2 := by
+        rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
+      rw [this]
+      nlinarith [sq_nonneg (Real.exp (s / 2) - 1)]
+    have h2 := Real.log_le_log (by positivity) h1
+    rw [Real.log_mul two_ne_zero (Real.exp_ne_zero _), Real.log_exp] at h2
+    have h3 : logisticLoss 1 (lassoA (0 : EuclideanSpace ℝ (Fin 2))) = Real.log 2 := by
+      simp [logisticLoss, one_add_one_eq_two]
+    have h4 : (1 / 2 : ℝ) * ∑ i, |(0 : EuclideanSpace ℝ (Fin 2)) i| = 0 := by simp
+    rw [h3, h4, Fin.sum_univ_two]
+    unfold logisticLoss
+    linarith [le_abs_self (x 0), le_abs_self (x 1)]
+  obtain ⟨w, hw, C, q, hq, h⟩ := (isPolyhedralFun_mul_sum_abs (ι := Fin 2)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2)).exists_forall_le_pow_comp_add lassoA
+      (h := logisticLoss 1) (h' := fun t ↦ Real.sigmoid t - 1) (M := 1 / 4) (γ := 3)
+      (x := fun k ↦ T^[k] x₀) (isLocallyStrongConvexFun_logisticLoss 1)
+      (fun t ↦ (hasDerivAt_logisticLoss 1 t).hasGradientAt') (by norm_num) hlip (by norm_num)
+      (by rw [norm_lassoA_sq]; norm_num) (fun k ↦ Function.iterate_succ_apply' T k x₀) (xs := 0)
+      (EReal.coe_lt_top _) hmin
+  exact ⟨_, rfl, w, hw, C, q, hq, fun k ↦ (h k).1⟩
+
+/-- **A convex quadratic program with a solution** (`IsPolyhedralFun.exists_isMinOn_quadratic_add`):
+`(x₁ + x₂)² / 2 + x₁ + x₂`, with a singular matrix and an unbounded feasible set `ℝ²`, is bounded
+below by `-1 / 2` and has a minimizer. -/
+example : ∃ w, IsMinOn (fun x ↦ ((⟪(lassoA.adjoint ∘L lassoA) x, x⟫_ℝ / 2 : ℝ) : EReal) +
+    ((lassoA x - 0 : ℝ) : EReal)) univ w := by
+  obtain ⟨w, -, hw⟩ := (isPolyhedralFun_coe_clm_sub lassoA 0).exists_isMinOn_quadratic_add
+    (ContinuousLinearMap.isPositive_adjoint_comp_self lassoA) ⟨0, EReal.coe_lt_top _⟩
+    (m := -1 / 2) fun x ↦ by
+      have h : ⟪(lassoA.adjoint ∘L lassoA) x, x⟫_ℝ = lassoA x * lassoA x :=
+        (lassoA.adjoint_inner_left x (lassoA x)).trans (by simp [sq])
+      rw [h, ← EReal.coe_add, EReal.coe_le_coe_iff]
+      nlinarith [sq_nonneg (lassoA x + 1)]
+  exact ⟨w, hw⟩
+
+/-- **The hinge loss** `max (1 - y ⟪a, w⟫) 0` plus `‖w‖² / 2`, a support vector machine with one
+data point, has the exponent `1 / 2` (`isPolyhedralFun_mul_max_zero`). -/
+example (a : EuclideanSpace ℝ (Fin 2)) (y : ℝ) : HasKLExponent (fun w : EuclideanSpace ℝ (Fin 2) ↦
+    ((‖ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 2)) w - 0‖ ^ 2 / 2 : ℝ) : EReal) +
+      ((1 * max ((-(y • innerSL ℝ a)) w - (-1)) 0 : ℝ) : EReal)) (1 / 2) :=
+  (isPolyhedralFun_mul_max_zero zero_le_one _ _).hasKLExponent_leastSquares_add _ 0
 
 /-- **A minimum of two problems** (`hasKLExponent_iInf_quadratic_add`): `min (x² / 2) (|x - 1|)`,
 nonconvex, has the exponent `1 / 2`. -/

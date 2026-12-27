@@ -136,8 +136,8 @@ theorem finite_of_sum_finite {a : ι → EReal} (h1 : ∑ i, a i < ⊤) (h2 : �
   exact (finite_of_add_finite h1 h2).1
 
 /-- **Fréchet subgradients of a separable sum** `x ↦ ∑ i, f i (x i)` are the vectors of Fréchet
-subgradients of the terms, as in [RW, Proposition 10.5][RW]. No hypothesis on the terms is needed.
--/
+subgradients of the terms, as in [RW, Proposition 10.5][RW]. No hypothesis on the terms is needed;
+the reference assumes lower semicontinuous terms with `df i (x i)(0) = 0`. -/
 theorem hasFrechetSubgradientAt_sum_piLp_iff {u x : PiLp 2 E} :
     HasFrechetSubgradientAt (fun y : PiLp 2 E ↦ ∑ i, f i (y i)) u x ↔
       ∀ i, HasFrechetSubgradientAt (f i) (u i) (x i) := by
@@ -230,7 +230,10 @@ theorem mem_limitingSubdifferential_sum_piLp {u x : PiLp 2 E}
   · exact ((PiLp.continuous_toLp 2 E).tendsto u.ofLp).comp (tendsto_pi_nhds.2 hu)
 
 /-- **The limiting subdifferential of a separable sum** `x ↦ ∑ i, f i (x i)` is the product of those
-of the terms [RW, Proposition 10.5][RW], if every `f i` is lower semicontinuous at `x i`. -/
+of the terms [RW, Proposition 10.5][RW], if every `f i` is lower semicontinuous at `x i`. The
+reference assumes also that the subderivatives satisfy `df i (x i)(0) = 0`, which is not needed for
+this formula. It can fail: for `f x = -√|x|` the subderivative at `0` is `-∞` in the direction
+`0`. -/
 theorem mem_limitingSubdifferential_sum_piLp_iff {u x : PiLp 2 E}
     (hlsc : ∀ i, LowerSemicontinuousAt (f i) (x i)) :
     u ∈ limitingSubdifferential (fun y : PiLp 2 E ↦ ∑ i, f i (y i)) x ↔
