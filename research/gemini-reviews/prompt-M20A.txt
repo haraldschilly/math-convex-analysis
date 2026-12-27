@@ -1,0 +1,39 @@
+FIRST RULE: only the shell commands listed at the end are allowed, one per call, no python, no cd, no `;` or `&&`. Any other
+command ends the run without a result. Prefer your file viewing and search tools to shell commands.
+
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M20-A: commit 73a8dfa (`git show --stat 73a8dfa`, `git show 73a8dfa`): exact calculus with polyhedral
+terms and finite-dimensional rules without lower semicontinuity. New files: ConvexAnalysis/PolyhedralSeparation.lean,
+PolyhedralQualification.lean, PolyhedralOptimality.lean, Examples/AffineConstraints.lean. Changed: ConjugateCalculus.lean,
+FenchelRockafellar.lean, SriQualification.lean (theorems moved out and strengthened), verify/NonVacuity.lean, FINDINGS.md,
+ROADMAP.md (item M20-A), CONTENTS.md, DESIGN.md, GETTING_STARTED.md and others. The brief is research/m20/package-A.md, the
+background research/m20/survey.md (a survey, not a source). The conventions are in AGENTS.md, DESIGN.md and
+research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. Proper separation and separation from a polyhedron: statements against Rockafellar, Theorems 11.3 and 20.2; empty sets,
+   dimension 0, inconsistent systems.
+2. The multiplier theorem and the duality theorems for the conditions (a) polyhedral g with a point of its domain in the
+   algebraic relative interior of A (dom f), (b) both polyhedral, (c) relative interiors in finite dimension: hypotheses,
+   values top and bottom, improper functions, role of convexity, dimension; are they true as stated for f that takes the
+   value bottom?
+3. Conjugates, sum and chain rules, finite sums of mixed terms, normal cones: consequences of the right strength? Theorems
+   that moved from SriQualification.lean: really stronger, same names, nothing lost?
+4. Optimality conditions under affine constraints without interior point: hypotheses a user can check, relation to
+   PolyhedralDuality.lean; is the example readable for a newcomer?
+5. The FINDINGS entry on Bauschke-Combettes, Fact 15.25 (weaker hypotheses): right and fair? The remark on Rockafellar,
+   Theorem 31.1. The sharpness counterexample: recompute.
+6. API, names (long suffixes), duplication with the library or Mathlib; what packages B to E in research/m20/ will need.
+7. Documentation: claims beyond what is proved, novelty, sources, ROADMAP, CONTENTS and DESIGN text. Mark as "unverified" what
+   needs the books.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
