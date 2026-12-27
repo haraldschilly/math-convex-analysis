@@ -76,26 +76,17 @@ theorem IsRun.exists_forall_le_pow {x : ℕ → EuclideanSpace ℝ (Fin 2)} (hx 
     have : ‖A‖ ^ 2 ≤ 8 :=
       (norm_toEuclideanLin_sq_le M).trans_eq (by norm_num [M, Fin.sum_univ_succ])
     linarith
-  obtain ⟨w, hw, hgrad, -, C, q, hq, hrate⟩ :=
+  obtain ⟨w, hw, -, hgrad, hfull, -, hrate⟩ :=
     iterativeHardThresholding_exists_forall_le_pow (γ₀ := 1 / 9) (by norm_num)
       (fun _ ↦ ⟨le_rfl, le_rfl⟩) hA hx
-  refine ⟨w, ?_, C, q, hq, hrate⟩
-  -- the limit is not `0`: near `0` the point `(0, 7/9)` is nearer to the gradient step
+  refine ⟨w, ?_, hrate⟩
+  -- the limit is not `0`: with no nonzero entry the whole gradient would vanish there
   have hw0 : w ≠ 0 := by
     rintro rfl
-    have hlim : Tendsto x atTop (𝓝 0) := by
-      refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) hrate ?_)
-      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq.1.le hq.2).const_mul C
-    have hstep : Tendsto (fun k ↦ x k - (1 / 9 : ℝ) • A.adjoint (A (x k) - b)) atTop
-        (𝓝 (0 - (1 / 9 : ℝ) • A.adjoint (A 0 - b))) :=
-      (Continuous.tendsto (f := fun y ↦ y - (1 / 9 : ℝ) • A.adjoint (A y - b)) (by fun_prop) 0).comp
-        hlim
-    have h := le_of_tendsto_of_tendsto' ((hlim.comp (tendsto_add_atTop_nat 1)).sub hstep).norm
-      (hstep.const_sub !₂[0, 7 / 9]).norm
-      fun k ↦ (hx k).2 !₂[0, 7 / 9] ((card_le_one_iff _).2 (by simp))
-    have h' := pow_le_pow_left₀ (norm_nonneg _) h 2
-    rw [gradient_eq, EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq] at h'
-    norm_num [Fin.sum_univ_two] at h'
+    have h := (hfull (by simp [nonzeroIndices])).1
+    rw [gradient_eq] at h
+    have h0 := congrArg (· 0) h
+    norm_num at h0
   -- the gradient vanishes in the coordinate where `w` is not zero
   have h0 := hgrad 0
   have h1 := hgrad 1

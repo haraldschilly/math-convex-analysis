@@ -4812,7 +4812,8 @@ numbers and the scopes there stay.
    far: [HT, Proposition IX.4]; [Beck, Lemma 9.7, Theorems 9.8, 9.12 and 9.24]; [Beck, Theorem 14.3]
    (limit points of alternating minimization; with the remark on Tseng's Theorem 4.1 (c), and credit to Yu's lecture notes for the
    product domain); [Nesterov, Theorem 3.2.11]; the slip in (4.2.45) and the start of Theorem 4.2.4 in [Nesterov]; the small items on
-   [NW, Algorithm 18.3] and [NW, Theorem 17.6], and [NW, Exercise 9.13] (small); the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
+   [NW, Algorithm 18.3] and [NW, Theorem 17.6], and [NW, Exercise 9.13] (small);
+   [BST, Remark 3.4 (i)] (small: bounded level sets of `f` and `g` do not bound the iterates of PALM); the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
    (interior-point methods, conic duality), M29 (degree theory), M30 (verified linear algebra).
@@ -5271,22 +5272,24 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   the line that is not bounded below, which did not agree with its description; the descriptions of PaperLib and TauCeti; growth at the
   other ends; `L t → 0`; curve selection up to the end point; `eventually_of_frequently` for any end; a shorter proof.
 - [x] E. Semialgebraic functions have the KL property, with concrete problems for the proximal gradient method and PALM. Done
-  (2026-12-27), five files and two examples; the reviews are still to come.
+  (2026-12-27), five files and two examples.
   `Semialgebraic/Extended.lean`: `IsSemialgebraicEReal f` for `f : V → EReal`, by the epigraph; equivalent to a semialgebraic graph for functions
   without the value `-∞`, with the general case; rules for `fun_prop` and `semialg`: sums, separable sums, multiples, compositions,
   indicators, constrained infima, Moreau envelopes, conjugates, infimal convolutions; the graphs of the Fréchet and the limiting
   subdifferential and the set of critical points are semialgebraic.
-  `SemialgebraicKL.lean`: the KL inequality with an exponent `1 - 1/N` at every point, and with one exponent on every bounded set for one level;
+  `SemialgebraicKL.lean`: the KL inequality with an exponent `1 - 1/N` at every point, and with one exponent for all limiting
+  subgradients on a bounded set at a fixed level;
   semialgebraic functions are KL functions. No lower semicontinuity, any finite-dimensional inner product space. The proof needs
   no derivatives of semialgebraic functions: the curve lemma `sub_le_mul_sub_of_hasFrechetSubgradientAt` replaces them.
   `SemialgebraicDescent.lean`: convergence with a polynomial rate for the proximal gradient method, the projected gradient method and PALM, for
-  bounded iterates, and boundedness from bounded sublevel sets; the counterexample to [BST, Remark 3.4 (i)] and the corrected form.
+  bounded iterates, their existence, and boundedness from bounded sublevel sets; the counterexample to [BST, Remark 3.4 (i)] and the corrected form.
   `SparseLeastSquares.lean`: least squares plus any function of the set of nonzero entries, with a linear rate and without boundedness; iterative
-  hard thresholding. This does not use the theorem on semialgebraic functions, which would give neither the rate nor convergence
+  hard thresholding, whose limit is a local minimizer, and a global one if it has fewer nonzero entries than allowed. This does not use the theorem on semialgebraic functions, which would give neither the rate nor convergence
   without boundedness.
-  `BilinearLeastSquares.lean`: PALM for `f x + g y + ‖B x y - m‖² / 2`, all hypotheses on the data and the steps.
+  `BilinearLeastSquares.lean`: PALM for `f x + g y + ‖B x y - m‖² / 2`, all hypotheses on the data and the steps; the product of
+  matrices with Frobenius norms.
   `Examples/SparseLeastSquares.lean`, `Examples/MatrixFactorization.lean`; `verify/NonVacuity.lean` has a run for each method.
-  **Findings**: [BST, Remark 3.4 (i)] is false as stated; [ABS, Example 5.4 (a)] holds without boundedness, which Lu (2014) had shown (`FINDINGS.md`).
+  **Findings**: [BST, Remark 3.4 (i)], an explanatory remark, is false as stated; [ABS, Example 5.4 (a)] holds without boundedness, which Lu (2014) had shown (`FINDINGS.md`).
   **Left out**: numbers for the exponent (bounds from the degrees of the polynomials exist in the literature); one exponent for all points
   of an unbounded set; finitely many critical values; the inequality for the Clarke subdifferential, and the one for values below `f z`; products of functions with
   values in `EReal`; penalties `|x|^p` with rational `p` as a rule, and with irrational `p`, which are not semialgebraic [ABS, Example 5.4 (b)]; the
@@ -5295,10 +5298,18 @@ Briefs in `research/m27/`; one package after another, two reviews for each.
   **Mathlib and other projects**: no semialgebraic, o-minimal or KL results in Mathlib or its open pull requests, none on the semialgebraic case in optlib, and none
   found in ReasBook (a search of its default branch only). PaperLib has the KL property of semialgebraic functions on `Fin n → ℝ` with values
   above `-∞`, and of functions definable in an o-minimal structure, and the abstract descent theorem; so the main theorem is not
-  new. We did not find there convergence of the proximal gradient method for nonconvex terms, of PALM or of iterative hard thresholding. Nothing adapted.
+  new. For the proximal gradient method with a nonconvex term it has the decrease and stationarity bounds. We did not
+  find there the convergence of its iterates, nor of PALM or of iterative hard thresholding. Nothing adapted.
+  **Reviews** by Claude (`research/m27/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M27E.md`): no false statement. Changed after
+  them: the limit of iterative hard thresholding (local minimizer always, fixed point, bounds for the entries with the penalty); the
+  uniform inequality for limiting subgradients; PALM for bilinear least squares with any continuous step rules, so that Frobenius norms and
+  two different constants are possible, with the rate of the values; the matrix example on `Matrix`; the matrices of rank at most `r` are closed,
+  with a run under a rank constraint; `fun_prop` for the number of nonzero entries and for `Matrix.of`; the rules for functions with values
+  in `EReal` without finite dimension; existence and boundedness of projected gradient iterates; the counterexample with both block moduli `1`; earlier
+  work on hard thresholding (Beck and Eldar, Vu and Raich); the place of the remark of [BST] in `FINDINGS.md`.
 - [ ] a docking pass and the paper, as the order of the plan asks for it.
 
-**Open after the packages of M27**: the reviews of package E; general o-minimal structures and definable functions (PaperLib has their KL property); the
+**Open after the packages of M27**: general o-minimal structures and definable functions (PaperLib has their KL property); the
 exponential function; numbers for the exponents of semialgebraic functions; PALM with more than two blocks; the inexact and
 the feasibility methods of [ABS]; the items left out in packages A–E.
 

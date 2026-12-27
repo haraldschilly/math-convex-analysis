@@ -66,6 +66,7 @@ convergence theorem of Attouch, Bolte and Svaiter
   KL functions**, [ABS, Theorem 5.1 and Remark 5.2 (a)][AttouchBolteSvaiter2013],
   [BST, Proposition 3.1][BolteSabachTeboulle2014]),
   `ConvexAnalysis.proxGrad_tendsto_of_hasKLPropertyAt` and `ConvexAnalysis.exists_proxGrad_seq`.
+  A limit is a fixed point of the method: `ConvexAnalysis.proxGrad_exists_isProxAt_of_tendsto`.
 
 ## Implementation notes
 
@@ -134,6 +135,8 @@ alternating", "proximal gradient", "forward-backward", "Kurdyka" and "Lojasiewic
   methods*][AttouchBolteSvaiter2013], Math. Program. 137 (2013), 91–129; results are cited with
   the numbers of the authors' public version (HAL hal-00790042): Section 5, Theorems 2.9, 5.1,
   5.3, Remark 5.2.
+* [A. Beck, Y. C. Eldar, *Sparsity constrained nonlinear optimization: optimality conditions and
+  algorithms*][BeckEldar2013], SIAM J. Optim. 23 (2013), 1480–1509.
 
 ## Tags
 
@@ -248,7 +251,7 @@ variable [CompleteSpace H] [CompleteSpace K]
 
 /-- **Sufficient decrease in one step of PALM**, with hypotheses only on this step: if `Φ` has the
 gradient `Φ'` with block Lipschitz moduli `L₁ y`, `L₂ x`, and `0 < s k, t k ≤ τ₁`,
-`γ s k L₁ (y k) ≤ 1`, `γ t k L₂ (x (k + 1)) ≤ 1` with `γ > 1`, then
+`γ s k L₁ (y k) ≤ 1`, `γ t k L₂ (x (k + 1)) ≤ 1` with `γ ≥ 1`, then
 `Ψ (z (k + 1)) + (1 - 1 / γ) / (2 τ₁) ‖z (k + 1) - z k‖² ≤ Ψ (z k)`. For steps that depend on the
 iterates this comes before any bound on the iterates, hence before a positive lower bound of the
 steps; `ConvexAnalysis.palm_add_mul_norm_sub_sq_le` is the form for the whole sequence. -/
@@ -256,7 +259,7 @@ theorem palm_add_mul_norm_sub_sq_le_of_step (hΦ : ∀ w, HasGradientAt Φ (Φ' 
     {L₂ : H → ℝ}
     (hL₁ : ∀ y x x', ‖(Φ' (toLp 2 (x, y))).fst - (Φ' (toLp 2 (x', y))).fst‖ ≤ L₁ y * ‖x - x'‖)
     (hL₂ : ∀ x y y', ‖(Φ' (toLp 2 (x, y))).snd - (Φ' (toLp 2 (x, y'))).snd‖ ≤ L₂ x * ‖y - y'‖)
-    {γ τ₁ : ℝ} (hγ : 1 < γ) {k : ℕ} (hsk : 0 < s k) (htk : 0 < t k) (hs : s k ≤ τ₁)
+    {γ τ₁ : ℝ} (hγ : 1 ≤ γ) {k : ℕ} (hsk : 0 < s k) (htk : 0 < t k) (hs : s k ≤ τ₁)
     (ht : t k ≤ τ₁) (hsL : γ * s k * L₁ (z k).snd ≤ 1)
     (htL : γ * t k * L₂ (z (k + 1)).fst ≤ 1) (hz : IsPALMSeq f g Φ' s t z) :
     f (z (k + 1)).fst + g (z (k + 1)).snd + Φ (z (k + 1)) +
@@ -266,7 +269,7 @@ theorem palm_add_mul_norm_sub_sq_le_of_step (hΦ : ∀ w, HasGradientAt Φ (Φ' 
   set y := (z k).snd
   set x' := (z (k + 1)).fst
   set y' := (z (k + 1)).snd
-  have hγ0 : 0 < γ := one_pos.trans hγ
+  have hγ0 : 0 < γ := one_pos.trans_le hγ
   -- the two blocks, by the sufficient decrease of a proximal gradient step
   have hb1 := (hz k).1.add_coe_add_mul_norm_sub_sq_le (h := fun u ↦ Φ (toLp 2 (u, y)))
     (h' := fun u ↦ (Φ' (toLp 2 (u, y))).fst)
@@ -287,7 +290,7 @@ theorem palm_add_mul_norm_sub_sq_le_of_step (hΦ : ∀ w, HasGradientAt Φ (Φ' 
   have hc : ∀ {r L : ℝ}, 0 < r → r ≤ τ₁ → γ * r * L ≤ 1 → a ≤ 1 / (2 * r) - L / 2 := by
     intro r L hr hrτ hrL
     have h1 : a ≤ (1 - γ⁻¹) / (2 * r) :=
-      div_le_div_of_nonneg_left (sub_nonneg.2 (inv_le_one_of_one_le₀ hγ.le)) (by positivity)
+      div_le_div_of_nonneg_left (sub_nonneg.2 (inv_le_one_of_one_le₀ hγ)) (by positivity)
         (by linarith)
     have h2 : (1 - γ⁻¹) / (2 * r) ≤ 1 / (2 * r) - L / 2 := by
       rw [sub_div, one_div]
@@ -334,8 +337,8 @@ theorem palm_add_mul_norm_sub_sq_le (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w) {L
     f (z (k + 1)).fst + g (z (k + 1)).snd + Φ (z (k + 1)) +
         (((1 - γ⁻¹) / (2 * τ₁) * ‖z (k + 1) - z k‖ ^ 2 : ℝ) : EReal) ≤
       f (z k).fst + g (z k).snd + Φ (z k) :=
-  palm_add_mul_norm_sub_sq_le_of_step hΦ hL₁ hL₂ hγ (hτ₀.trans_le (hs k).1) (hτ₀.trans_le (ht k).1)
-    (hs k).2 (ht k).2 (hsL k) (htL k) hz
+  palm_add_mul_norm_sub_sq_le_of_step hΦ hL₁ hL₂ hγ.le (hτ₀.trans_le (hs k).1)
+    (hτ₀.trans_le (ht k).1) (hs k).2 (ht k).2 (hsL k) (htL k) hz
 
 /-- **Square-summable steps of PALM** [BST, Lemma 3.3 (ii)][BolteSabachTeboulle2014]: under the
 hypotheses of `ConvexAnalysis.palm_add_mul_norm_sub_sq_le`, if `f` and `g` are finite somewhere and
@@ -838,6 +841,58 @@ private theorem proxGrad_lt_top (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ₀ ≤ γ 
     (k : ℕ) : (f (x (k + 1)) : EReal) + g (x (k + 1)) < ⊤ :=
   EReal.add_lt_top (EReal.coe_ne_top _)
     (IsProxAt.lt_top_of_const_mul (hγ₀.trans_le (hγ k)) hgdom (hx k)).ne
+
+/-- **A limit of the proximal gradient method is a fixed point** for one of the steps in
+`[γ₀, γ₁]`: `w ∈ prox_{s g} (w - s f' w)` for some `s ∈ [γ₀, γ₁]`, `γ₀ > 0`. Here `g` is lower
+semicontinuous and `f'` is any continuous map. For nonconvex `g` this says more than that `w` is a
+critical point. If `g` is the indicator of the vectors with at most `k` nonzero entries, such points
+are called L-stationary, with `L = 1 / s`; compare
+[Beck–Eldar, Definition 2.3 and Theorem 3.1][BeckEldar2013]. -/
+theorem proxGrad_exists_isProxAt_of_tendsto (hf' : Continuous f') (hg : LowerSemicontinuous g)
+    (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁)
+    (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * g y) (x (k + 1)) (x k - γ k • f' (x k)))
+    {w : H} (hw : Tendsto x atTop (𝓝 w)) :
+    ∃ s ∈ Icc γ₀ γ₁, IsProxAt (fun y ↦ (s : EReal) * g y) w (w - s • f' w) := by
+  obtain ⟨s, hs, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq hγ
+  have hs0 : 0 < s := hγ₀.trans_le hs.1
+  refine ⟨s, hs, fun y ↦ ?_⟩
+  have h1 := hw.comp hφ.tendsto_atTop
+  have h2 := ((tendsto_add_atTop_iff_nat 1).2 hw).comp hφ.tendsto_atTop
+  have h3 : Tendsto (fun k ↦ x (φ k) - γ (φ k) • f' (x (φ k))) atTop (𝓝 (w - s • f' w)) :=
+    h1.sub (hlim.smul ((hf'.tendsto w).comp h1))
+  -- the inequality for every real number below `g w` in place of `g w`
+  have key (r : ℝ) (hr : (r : EReal) < g w) :
+      ((s * r + ‖w - (w - s • f' w)‖ ^ 2 / 2 : ℝ) : EReal) ≤
+        (s : EReal) * g y + ((‖y - (w - s • f' w)‖ ^ 2 / 2 : ℝ) : EReal) := by
+    have h4 : ∀ᶠ k in atTop, ((γ (φ k) * r + ‖x (φ k + 1) -
+        (x (φ k) - γ (φ k) • f' (x (φ k)))‖ ^ 2 / 2 : ℝ) : EReal) ≤ (γ (φ k) : EReal) * g y +
+          ((‖y - (x (φ k) - γ (φ k) • f' (x (φ k)))‖ ^ 2 / 2 : ℝ) : EReal) := by
+      filter_upwards [h2.eventually (hg w r hr)] with k hk
+      refine le_trans ?_ (hx (φ k) y)
+      rw [EReal.coe_add, EReal.coe_mul]
+      exact add_le_add (mul_le_mul_of_nonneg_left hk.le
+        (EReal.coe_nonneg.2 (hγ₀.le.trans (hγ _).1))) le_rfl
+    induction hy : g y with
+    | top => simp [EReal.coe_mul_top_of_pos hs0]
+    | bot =>
+      obtain ⟨k, hk⟩ := h4.exists
+      rw [hy, EReal.coe_mul_bot_of_pos (hγ₀.trans_le (hγ _).1), EReal.bot_add, le_bot_iff] at hk
+      exact absurd hk (EReal.coe_ne_bot _)
+    | coe c =>
+      simp only [hy, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_le_coe_iff] at h4 ⊢
+      exact le_of_tendsto_of_tendsto ((hlim.mul_const r).add (((h2.sub h3).norm.pow 2).div_const 2))
+        ((hlim.mul_const c).add (((h3.const_sub y).norm.pow 2).div_const 2)) h4
+  refine EReal.ge_of_forall_gt_iff_ge.1 fun z hz ↦ ?_
+  have hr : (((z - ‖w - (w - s • f' w)‖ ^ 2 / 2) / s : ℝ) : EReal) < g w := by
+    induction hgw : g w with
+    | bot => simp [hgw, EReal.coe_mul_bot_of_pos hs0] at hz
+    | top => exact EReal.coe_lt_top _
+    | coe c =>
+      simp only [hgw, ← EReal.coe_mul, ← EReal.coe_add, EReal.coe_lt_coe_iff] at hz ⊢
+      rw [div_lt_iff₀ hs0]
+      linarith
+  have h := key _ hr
+  rwa [mul_div_cancel₀ _ hs0.ne', sub_add_cancel] at h
 
 variable [CompleteSpace H]
 

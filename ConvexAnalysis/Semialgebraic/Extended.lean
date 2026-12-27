@@ -33,7 +33,8 @@ Both the tactics `fun_prop` and `semialg` know the rules.
   in the sense of this file iff its graph is semialgebraic, and an indicator iff its set is.
 * `ConvexAnalysis.IsSemialgebraic.ofPred_le_ereal` and the like: inequalities and equations between
   such functions describe semialgebraic sets.
-* Rules: `ConvexAnalysis.IsSemialgebraicEReal.comp`, `ConvexAnalysis.IsSemialgebraicEReal.add`,
+* Rules: `ConvexAnalysis.IsSemialgebraicEReal.comp`,
+  `ConvexAnalysis.IsSemialgebraicEReal.comp_linearMap`, `ConvexAnalysis.IsSemialgebraicEReal.add`,
   `ConvexAnalysis.IsSemialgebraicEReal.const_mul`, `ConvexAnalysis.IsSemialgebraicEReal.finset_sum`,
   `ConvexAnalysis.IsSemialgebraicEReal.sum_piLp` (separable sums),
   `ConvexAnalysis.IsSemialgebraicEReal.max`, `ConvexAnalysis.IsSemialgebraicEReal.biInf` (infimal
@@ -61,8 +62,12 @@ known by its graph enters through `ConvexAnalysis.isSemialgebraicEReal_iff_graph
 facts about the sets in the local context. `semialg` proves that `{x | φ x}` is semialgebraic if `φ`
 contains `f x ≤ g x`, `f x < g x` or `f x = g x` in `EReal`.
 
-**Dimension.** Most rules assume that the domain `V` has finite dimension. The proofs run `fun_prop`
-over `V × ℝ`, and the projection to `V` is a semialgebraic map only in finite dimension.
+**Dimension.** The rules hold for a domain `V` of any dimension. Only the composition with a
+semialgebraic map `a : V → W` is limited by `a`, whose values lie in a space of finite dimension;
+for linear maps between spaces of any dimension there is
+`ConvexAnalysis.IsSemialgebraicEReal.comp_linearMap`. The tactics need finite dimension, since the
+identity and the projection `V × ℝ → V` are semialgebraic maps only then. Norms and inner products,
+hence the constructions of convex analysis from the Moreau envelope on, need it as well.
 
 **Conventions.** Sums and differences are those of `EReal`, with `⊤ + ⊥ = ⊥`; the rules hold without
 conditions on infinite values. Products of two extended-valued functions are not covered, only
@@ -112,22 +117,8 @@ theorem coe_le_iff_forall_real {a : EReal} {r : ℝ} : (r : EReal) ≤ a ↔ ∀
   | coe a => exact EReal.coe_le_coe_iff.2 (h a le_rfl)
   | top => exact le_top
 
-private theorem eq_bot_iff_forall_real {a : EReal} : a = ⊥ ↔ ∀ s : ℝ, a ≤ s :=
-  ⟨fun h s ↦ h ▸ bot_le, fun h ↦ EReal.eq_bot_iff_forall_lt _ |>.2 fun s ↦
-    (h (s - 1)).trans_lt (by exact_mod_cast sub_one_lt s)⟩
-
-private theorem lt_coe_iff_exists_real {a : EReal} {t : ℝ} : a < t ↔ ∃ s : ℝ, a ≤ s ∧ s < t :=
-  ⟨fun h ↦ (EReal.lt_iff_exists_real_btwn.1 h).imp fun _ hs ↦
-    ⟨hs.1.le, EReal.coe_lt_coe_iff.1 hs.2⟩,
-    fun ⟨_, h1, h2⟩ ↦ h1.trans_lt (EReal.coe_lt_coe_iff.2 h2)⟩
-
-private theorem lt_top_iff_exists_real {a : EReal} : a < ⊤ ↔ ∃ s : ℝ, a ≤ s :=
-  ⟨fun h ↦ (EReal.lt_iff_exists_real_btwn.1 h).imp fun _ hs ↦ hs.1.le,
-    fun ⟨_, h⟩ ↦ h.trans_lt (EReal.coe_lt_top _)⟩
-
 private theorem add_le_coe_iff {a b : EReal} {t : ℝ} : a + b ≤ t ↔
-    (∀ s : ℝ, a ≤ s) ∨ (∀ s : ℝ, b ≤ s) ∨ ∃ s r : ℝ, a ≤ s ∧ b ≤ r ∧ s + r ≤ t := by
-  simp only [← eq_bot_iff_forall_real]
+    a = ⊥ ∨ b = ⊥ ∨ ∃ s r : ℝ, a ≤ s ∧ b ≤ r ∧ s + r ≤ t := by
   constructor
   · intro h
     induction a with
@@ -157,22 +148,26 @@ variable {f g : V → EReal}
 theorem isSemialgebraicEReal_iff :
     IsSemialgebraicEReal f ↔ IsSemialgebraic {p : V × ℝ | f p.1 ≤ p.2} := Iff.rfl
 
-variable [FiniteDimensional ℝ V]
-
 namespace IsSemialgebraicEReal
 
 /-- The composition of a semialgebraic function with a semialgebraic map is semialgebraic. -/
 @[fun_prop]
 theorem comp {f : W → EReal} (hf : IsSemialgebraicEReal f) {a : V → W}
     (ha : IsSemialgebraicFun a) : IsSemialgebraicEReal fun v ↦ f (a v) :=
-  have := ha.finiteDimensional
-  IsSemialgebraic.preimage hf (f := fun p : V × ℝ ↦ (a p.1, p.2)) (by fun_prop)
+  IsSemialgebraic.preimage hf (f := fun p : V × ℝ ↦ (a p.1, p.2))
+    ((ha.comp_linearMap (LinearMap.fst ℝ V ℝ)).prodMk isSemialgebraicFun_snd)
+
+/-- A semialgebraic function after a linear map, between spaces of any dimension. A linear map
+into a space of infinite dimension is not a semialgebraic map, so this is no case of
+`ConvexAnalysis.IsSemialgebraicEReal.comp`. -/
+theorem comp_linearMap {f : W → EReal} (hf : IsSemialgebraicEReal f) (A : V →ₗ[ℝ] W) :
+    IsSemialgebraicEReal fun v ↦ f (A v) :=
+  IsSemialgebraic.preimage_linearMap hf (A.prodMap (LinearMap.id (R := ℝ) (M := ℝ)))
 
 end IsSemialgebraicEReal
 
 namespace IsSemialgebraic
 
-omit [FiniteDimensional ℝ V] in
 /-- The set where one semialgebraic function is at most another is semialgebraic. -/
 theorem ofPred_le_ereal (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
     IsSemialgebraic {x | f x ≤ g x} := by
@@ -181,13 +176,11 @@ theorem ofPred_le_ereal (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal
   simp only [h]
   exact ofPred_forall (.ofPred_imp hg hf)
 
-omit [FiniteDimensional ℝ V] in
 /-- The set where one semialgebraic function is less than another is semialgebraic. -/
 theorem ofPred_lt_ereal (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
     IsSemialgebraic {x | f x < g x} := by
   simpa only [not_le] using (ofPred_le_ereal hg hf).ofPred_not
 
-omit [FiniteDimensional ℝ V] in
 /-- The set where two semialgebraic functions agree is semialgebraic. -/
 theorem ofPred_eq_ereal (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
     IsSemialgebraic {x | f x = g x} := by
@@ -205,7 +198,6 @@ macro_rules
     | ((with_reducible refine IsSemialgebraic.ofPred_eq_ereal ?_ ?_)
         <;> fun_prop (disch := semialg)))
 
-omit [FiniteDimensional ℝ V] in
 /-- A real valued function is semialgebraic as a function with values in `EReal` iff its graph is a
 semialgebraic set. -/
 theorem isSemialgebraicEReal_coe_iff {f : V → ℝ} :
@@ -236,14 +228,12 @@ theorem isSemialgebraicEReal_coe_iff {f : V → ℝ} :
       (P := fun p s ↦ f p.1 = s ∧ s ≤ p.2) (h2.ofPred_and h3))
     simp
 
-omit [FiniteDimensional ℝ V] in
 /-- Real valued semialgebraic functions are semialgebraic as functions with values in `EReal`. -/
 @[fun_prop]
 theorem isSemialgebraicEReal_coe {f : V → ℝ} (hf : IsSemialgebraicFun f) :
     IsSemialgebraicEReal fun x ↦ (f x : EReal) :=
   isSemialgebraicEReal_coe_iff.2 hf
 
-omit [FiniteDimensional ℝ V] in
 /-- Constant functions are semialgebraic, also with the values `⊤` and `⊥`. -/
 @[fun_prop]
 theorem isSemialgebraicEReal_const (c : EReal) : IsSemialgebraicEReal fun _ : V ↦ c := by
@@ -257,17 +247,16 @@ set where it is `⊥` are semialgebraic. The second condition cannot be dropped:
 values `⊥` and `⊤` only has an empty graph. -/
 theorem isSemialgebraicEReal_iff_graph : IsSemialgebraicEReal f ↔
     IsSemialgebraic {p : V × ℝ | f p.1 = p.2} ∧ IsSemialgebraic {x | f x = ⊥} := by
-  refine ⟨fun hf ↦ ⟨by semialg, by semialg⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
-  obtain ⟨G, hG⟩ : ∃ G : Set (V × ℝ), ∀ x (t : ℝ), f x = t ↔ (x, t) ∈ G :=
-    ⟨{p | f p.1 = p.2}, fun _ _ ↦ Iff.rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B : Set V, ∀ x, f x = ⊥ ↔ x ∈ B := ⟨{x | f x = ⊥}, fun _ ↦ Iff.rfl⟩
+  refine ⟨fun hf ↦ ⟨.ofPred_eq_ereal (hf.comp_linearMap (LinearMap.fst ℝ V ℝ)) (by fun_prop),
+    .ofPred_eq_ereal hf (by fun_prop)⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
   have h (x : V) (t : ℝ) : f x ≤ t ↔ f x = ⊥ ∨ ∃ s : ℝ, f x = s ∧ s ≤ t := by
     induction f x <;> simp
-  simp only [hG, hB] at h1 h2
-  have h2' : IsSemialgebraic B := h2
-  have h1' : IsSemialgebraic G := h1
-  simp only [isSemialgebraicEReal_iff, h, hG, hB]
-  semialg
+  simp only [isSemialgebraicEReal_iff, h]
+  refine (h2.preimage_linearMap (LinearMap.fst ℝ V ℝ)).ofPred_or
+    (.ofPred_exists (P := fun (p : V × ℝ) (s : ℝ) ↦ f p.1 = s ∧ s ≤ p.2) (.ofPred_and ?_ ?_))
+  · exact h1.preimage_linearMap ((LinearMap.fst ℝ V ℝ).prodMap (LinearMap.id (R := ℝ) (M := ℝ)))
+  · exact .ofPred_le isSemialgebraicFun_snd
+      (isSemialgebraicFun_snd.comp_linearMap (LinearMap.fst ℝ (V × ℝ) ℝ))
 
 /-- For a function that is never `⊥`, semialgebraic means that the graph over the real numbers is
 semialgebraic, as in [ABS, Definition 2.1][AttouchBolteSvaiter2013]. -/
@@ -286,9 +275,8 @@ private theorem neg_iSup_neg {ι : Sort*} (a : ι → EReal) : -⨆ i, -a i = �
 
 namespace IsSemialgebraicEReal
 
-variable [FiniteDimensional ℝ V] {f g : V → EReal}
+variable {f g : V → EReal}
 
-omit [FiniteDimensional ℝ V] in
 /-- The effective domain of a semialgebraic function is semialgebraic. -/
 protected theorem effectiveDomain (hf : IsSemialgebraicEReal f) :
     IsSemialgebraic (effectiveDomain f) :=
@@ -298,8 +286,11 @@ protected theorem effectiveDomain (hf : IsSemialgebraicEReal f) :
 @[fun_prop]
 protected theorem toReal (hf : IsSemialgebraicEReal f) :
     IsSemialgebraicFun fun x ↦ (f x).toReal := by
-  have h : IsSemialgebraic {p : V × ℝ | f p.1 = p.2 ∨ (f p.1 = ⊤ ∨ f p.1 = ⊥) ∧ p.2 = 0} := by
-    semialg
+  have hf' := hf.comp_linearMap (LinearMap.fst ℝ V ℝ)
+  have h : IsSemialgebraic {p : V × ℝ | f p.1 = p.2 ∨ (f p.1 = ⊤ ∨ f p.1 = ⊥) ∧ p.2 = 0} :=
+    (IsSemialgebraic.ofPred_eq_ereal hf' (by fun_prop)).ofPred_or
+      (((IsSemialgebraic.ofPred_eq_ereal hf' (by fun_prop)).ofPred_or
+        (.ofPred_eq_ereal hf' (by fun_prop))).ofPred_and (.ofPred_eq (by fun_prop) (by fun_prop)))
   refine (congrArg _ (ext fun p ↦ ?_)).mp h
   simp only [mem_ofPred_eq]
   induction f p.1 <;> simp [eq_comm]
@@ -308,14 +299,27 @@ protected theorem toReal (hf : IsSemialgebraicEReal f) :
 @[fun_prop]
 protected theorem add (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
     IsSemialgebraicEReal fun x ↦ f x + g x := by
+  have hf' := hf.comp_linearMap (LinearMap.fst ℝ V ℝ)
+  have hg' := hg.comp_linearMap (LinearMap.fst ℝ V ℝ)
   simp only [isSemialgebraicEReal_iff, add_le_coe_iff]
-  semialg
+  refine (IsSemialgebraic.ofPred_eq_ereal hf' (by fun_prop)).ofPred_or
+    ((IsSemialgebraic.ofPred_eq_ereal hg' (by fun_prop)).ofPred_or ?_)
+  -- the variables `(p, s, r)` with `p = (x, t)`
+  have h : IsSemialgebraic {q : (V × ℝ) × ℝ × ℝ |
+      f q.1.1 ≤ (q.2.1 : ℝ) ∧ g q.1.1 ≤ (q.2.2 : ℝ) ∧ q.2.1 + q.2.2 ≤ q.1.2} :=
+    (IsSemialgebraic.ofPred_le_ereal (hf'.comp_linearMap (LinearMap.fst ℝ (V × ℝ) (ℝ × ℝ)))
+      (by fun_prop)).ofPred_and ((IsSemialgebraic.ofPred_le_ereal
+        (hg'.comp_linearMap (LinearMap.fst ℝ (V × ℝ) (ℝ × ℝ))) (by fun_prop)).ofPred_and
+      (.ofPred_le (by fun_prop)
+        (isSemialgebraicFun_snd.comp_linearMap (LinearMap.fst ℝ (V × ℝ) (ℝ × ℝ)))))
+  simpa only [Prod.exists] using IsSemialgebraic.ofPred_exists (P := fun (p : V × ℝ) (w : ℝ × ℝ) ↦
+    f p.1 ≤ (w.1 : ℝ) ∧ g p.1 ≤ (w.2 : ℝ) ∧ w.1 + w.2 ≤ p.2) h
 
 /-- The negative of a semialgebraic function is semialgebraic. -/
 @[fun_prop]
 protected theorem neg (hf : IsSemialgebraicEReal f) : IsSemialgebraicEReal fun x ↦ -f x := by
   simp only [isSemialgebraicEReal_iff, EReal.neg_le (b := ((_ : ℝ) : EReal)), ← EReal.coe_neg]
-  semialg
+  exact .ofPred_le_ereal (by fun_prop) (hf.comp_linearMap (LinearMap.fst ℝ V ℝ))
 
 /-- Differences of semialgebraic functions are semialgebraic. -/
 @[fun_prop]
@@ -345,7 +349,7 @@ protected theorem const_mul (hf : IsSemialgebraicEReal f) (c : ℝ) :
       rw [← coe_mul_le_coe_mul_iff hc (b := ((t / c : ℝ) : EReal)), ← EReal.coe_mul,
         mul_div_cancel₀ _ hc.ne']
     simp only [isSemialgebraicEReal_iff, h]
-    semialg
+    exact .ofPred_le_ereal (hf.comp_linearMap (LinearMap.fst ℝ V ℝ)) (by fun_prop)
   rcases lt_trichotomy c 0 with hc | rfl | hc
   · simpa only [EReal.coe_neg, EReal.neg_mul, neg_neg] using (key (-c) (neg_pos.2 hc)).neg
   · simpa using isSemialgebraicEReal_const (V := V) 0
@@ -355,15 +359,13 @@ protected theorem const_mul (hf : IsSemialgebraicEReal f) (c : ℝ) :
 @[fun_prop]
 protected theorem max (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
     IsSemialgebraicEReal fun x ↦ max (f x) (g x) := by
-  simp only [isSemialgebraicEReal_iff, max_le_iff]
-  semialg
+  simpa only [isSemialgebraicEReal_iff, max_le_iff] using IsSemialgebraic.ofPred_and hf hg
 
 /-- The minimum of two semialgebraic functions is semialgebraic. -/
 @[fun_prop]
 protected theorem min (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
     IsSemialgebraicEReal fun x ↦ min (f x) (g x) := by
-  simp only [isSemialgebraicEReal_iff, min_le_iff]
-  semialg
+  simpa only [isSemialgebraicEReal_iff, min_le_iff] using IsSemialgebraic.ofPred_or hf hg
 
 /-- A function defined by cases is semialgebraic if both functions and the condition are. -/
 @[fun_prop]
@@ -372,10 +374,10 @@ protected theorem ite {P : V → Prop} [DecidablePred P] (hP : IsSemialgebraic {
     IsSemialgebraicEReal fun x ↦ if P x then f x else g x := by
   have h (x : V) (t : ℝ) : (if P x then f x else g x) ≤ t ↔ P x ∧ f x ≤ t ∨ ¬ P x ∧ g x ≤ t := by
     by_cases hx : P x <;> simp [hx]
+  have hP' : IsSemialgebraic {p : V × ℝ | P p.1} := hP.preimage_linearMap (LinearMap.fst ℝ V ℝ)
   simp only [isSemialgebraicEReal_iff, h]
-  semialg
+  exact (hP'.ofPred_and hf).ofPred_or (hP'.ofPred_not.ofPred_and hg)
 
-omit [FiniteDimensional ℝ V] in
 /-- The supremum of finitely many semialgebraic functions is semialgebraic. -/
 @[fun_prop]
 protected theorem iSup_finite {ι : Sort*} [Finite ι] {f : ι → V → EReal}
@@ -390,7 +392,7 @@ protected theorem iInf_finite {ι : Sort*} [Finite ι] {f : ι → V → EReal}
   simpa only [neg_iSup_neg] using
     (IsSemialgebraicEReal.iSup_finite fun i ↦ (hf i).neg).neg
 
-variable [FiniteDimensional ℝ W] {F : V → W → EReal}
+variable {F : V → W → EReal}
 
 /-- The supremum of a semialgebraic function over a parameter in a semialgebraic family of sets is
 semialgebraic. -/
@@ -398,12 +400,13 @@ semialgebraic. -/
 protected theorem biSup {C : V → Set W} (hF : IsSemialgebraicEReal fun p : V × W ↦ F p.1 p.2)
     (hC : IsSemialgebraic {p : V × W | p.2 ∈ C p.1}) :
     IsSemialgebraicEReal fun x ↦ ⨆ w ∈ C x, F x w := by
-  obtain ⟨G, hG⟩ : ∃ G : V × W → EReal, ∀ x w, F x w = G (x, w) :=
-    ⟨fun p ↦ F p.1 p.2, fun _ _ ↦ rfl⟩
-  simp only [hG] at hF
-  have hG' : IsSemialgebraicEReal G := hF
-  simp only [isSemialgebraicEReal_iff, iSup_le_iff, hG]
-  semialg
+  simp only [isSemialgebraicEReal_iff, iSup_le_iff]
+  let A : (V × ℝ) × W →ₗ[ℝ] V × W :=
+    (LinearMap.fst ℝ V ℝ).prodMap (LinearMap.id (R := ℝ) (M := W))
+  exact .ofPred_forall (P := fun (p : V × ℝ) w ↦ w ∈ C p.1 → F p.1 w ≤ p.2)
+    ((hC.preimage_linearMap A).ofPred_imp (.ofPred_le_ereal (hF.comp_linearMap A)
+      (isSemialgebraicEReal_coe
+        (isSemialgebraicFun_snd.comp_linearMap (LinearMap.fst ℝ (V × ℝ) W)))))
 
 /-- **Infimal projections.** The infimum of a semialgebraic function over a parameter in a
 semialgebraic family of sets is semialgebraic. -/
@@ -429,16 +432,23 @@ protected theorem iInf (hF : IsSemialgebraicEReal fun p : V × W ↦ F p.1 p.2) 
 
 /-- Separable sums `∑ i, f i (x i)` of semialgebraic functions over finitely many blocks are
 semialgebraic. -/
-theorem sum_piLp {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, NormedAddCommGroup (E i)]
-    [∀ i, NormedSpace ℝ (E i)] [∀ i, FiniteDimensional ℝ (E i)] {p : ENNReal} [Fact (1 ≤ p)]
-    {f : ∀ i, E i → EReal} (hf : ∀ i, IsSemialgebraicEReal (f i)) :
-    IsSemialgebraicEReal fun x : PiLp p E ↦ ∑ i, f i (x i) := by
-  fun_prop
+theorem sum_piLp {ι : Type*} [Fintype ι] {E : ι → Type*} [∀ i, AddCommGroup (E i)]
+    [∀ i, Module ℝ (E i)] {p : ENNReal} {f : ∀ i, E i → EReal}
+    (hf : ∀ i, IsSemialgebraicEReal (f i)) :
+    IsSemialgebraicEReal fun x : PiLp p E ↦ ∑ i, f i (x i) :=
+  .finset_sum _ fun i _ ↦ (hf i).comp_linearMap
+    (LinearMap.proj i ∘ₗ (WithLp.linearEquiv p ℝ (∀ i, E i)).toLinearMap)
+
+/-- The infimal convolution of two semialgebraic functions is semialgebraic. -/
+protected theorem infimalConvolution (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
+    IsSemialgebraicEReal (infimalConvolution f g) :=
+  .iInf (F := fun x y ↦ f y + g (x - y)) ((hf.comp_linearMap (LinearMap.snd ℝ V V)).add
+    (hg.comp_linearMap (LinearMap.fst ℝ V V - LinearMap.snd ℝ V V)))
 
 end IsSemialgebraicEReal
 
 /-- The indicator of a set is semialgebraic iff the set is. -/
-theorem isSemialgebraicEReal_convexIndicator_iff [FiniteDimensional ℝ V] {S : Set V} :
+theorem isSemialgebraicEReal_convexIndicator_iff {S : Set V} :
     IsSemialgebraicEReal (convexIndicator S) ↔ IsSemialgebraic S := by
   classical
   refine ⟨fun h ↦ by simpa using h.effectiveDomain, fun h ↦ ?_⟩
@@ -448,10 +458,9 @@ theorem isSemialgebraicEReal_convexIndicator_iff [FiniteDimensional ℝ V] {S : 
 
 /-- The indicator of a semialgebraic set at a semialgebraic argument is semialgebraic. -/
 @[fun_prop]
-theorem IsSemialgebraic.isSemialgebraicEReal_convexIndicator [FiniteDimensional ℝ V] {S : Set W}
-    (hS : IsSemialgebraic S) {a : V → W} (ha : IsSemialgebraicFun a) :
+theorem IsSemialgebraic.isSemialgebraicEReal_convexIndicator {S : Set W} (hS : IsSemialgebraic S)
+    {a : V → W} (ha : IsSemialgebraicFun a) :
     IsSemialgebraicEReal fun x ↦ convexIndicator S (a x) :=
-  have := ha.finiteDimensional
   (isSemialgebraicEReal_convexIndicator_iff.2 hS).comp ha
 
 /-! ### Variational constructions -/
@@ -459,7 +468,7 @@ theorem IsSemialgebraic.isSemialgebraicEReal_convexIndicator [FiniteDimensional 
 section Hilbert
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [FiniteDimensional ℝ H]
-  {f g : H → EReal}
+  {f : H → EReal}
 
 namespace IsSemialgebraicEReal
 
@@ -480,12 +489,6 @@ theorem isSemialgebraic_isProxAt (hf : IsSemialgebraicEReal f) :
 protected theorem fenchelConjugate (hf : IsSemialgebraicEReal f) :
     IsSemialgebraicEReal (fenchelConjugate f) := by
   unfold fenchelConjugate
-  fun_prop
-
-/-- The infimal convolution of two semialgebraic functions is semialgebraic. -/
-protected theorem infimalConvolution (hf : IsSemialgebraicEReal f) (hg : IsSemialgebraicEReal g) :
-    IsSemialgebraicEReal (infimalConvolution f g) := by
-  unfold infimalConvolution
   fun_prop
 
 /-- **The graph of the Fréchet subdifferential** of a semialgebraic function, the set of the pairs

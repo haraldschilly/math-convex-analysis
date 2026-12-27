@@ -32,7 +32,11 @@ the tactic `semialg`. Closure and interior of a semialgebraic set are semialgebr
   `ConvexAnalysis.IsSemialgebraicFun.abs`, `ConvexAnalysis.IsSemialgebraicFun.sqrt`,
   `ConvexAnalysis.IsSemialgebraicFun.posPart`, `ConvexAnalysis.IsSemialgebraicFun.zpow`.
 * `ConvexAnalysis.IsSemialgebraicFun.mulVec`, `ConvexAnalysis.IsSemialgebraicFun.matrix_mul`,
-  `ConvexAnalysis.IsSemialgebraicFun.det`: matrix operations.
+  `ConvexAnalysis.IsSemialgebraicFun.det`, `ConvexAnalysis.IsSemialgebraicFun.matrix_of`: matrix
+  operations, and the matrix with given entries.
+* `ConvexAnalysis.IsSemialgebraicFun.card_filter`,
+  `ConvexAnalysis.IsSemialgebraicFun.card_filter_ne_zero`: the number of indices with a
+  semialgebraic property, and the number of nonzero entries.
 * `ConvexAnalysis.IsSemialgebraicFun.inner`, `ConvexAnalysis.IsSemialgebraicFun.norm`: inner product
   and norm.
 * `ConvexAnalysis.IsSemialgebraicFun.sInf`, `ConvexAnalysis.IsSemialgebraicFun.iInf`,
@@ -155,6 +159,29 @@ protected theorem nsmul {f : V → W} (hf : IsSemialgebraicFun f) (n : ℕ) :
     IsSemialgebraicFun fun v ↦ n • f v := by
   simpa only [Nat.cast_smul_eq_nsmul] using (isSemialgebraicFun_const (V := V) (n : ℝ)).smul hf
 
+/-! ### Counting -/
+
+/-- The number of the elements of a finite set with a semialgebraic property is a semialgebraic
+function. The case of the nonzero entries of a vector is
+`ConvexAnalysis.IsSemialgebraicFun.card_filter_ne_zero`, which `fun_prop` uses without a
+discharger. -/
+@[fun_prop]
+protected theorem card_filter {α : Type*} (s : Finset α) {P : V → α → Prop}
+    [∀ v, DecidablePred (P v)] (hP : ∀ a ∈ s, IsSemialgebraic {v | P v a}) :
+    IsSemialgebraicFun fun v ↦ ((s.filter fun a ↦ P v a).card : ℝ) := by
+  simp only [Finset.natCast_card_filter]
+  exact finset_sum _ fun a ha ↦
+    .ite (hP a ha) (isSemialgebraicFun_const _) (isSemialgebraicFun_const _)
+
+/-- The number of the nonzero values of finitely many semialgebraic functions is semialgebraic: the
+counting norm of vectors and of matrices. -/
+@[fun_prop]
+theorem card_filter_ne_zero {α : Type*} (s : Finset α) {f : V → α → ℝ}
+    (hf : ∀ a ∈ s, IsSemialgebraicFun fun v ↦ f v a) :
+    IsSemialgebraicFun fun v ↦ ((s.filter fun a ↦ f v a ≠ 0).card : ℝ) :=
+  .card_filter s fun a ha ↦
+    (IsSemialgebraic.ofPred_eq (hf a ha) (isSemialgebraicFun_const _)).ofPred_not
+
 /-! ### Matrices -/
 
 section Matrix
@@ -172,6 +199,14 @@ protected theorem dotProduct [Fintype n] {f g : V → n → ℝ} (hf : IsSemialg
 theorem matrix_of_elem [Finite m] [Finite n] {f : V → Matrix m n ℝ}
     (hf : ∀ i j, IsSemialgebraicFun fun v ↦ f v i j) : IsSemialgebraicFun f :=
   isSemialgebraicFun_pi (X := fun _ : m ↦ n → ℝ) fun i ↦ isSemialgebraicFun_pi (hf i)
+
+/-- `Matrix.of` of a semialgebraic family of entries is semialgebraic. So a condition on matrices
+can be used for vectors `x : EuclideanSpace ℝ (m × n)`, with the matrix
+`Matrix.of fun i j ↦ x (i, j)`. -/
+@[fun_prop]
+protected theorem matrix_of [Finite m] [Finite n] {f : V → m → n → ℝ}
+    (hf : IsSemialgebraicFun f) : IsSemialgebraicFun fun v ↦ Matrix.of (f v) :=
+  hf
 
 /-- Matrix-vector products are semialgebraic. -/
 @[fun_prop]

@@ -326,8 +326,9 @@ conjugate, a constrained infimal projection) and `SemialgebraicKL` (the curve le
 `IsSemialgebraicEReal.exists_eventually_rpow_le` at a point without a subgradient),
 `SemialgebraicDescent` (`proxGrad_exists_tendsto_of_isSemialgebraic` for `(x - 2)² / 2 + √|x|`, with
 boundedness from the sublevel sets; `projectedGradient_exists_tendsto_of_isSemialgebraic` on the
-unit sphere; `palm_exists_tendsto_of_isSemialgebraic` through `BilinearLeastSquares`),
-`BilinearLeastSquares` (`palm_bilinearLeastSquares_exists_tendsto` for
+unit sphere and on the matrices of rank at most one;
+`palm_exists_tendsto_of_isSemialgebraic` through `BilinearLeastSquares`),
+`BilinearLeastSquares` (`palm_bilinearLeastSquares_exists_tendsto_of_max` for
 `x² + √|y| + (x y - 3)² / 2`) and `SparseLeastSquares`
 (`iterativeHardThresholding_exists_forall_le_pow` and
 `proxGrad_leastSquares_add_card_exists_forall_le_pow` for a map of rank one on `ℝ²`), all with
@@ -20109,7 +20110,7 @@ example : (∃ N : ℕ, 0 < N ∧ ∃ η > 0, ∀ᶠ x : ℝ in 𝓝 0,
           ≤ 4 * ‖u‖) ∧
     ∃ N : ℕ, 0 < N ∧ ∃ η > 0, ∀ x ∈ Ioo (0 : ℝ) 1, ((0 : ℝ) : EReal) < ((x ^ 4 : ℝ) : EReal) →
       ((x ^ 4 : ℝ) : EReal) < (0 + η : ℝ) →
-      ∀ u, HasFrechetSubgradientAt (fun x : ℝ ↦ ((x ^ 4 : ℝ) : EReal)) u x →
+      ∀ u ∈ limitingSubdifferential (fun x : ℝ ↦ ((x ^ 4 : ℝ) : EReal)) x,
         (((x ^ 4 : ℝ) : EReal).toReal - 0) ^ (1 - (N : ℝ)⁻¹) ≤ 4 * ‖u‖ :=
   ⟨IsSemialgebraicEReal.exists_eventually_rpow_le
     (f := fun x : ℝ ↦ ((√x - √(-x) : ℝ) : EReal)) (z := 0) (by fun_prop) rfl,
@@ -20159,47 +20160,56 @@ example : ∃ x : ℕ → ℝ, x 0 = 5 ∧
     (fun _ ↦ EReal.bot_lt_coe _) hgdom (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num) hx hb
   exact ⟨x, hx0, hx, w, h1, h2, p, hp, h3⟩
 
-/-- **The projected gradient method on a nonconvex set**
-(`projectedGradient_exists_tendsto_of_isSemialgebraic`): `‖x - a‖² / 2` over the unit sphere of
-`ℝ³`, from any start. Boundedness is clear, as the sphere is bounded. -/
+/-- **The projected gradient method on a nonconvex set** (`exists_projectedGradient_seq`,
+`projectedGradient_isBounded_range`, `projectedGradient_exists_tendsto_of_isSemialgebraic`):
+`‖x - a‖² / 2` over a nonempty closed semialgebraic set `C`, with steps `1/2` from any start. The
+iterates exist, they are bounded as the objective has bounded sublevel sets, and they converge. -/
+private theorem exists_projectedGradient_norm_sub_sq {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] {C : Set H} (hC : IsSemialgebraic C)
+    (hCc : IsClosed C) (hne : C.Nonempty) (a x₀ : H) : ∃ x : ℕ → H, x 0 = x₀ ∧
+      (∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C, ‖x (k + 1) - (x k - (1 / 2 : ℝ) • (x k - a))‖ ≤
+        ‖y - (x k - (1 / 2 : ℝ) • (x k - a))‖) ∧ ∃ w ∈ C, Tendsto x atTop (𝓝 w) := by
+  have hgrad (y : H) : HasGradientAt (fun y ↦ ‖y - a‖ ^ 2 / 2) (y - a) y := by
+    simpa using hasGradientAt_norm_sub_sq_div_two (.id ℝ H) a y
+  have hL (y z : H) : ‖y - a - (z - a)‖ ≤ 1 * ‖y - z‖ := by simp
+  obtain ⟨x, h0, hx⟩ := exists_projectedGradient_seq hCc hne (fun _ ↦ 1 / 2) (fun y ↦ y - a) x₀
+  have hb := projectedGradient_isBounded_range (γ₀ := 1 / 2) (γ₁ := 1 / 2) hgrad hL (by norm_num)
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num) hx fun c ↦ by
+      refine (isBounded_closedBall (x := a) (r := √(2 * c))).subset fun y hy ↦ ?_
+      rw [mem_closedBall, dist_eq_norm]
+      exact Real.le_sqrt_of_sq_le (by linarith [hy.2])
+  obtain ⟨w, hw, -, h, -⟩ := projectedGradient_exists_tendsto_of_isSemialgebraic
+    (γ₀ := 1 / 2) (γ₁ := 1 / 2) (by fun_prop) hC hCc hgrad hL (by norm_num)
+    (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num) hx hb
+  exact ⟨x, h0, hx, w, hw, h⟩
+
+/-- The unit sphere of `ℝ³` as constraint set. -/
 example (a x₀ : EuclideanSpace ℝ (Fin 3)) : ∃ x : ℕ → EuclideanSpace ℝ (Fin 3), x 0 = x₀ ∧
     (∀ k, x (k + 1) ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ∧
       ∀ y ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
         ‖x (k + 1) - (x k - (1 / 2 : ℝ) • (x k - a))‖ ≤ ‖y - (x k - (1 / 2 : ℝ) • (x k - a))‖) ∧
-    ∃ w ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, Tendsto x atTop (𝓝 w) := by
-  have hne : (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1).Nonempty :=
-    NormedSpace.sphere_nonempty.2 zero_le_one
-  choose P hP hP' using fun v : EuclideanSpace ℝ (Fin 3) ↦
-    (isCompact_sphere (0 : EuclideanSpace ℝ (Fin 3)) 1).exists_isMinOn hne
-      (f := fun y ↦ ‖y - v‖) (by fun_prop)
-  let x : ℕ → EuclideanSpace ℝ (Fin 3) :=
-    fun k ↦ Nat.rec x₀ (fun _ y ↦ P (y - (1 / 2 : ℝ) • (y - a))) k
-  have hx (k) : x (k + 1) ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ∧
-      ∀ y ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1,
-        ‖x (k + 1) - (x k - (1 / 2 : ℝ) • (x k - a))‖ ≤ ‖y - (x k - (1 / 2 : ℝ) • (x k - a))‖ :=
-    ⟨hP _, fun y hy ↦ hP' _ hy⟩
-  have hb : Bornology.IsBounded (range x) := by
-    refine ((isBounded_sphere (x := (0 : EuclideanSpace ℝ (Fin 3))) (r := 1)).union
-      (Bornology.isBounded_singleton (x := x₀))).subset ?_
-    rintro _ ⟨k, rfl⟩
-    cases k with
-    | zero => exact .inr rfl
-    | succ k => exact .inl (hx k).1
-  obtain ⟨w, hw, -, h, -⟩ := projectedGradient_exists_tendsto_of_isSemialgebraic
-    (f := fun y : EuclideanSpace ℝ (Fin 3) ↦ ‖y - a‖ ^ 2 / 2) (f' := fun y ↦ y - a) (L := 1)
-    (γ₀ := 1 / 2) (γ₁ := 1 / 2) (by fun_prop) (isSemialgebraic_sphere _ _) isClosed_sphere
-    (fun y ↦ by
-      rw [hasGradientAt_iff_hasFDerivAt]
-      refine (((hasFDerivAt_id y).sub_const a).norm_sq.mul_const (2⁻¹ : ℝ)).congr_fderiv ?_
-      ext d
-      simp)
-    (fun y z ↦ by simp) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩) (by norm_num) hx hb
-  exact ⟨x, rfl, hx, w, hw, h⟩
+    ∃ w ∈ sphere (0 : EuclideanSpace ℝ (Fin 3)) 1, Tendsto x atTop (𝓝 w) :=
+  exists_projectedGradient_norm_sub_sq (isSemialgebraic_sphere _ _) isClosed_sphere
+    (NormedSpace.sphere_nonempty.2 zero_le_one) a x₀
+
+open scoped Matrix.Norms.Frobenius in
+/-- **A rank constraint** (`isSemialgebraic_setOf_rank_le`, `isClosed_setOf_rank_le`):
+`‖X - M‖² / 2` with the Frobenius norm over the `3 × 2` matrices of rank at most one. -/
+example (M X₀ : Matrix (Fin 3) (Fin 2) ℝ) : ∃ X : ℕ → Matrix (Fin 3) (Fin 2) ℝ, X 0 = X₀ ∧
+    (∀ k, X (k + 1) ∈ {Y : Matrix (Fin 3) (Fin 2) ℝ | Y.rank ≤ 1} ∧
+      ∀ Y ∈ {Y : Matrix (Fin 3) (Fin 2) ℝ | Y.rank ≤ 1},
+        ‖X (k + 1) - (X k - (1 / 2 : ℝ) • (X k - M))‖ ≤ ‖Y - (X k - (1 / 2 : ℝ) • (X k - M))‖) ∧
+    ∃ W ∈ {Y : Matrix (Fin 3) (Fin 2) ℝ | Y.rank ≤ 1}, Tendsto X atTop (𝓝 W) := by
+  obtain ⟨X, h0, h1, h2⟩ := exists_projectedGradient_norm_sub_sq
+    (isSemialgebraic_setOf_rank_le (m := Fin 3) (k := Fin 2) 1) (isClosed_setOf_rank_le 1)
+    ⟨0, by simp⟩ M X₀
+  exact ⟨X, h0, fun k ↦ ⟨(h1 k).1, fun Y hY ↦ (h1 k).2 Y hY⟩, h2⟩
 
 /-- **PALM for bilinear least squares** (`exists_isPALMSeq_bilinearLeastSquares`,
-`palm_bilinearLeastSquares_exists_tendsto`, and through it `palm_isBounded_range`,
-`isBounded_setOf_add_le` and `palm_exists_tendsto_of_isSemialgebraic`): the scalar factorization
-`x² + √|y| + (x y - 3)² / 2` from every start. -/
+`palm_bilinearLeastSquares_exists_tendsto_of_max`, and through it
+`palm_bilinearLeastSquares_exists_tendsto`, `palm_isBounded_range`, `isBounded_setOf_add_le` and
+`palm_exists_tendsto_of_isSemialgebraic`): the scalar factorization `x² + √|y| + (x y - 3)² / 2`
+from every start. -/
 example (z₀ : WithLp 2 (ℝ × ℝ)) : ∃ z : ℕ → WithLp 2 (ℝ × ℝ), z 0 = z₀ ∧
     ∃ w, IsCriticalPoint (fun v : WithLp 2 (ℝ × ℝ) ↦ ((v.fst ^ 2 : ℝ) : EReal) +
         ((√|v.snd| : ℝ) : EReal) + ((‖v.fst * v.snd - 3‖ ^ 2 / 2 : ℝ) : EReal)) w ∧
@@ -20213,17 +20223,21 @@ example (z₀ : WithLp 2 (ℝ × ℝ)) : ∃ z : ℕ → WithLp 2 (ℝ × ℝ), 
   have hg0 (y : ℝ) : ((0 : ℝ) : EReal) ≤ ((√|y| : ℝ) : EReal) :=
     EReal.coe_le_coe_iff.2 (Real.sqrt_nonneg _)
   obtain ⟨z, h0, hz⟩ := exists_isPALMSeq_bilinearLeastSquares (ContinuousLinearMap.mul ℝ ℝ) (3 : ℝ)
-    (γ := 2) (ν := 1) hf hg hf0 hg0 ⟨0, EReal.coe_lt_top _⟩ ⟨0, EReal.coe_lt_top _⟩ two_pos one_pos
-    z₀
-  obtain ⟨w, h1, h2, -⟩ := palm_bilinearLeastSquares_exists_tendsto (ContinuousLinearMap.mul ℝ ℝ)
-    (3 : ℝ) (γ := 2) (ν := 1) (f := fun x : ℝ ↦ ((x ^ 2 : ℝ) : EReal))
+    (σ := fun y ↦ (2 * max 1 (‖(ContinuousLinearMap.mul ℝ ℝ).flip y‖ ^ 2))⁻¹)
+    (τ := fun x ↦ (3 * max 1 (‖ContinuousLinearMap.mul ℝ ℝ x‖ ^ 2))⁻¹)
+    hf hg hf0 hg0 ⟨0, EReal.coe_lt_top _⟩ ⟨0, EReal.coe_lt_top _⟩ (fun _ ↦ by positivity)
+    (fun _ ↦ by positivity) z₀
+  obtain ⟨w, h1, h2, -⟩ := palm_bilinearLeastSquares_exists_tendsto_of_max
+    (ContinuousLinearMap.mul ℝ ℝ) (3 : ℝ) (γ₁ := 2) (γ₂ := 3) (ν₁ := 1) (ν₂ := 1)
+    (f := fun x : ℝ ↦ ((x ^ 2 : ℝ) : EReal))
     (g := fun y : ℝ ↦ ((√|y| : ℝ) : EReal)) (by fun_prop) (by fun_prop) hf hg hf0 hg0
     ⟨0, EReal.coe_lt_top _⟩ ⟨0, EReal.coe_lt_top _⟩
     (fun c ↦ isBounded_iff_forall_norm_le.2 ⟨√c, fun x hx ↦
       Real.abs_le_sqrt (EReal.coe_le_coe_iff.1 hx)⟩)
     (fun c ↦ isBounded_iff_forall_norm_le.2 ⟨c ^ 2, fun y hy ↦ by
       have h : √|y| ≤ c := EReal.coe_le_coe_iff.1 hy
-      exact (Real.sqrt_le_left ((Real.sqrt_nonneg _).trans h)).1 h⟩) one_lt_two one_pos hz
+      exact (Real.sqrt_le_left ((Real.sqrt_nonneg _).trans h)).1 h⟩) one_lt_two (by norm_num)
+    one_pos one_pos hz
   exact ⟨z, h0, w, h1, h2⟩
 
 /-- `‖⟪(1, 1), ·⟫‖² = 2`. -/
@@ -20240,7 +20254,7 @@ example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x : ℕ → EuclideanSpace ℝ
       ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k := by
   obtain ⟨x, h0, hx⟩ := exists_iterativeHardThresholding_seq 1
     (innerSL ℝ (!₂[1, 1] : EuclideanSpace ℝ (Fin 2))) 1 (fun _ ↦ 1 / 4) x₀
-  obtain ⟨w, h1, -, -, h2⟩ := iterativeHardThresholding_exists_forall_le_pow (γ₀ := 1 / 4)
+  obtain ⟨w, h1, -, -, -, -, h2⟩ := iterativeHardThresholding_exists_forall_le_pow (γ₀ := 1 / 4)
     (γ₁ := 1 / 4) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
     (by rw [norm_innerSL_one_one]; norm_num) hx
   exact ⟨x, h0, w, h1, h2⟩
@@ -20261,7 +20275,7 @@ example (x₀ : EuclideanSpace ℝ (Fin 2)) : ∃ x : ℕ → EuclideanSpace ℝ
     (a := 0) (b := 0) (fun y ↦ EReal.coe_le_coe_iff.2 (by simp)) (by norm_num) (by norm_num)
     (fun y ↦ (innerSL ℝ (!₂[1, 1] : EuclideanSpace ℝ (Fin 2))).adjoint
       (innerSL ℝ (!₂[1, 1] : EuclideanSpace ℝ (Fin 2)) y - 1)) x₀
-  obtain ⟨w, h1, -, h2⟩ := proxGrad_leastSquares_add_card_exists_forall_le_pow (lam := 1 / 8)
+  obtain ⟨w, h1, -, -, h2⟩ := proxGrad_leastSquares_add_card_exists_forall_le_pow (lam := 1 / 8)
     (γ₀ := 1 / 4) (γ₁ := 1 / 4) (by norm_num) (by norm_num) (fun _ ↦ ⟨le_rfl, le_rfl⟩)
     (by rw [norm_innerSL_one_one]; norm_num) hx
   exact ⟨x, h0, w, h1, h2⟩

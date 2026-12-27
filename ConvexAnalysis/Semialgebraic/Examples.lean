@@ -23,8 +23,9 @@ Kurdyka–Łojasiewicz inequality; least squares with the number of nonzero entr
   `ConvexAnalysis.isSemialgebraic_sphere`: balls and spheres.
 * `ConvexAnalysis.isSemialgebraicFun_card_support`,
   `ConvexAnalysis.isSemialgebraic_setOf_card_support_le`: the number of nonzero entries (the "`ℓ⁰`
-  norm") and the vectors with at most `s` nonzero entries.
-* `ConvexAnalysis.isSemialgebraic_setOf_rank_le`: the matrices of rank at most `r`.
+  norm"), which `fun_prop` proves, and the vectors with at most `s` nonzero entries.
+* `ConvexAnalysis.isSemialgebraic_setOf_rank_le`, `ConvexAnalysis.isClosed_setOf_rank_le`: the
+  matrices of rank at most `r`.
 * `ConvexAnalysis.isSemialgebraic_setOf_transpose_mul_self`: the matrices with orthonormal columns.
 * `ConvexAnalysis.isSemialgebraic_setOf_eval_le`, `ConvexAnalysis.isSemialgebraic_setOf_eval_eq`:
   finite systems of polynomial inequalities and equations.
@@ -81,8 +82,7 @@ variable {ι : Type*} [Fintype ι]
 theorem isSemialgebraicFun_card_support :
     IsSemialgebraicFun fun x : EuclideanSpace ℝ ι ↦
       ((Finset.univ.filter fun i ↦ x i ≠ 0).card : ℝ) := by
-  simp only [Finset.natCast_card_filter]
-  semialg
+  fun_prop
 
 /-- The vectors with at most `s` nonzero entries form a semialgebraic set. -/
 theorem isSemialgebraic_setOf_card_support_le (s : ℕ) :
@@ -149,6 +149,23 @@ theorem isSemialgebraic_setOf_rank_le (r : ℕ) :
     IsSemialgebraic {X : Matrix m k ℝ | X.rank ≤ r} := by
   simp only [matrix_rank_le_iff_exists_mul]
   semialg
+
+/-- The matrices of rank at most `r` form a closed set. -/
+theorem isClosed_setOf_rank_le (r : ℕ) : IsClosed {X : Matrix m k ℝ | X.rank ≤ r} := by
+  classical
+  let L : Matrix m k ℝ →ₗ[ℝ] (k → ℝ) →L[ℝ] (m → ℝ) :=
+    LinearMap.toContinuousLinearMap.toLinearMap ∘ₗ Matrix.toLin'.toLinearMap
+  have h : IsClosed {X | ¬ ((r + 1 : ℕ) : Cardinal) ≤ (L X : (k → ℝ) →ₗ[ℝ] (m → ℝ)).rank} :=
+    ((isOpen_setOfPred_nat_le_rank (r + 1)).preimage
+      L.continuous_of_finiteDimensional).isClosed_compl
+  convert h using 3 with X
+  have e : (L X : (k → ℝ) →ₗ[ℝ] (m → ℝ)).rank = X.rank := by
+    rw [LinearMap.rank, ← Module.finrank_eq_rank,
+      Matrix.rank_eq_finrank_range_toLin X (Pi.basisFun ℝ m) (Pi.basisFun ℝ k),
+      Matrix.toLin_eq_toLin']
+    rfl
+  rw [e, Nat.cast_le]
+  omega
 
 /-- The matrices with orthonormal columns form a semialgebraic set. -/
 theorem isSemialgebraic_setOf_transpose_mul_self [DecidableEq k] :

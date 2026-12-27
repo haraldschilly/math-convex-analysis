@@ -593,6 +593,7 @@ syntax (name := semialgStep) "semialg_step" : tactic
 macro_rules
   | `(tactic| semialg_step) => `(tactic| first
     | with_reducible assumption
+    | with_reducible intro _
     | with_reducible exact IsSemialgebraic.ofPred_const _
     | with_reducible apply IsSemialgebraic.ofPred_and
     | with_reducible apply IsSemialgebraic.ofPred_or

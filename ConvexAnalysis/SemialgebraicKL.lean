@@ -31,9 +31,9 @@ for special classes are in `KLExponent.lean`, `KLCalculus.lean` and `KLPolyhedra
   positive integer `N`.
 * `ConvexAnalysis.IsSemialgebraicEReal.isKLFunction`: **semialgebraic functions are KL functions**.
 * `ConvexAnalysis.IsSemialgebraicEReal.exists_forall_rpow_le`: the inequality for all points of a
-  bounded set with values just above `r`, with one exponent;
-  `ConvexAnalysis.IsSemialgebraicEReal.exists_eventually_rpow_le`: the inequality near each point
-  where `f` is finite, also without a subgradient there.
+  bounded set with values just above a fixed level `r`, with one exponent, for limiting
+  subgradients; `ConvexAnalysis.IsSemialgebraicEReal.exists_eventually_rpow_le`: the
+  inequality near each point where `f` is finite, also without a subgradient there.
 * `ConvexAnalysis.sub_le_mul_sub_of_hasFrechetSubgradientAt`: **the curve lemma**: along a curve of
   finite length on which `f` has Fréchet subgradients of norm at most `M`, the values of `f` grow by
   at most `M` times the length.
@@ -46,12 +46,17 @@ subgradients of norm less than `m t + t`. By the growth theorem for semialgebrai
 variable the curve has a length function `L` with `L t ^ N ≤ t`. If `(4 m t) ^ N < t ^ (N - 1)` for
 all small `t`, then the curve lemma on `[t / 2, t]` bounds the increase `t / 2` of the values by
 less than itself. As the condition on `t` is semialgebraic, it fails for all small `t`. A closure
-argument (`ConvexAnalysis.eventually_rpow_le_iff_frechet`) replaces Fréchet by limiting
+argument (`ConvexAnalysis.rpow_le_of_eventually_frechet`) replaces Fréchet by limiting
 subgradients.
 
 The curve lemma needs no derivative of the curve and no chain rule for `f ∘ γ`, only the inequality
 of a Fréchet subgradient at each point. The proof in [BDLS][BolteDaniilidisLewisShiota2007] uses
 stratifications of the graph and Kurdyka's theorem [Kurdyka, Theorem 1][Kurdyka1998] on the strata.
+
+**Use.** For a function given by a term, state the fact that it is semialgebraic on its own,
+`have hf : IsSemialgebraicEReal fun x ↦ … := by fun_prop (disch := semialg)`, and then use
+`hf.isKLFunction`. With the proof written in place of `hf`, the tactic runs before the function is
+known, and it can fail.
 
 **History.** [BDL, Theorem 3.1][BolteDaniilidisLewis2007] is the result for subanalytic functions
 that are continuous on a closed domain. [BDLS][BolteDaniilidisLewisShiota2007] treats lower
@@ -63,8 +68,7 @@ proves it with a power function as desingularizing function for functions on `Fi
 never `⊥`, `DefinableKL.lean` for functions definable in any o-minimal structure, with a power
 function if the structure is polynomially bounded. These results are more general than those here in
 the class of functions; for other normed spaces they are stated along a linear equivalence with
-`Fin n → ℝ`. Mathlib, optlib and ReasBook have no such theorem. Nothing is
-adapted.
+`Fin n → ℝ`. Mathlib, optlib and ReasBook have no such theorem. Nothing is adapted.
 
 ## References
 
@@ -245,21 +249,28 @@ section KL
 
 variable [FiniteDimensional ℝ H] {f : H → EReal} {z : H}
 
-/-- **The Łojasiewicz inequality on a bounded set.** For a semialgebraic function `f`, a bounded set
-`S` and a level `r` there are `N ≥ 1` and `η > 0` such that
-`(f x - r) ^ (1 - 1/N) ≤ 4 ‖u‖` for all `x ∈ S` with `r < f x < r + η` and all Fréchet subgradients
-`u` of `f` at `x`. The set need not be closed, and `r` need not be a value of `f`. -/
+/-- **The Łojasiewicz inequality on a bounded set at a fixed level.** For a semialgebraic function
+`f`, a bounded set `S` and a level `r` there are `N ≥ 1` and `η > 0` such that
+`(f x - r) ^ (1 - 1/N) ≤ 4 ‖u‖` for all `x ∈ S` with `r < f x < r + η` and all limiting subgradients
+`u` of `f` at `x`. The set need not be closed, and `r` need not be a value of `f`. The exponent
+depends on `S` and `r`. -/
 theorem IsSemialgebraicEReal.exists_forall_rpow_le (hf : IsSemialgebraicEReal f)
     {S : Set H} (hS : Bornology.IsBounded S) (r : ℝ) :
     ∃ N : ℕ, 0 < N ∧ ∃ η > 0, ∀ x ∈ S, (r : EReal) < f x → f x < (r + η : ℝ) →
-      ∀ u, HasFrechetSubgradientAt f u x → ((f x).toReal - r) ^ (1 - (N : ℝ)⁻¹) ≤ 4 * ‖u‖ := by
+      ∀ u ∈ limitingSubdifferential f x, ((f x).toReal - r) ^ (1 - (N : ℝ)⁻¹) ≤ 4 * ‖u‖ := by
   obtain ⟨R, hR⟩ := hS.exists_norm_le
-  obtain ⟨N, hN, h⟩ := hf.exists_eventually_pow_le R r
+  obtain ⟨N, hN, h⟩ := hf.exists_eventually_pow_le (R + 1) r
   obtain ⟨η, hη, h⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 h
-  refine ⟨N, hN, η, hη, fun x hx h1 h2 u hu ↦ ?_⟩
+  refine ⟨N, hN, η, hη, fun x hx h1 h2 u hu ↦ rpow_le_of_eventually_frechet ?_ h1 h2 hu⟩
+  -- the inequality for Fréchet subgradients at the points near `x`
+  filter_upwards [Metric.ball_mem_nhds x one_pos] with y hy h1 h2 u hu
   obtain ⟨s, hs⟩ := hu.exists_coe
   rw [hs, EReal.coe_lt_coe_iff] at h1 h2
-  have h3 := h (show s - r ∈ Ioo 0 η from ⟨by linarith, by linarith⟩) x u (hR x hx)
+  have hy' : ‖y‖ ≤ R + 1 := by
+    have h3 := norm_le_norm_add_norm_sub x y
+    rw [Metric.mem_ball, dist_eq_norm, norm_sub_rev] at hy
+    linarith [hR x hx]
+  have h3 := h (show s - r ∈ Ioo 0 η from ⟨by linarith, by linarith⟩) y u hy'
     (by rw [hs]; congr 1; ring) hu
   have ht : 0 < s - r := by linarith
   have hN' : (0 : ℝ) < N := by exact_mod_cast hN
@@ -269,16 +280,15 @@ theorem IsSemialgebraicEReal.exists_forall_rpow_le (hf : IsSemialgebraicEReal f)
   refine (Real.rpow_inv_le_iff_of_pos (by positivity) (by positivity) hN').2 ?_
   exact_mod_cast h3
 
-/-- **The Łojasiewicz inequality at every point where `f` is finite**
-[BST, Theorem 5.1][BolteSabachTeboulle2014], for limiting subgradients, without lower
-semicontinuity and without a subgradient at `z`. The definition of a KL exponent asks in addition
-for a limiting subgradient at `z`. -/
+/-- **The Łojasiewicz inequality at every point where `f` is finite** (more general than
+[BST, Theorem 5.1][BolteSabachTeboulle2014]): without lower semicontinuity and without a subgradient
+at `z`. The definition of a KL exponent asks in addition for a limiting subgradient at `z`. -/
 theorem IsSemialgebraicEReal.exists_eventually_rpow_le (hf : IsSemialgebraicEReal f) {r : ℝ}
     (hr : f z = r) : ∃ N : ℕ, 0 < N ∧ ∃ η > 0, ∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) →
       ∀ u ∈ limitingSubdifferential f x,
         ((f x).toReal - (f z).toReal) ^ (1 - (N : ℝ)⁻¹) ≤ 4 * ‖u‖ := by
   obtain ⟨N, hN, η, hη, h⟩ := hf.exists_forall_rpow_le (Metric.isBounded_ball (x := z) (r := 1)) r
-  refine ⟨N, hN, η, hη, (eventually_rpow_le_iff_frechet hr).2 ?_⟩
+  refine ⟨N, hN, η, hη, ?_⟩
   filter_upwards [Metric.ball_mem_nhds z one_pos] with x hx h1 h2 u hu
   rw [hr] at h1 h2 ⊢
   exact h x hx h1 h2 u hu
@@ -305,7 +315,9 @@ theorem IsSemialgebraicEReal.exists_hasKLExponentAt (hf : IsSemialgebraicEReal f
   exact ⟨_, ⟨sub_nonneg.2 (inv_le_one_of_one_le₀ hN'), sub_lt_self _ (by positivity)⟩, h⟩
 
 /-- **Semialgebraic functions are Kurdyka–Łojasiewicz functions**
-[BST, Theorem 5.1][BolteSabachTeboulle2014]. Lower semicontinuity is not needed. -/
+[BST, Theorem 5.1][BolteSabachTeboulle2014]. Lower semicontinuity is not needed. If `f` is given by
+a term, prove `hf` first, with `have hf : IsSemialgebraicEReal f := by fun_prop (disch := semialg)`;
+see the implementation notes. -/
 theorem IsSemialgebraicEReal.isKLFunction (hf : IsSemialgebraicEReal f) : IsKLFunction f :=
   fun _ hz ↦ let ⟨_, hθ, h⟩ := hf.exists_hasKLExponentAt hz; h.hasKLPropertyAt hθ.1 hθ.2
 

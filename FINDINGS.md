@@ -431,6 +431,19 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
   [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
   [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
+- **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for
+  `f(x) + g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version). The convergence theorem assumes bounded
+  iterates. This is an explanatory remark, not a result with a proof: it lists scenarios in which the assumption holds, and
+  one of them is that `f` and `g` have bounded level sets. This is not sufficient under the assumptions of the paper: `H` may tend to
+  `-∞`, and then `f` and `g` can grow while the sum decreases. For `f x = x²/2`, `g y = y²/2`,
+  `H (x, y) = √(1 + x²) - x - x²/2 + y²/2` all assumptions of the convergence theorem except boundedness hold, and the iterates
+  are unbounded from every start, for every constant step in `(0, 1)`. The remark is right if `H` is bounded below, as for
+  the coupling of matrix factorization, and the theorem itself is not affected. A similar earlier remark of Attouch, Bolte, Redont
+  and Soubeyran on alternating minimization (Math. Oper. Res. 35, 2010; Remark 5 (a) in arXiv:0801.1780) has nonnegative couplings and
+  does not have the problem. We found no erratum.
+  Lean: [`exists_palm_forall_not_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.exists_palm_forall_not_isBounded_range), the corrected form
+  [`isBounded_setOf_add_le`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.isBounded_setOf_add_le) with
+  [`palm_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.palm_isBounded_range).
 
 ## Statements that need their context
 
@@ -512,17 +525,6 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian),
   [`inner_augmentedLagrangianHessian_pos_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.inner_augmentedLagrangianHessian_pos_of_isLocalMin),
   [`IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin).
-
-- **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for
-  `f(x) + g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version). The remark says that the iterates are bounded if, for
-  example, `f` and `g` have bounded level sets. The assumptions of the paper do not give this: `H` may tend to `-∞`, and then `f`
-  and `g` can grow while the sum decreases. For `f x = x²/2`, `g y = y²`, `H (x, y) = √(1 + x²) - x - x²/2` all assumptions of the
-  convergence theorem except boundedness hold, and the iterates are unbounded from every start, for every constant step
-  in `(0, 1)`. If `H` is bounded below as well, the remark is right, and so are its uses for
-  matrix factorization; the convergence theorem itself assumes bounded iterates and is not affected. We found no erratum.
-  Lean: [`exists_palm_forall_not_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.exists_palm_forall_not_isBounded_range), the corrected form
-  [`isBounded_setOf_add_le`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.isBounded_setOf_add_le) with
-  [`palm_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.palm_isBounded_range).
 
 ## Gaps and slips in proofs
 
@@ -1370,13 +1372,18 @@ counterexample to the first reading and the statement under the contextual one.
   for `-√|x|` at `0`. The other parts of the proposition (horizon subgradients, subderivatives) are not formalized.
   Lean: [`hasFrechetSubgradientAt_sum_piLp_iff`](ConvexAnalysis/LimitingCalculus.lean#ConvexAnalysis.hasFrechetSubgradientAt_sum_piLp_iff),
   [`mem_limitingSubdifferential_sum_piLp_iff`](ConvexAnalysis/LimitingCalculus.lean#ConvexAnalysis.mem_limitingSubdifferential_sum_piLp_iff).
-- **Attouch–Bolte–Svaiter 2013, Example 5.4 (a)** (the proximal gradient method for `‖A x - b‖²/2 + λ ‖x‖₀`; read in the authors'
-  public version): the iterates need not be assumed bounded, and `γ ‖A‖² < 1` with the operator norm suffices for the steps.
-  The convergence is linear and the limit is a local minimizer. Convergence without boundedness, to a local minimizer, is known: Lu (*Iterative
-  hard thresholding methods for l₀ regularized convex cone programming*, Theorem 3.3 in arXiv:1211.0056) has it for a constant step and convex
-  functions in place of least squares. The linear rate here uses that the function is a least squares function, and no
-  condition on `A`; it holds for any function of the set of nonzero entries in place of `λ ‖x‖₀`, also for the constraint
-  `‖x‖₀ ≤ s` (iterative hard thresholding).
+- **Attouch–Bolte–Svaiter 2013, Example 5.4 (a)** (the proximal gradient method for `‖A x - b‖²/2 + λ ‖x‖₀`, `λ > 0`; read in the
+  authors' public version): the iterates need not be assumed bounded, and for steps `γ k ∈ [γ₀, γ₁]`, `γ₀ > 0`, the condition
+  `γ₁ ‖A‖² < 1` with the operator norm suffices. The convergence is linear, and the limit is a local minimizer. Much of this
+  is known. Lu (*Iterative hard thresholding methods for l₀ regularized convex cone programming*, Theorem 3.3 in arXiv:1211.0056)
+  has the convergence to a local minimizer without boundedness, for a constant step and convex functions in place of least
+  squares; by its proof the support is constant from some index on, from which a linear rate for least squares follows. For the
+  constraint `‖x‖₀ ≤ s` (iterative hard thresholding) Beck and Eldar (arXiv:1203.4580, Theorems 3.1 and 3.2) show that cluster
+  points are fixed points of the method, and convergence if every `s` columns of `A` are linearly independent; Vu and Raich
+  (arXiv:2112.11760, Section IV-B) give the asymptotic linear rate near a limit with exactly `s` nonzero entries and
+  independent columns, and report a linear rate in the work of Blumensath and Davies (2008), which we could not read. Here
+  there is no condition on `A`, the limit may have fewer than `s` nonzero entries and is then a global minimizer, the steps may
+  vary, and any function of the set of nonzero entries can take the place of `λ ‖x‖₀`.
   Lean: [`proxGrad_leastSquares_add_card_exists_forall_le_pow`](ConvexAnalysis/SparseLeastSquares.lean#ConvexAnalysis.proxGrad_leastSquares_add_card_exists_forall_le_pow),
   [`proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow`](ConvexAnalysis/SparseLeastSquares.lean#ConvexAnalysis.proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow),
   [`iterativeHardThresholding_exists_forall_le_pow`](ConvexAnalysis/SparseLeastSquares.lean#ConvexAnalysis.iterativeHardThresholding_exists_forall_le_pow).

@@ -19,8 +19,9 @@ values and the iterates converge at least at a polynomial rate `O(k ^ (-p))` wit
 number `p` is given, as the theorem on semialgebraic functions gives no exponent.
 
 **Boundedness of the iterates is a hypothesis.** It holds if the objective has bounded sublevel sets
-(`ConvexAnalysis.proxGrad_isBounded_range`, `ConvexAnalysis.palm_isBounded_range`), and this
-follows from the data in `ConvexAnalysis.isBounded_setOf_add_le`. For sparse least squares
+(`ConvexAnalysis.proxGrad_isBounded_range`, `ConvexAnalysis.projectedGradient_isBounded_range`,
+`ConvexAnalysis.palm_isBounded_range`), and this follows from the data in
+`ConvexAnalysis.isBounded_setOf_add_le`. For sparse least squares
 problems it is not needed (`SparseLeastSquares.lean`).
 
 ## Main statements
@@ -31,7 +32,9 @@ problems it is not needed (`SparseLeastSquares.lean`).
 * `ConvexAnalysis.proxGrad_exists_tendsto_of_isSemialgebraic`: **the proximal gradient method**.
 * `ConvexAnalysis.projectedGradient_exists_tendsto_of_isSemialgebraic`: **the projected gradient
   method** on closed semialgebraic sets, for example sets of sparse vectors or of matrices of
-  bounded rank.
+  bounded rank (`ConvexAnalysis.isSemialgebraic_setOf_rank_le`,
+  `ConvexAnalysis.isClosed_setOf_rank_le`). Iterates exist from every start,
+  `ConvexAnalysis.exists_projectedGradient_seq`.
 * `ConvexAnalysis.palm_exists_tendsto_of_isSemialgebraic`: **PALM**.
 * `ConvexAnalysis.exists_palm_forall_not_isBounded_range`: bounded sublevel sets of `f` and `g`
   alone do not make the iterates of PALM bounded, against a remark in the literature.
@@ -40,25 +43,33 @@ problems it is not needed (`SparseLeastSquares.lean`).
 
 The theorems assume `ConvexAnalysis.IsSemialgebraicFun` for the smooth part and
 `ConvexAnalysis.IsSemialgebraicEReal` for the nonsmooth parts, which `fun_prop` and `semialg` prove
-in concrete cases. The existence of iterates is `ConvexAnalysis.exists_proxGrad_seq` and
-`ConvexAnalysis.exists_isPALMSeq_of_adaptive`.
+in concrete cases. The existence of iterates is `ConvexAnalysis.exists_proxGrad_seq`,
+`ConvexAnalysis.exists_projectedGradient_seq` and `ConvexAnalysis.exists_isPALMSeq_of_adaptive`.
 
 **A remark of Bolte, Sabach and Teboulle.** [BST, Remark 3.4 (i)][BolteSabachTeboulle2014] says that
 the iterates of PALM are bounded when `f` and `g` have bounded level sets. The values of
 `Ψ = f + g + Φ` decrease, but `f` and `g` can grow along the iterates if `Φ` tends to `-∞`. The
-example is `f x = x² / 2`, `g y = y²`, `Φ (x, y) = √(1 + x²) - x - x² / 2`, for which
+example is `f x = x² / 2`, `g y = y² / 2`, `Φ (x, y) = √(1 + x²) - x - x² / 2 + y² / 2`, for which
 `Ψ (x, y) = √(1 + x²) - x + y² > 0` has no critical point. All of
 [BST, Assumptions A and B][BolteSabachTeboulle2014] hold. With `Φ` bounded below the remark is
 right (`ConvexAnalysis.isBounded_setOf_add_le`), as for the coupling `‖X Y - M‖² / 2` of matrix
-factorization.
+factorization. The earlier [ABRS, Remark 5 (a)][AttouchBolteRedontSoubeyran2010] on alternating
+minimization has nonnegative couplings only: `‖x - y‖² / 2` with one of `f`, `g` having compact
+sublevel sets, or a convex problem with a minimizer.
 
 PaperLib (commit a83cc06) has the abstract convergence theorem for bounded descent sequences of a
-KL function (`ProximalAlternating/Basic.lean`) and the KL property of semialgebraic functions; we
-did not find there convergence theorems for the proximal gradient method with nonconvex terms or for
-PALM. Mathlib has none of this, see `PALM.lean`. Nothing is adapted.
+KL function (`ProximalAlternating/Basic.lean`, with variants in `BlockSurrogate/KLDescent.lean` and
+`BlockCoordinateDescentExt.lean`) and the KL property of semialgebraic functions. For the proximal
+gradient method with a nonconvex term it has the decrease, the subgradient bound, summable squares
+of the steps and a complexity bound for stationarity
+(`Optimization/FirstOrder/NonconvexProximalGradient.lean`); we did not find there the convergence of
+its iterates or a theorem on PALM. Mathlib has none of this, see `PALM.lean`. Nothing is adapted.
 
 ## References
 
+* [H. Attouch, J. Bolte, P. Redont, A. Soubeyran, *Proximal alternating minimization and projection
+  methods for nonconvex problems: an approach based on the Kurdyka–Łojasiewicz
+  inequality*][AttouchBolteRedontSoubeyran2010], Math. Oper. Res. 35 (2010), 438–457.
 * [H. Attouch, J. Bolte, B. F. Svaiter, *Convergence of descent methods for semi-algebraic and tame
   problems: proximal algorithms, forward–backward splitting, and regularized Gauss–Seidel
   methods*][AttouchBolteSvaiter2013], Math. Program. 137 (2013), 91–129, Section 5.
@@ -171,10 +182,45 @@ theorem proxGrad_isBounded_range [CompleteSpace H] (hf' : ∀ x, HasGradientAt f
   refine le_add_of_nonneg_right (EReal.coe_nonneg.2 (mul_nonneg (div_nonneg ?_ ?_) (sq_nonneg _)))
     <;> linarith
 
+omit [FiniteDimensional ℝ H] in
+/-- A projected gradient step is a proximal gradient step for the indicator function. -/
+private theorem isProxAt_convexIndicator_of_projectedGradient {C : Set H} (hγ₀ : 0 < γ₀)
+    (hγ : ∀ k, γ₀ ≤ γ k) (hx : ∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C,
+      ‖x (k + 1) - (x k - γ k • f' (x k))‖ ≤ ‖y - (x k - γ k • f' (x k))‖) (k : ℕ) :
+    IsProxAt (fun y ↦ (γ k : EReal) * convexIndicator C y) (x (k + 1))
+      (x k - γ k • f' (x k)) := fun y ↦ by
+  by_cases hy : y ∈ C
+  · simp only [convexIndicator_of_mem hy, convexIndicator_of_mem (hx k).1, mul_zero, zero_add]
+    have := (hx k).2 y hy
+    exact EReal.coe_le_coe_iff.2 (by gcongr)
+  · beta_reduce
+    rw [convexIndicator_of_notMem hy, EReal.coe_mul_top_of_pos (hγ₀.trans_le (hγ k)),
+      EReal.top_add_coe]
+    exact le_top
+
+/-- The iterates of the projected gradient method are bounded if `f` has bounded sublevel sets in
+`C`. The set `C` need not be closed, convex or semialgebraic. -/
+theorem projectedGradient_isBounded_range {C : Set H} (hf' : ∀ x, HasGradientAt f (f' x) x)
+    (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ₀ : 0 < γ₀)
+    (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hγ₁L : γ₁ * L ≤ 1)
+    (hx : ∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C,
+      ‖x (k + 1) - (x k - γ k • f' (x k))‖ ≤ ‖y - (x k - γ k • f' (x k))‖)
+    (hb : ∀ c : ℝ, Bornology.IsBounded {y ∈ C | f y ≤ c}) : Bornology.IsBounded (range x) := by
+  refine proxGrad_isBounded_range (g := convexIndicator C) hf' hL ⟨x 1, by simp [(hx 0).1]⟩ hγ₀ hγ
+    hγ₁L (isProxAt_convexIndicator_of_projectedGradient hγ₀ (fun k ↦ (hγ k).1) hx) fun c ↦
+      (hb c).subset fun y hy ↦ ?_
+  have hy : (f y : EReal) + convexIndicator C y ≤ c := hy
+  by_cases hyC : y ∈ C
+  · rw [convexIndicator_of_mem hyC, add_zero, EReal.coe_le_coe_iff] at hy
+    exact ⟨hyC, hy⟩
+  · simp [convexIndicator_of_notMem hyC] at hy
+
 /-- **The projected gradient method on a closed semialgebraic set**
 [ABS, Theorem 5.3][AttouchBolteSvaiter2013], for semialgebraic data and with a rate. The set `C`
 need not be convex, `x (k + 1)` is any point of `C` nearest to `x k - γ k ∇f (x k)`, and the start
-need not lie in `C`. Bounded iterates converge to a point of `C` that is critical for `f + ι_C`. -/
+need not lie in `C`. Bounded iterates converge to a point of `C` that is critical for `f + ι_C`. For
+boundedness see `ConvexAnalysis.projectedGradient_isBounded_range`, for the existence of iterates
+`ConvexAnalysis.exists_projectedGradient_seq`. -/
 theorem projectedGradient_exists_tendsto_of_isSemialgebraic (hf : IsSemialgebraicFun f) {C : Set H}
     (hC : IsSemialgebraic C) (hCc : IsClosed C) (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hγ₀ : 0 < γ₀)
@@ -187,16 +233,7 @@ theorem projectedGradient_exists_tendsto_of_isSemialgebraic (hf : IsSemialgebrai
       (∃ θ ∈ Ico (0 : ℝ) 1, HasKLExponentAt (fun y ↦ (f y : EReal) + convexIndicator C y) w θ) ∧
       ∃ p : ℝ, 0 < p ∧ (fun k ↦ f (x k) - f w) =O[atTop] (fun k : ℕ ↦ (k : ℝ) ^ (-p)) ∧
         (fun k ↦ ‖x k - w‖) =O[atTop] fun k : ℕ ↦ (k : ℝ) ^ (-p) := by
-  have hprox (k) : IsProxAt (fun y ↦ (γ k : EReal) * convexIndicator C y) (x (k + 1))
-      (x k - γ k • f' (x k)) := fun y ↦ by
-    have hk : 0 < γ k := hγ₀.trans_le (hγ k).1
-    by_cases hy : y ∈ C
-    · simp only [convexIndicator_of_mem hy, convexIndicator_of_mem (hx k).1, mul_zero, zero_add]
-      have := (hx k).2 y hy
-      exact EReal.coe_le_coe_iff.2 (by gcongr)
-    · beta_reduce
-      rw [convexIndicator_of_notMem hy, EReal.coe_mul_top_of_pos hk, EReal.top_add_coe]
-      exact le_top
+  have hprox := isProxAt_convexIndicator_of_projectedGradient hγ₀ (fun k ↦ (hγ k).1) hx
   obtain ⟨w, h1, h2, h3, h4, p, hp, h5, h6⟩ := proxGrad_exists_tendsto_of_isSemialgebraic hf
     (isSemialgebraicEReal_convexIndicator_iff.2 hC) hf' hL
     (lowerSemicontinuous_convexIndicator_iff.2 hCc)
@@ -207,6 +244,20 @@ theorem projectedGradient_exists_tendsto_of_isSemialgebraic (hf : IsSemialgebrai
   filter_upwards [eventually_ge_atTop 1] with k hk
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hk
   simp [convexIndicator_of_mem hw, convexIndicator_of_mem (hx j).1]
+
+/-- **Existence of projected gradient iterates** on a nonempty closed set, convex or not, from every
+start, for all steps and any `f'`. -/
+theorem exists_projectedGradient_seq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [ProperSpace E] {C : Set E} (hCc : IsClosed C) (hC : C.Nonempty) (γ : ℕ → ℝ) (f' : E → E)
+    (x₀ : E) : ∃ x : ℕ → E, x 0 = x₀ ∧ ∀ k, x (k + 1) ∈ C ∧ ∀ y ∈ C,
+      ‖x (k + 1) - (x k - γ k • f' (x k))‖ ≤ ‖y - (x k - γ k • f' (x k))‖ := by
+  have h (v : E) : ∃ z ∈ C, ∀ y ∈ C, ‖z - v‖ ≤ ‖y - v‖ := by
+    obtain ⟨z, hz, h⟩ := hCc.exists_infDist_eq_dist hC v
+    refine ⟨z, hz, fun y hy ↦ ?_⟩
+    rw [← dist_eq_norm, ← dist_eq_norm, dist_comm z, dist_comm y, ← h]
+    exact Metric.infDist_le_dist_of_mem hy
+  choose P hP hP' using h
+  exact ⟨fun k ↦ Nat.rec x₀ (fun k y ↦ P (y - γ k • f' y)) k, rfl, fun k ↦ ⟨hP _, hP' _⟩⟩
 
 end ProxGrad
 
@@ -258,7 +309,7 @@ theorem palm_isBounded_range [CompleteSpace H] [CompleteSpace K]
     (hΦ : ∀ w, HasGradientAt Φ (Φ' w) w)
     (hL₁ : ∀ y x x', ‖(Φ' (toLp 2 (x, y))).fst - (Φ' (toLp 2 (x', y))).fst‖ ≤ L₁ y * ‖x - x'‖)
     (hL₂ : ∀ x y y', ‖(Φ' (toLp 2 (x, y))).snd - (Φ' (toLp 2 (x, y'))).snd‖ ≤ L₂ x * ‖y - y'‖)
-    (hγ : 1 < γ) (hs : ∀ k, 0 < s k) (ht : ∀ k, 0 < t k)
+    (hγ : 1 ≤ γ) (hs : ∀ k, 0 < s k) (ht : ∀ k, 0 < t k)
     (hsL : ∀ k, γ * s k * L₁ (z k).snd ≤ 1)
     (htL : ∀ k, γ * t k * L₂ (z (k + 1)).fst ≤ 1) (hz : IsPALMSeq f g Φ' s t z)
     (hb : ∀ c : ℝ, Bornology.IsBounded {v : WithLp 2 (H × K) | f v.fst + g v.snd + Φ v ≤ c}) :
@@ -267,7 +318,7 @@ theorem palm_isBounded_range [CompleteSpace H] [CompleteSpace K]
     (fun k ↦ ?_) (palm_lt_top hfdom hgdom hs ht hz 0) hb
   refine le_trans ?_ (palm_add_mul_norm_sub_sq_le_of_step hΦ hL₁ hL₂ hγ (hs k) (ht k)
     (le_max_left _ _) (le_max_right _ _) (hsL k) (htL k) hz)
-  have h1 : γ⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hγ.le
+  have h1 : γ⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hγ
   have h2 : 0 < max (s k) (t k) := lt_max_of_lt_left (hs k)
   exact le_add_of_nonneg_right (EReal.coe_nonneg.2 (mul_nonneg (div_nonneg (by linarith)
     (by positivity)) (sq_nonneg _)))
@@ -311,7 +362,9 @@ end PALM
 to [BST, Remark 3.4 (i)][BolteSabachTeboulle2014]). There are nonnegative continuous semialgebraic
 `f`, `g` with bounded sublevel sets and a semialgebraic `Φ` with a `1`-Lipschitz gradient such that
 `f x + g y + Φ (x, y) ≥ 0`, and for every constant step `τ ∈ (0, 1)` PALM has iterates from every
-start and all of them are unbounded. -/
+start and all of them are unbounded. The least Lipschitz constant of both partial gradients of `Φ`
+is `1`, at every point, so the bounds on the block moduli in
+[BST, Assumption B (iii)][BolteSabachTeboulle2014] hold for the least moduli as well. -/
 theorem exists_palm_forall_not_isBounded_range :
     ∃ (f g : ℝ → ℝ) (Φ : WithLp 2 (ℝ × ℝ) → ℝ) (Φ' : WithLp 2 (ℝ × ℝ) → WithLp 2 (ℝ × ℝ)),
       (IsSemialgebraicFun f ∧ IsSemialgebraicFun g ∧ IsSemialgebraicFun Φ) ∧
@@ -364,8 +417,8 @@ theorem exists_palm_forall_not_isBounded_range :
     exact Real.lt_sqrt_of_sq_lt (by linarith)
   have hpos (x : ℝ) : 0 ≤ √(1 + x ^ 2) - x :=
     sub_nonneg.2 (Real.le_sqrt_of_sq_le (by linarith))
-  let Φ : WithLp 2 (ℝ × ℝ) → ℝ := fun v ↦ √(1 + v.fst ^ 2) - v.fst - v.fst ^ 2 / 2
-  let Φ' : WithLp 2 (ℝ × ℝ) → WithLp 2 (ℝ × ℝ) := fun v ↦ toLp 2 (h v.fst - 1 - v.fst, 0)
+  let Φ : WithLp 2 (ℝ × ℝ) → ℝ := fun v ↦ √(1 + v.fst ^ 2) - v.fst - v.fst ^ 2 / 2 + v.snd ^ 2 / 2
+  let Φ' : WithLp 2 (ℝ × ℝ) → WithLp 2 (ℝ × ℝ) := fun v ↦ toLp 2 (h v.fst - 1 - v.fst, v.snd)
   have hfst (v : WithLp 2 (ℝ × ℝ)) : HasFDerivAt (fun v : WithLp 2 (ℝ × ℝ) ↦ v.fst)
       (fstL 2 ℝ ℝ ℝ) v := (fstL 2 ℝ ℝ ℝ).hasFDerivAt
   have hsnd (v : WithLp 2 (ℝ × ℝ)) : HasFDerivAt (fun v : WithLp 2 (ℝ × ℝ) ↦ v.snd)
@@ -377,18 +430,23 @@ theorem exists_palm_forall_not_isBounded_range :
       refine HasDerivAt.congr_deriv
         (((hd v.fst).sub (hasDerivAt_id _)).sub ((hasDerivAt_pow 2 v.fst).div_const 2)) ?_
       simp
-    refine (h1.comp_hasFDerivAt v (hfst v)).congr_fderiv (ContinuousLinearMap.ext fun d ↦ ?_)
+    have h2 : HasDerivAt (fun y : ℝ ↦ y ^ 2 / 2) v.snd v.snd :=
+      ((hasDerivAt_pow 2 v.snd).div_const 2).congr_deriv (by simp)
+    refine ((h1.comp_hasFDerivAt v (hfst v)).add (h2.comp_hasFDerivAt v (hsnd v))).congr_fderiv
+      (ContinuousLinearMap.ext fun d ↦ ?_)
     change _ = ⟪Φ' v, d⟫_ℝ
     rw [prod_inner_apply]
     simp [Φ', mul_comm]
   have hΦL (v w) : ‖Φ' v - Φ' w‖ ≤ ‖v - w‖ := by
-    have e : Φ' v - Φ' w = toLp 2 ((h v.fst - v.fst) - (h w.fst - w.fst), (0 : ℝ)) := by
-      simp only [Φ', ← toLp_sub, Prod.mk_sub_mk]
-      congr 2
-      · ring
-      · simp
-    rw [e, norm_toLp_fst]
-    exact (hlip _ _).trans (norm_fst_le (x := v - w))
+    refine le_of_sq_le_sq ?_ (norm_nonneg _)
+    rw [prod_norm_sq_eq_of_L2, prod_norm_sq_eq_of_L2]
+    refine add_le_add (sq_le_sq.2 ?_) le_rfl
+    rw [abs_norm, abs_norm]
+    have e : (Φ' v - Φ' w).fst = (h v.fst - v.fst) - (h w.fst - w.fst) := by
+      change h v.fst - 1 - v.fst - (h w.fst - 1 - w.fst) = _
+      ring
+    rw [e]
+    exact hlip _ _
   have hball {f : ℝ → ℝ} (hf : ∀ x, x ^ 2 / 2 ≤ f x) (c : ℝ) :
       Bornology.IsBounded {x | f x ≤ c} := by
     refine isBounded_iff_forall_norm_le.2 ⟨√(2 * c), fun x hx ↦ Real.le_sqrt_of_sq_le ?_⟩
@@ -398,11 +456,11 @@ theorem exists_palm_forall_not_isBounded_range :
   have hΦs : IsSemialgebraicFun Φ := by fun_prop
   have hlsc₁ : LowerSemicontinuous fun x : ℝ ↦ ((x ^ 2 / 2 : ℝ) : EReal) :=
     (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-  have hlsc₂ : LowerSemicontinuous fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal) :=
+  have hlsc₂ : LowerSemicontinuous fun y : ℝ ↦ ((y ^ 2 / 2 : ℝ) : EReal) :=
     (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
-  refine ⟨fun x ↦ x ^ 2 / 2, fun y ↦ y ^ 2, Φ, Φ', ⟨by fun_prop, by fun_prop, hΦs⟩,
+  refine ⟨fun x ↦ x ^ 2 / 2, fun y ↦ y ^ 2 / 2, Φ, Φ', ⟨by fun_prop, by fun_prop, hΦs⟩,
     ⟨by fun_prop, by fun_prop⟩, ⟨fun x ↦ by positivity, fun y ↦ by positivity, fun v ↦ ?_⟩,
-    ⟨hball fun x ↦ le_rfl, hball fun x ↦ by nlinarith [sq_nonneg x]⟩, hΦ, hΦL, fun τ hτ ↦
+    ⟨hball fun x ↦ le_rfl, hball fun x ↦ le_rfl⟩, hΦ, hΦL, fun τ hτ ↦
     ⟨fun z₀ ↦ ?_, fun z hz hb ↦ ?_⟩⟩
   · have := hpos v.fst
     simp only [Φ]
@@ -421,9 +479,10 @@ theorem exists_palm_forall_not_isBounded_range :
     have h1 : ContDiff ℝ 1 fun v : WithLp 2 (ℝ × ℝ) ↦ v.fst := (fstL 2 ℝ ℝ ℝ).contDiff
     have h2 : ContDiff ℝ 1 fun v : WithLp 2 (ℝ × ℝ) ↦ √(1 + v.fst ^ 2) :=
       ((contDiff_const.add (h1.pow 2)).sqrt fun v ↦ by positivity)
-    exact ((h2.sub h1).sub ((h1.pow 2).div_const 2)).contDiffAt
+    have h3 : ContDiff ℝ 1 fun v : WithLp 2 (ℝ × ℝ) ↦ v.snd := (sndL 2 ℝ ℝ ℝ).contDiff
+    exact (((h2.sub h1).sub ((h1.pow 2).div_const 2)).add ((h3.pow 2).div_const 2)).contDiffAt
   have h1 := ((mem_limitingSubdifferential_prod_add_iff
-    (f := fun x : ℝ ↦ ((x ^ 2 / 2 : ℝ) : EReal)) (g := fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal))
+    (f := fun x : ℝ ↦ ((x ^ 2 / 2 : ℝ) : EReal)) (g := fun y : ℝ ↦ ((y ^ 2 / 2 : ℝ) : EReal))
     (hlsc₁ _) (hlsc₂ _) hc).1 hw).1
   have h2 : HasGradientAt (fun x : ℝ ↦ x ^ 2 / 2) w.fst w.fst := by
     have := ((hasDerivAt_pow 2 w.fst).div_const 2).hasGradientAt'

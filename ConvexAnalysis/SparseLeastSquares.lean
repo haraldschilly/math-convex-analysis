@@ -16,7 +16,7 @@ indices with `x i ≠ 0`, the proximal gradient method with steps `γ k ∈ [γ�
 `γ₁ ‖A‖² < 1`, converges linearly from every start, for every `A` and `b`. The iterates are not
 assumed to be bounded. The cases `p S = λ |S|` and `p S = 0` for `|S| ≤ s`, `⊤` otherwise, are least
 squares with the number of nonzero entries as penalty and as constraint; for the constraint the
-method is **iterative hard thresholding**.
+method is **iterative hard thresholding**. In both cases the limit is a local minimizer.
 
 ## Main definitions
 
@@ -28,9 +28,11 @@ method is **iterative hard thresholding**.
   convergence** `‖x k - w‖ ≤ C q ^ k`, `q < 1`, to a point with `(A† (A w - b)) i = 0` where
   `w i ≠ 0`.
 * `ConvexAnalysis.proxGrad_leastSquares_add_card_exists_forall_le_pow`: the penalty `λ |supp x|`;
-  the limit is a local minimizer.
+  the limit is a local minimizer, and its nonzero entries are at least `√(2 γ₀ λ)`.
 * `ConvexAnalysis.iterativeHardThresholding_exists_forall_le_pow`: the constraint `|supp x| ≤ s`;
-  the limit is a local minimizer on the constraint set if it has exactly `s` nonzero entries.
+  the limit is a local minimizer on the constraint set. If it has fewer than `s` nonzero entries, it
+  solves the normal equation and is a global minimizer.
+* `ConvexAnalysis.exists_iterativeHardThresholding_seq`: iterates exist from every start.
 * `ConvexAnalysis.isLocalMin_leastSquares_add_nonzeroIndices`: when a point that solves the normal
   equations on its support is a local minimizer.
 * `ConvexAnalysis.exists_forall_leastSquares_sub_le`: a global Polyak–Łojasiewicz inequality for
@@ -47,30 +49,54 @@ with every subgradient of the objective. So from some index on the inequality wi
 exponent `1 / 2` holds along the sequence, and `KLRates.lean` gives the linear rate and the
 convergence. A cluster point is not needed. The constants `C` and `q` depend on the run.
 
-**Relation to the sources.** [ABS, Example 5.4 (a)][AttouchBolteSvaiter2013] has the convergence of
-bounded iterates for the penalty, by the KL property of semialgebraic functions, with the Frobenius
-norm of `A† A` in the bound for the steps, where the smaller `‖A‖²` suffices here. That boundedness
-is not needed for the penalty is known: [Lu, Theorem 3.3][Lu2014] has convergence to a local
-minimizer for a constant step, every convex function with Lipschitz gradient that is bounded below
-in place of the least squares function, and bounds on the variables; its complexity bound of
-linear type, [Lu, Theorem 3.4][Lu2014], assumes strong convexity. The convergence of iterative hard
-thresholding with `γ = 1` and `‖A‖ < 1` is due to Blumensath and Davies [BlumensathDavies2008], as
-they report in [BD, Section III.A][BlumensathDavies2009]; the text of the first paper was not
-available to us, and we do not know whether it has the linear rate. PaperLib (commit a83cc06) has
-the hard thresholding operator and its error bounds, without the iteration. Mathlib has neither.
-Nothing is adapted.
+The limit is a fixed point of the method for one of the steps in `[γ₀, γ₁]`
+(`ConvexAnalysis.proxGrad_exists_isProxAt_of_tendsto`, for every function of the support that is
+monotone, hence lower semicontinuous). Comparing the limit with a vector that differs from it in
+one coordinate gives the bounds for the entries and, where an entry may be added, a zero of the
+gradient.
+
+**Relation to the sources.** The parts of the results are known in several forms.
+
+* Penalty: [ABS, Example 5.4 (a)][AttouchBolteSvaiter2013] has the convergence of bounded iterates,
+  by the KL property of semialgebraic functions, with the Frobenius norm of `A† A` in the bound for
+  the steps, where the smaller `‖A‖²` suffices here. [Lu, Theorem 3.3][Lu2014] has convergence to a
+  local minimizer without the boundedness hypothesis, for a constant step, every convex function
+  with Lipschitz gradient that is bounded below in place of the least squares function, and bounds
+  on the variables. Its proof shows that the support is constant from some index on. After that the
+  method is the gradient method on a coordinate subspace, so for least squares a linear rate
+  follows, although it is not stated there; the complexity bound of linear type,
+  [Lu, Theorem 3.4][Lu2014], assumes strong convexity.
+* Constraint: the convergence for `γ = 1` and `‖A‖ < 1` is due to Blumensath and Davies
+  [BlumensathDavies2008], as they report in [BD, Section III.A][BlumensathDavies2009]. The text of
+  the first paper was not available to us. According to
+  [Vu–Raich, Section IV-B][VuRaich2022] it has a linear rate, in its equation (3.9). Vu and Raich
+  give the asymptotic rate near a limit with exactly `s` nonzero entries, if the corresponding
+  columns of `A` are linearly independent. [Beck–Eldar, Theorems 3.1 and 3.2][BeckEldar2013]
+  have the fixed-point property of cluster points, for functions with Lipschitz gradient, and the
+  convergence for least squares if every `s` columns of `A` are linearly independent.
+
+Here there is no hypothesis on the columns of `A`, the limit may have fewer than `s` nonzero
+entries, the steps may vary, and `p` may be any function of the support; the rate is not made
+explicit. PaperLib (commit a83cc06) has the hard thresholding operator and its error bounds
+(`HardThresholding/Basic.lean`), and the closedness and the projection of the set of sparse vectors
+(`Optimization/Nonconvex/TailedL0.lean`), without the iteration. Mathlib has neither. Nothing is
+adapted.
 
 ## References
 
 * [H. Attouch, J. Bolte, B. F. Svaiter, *Convergence of descent methods for semi-algebraic and tame
   problems: proximal algorithms, forward–backward splitting, and regularized Gauss–Seidel
   methods*][AttouchBolteSvaiter2013], Math. Program. 137 (2013), 91–129, Section 5.3.
+* [A. Beck, Y. C. Eldar, *Sparsity constrained nonlinear optimization: optimality conditions and
+  algorithms*][BeckEldar2013], SIAM J. Optim. 23 (2013), 1480–1509.
 * [T. Blumensath, M. E. Davies, *Iterative thresholding for sparse
   approximations*][BlumensathDavies2008], J. Fourier Anal. Appl. 14 (2008), 629–654.
 * [T. Blumensath, M. E. Davies, *Iterative hard thresholding for compressed
   sensing*][BlumensathDavies2009], Appl. Comput. Harmon. Anal. 27 (2009), 265–274.
 * [Z. Lu, *Iterative hard thresholding methods for `l₀` regularized convex cone
   programming*][Lu2014], Math. Program. 147 (2014), 125–154.
+* [T. Vu, R. Raich, *On asymptotic linear convergence of projected gradient descent for constrained
+  least squares*][VuRaich2022], IEEE Trans. Signal Process. 70 (2022), 4061–4076.
 
 ## Tags
 
@@ -226,11 +252,88 @@ theorem HasFrechetSubgradientAt.apply_eq_of_ne_zero {p : Finset ι → EReal}
   have : 0 < |v i| := hε.trans hlt
   nlinarith [mul_pos ht this]
 
+/-- A proximal point `w` at `w - v` compared with the vector that differs from it by `t` in the
+coordinate `i`. -/
+theorem IsProxAt.le_add_single [DecidableEq ι] {f : EuclideanSpace ℝ ι → EReal}
+    {w v : EuclideanSpace ℝ ι} (h : IsProxAt f w (w - v)) (i : ι) (t : ℝ) :
+    f w ≤ f (w + EuclideanSpace.single i t) + ((t * v i + t ^ 2 / 2 : ℝ) : EReal) := by
+  have h1 := h (w + EuclideanSpace.single i t)
+  have h2 : ‖w + EuclideanSpace.single i t - (w - v)‖ ^ 2 / 2 =
+      (t * v i + t ^ 2 / 2) + ‖w - (w - v)‖ ^ 2 / 2 := by
+    rw [show w + EuclideanSpace.single i t - (w - v) = v + EuclideanSpace.single i t by abel,
+      sub_sub_cancel, norm_add_sq_real]
+    simp [EuclideanSpace.inner_single_right]
+    ring
+  rw [h2, EReal.coe_add, ← add_assoc] at h1
+  exact (EReal.addLECancellable_coe _).add_le_add_iff_right.1 h1
+
+/-- A change in one coordinate adds at most one nonzero entry. -/
+theorem card_nonzeroIndices_add_single_le [DecidableEq ι] (w : EuclideanSpace ℝ ι) (i : ι) (t : ℝ) :
+    (nonzeroIndices (w + EuclideanSpace.single i t)).card ≤ (nonzeroIndices w).card + 1 := by
+  refine (Finset.card_le_card (t := insert i (nonzeroIndices w)) fun j hj ↦ ?_).trans
+    (Finset.card_insert_le _ _)
+  by_cases hij : j = i
+  · simp [hij]
+  · simpa [hij] using hj
+
+/-- A fixed point `w` of the proximal gradient step for the penalty `λ |supp x|`, with step `s` and
+any vector `v` as gradient: the nonzero entries of `w` with `v i = 0` satisfy `2 s λ ≤ (w i)²`, and
+`s (v i)² ≤ 2 λ` where `w i = 0`. -/
+theorem IsProxAt.sq_bounds_of_card_nonzeroIndices {s lam : ℝ} {w v : EuclideanSpace ℝ ι}
+    (hs : 0 < s) (hlam : 0 ≤ lam)
+    (h : IsProxAt (fun y ↦ (s : EReal) * ((lam * (nonzeroIndices y).card : ℝ) : EReal)) w
+      (w - s • v)) :
+    (∀ i, w i ≠ 0 → v i = 0 → 2 * s * lam ≤ w i ^ 2) ∧ ∀ i, w i = 0 → s * v i ^ 2 ≤ 2 * lam := by
+  classical
+  have key (i : ι) (t : ℝ) : s * (lam * (nonzeroIndices w).card) ≤
+      s * (lam * (nonzeroIndices (w + EuclideanSpace.single i t)).card) +
+        (t * (s * v i) + t ^ 2 / 2) := by
+    exact_mod_cast h.le_add_single i t
+  refine ⟨fun i hi hv ↦ ?_, fun i _ ↦ ?_⟩
+  · -- remove the entry
+    have h3 := key i (-w i)
+    have h4 : nonzeroIndices (w + EuclideanSpace.single i (-w i)) = (nonzeroIndices w).erase i := by
+      ext j
+      by_cases hj : j = i
+      · subst hj; simp
+      · simp [hj]
+    have h5 : ((nonzeroIndices w).card : ℝ) = ((nonzeroIndices w).erase i).card + 1 := by
+      exact_mod_cast (Finset.card_erase_add_one (by simpa using hi)).symm
+    rw [h4, h5, hv] at h3
+    linarith
+  · -- add an entry
+    have h3 := key i (-(s * v i))
+    have h5 : ((nonzeroIndices (w + EuclideanSpace.single i (-(s * v i)))).card : ℝ) ≤
+        (nonzeroIndices w).card + 1 := by
+      exact_mod_cast card_nonzeroIndices_add_single_le w i _
+    have h6 := mul_le_mul_of_nonneg_left h5 (mul_nonneg hs.le hlam)
+    have h7 : s * (s * v i ^ 2) ≤ s * (2 * lam) := by linarith
+    exact le_of_mul_le_mul_left h7 hs
+
+/-- A vector `w` with fewer than `s` nonzero entries that is nearest to `w - r v`, `r > 0`, among
+the vectors with at most `s` nonzero entries, has `v = 0` (part of
+[Beck–Eldar, Lemma 2.2][BeckEldar2013]). -/
+theorem eq_zero_of_forall_norm_sub_le_of_card_lt {s : ℕ} {r : ℝ} {w v : EuclideanSpace ℝ ι}
+    (hr : 0 < r) (hw : (nonzeroIndices w).card < s)
+    (h : ∀ y : EuclideanSpace ℝ ι, (nonzeroIndices y).card ≤ s →
+      ‖w - (w - r • v)‖ ≤ ‖y - (w - r • v)‖) : v = 0 := by
+  classical
+  ext i
+  have h1 := pow_le_pow_left₀ (norm_nonneg _) (h (w + EuclideanSpace.single i (-(r * v i)))
+    ((card_nonzeroIndices_add_single_le w i _).trans hw)) 2
+  rw [sub_sub_cancel, show w + EuclideanSpace.single i (-(r * v i)) - (w - r • v) =
+    r • v + EuclideanSpace.single i (-(r * v i)) by abel, norm_add_sq_real] at h1
+  simp only [EuclideanSpace.inner_single_right, PiLp.smul_apply, smul_eq_mul, conj_trivial,
+    PiLp.norm_single, norm_neg, Real.norm_eq_abs, sq_abs] at h1
+  have h2 : r * v i = 0 := by nlinarith [sq_nonneg (r * v i)]
+  simpa [hr.ne'] using h2
+
 /-- **The Polyak–Łojasiewicz inequality on the vectors with nonzero entries `S`**: only the entries
 of the gradient `A† (A x - b)` in `S` occur, so any `u` with these entries can take its place. -/
-theorem exists_forall_leastSquares_sub_le_sum {K : Type*} [NormedAddCommGroup K]
-    [InnerProductSpace ℝ K] [CompleteSpace K] (A : EuclideanSpace ℝ ι →L[ℝ] K) (b : K)
-    (S : Finset ι) : ∃ C m : ℝ, 0 ≤ C ∧ ∀ x : EuclideanSpace ℝ ι, nonzeroIndices x = S →
+theorem exists_forall_leastSquares_sub_le_of_nonzeroIndices {K : Type*}
+    [NormedAddCommGroup K] [InnerProductSpace ℝ K] [CompleteSpace K]
+    (A : EuclideanSpace ℝ ι →L[ℝ] K) (b : K) (S : Finset ι) :
+    ∃ C m : ℝ, 0 ≤ C ∧ ∀ x : EuclideanSpace ℝ ι, nonzeroIndices x = S →
       m ≤ ‖A x - b‖ ^ 2 / 2 ∧ ∀ u : EuclideanSpace ℝ ι,
         (∀ i, x i ≠ 0 → u i = A.adjoint (A x - b) i) →
           ‖A x - b‖ ^ 2 / 2 - m ≤ C * ‖u‖ ^ 2 := by
@@ -335,7 +438,7 @@ theorem proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow (hp : ∀ 
   have hlim : Tendsto v atTop (𝓝 l) := tendsto_atTop_ciInf hanti hbdd
   have hl (k) : l ≤ v k := ciInf_le hbdd k
   -- the inequality with the exponent `1 / 2` along the sequence, for each index set
-  choose C m hC hCm using exists_forall_leastSquares_sub_le_sum A b
+  choose C m hC hCm using exists_forall_leastSquares_sub_le_of_nonzeroIndices A b
   have hS : ∀ᶠ k in atTop, ∀ S, nonzeroIndices (x (k + 1)) = S → v k - l ≤ C S * ‖u k‖ ^ 2 := by
     refine eventually_all.2 fun S ↦ ?_
     by_cases hc : m S + (p S).toReal ≤ l
@@ -458,72 +561,118 @@ theorem isLocalMin_leastSquares_add_nonzeroIndices {w : EuclideanSpace ℝ ι}
     nlinarith [sq_nonneg ‖A (x - w)‖]
   · exact h2 _ h4
 
+/-- A sequence that converges linearly converges. -/
+private theorem tendsto_of_forall_norm_sub_le_pow {w : EuclideanSpace ℝ ι} {C q : ℝ}
+    (hq : q ∈ Ioo (0 : ℝ) 1) (h : ∀ k, ‖x k - w‖ ≤ C * q ^ k) : Tendsto x atTop (𝓝 w) :=
+  tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ ↦ norm_nonneg _) h
+    (by simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq.1.le hq.2).const_mul C))
+
 /-- **Least squares with the number of nonzero entries as penalty** (sharper than
 [ABS, Example 5.4 (a)][AttouchBolteSvaiter2013]; compare [Lu, Theorem 3.3][Lu2014]): for `λ > 0` and
-steps `γ k ∈ [γ₀, γ₁]` with
-`γ₀ > 0`, `γ₁ ‖A‖² < 1`, every sequence of the proximal gradient method converges linearly to a
-local minimizer. The first source assumes bounded iterates and concludes convergence to a critical
+steps `γ k ∈ [γ₀, γ₁]` with `γ₀ > 0`, `γ₁ ‖A‖² < 1`, every sequence of the proximal gradient method
+converges linearly to a local minimizer `w`. A nonzero entry of `w` has absolute value at least
+`√(2 γ₀ λ)`, and the gradient vanishes there; in the other coordinates the gradient is at most
+`√(2 λ / γ₀)`. The first source assumes bounded iterates and concludes convergence to a critical
 point; the second has the local minimizer without a rate. -/
 theorem proxGrad_leastSquares_add_card_exists_forall_le_pow {lam : ℝ} (hlam : 0 < lam)
     (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hγA : γ₁ * ‖A‖ ^ 2 < 1)
     (hx : ∀ k, IsProxAt (fun y ↦ (γ k : EReal) * ((lam * (nonzeroIndices y).card : ℝ) : EReal))
       (x (k + 1)) (x k - γ k • A.adjoint (A (x k) - b))) :
     ∃ w, IsLocalMin (fun y ↦ ‖A y - b‖ ^ 2 / 2 + lam * (nonzeroIndices y).card) w ∧
-      (∀ i, w i ≠ 0 → A.adjoint (A w - b) i = 0) ∧
+      (∀ i, w i ≠ 0 → A.adjoint (A w - b) i = 0 ∧ 2 * γ₀ * lam ≤ w i ^ 2) ∧
+      (∀ i, w i = 0 → γ₀ * A.adjoint (A w - b) i ^ 2 ≤ 2 * lam) ∧
       ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k := by
-  obtain ⟨w, h1, h2⟩ := proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow
+  classical
+  obtain ⟨w, h1, C, q, hq, h2⟩ := proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow
     (p := fun S ↦ ((lam * S.card : ℝ) : EReal)) (fun S ↦ EReal.bot_lt_coe _)
     ⟨∅, EReal.coe_lt_top _⟩ hγ₀ hγ hγA hx
-  refine ⟨w, ?_, h1, h2⟩
-  have h3 := isLocalMin_leastSquares_add_nonzeroIndices (p := fun S ↦ ((lam * S.card : ℝ) : EReal))
-    (fun S hS ↦ EReal.coe_lt_coe_iff.2 (by
+  obtain ⟨s, hs, hfix⟩ := proxGrad_exists_isProxAt_of_tendsto
+    (f' := fun y ↦ A.adjoint (A y - b))
+    (g := fun y ↦ ((lam * (nonzeroIndices y).card : ℝ) : EReal)) (by fun_prop)
+    (lowerSemicontinuous_comp_nonzeroIndices (p := fun S ↦ ((lam * S.card : ℝ) : EReal))
+      fun S T hST ↦ EReal.coe_le_coe_iff.2 (by have := Finset.card_le_card hST; gcongr))
+    hγ₀ hγ hx (tendsto_of_forall_norm_sub_le_pow hq h2)
+  have hs0 : 0 < s := hγ₀.trans_le hs.1
+  obtain ⟨h4, h5⟩ := hfix.sq_bounds_of_card_nonzeroIndices hs0 hlam.le
+  refine ⟨w, ?_, fun i hi ↦ ⟨h1 i hi, le_trans (by gcongr; exact hs.1) (h4 i hi (h1 i hi))⟩,
+    fun i hi ↦ le_trans (by gcongr; exact hs.1) (h5 i hi), C, q, hq, h2⟩
+  have h3 := isLocalMin_leastSquares_add_nonzeroIndices
+    (p := fun S ↦ ((lam * S.card : ℝ) : EReal)) (fun S hS ↦ EReal.coe_lt_coe_iff.2 (by
       have := Finset.card_lt_card hS
       gcongr)) h1
   filter_upwards [h3] with y hy
   exact_mod_cast hy
 
-/-- **Iterative hard thresholding converges linearly.** Let `x (k + 1)` be a vector with at most `s`
-nonzero entries nearest to `x k - γ k A† (A x k - b)`, with `γ k ∈ [γ₀, γ₁]`, `γ₀ > 0`,
-`γ₁ ‖A‖² < 1`. Then `‖x k - w‖ ≤ C q ^ k` with `q < 1` for a `w` with at most `s` nonzero entries
-that satisfies the normal equations in its nonzero coordinates. If `w` has exactly `s` nonzero
-entries, it is a local minimizer of the constrained problem. With fewer the theorem does not say
-this. -/
+/-- **Iterative hard thresholding converges linearly to a local minimizer.** Let `x (k + 1)` be a
+vector with at most `s` nonzero entries nearest to `x k - γ k A† (A x k - b)`, with
+`γ k ∈ [γ₀, γ₁]`, `γ₀ > 0`, `γ₁ ‖A‖² < 1`. Then `‖x k - w‖ ≤ C q ^ k` with `q < 1`, and the limit
+`w`
+
+* is a local minimizer of `‖A y - b‖² / 2` over the vectors with at most `s` nonzero entries,
+* satisfies the normal equation in the coordinates where it is not zero,
+* satisfies the whole normal equation and is a global minimizer over all vectors if it has fewer
+  than `s` nonzero entries,
+* is a nearest vector with at most `s` nonzero entries to `w - r A† (A w - b)` for some
+  `r ∈ [γ₀, γ₁]`; for a constant step this is the L-stationarity of
+  [Beck–Eldar, Theorem 3.1][BeckEldar2013], stated there for cluster points. -/
 theorem iterativeHardThresholding_exists_forall_le_pow {s : ℕ}
     (hγ₀ : 0 < γ₀) (hγ : ∀ k, γ k ∈ Icc γ₀ γ₁) (hγA : γ₁ * ‖A‖ ^ 2 < 1)
     (hx : ∀ k, (nonzeroIndices (x (k + 1))).card ≤ s ∧ ∀ y, (nonzeroIndices y).card ≤ s →
       ‖x (k + 1) - (x k - γ k • A.adjoint (A (x k) - b))‖ ≤
         ‖y - (x k - γ k • A.adjoint (A (x k) - b))‖) :
-    ∃ w, (nonzeroIndices w).card ≤ s ∧ (∀ i, w i ≠ 0 → A.adjoint (A w - b) i = 0) ∧
-      ((nonzeroIndices w).card = s →
-        IsLocalMinOn (fun y ↦ ‖A y - b‖ ^ 2 / 2) {y | (nonzeroIndices y).card ≤ s} w) ∧
+    ∃ w, (nonzeroIndices w).card ≤ s ∧
+      IsLocalMinOn (fun y ↦ ‖A y - b‖ ^ 2 / 2) {y | (nonzeroIndices y).card ≤ s} w ∧
+      (∀ i, w i ≠ 0 → A.adjoint (A w - b) i = 0) ∧
+      ((nonzeroIndices w).card < s →
+        A.adjoint (A w - b) = 0 ∧ ∀ y, ‖A w - b‖ ^ 2 / 2 ≤ ‖A y - b‖ ^ 2 / 2) ∧
+      (∃ r ∈ Icc γ₀ γ₁, ∀ y, (nonzeroIndices y).card ≤ s →
+        ‖w - (w - r • A.adjoint (A w - b))‖ ≤ ‖y - (w - r • A.adjoint (A w - b))‖) ∧
       ∃ C, ∃ q ∈ Ioo (0 : ℝ) 1, ∀ k, ‖x k - w‖ ≤ C * q ^ k := by
   classical
-  have hprox (k) : IsProxAt (fun y ↦ (γ k : EReal) * (if (nonzeroIndices y).card ≤ s then 0 else ⊤))
+  let p (S : Finset ι) : EReal := if S.card ≤ s then 0 else ⊤
+  have hprox (k) : IsProxAt (fun y ↦ (γ k : EReal) * p (nonzeroIndices y))
       (x (k + 1)) (x k - γ k • A.adjoint (A (x k) - b)) := fun y ↦ by
     by_cases hy : (nonzeroIndices y).card ≤ s
-    · simp only [hy, (hx k).1, ite_true, mul_zero, zero_add]
+    · simp only [p, hy, (hx k).1, ite_true, mul_zero, zero_add]
       have := (hx k).2 y hy
       exact EReal.coe_le_coe_iff.2 (by gcongr)
-    · simp only [hy, ite_false, EReal.coe_mul_top_of_pos (hγ₀.trans_le (hγ k).1),
+    · simp only [p, hy, ite_false, EReal.coe_mul_top_of_pos (hγ₀.trans_le (hγ k).1),
         EReal.top_add_coe, le_top]
   obtain ⟨w, h1, C, q, hq, h2⟩ := proxGrad_leastSquares_add_nonzeroIndices_exists_forall_le_pow
-    (p := fun S ↦ if S.card ≤ s then 0 else ⊤) (fun S ↦ by split_ifs <;> simp)
-    ⟨∅, by simp⟩ hγ₀ hγ hγA hprox
-  have hlim : Tendsto x atTop (𝓝 w) := tendsto_iff_norm_sub_tendsto_zero.2
-    (squeeze_zero (fun _ ↦ norm_nonneg _) h2
-      (by simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one hq.1.le hq.2).const_mul C))
+    (p := p) (fun S ↦ by simp only [p]; split_ifs <;> simp) ⟨∅, by simp [p]⟩ hγ₀ hγ hγA hprox
+  have hlim := tendsto_of_forall_norm_sub_le_pow hq h2
   have hcard : (nonzeroIndices w).card ≤ s := by
     obtain ⟨k, hk⟩ := (((tendsto_add_atTop_iff_nat 1).2 hlim).eventually
       (eventually_nonzeroIndices_subset w)).exists
     exact (Finset.card_le_card hk).trans (hx k).1
-  refine ⟨w, hcard, h1, fun hs ↦ ?_, C, q, hq, h2⟩
-  have h3 := isLocalMin_leastSquares_add_nonzeroIndices
-    (p := fun S ↦ if S.card ≤ s then 0 else ⊤) (fun S hS ↦ by
+  have hp : Monotone p := fun S T hST ↦ by
+    by_cases hT : T.card ≤ s
+    · simp [p, hT, (Finset.card_le_card hST).trans hT]
+    · simp [p, hT]
+  obtain ⟨r, hr, hfix⟩ := proxGrad_exists_isProxAt_of_tendsto
+    (f' := fun y ↦ A.adjoint (A y - b)) (g := fun y ↦ p (nonzeroIndices y))
+    (by fun_prop) (lowerSemicontinuous_comp_nonzeroIndices hp) hγ₀ hγ hprox hlim
+  have hfix' (y : EuclideanSpace ℝ ι) (hy : (nonzeroIndices y).card ≤ s) :
+      ‖w - (w - r • A.adjoint (A w - b))‖ ≤ ‖y - (w - r • A.adjoint (A w - b))‖ := by
+    have h3 := hfix y
+    simp only [p, hcard, hy, ite_true, mul_zero, zero_add, EReal.coe_le_coe_iff] at h3
+    exact le_of_sq_le_sq (by linarith) (norm_nonneg _)
+  have hfull (hlt : (nonzeroIndices w).card < s) :
+      A.adjoint (A w - b) = 0 ∧ ∀ y, ‖A w - b‖ ^ 2 / 2 ≤ ‖A y - b‖ ^ 2 / 2 := by
+    have h0 := eq_zero_of_forall_norm_sub_le_of_card_lt (hγ₀.trans_le hr.1) hlt hfix'
+    refine ⟨h0, fun y ↦ ?_⟩
+    have e : A y - b = (A w - b) + A (y - w) := by rw [map_sub]; abel
+    rw [e, norm_add_sq_real, ← A.adjoint_inner_left, h0, inner_zero_left]
+    nlinarith [sq_nonneg ‖A (y - w)‖]
+  refine ⟨w, hcard, ?_, h1, hfull, ⟨r, hr, hfix'⟩, C, q, hq, h2⟩
+  rcases hcard.lt_or_eq with hlt | heq
+  · exact Eventually.of_forall (hfull hlt).2
+  · have h3 := isLocalMin_leastSquares_add_nonzeroIndices (p := p) (fun S hS ↦ by
       have := Finset.card_lt_card hS
-      simp [hcard, show ¬ S.card ≤ s by omega]) h1
-  refine eventually_nhdsWithin_iff.2 (h3.mono fun y hy hys ↦ ?_)
-  have hys : (nonzeroIndices y).card ≤ s := hys
-  simpa only [hcard, hys, ite_true, add_zero, EReal.coe_le_coe_iff] using hy
+      simp [p, hcard, show ¬ S.card ≤ s by omega]) h1
+    refine eventually_nhdsWithin_iff.2 (h3.mono fun y hy hys ↦ ?_)
+    have hys : (nonzeroIndices y).card ≤ s := hys
+    simpa only [p, hcard, hys, ite_true, add_zero, EReal.coe_le_coe_iff] using hy
 
 /-- Iterative hard thresholding has a sequence of iterates from every starting point, for all
 steps. -/
