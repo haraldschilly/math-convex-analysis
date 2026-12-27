@@ -123,6 +123,8 @@ import ConvexAnalysis.Semialgebraic.Functions
 import ConvexAnalysis.Semialgebraic.OneVariable
 import ConvexAnalysis.Semialgebraic.Choice
 import ConvexAnalysis.Semialgebraic.Examples
+import ConvexAnalysis.Semialgebraic.Extended
+import ConvexAnalysis.SemialgebraicKL
 import ConvexAnalysis.NonlinearProgramming
 import ConvexAnalysis.AcceleratedVariants
 import ConvexAnalysis.Lasso

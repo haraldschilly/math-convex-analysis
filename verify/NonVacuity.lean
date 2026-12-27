@@ -319,6 +319,11 @@ matrices of rank one),
 with a jump and for one that is semialgebraic only on an interval, limits, growth of `(√t, t)` at
 `0`; choice for `x y > 1`, whose fibres are unbounded and open, nearly minimal points where the
 infimum is not attained, a curve that ends at a cusp),
+`Semialgebraic.Extended` (a function with semialgebraic graph over `ℝ` that is not semialgebraic,
+least squares with the number of nonzero entries over a sphere with its Moreau envelope and
+conjugate, a constrained infimal projection) and `SemialgebraicKL` (the curve lemma for `|x|`,
+`IsSemialgebraicEReal.isKLFunction` for a discontinuous nonconvex function,
+`IsSemialgebraicEReal.exists_eventually_rpow_le` at a point without a subgradient),
 `KLExponent` and `KLRates` (runs of the proximal point method for `|x|`, which stops after two
 steps, for `x⁴` with `x k = (k + 1) ^ (-1/2)`, which attains the sublinear order, and for
 `|x| ^ (3/2)` with superlinearly convergent values and iterates:
@@ -20009,5 +20014,100 @@ example : ∃ γ : ℝ → ℝ × ℝ, IsSemialgebraicFun γ ∧ γ 0 = (0, 0) �
   exact ⟨pow_pos ht 3, by ring⟩
 
 end Semialgebraic
+
+/-! ### `Semialgebraic.Extended`, `SemialgebraicKL` -/
+
+section SemialgebraicEReal
+
+open Metric
+open scoped InnerProductSpace Topology
+
+/-- **Epigraph or graph** (`isSemialgebraicEReal_iff_graph`): the function with the value `⊥` at the
+integers and `⊤` elsewhere has an empty graph over the real numbers, but it is not semialgebraic. -/
+example : ∃ f : ℝ → EReal,
+    IsSemialgebraic {p : ℝ × ℝ | f p.1 = p.2} ∧ ¬ IsSemialgebraicEReal f := by
+  classical
+  obtain ⟨S, hS⟩ : ∃ S : Set ℝ, ¬ IsSemialgebraic S := ⟨_, not_isSemialgebraic_range_intCast⟩
+  refine ⟨fun x ↦ if x ∈ S then ⊥ else ⊤, ?_, fun h ↦ hS ?_⟩
+  · refine (congrArg _ (Set.ext fun p ↦ ?_)).mp IsSemialgebraic.empty
+    by_cases h : p.1 ∈ S <;> simp [h]
+  · refine (congrArg _ (Set.ext fun x ↦ ?_)).mp (isSemialgebraicEReal_iff_graph.1 h).2
+    by_cases h : x ∈ S <;> simp [h]
+
+/-- The rules in one term (`fun_prop`): least squares with the number of nonzero entries as penalty
+over a sphere, its Moreau envelope and its conjugate. -/
+example (A : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 2))
+    (b : EuclideanSpace ℝ (Fin 2)) :
+    ∃ f : EuclideanSpace ℝ (Fin 3) → EReal, (∀ x, f x =
+      ((‖A x - b‖ ^ 2 / 2 + 3 * (Finset.univ.filter fun i ↦ x i ≠ 0).card : ℝ) : EReal) +
+        convexIndicator (sphere 0 1) x) ∧ IsSemialgebraicEReal f ∧
+      IsSemialgebraicEReal (moreauEnvelope 2 f) ∧ IsSemialgebraicEReal (fenchelConjugate f) := by
+  have h1 := isSemialgebraicFun_card_support (ι := Fin 3)
+  have h2 := isSemialgebraic_sphere (0 : EuclideanSpace ℝ (Fin 3)) 1
+  have hf : IsSemialgebraicEReal fun x : EuclideanSpace ℝ (Fin 3) ↦
+      ((‖A x - b‖ ^ 2 / 2 + 3 * (Finset.univ.filter fun i ↦ x i ≠ 0).card : ℝ) : EReal) +
+        convexIndicator (sphere 0 1) x := by fun_prop (disch := semialg)
+  exact ⟨_, fun _ ↦ rfl, hf, hf.moreauEnvelope 2, hf.fenchelConjugate⟩
+
+/-- An infimal projection with a constraint (`IsSemialgebraicEReal.biInf`), with the value `⊤` where
+the constraint has no solution, and an inequality in `EReal` in a formula (`semialg`). -/
+example : IsSemialgebraic {x : ℝ | ⨅ y ∈ {y : ℝ | y ^ 2 = x}, ((y ^ 3 : ℝ) : EReal) < ⊤ ∧
+    ∃ z : ℝ, ((z : ℝ) : EReal) ≤ ⨅ y ∈ {y : ℝ | y ^ 2 = x}, ((y ^ 3 : ℝ) : EReal)} := by
+  have h : IsSemialgebraicEReal fun x : ℝ ↦ ⨅ y ∈ {y : ℝ | y ^ 2 = x}, ((y ^ 3 : ℝ) : EReal) :=
+    .biInf (F := fun _ y ↦ ((y ^ 3 : ℝ) : EReal)) (C := fun x ↦ {y : ℝ | y ^ 2 = x}) (by fun_prop)
+      (by semialg)
+  semialg
+
+/-- **The curve lemma** (`sub_le_mul_sub_of_hasFrechetSubgradientAt`) for `|x|` on the segment
+`[0, 1]`, with equality: `1 - 0 ≤ 1 * (1 - 0)`. There is no smoothness at `0`. -/
+example : (1 : ℝ) - 0 ≤ 1 * (1 - 0) := by
+  refine sub_le_mul_sub_of_hasFrechetSubgradientAt (f := fun x : ℝ ↦ ((|x| : ℝ) : EReal))
+    (γ := id) (φ := id) (L := id) zero_le_one continuousOn_id continuousOn_id continuousOn_id
+    (fun s hs ↦ by simp [abs_of_nonneg hs.1]) (fun s _ t _ h ↦ by simp [abs_of_nonneg, h])
+    fun s hs ↦ ⟨1, by simp, HasGradientAt.hasFrechetSubgradientAt ?_⟩
+  exact (hasDerivAt_abs_pos hs.1).hasGradientAt'
+
+/-- **A KL function that is neither convex nor continuous**
+(`IsSemialgebraicEReal.isKLFunction`, `IsSemialgebraicEReal.exists_hasKLExponentAt`): a polynomial
+plus the number of nonzero entries over the vectors with at most two nonzero entries. At the
+minimizer `0` it has some exponent in `[0, 1)`. -/
+example : ∃ f : EuclideanSpace ℝ (Fin 3) → EReal, (∀ x, f x =
+      (((x 0 * x 1 - x 2) ^ 2 + (Finset.univ.filter fun i ↦ x i ≠ 0).card : ℝ) : EReal) +
+        convexIndicator {x : EuclideanSpace ℝ (Fin 3) |
+          (Finset.univ.filter fun i ↦ x i ≠ 0).card ≤ 2} x) ∧
+      IsKLFunction f ∧ ∃ θ ∈ Ico (0 : ℝ) 1, HasKLExponentAt f 0 θ := by
+  have h1 := isSemialgebraicFun_card_support (ι := Fin 3)
+  have h2 := isSemialgebraic_setOf_card_support_le (ι := Fin 3) 2
+  have hf : IsSemialgebraicEReal fun x : EuclideanSpace ℝ (Fin 3) ↦
+      (((x 0 * x 1 - x 2) ^ 2 + (Finset.univ.filter fun i ↦ x i ≠ 0).card : ℝ) : EReal) +
+        convexIndicator {x : EuclideanSpace ℝ (Fin 3) |
+          (Finset.univ.filter fun i ↦ x i ≠ 0).card ≤ 2} x := by fun_prop (disch := semialg)
+  refine ⟨_, fun _ ↦ rfl, hf.isKLFunction, hf.exists_hasKLExponentAt ⟨0, ?_⟩⟩
+  refine IsLocalMin.isCriticalPoint (Eventually.of_forall fun x ↦ ?_) (by simp) (by simp)
+  have h3 : (0 : EReal) ≤ convexIndicator {x : EuclideanSpace ℝ (Fin 3) |
+    (Finset.univ.filter fun i ↦ x i ≠ 0).card ≤ 2} x := convexIndicator_nonneg _ _
+  refine le_trans ?_ (add_nonneg (EReal.coe_nonneg.2 (by positivity)) h3)
+  simp
+
+/-- **The inequality at a point without a subgradient**
+(`IsSemialgebraicEReal.exists_eventually_rpow_le`) for the odd square root `√x - √(-x)` at `0`,
+where its slope is infinite, and **on a bounded set that is not closed**
+(`IsSemialgebraicEReal.exists_forall_rpow_le`) for `x⁴`. -/
+example : (∃ N : ℕ, 0 < N ∧ ∃ η > 0, ∀ᶠ x : ℝ in 𝓝 0,
+      ((√0 - √(-0) : ℝ) : EReal) < ((√x - √(-x) : ℝ) : EReal) →
+      ((√x - √(-x) : ℝ) : EReal) < ((√0 - √(-0) : ℝ) : EReal) + (η : ℝ) →
+      ∀ u ∈ limitingSubdifferential (fun x : ℝ ↦ ((√x - √(-x) : ℝ) : EReal)) x,
+        (((√x - √(-x) : ℝ) : EReal).toReal - ((√0 - √(-0) : ℝ) : EReal).toReal) ^ (1 - (N : ℝ)⁻¹)
+          ≤ 4 * ‖u‖) ∧
+    ∃ N : ℕ, 0 < N ∧ ∃ η > 0, ∀ x ∈ Ioo (0 : ℝ) 1, ((0 : ℝ) : EReal) < ((x ^ 4 : ℝ) : EReal) →
+      ((x ^ 4 : ℝ) : EReal) < (0 + η : ℝ) →
+      ∀ u, HasFrechetSubgradientAt (fun x : ℝ ↦ ((x ^ 4 : ℝ) : EReal)) u x →
+        (((x ^ 4 : ℝ) : EReal).toReal - 0) ^ (1 - (N : ℝ)⁻¹) ≤ 4 * ‖u‖ :=
+  ⟨IsSemialgebraicEReal.exists_eventually_rpow_le
+    (f := fun x : ℝ ↦ ((√x - √(-x) : ℝ) : EReal)) (z := 0) (by fun_prop) rfl,
+    IsSemialgebraicEReal.exists_forall_rpow_le (f := fun x : ℝ ↦ ((x ^ 4 : ℝ) : EReal))
+      (by fun_prop) (isBounded_Ioo 0 1) 0⟩
+
+end SemialgebraicEReal
 
 end NonVacuity

@@ -167,6 +167,13 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   (`IsSemialgebraicFun.finiteDimensional`). Functions of one variable are defined on all of `ℝ`; a function on an interval is
   given by its graph over the interval (`isSemialgebraicFun_indicator`). The ends of intervals are filters `l` such as `𝓝[>] a`
   and `atTop`, with the hypotheses `[TendstoIxxClass Icc l l]` and `l ≤ cofinite`.
+- `IsSemialgebraicEReal (f : V → EReal)` means that the epigraph `{(x, s) | f x ≤ s}` in `V × ℝ` is semialgebraic. The graph
+  over `ℝ`, which the literature uses, does not see where `f` is `⊥` and where it is `⊤`; for functions that are never `⊥`
+  the two agree (`isSemialgebraicEReal_iff_graph_of_ne_bot`), and `isSemialgebraicEReal_iff_graph` has the general case. Users prove
+  it by `fun_prop (disch := semialg)`, with the facts about sets in the context: real valued functions and indicators enter by
+  `isSemialgebraicEReal_coe` and `IsSemialgebraic.isSemialgebraicEReal_convexIndicator`, and `semialg` accepts
+  inequalities in `EReal` in formulas. Theorems on semialgebraic objectives assume this predicate for the nonsmooth
+  terms and `IsSemialgebraicFun` for the smooth ones; the KL exponent they give is an existence statement.
 - Smooth nonlinear programs follow [NW]: one family `c : ι → H → ℝ` with equality indices `E : Set ι` and
   `c i ≥ 0` otherwise, the Lagrangian `nlpLagrangian f c λ = f - ∑ λ i c i` (the convex KKT files use `g i ≤ 0` and
   `+ μ i g i`), Mathlib's `posTangentConeAt` as tangent cone, gradients in the cones and constraint qualifications,

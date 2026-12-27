@@ -68,7 +68,9 @@ What `semialg` does not support:
 * **Constrained infima** `⨅ y ∈ C, f x y` and `⨅ y : C, f x y`. Write `sInf (f x '' C)`; the first
   form is another number in `ℝ` in general, as an infimum over the empty set is `0`.
 * **Propositions defined by `if … then … else …`.** Terms defined in this way are supported.
-* Finite suprema `Finset.sup'`, real exponents `x ^ (1 / 2 : ℝ)` (write `√x`), values in `EReal`.
+* Finite suprema `Finset.sup'`, real exponents `x ^ (1 / 2 : ℝ)` (write `√x`).
+
+`Extended.lean` adds inequalities and equations between functions with values in `EReal`.
 
 The project oka has the rules for connectives and quantifiers in coordinates `ι → ℝ`, with a tactic
 of the same name, atomic formulas between polynomials, and semialgebraic functions `ℝ → ℝ` only.
@@ -98,8 +100,8 @@ variable {V W E : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Modul
 
 /-- A map between real vector spaces is *semialgebraic* if its graph is a semialgebraic set
 (part of [ABS, Definition 2.1][AttouchBolteSvaiter2013], for maps with values in a vector space).
-The source also has functions with values in `ℝ ∪ {+∞}` and set-valued maps; this definition does
-not cover them. The space of values has finite dimension
+The source also has functions with values in `ℝ ∪ {+∞}`, for which this library has
+`ConvexAnalysis.IsSemialgebraicEReal`, and set-valued maps. The space of values has finite dimension
 (`ConvexAnalysis.IsSemialgebraicFun.finiteDimensional`). -/
 @[fun_prop]
 def IsSemialgebraicFun (f : V → W) : Prop :=

@@ -35,7 +35,8 @@ ways to find one.
   property**; `ConvexAnalysis.hasKLPropertyAt_of_rpow_le` is the same with the inequality spelled
   out.
 * `ConvexAnalysis.HasKLExponentAt.mono`: an exponent can be enlarged.
-* `ConvexAnalysis.hasKLExponentAtWith_iff_frechet`: the inequality has to be checked only for
+* `ConvexAnalysis.hasKLExponentAtWith_iff_frechet`,
+  `ConvexAnalysis.eventually_rpow_le_iff_frechet`: the inequality has to be checked only for
   Fréchet subgradients.
 * `ConvexAnalysis.hasKLExponentAt_of_not_isCriticalPoint`: **every `θ ≥ 0` is an exponent at a
   noncritical point** [Li–Pong, Lemma 2.1][LiPong2018], so only critical points matter
@@ -277,9 +278,36 @@ theorem hasKLExponent_iff (hθ : 0 ≤ θ) :
     · exact h x hc
     · exact hasKLExponentAt_of_not_isCriticalPoint hx hc hθ⟩
 
-/-- **The Łojasiewicz inequality has to be checked only for Fréchet subgradients**: limiting
-subgradients at `x` are limits of Fréchet subgradients at nearby points with nearby values, and the
-inequality is closed, since `f x > f z`. This is the form in which the calculus rules of
+/-- **The Łojasiewicz inequality for limiting subgradients follows from that for Fréchet
+subgradients**, at a point `z` where `f` is finite: limiting subgradients at `x` are limits of
+Fréchet subgradients at nearby points with nearby values, and the inequality is closed, since
+`f x > f z`. Here `f` need not have a limiting subgradient at `z`; the form for
+`ConvexAnalysis.HasKLExponentAtWith` is `ConvexAnalysis.hasKLExponentAtWith_iff_frechet`. -/
+theorem eventually_rpow_le_iff_frechet {r η : ℝ} (hr : f z = r) :
+    (∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) → ∀ u ∈ limitingSubdifferential f x,
+        ((f x).toReal - (f z).toReal) ^ θ ≤ c * ‖u‖) ↔
+      ∀ᶠ x in 𝓝 z, f z < f x → f x < f z + (η : ℝ) → ∀ u, HasFrechetSubgradientAt f u x →
+        ((f x).toReal - (f z).toReal) ^ θ ≤ c * ‖u‖ := by
+  refine ⟨fun h ↦ h.mono fun x hx h1 h2 u hu ↦ hx h1 h2 u hu.mem_limitingSubdifferential,
+    fun h ↦ ?_⟩
+  filter_upwards [h.eventually_nhds] with x hx h1 h2 u hu
+  obtain ⟨t, ht⟩ := exists_coe_of_mem_limitingSubdifferential hu
+  obtain ⟨-, -, xs, us, hxs, hfx, hus, hlim⟩ := hu
+  have h3 : ∀ᶠ k in atTop, ((f (xs k)).toReal - (f z).toReal) ^ θ ≤ c * ‖us k‖ := by
+    filter_upwards [hxs.eventually hx, hfx.eventually (lt_mem_nhds h1),
+      hfx.eventually (gt_mem_nhds h2)] with k h4 h5 h6
+    exact h4 h5 h6 _ (hus k)
+  have h4 : Tendsto (fun k ↦ (f (xs k)).toReal - (f z).toReal) atTop
+      (𝓝 ((f x).toReal - (f z).toReal)) :=
+    ((EReal.tendsto_toReal (by simp [ht]) (by simp [ht])).comp hfx).sub_const _
+  have h5 : (f x).toReal - (f z).toReal ≠ 0 := by
+    rw [ht, hr, EReal.coe_lt_coe_iff] at h1
+    rw [ht, hr, EReal.toReal_coe, EReal.toReal_coe]
+    linarith
+  exact le_of_tendsto_of_tendsto (h4.rpow_const (.inl h5)) (hlim.norm.const_mul c) h3
+
+/-- **The Łojasiewicz inequality has to be checked only for Fréchet subgradients**
+(`ConvexAnalysis.eventually_rpow_le_iff_frechet`). This is the form in which the calculus rules of
 `KLCalculus.lean` are proved. -/
 theorem hasKLExponentAtWith_iff_frechet :
     HasKLExponentAtWith c f z θ ↔ (limitingSubdifferential f z).Nonempty ∧ 0 < c ∧ ∃ η > 0,
@@ -287,25 +315,11 @@ theorem hasKLExponentAtWith_iff_frechet :
         ((f x).toReal - (f z).toReal) ^ θ ≤ c * ‖u‖ := by
   constructor
   · rintro ⟨hz, hc, η, hη, h⟩
-    exact ⟨hz, hc, η, hη, h.mono fun x hx h1 h2 u hu ↦ hx h1 h2 u hu.mem_limitingSubdifferential⟩
-  · rintro ⟨hz, hc, η, hη, h⟩
-    refine ⟨hz, hc, η, hη, ?_⟩
-    filter_upwards [h.eventually_nhds] with x hx h1 h2 u hu
-    obtain ⟨t, ht⟩ := exists_coe_of_mem_limitingSubdifferential hu
     obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
-    obtain ⟨-, -, xs, us, hxs, hfx, hus, hlim⟩ := hu
-    have h3 : ∀ᶠ k in atTop, ((f (xs k)).toReal - (f z).toReal) ^ θ ≤ c * ‖us k‖ := by
-      filter_upwards [hxs.eventually hx, hfx.eventually (lt_mem_nhds h1),
-        hfx.eventually (gt_mem_nhds h2)] with k h4 h5 h6
-      exact h4 h5 h6 _ (hus k)
-    have h4 : Tendsto (fun k ↦ (f (xs k)).toReal - (f z).toReal) atTop
-        (𝓝 ((f x).toReal - (f z).toReal)) :=
-      ((EReal.tendsto_toReal (by simp [ht]) (by simp [ht])).comp hfx).sub_const _
-    have h5 : (f x).toReal - (f z).toReal ≠ 0 := by
-      rw [ht, hr, EReal.coe_lt_coe_iff] at h1
-      rw [ht, hr, EReal.toReal_coe, EReal.toReal_coe]
-      linarith
-    exact le_of_tendsto_of_tendsto (h4.rpow_const (.inl h5)) (hlim.norm.const_mul c) h3
+    exact ⟨hz, hc, η, hη, (eventually_rpow_le_iff_frechet hr).1 h⟩
+  · rintro ⟨hz, hc, η, hη, h⟩
+    obtain ⟨r, hr⟩ := exists_coe_of_mem_limitingSubdifferential hz.choose_spec
+    exact ⟨hz, hc, η, hη, (eventually_rpow_le_iff_frechet hr).2 h⟩
 
 /-! ### Smooth functions -/
 

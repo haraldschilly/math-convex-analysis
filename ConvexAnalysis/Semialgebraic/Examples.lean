@@ -11,10 +11,10 @@ public import Mathlib.LinearAlgebra.Matrix.Rank
 /-!
 # Semialgebraic sets and functions of optimization
 
-Balls and spheres, sparse vectors, matrices of bounded rank, the `ℓ¹` norm and the number of nonzero
-entries are semialgebraic. Such constraints and penalties are typical applications of the
-convergence theory under the Kurdyka–Łojasiewicz inequality; least
-squares with the number of nonzero entries as penalty is
+Balls and spheres, sparse vectors, matrices of bounded rank or with orthonormal columns, solution
+sets of polynomial systems, the `ℓ¹` norm and the number of nonzero entries are semialgebraic. Such
+constraints and penalties are typical applications of the convergence theory under the
+Kurdyka–Łojasiewicz inequality; least squares with the number of nonzero entries as penalty is
 [ABS, Example 5.4][AttouchBolteSvaiter2013].
 
 ## Main statements
@@ -25,6 +25,9 @@ squares with the number of nonzero entries as penalty is
   `ConvexAnalysis.isSemialgebraic_setOf_card_support_le`: the number of nonzero entries (the "`ℓ⁰`
   norm") and the vectors with at most `s` nonzero entries.
 * `ConvexAnalysis.isSemialgebraic_setOf_rank_le`: the matrices of rank at most `r`.
+* `ConvexAnalysis.isSemialgebraic_setOf_transpose_mul_self`: the matrices with orthonormal columns.
+* `ConvexAnalysis.isSemialgebraic_setOf_eval_le`, `ConvexAnalysis.isSemialgebraic_setOf_eval_eq`:
+  finite systems of polynomial inequalities and equations.
 * `ConvexAnalysis.isSemialgebraicFun_sum_abs`: the `ℓ¹` norm, and
   `ConvexAnalysis.isSemialgebraic_epigraph_sum_abs`: its epigraph.
 
@@ -88,6 +91,18 @@ theorem isSemialgebraic_setOf_card_support_le (s : ℕ) :
   have := IsSemialgebraic.ofPred_le h (isSemialgebraicFun_const (s : ℝ))
   simpa only [Nat.cast_le] using this
 
+/-- The solutions of a finite system of polynomial inequalities `q j x ≤ 0` form a semialgebraic
+set. -/
+theorem isSemialgebraic_setOf_eval_le {κ : Type*} [Finite κ] (q : κ → MvPolynomial ι ℝ) :
+    IsSemialgebraic {x : EuclideanSpace ℝ ι | ∀ j, (q j).eval x.ofLp ≤ 0} := by
+  semialg
+
+/-- The solutions of a finite system of polynomial equations `q j x = 0` form a semialgebraic
+set. -/
+theorem isSemialgebraic_setOf_eval_eq {κ : Type*} [Finite κ] (q : κ → MvPolynomial ι ℝ) :
+    IsSemialgebraic {x : EuclideanSpace ℝ ι | ∀ j, (q j).eval x.ofLp = 0} := by
+  semialg
+
 /-- The `ℓ¹` norm is a semialgebraic function. -/
 theorem isSemialgebraicFun_sum_abs :
     IsSemialgebraicFun fun x : EuclideanSpace ℝ ι ↦ ∑ i, |x i| := by
@@ -133,6 +148,11 @@ theorem matrix_rank_le_iff_exists_mul {K : Type*} [Field K] {X : Matrix m k K} {
 theorem isSemialgebraic_setOf_rank_le (r : ℕ) :
     IsSemialgebraic {X : Matrix m k ℝ | X.rank ≤ r} := by
   simp only [matrix_rank_le_iff_exists_mul]
+  semialg
+
+/-- The matrices with orthonormal columns form a semialgebraic set. -/
+theorem isSemialgebraic_setOf_transpose_mul_self [DecidableEq k] :
+    IsSemialgebraic {X : Matrix m k ℝ | X.transpose * X = 1} := by
   semialg
 
 end Rank
