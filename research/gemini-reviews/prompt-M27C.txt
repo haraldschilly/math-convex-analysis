@@ -1,0 +1,36 @@
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M27-C: commit ab8cb84 (`git show ab8cb84`). New files in ConvexAnalysis/Semialgebraic/:
+SignDiagram.lean, ParametricSignDiagram.lean, Basic.lean, Definable.lean, Examples.lean (semialgebraic sets and the
+Tarski-Seidenberg theorem, in part adapted from the Lean project chrisflav/oka, Apache-2.0). Also changed:
+verify/NonVacuity.lean, ROADMAP.md (item M27-C), CONTENTS.md, DESIGN.md, README.md, docs/references.bib and others. The brief
+is research/m27/package-C.md; package-D.md and package-E.md there describe what will use the result; the background is
+research/m27/survey.md (a survey, not a source). What was left out is listed in ROADMAP.md and the module docstrings. The
+conventions are in AGENTS.md, DESIGN.md and research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. The definition IsSemialgebraic for an arbitrary real vector space (finitely many functions of polyFun V whose signs
+   decide membership): is it equivalent to the usual one in finite dimension, and what does it say in infinite dimension
+   and for spaces of dimension 0? Is polyFun V right? Recheck isSemialgebraic_pi_iff_exists_biUnion and the EuclideanSpace form.
+2. Tarski-Seidenberg: IsSemialgebraic.image_fst and the reduction to one eliminated variable; the sign-diagram step
+   (pseudo-remainders, leading coefficients that vanish, the zero polynomial); are the hypotheses on dimension needed?
+3. Semialgebraic functions: composition, images, preimages, infima (the convention that an infimum that does not exist
+   in R is 0), distance to a set. Does each docstring say what is proved? Edge cases: empty sets, constants.
+4. The first-order interface and the tactic semialg: which natural formulas does it fail on, is failure visible, can it loop
+   or be slow; are the simp or aesop attributes safe for users of the library?
+5. Is this interface enough for packages D and E (functions of one variable, curve choice, extended-valued functions,
+   Fréchet subgradients, epigraphs)? What is missing?
+6. The examples and witnesses: rank, sparse vectors, l1 norm, the integers are not semialgebraic.
+7. Attribution and licence: do the headers name source, commit, authors and licence and say what changed; are the statements
+   on novelty, Mathlib and other projects careful; citations; ROADMAP, CONTENTS and DESIGN text. Mark as "unverified" what
+   needs outside sources.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
