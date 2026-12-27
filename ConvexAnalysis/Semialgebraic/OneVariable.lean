@@ -55,7 +55,10 @@ coordinate by coordinate.
   `ConvexAnalysis.IsSemialgebraicFun.exists_tendsto_of_norm_le` for bounded curves.
 * `ConvexAnalysis.IsSemialgebraicFun.exists_abs_pow_le`: the **growth bound**
   `|h t| ^ N ≤ t - a` if `h t → 0` for `t → a+`;
-  `ConvexAnalysis.IsSemialgebraicFun.exists_norm_sub_pow_le` for curves.
+  `ConvexAnalysis.IsSemialgebraicFun.exists_norm_sub_pow_le` for curves, with
+  `ConvexAnalysis.IsSemialgebraicFun.exists_norm_sub_pow_le_nhdsLT`,
+  `ConvexAnalysis.IsSemialgebraicFun.exists_norm_sub_pow_le_atTop` and
+  `ConvexAnalysis.IsSemialgebraicFun.exists_norm_sub_pow_le_atBot` at the other ends.
 * `ConvexAnalysis.IsSemialgebraicFun.exists_norm_sub_le_sub`: a function `L` that bounds the length
   of a curve near its end point, with the same growth bound.
 * `ConvexAnalysis.isSemialgebraicFun_indicator`: a function on a subset, extended by `0`.
@@ -80,11 +83,12 @@ There is no bound for the exponent `N`. Differentiability outside a finite set, 
 **Mathlib** has no semialgebraic sets, no o-minimal structures and no monotonicity theorem, and no
 open pull request has them (searched for "o-minimal", "semialgebraic", "monotonicity theorem",
 "definable"; the open pull requests on definable sets and functions, for example 26398, 28700, 38397
-and 42026, are about model theory in general). TauCeti (`TauCetiProject/TauCeti`) has the
-monotonicity theorem for general o-minimal structures, with semialgebraic sets as an instance.
-PaperLib (`google-deepmind/formal-papers`) has monotonicity, continuity and one-sided limits for
-semialgebraic functions on an interval, and polynomial bounds for semialgebraic functions. Nothing
-is adapted from these two.
+and 42026, are about model theory in general). TauCeti (`TauCetiProject/TauCeti`) and
+PaperLib (`google-deepmind/formal-papers`) have the monotonicity theorem in o-minimal structures on
+dense linear orders, the first for functions on definable sets, the second for functions on an
+interval; in both the semialgebraic sets are an instance. PaperLib also has one-sided limits of
+bounded functions and polynomial bounds for semialgebraic functions. Nothing is adapted from these
+two.
 
 ## References
 
@@ -178,9 +182,9 @@ theorem _root_.ConvexAnalysis.isSemialgebraic_real_iff_exists_sUnion :
     rw [sUnion_eq_iUnion]
     exact .iUnion fun I ↦ isSemialgebraic_of_ordConnected (hI I I.2)
 
-/-- **A semialgebraic property holds near an end or fails near it.** The filter `l` is
-one of `𝓝[>] a`, `𝓝[<] a`, `atTop`, `atBot`, for which `hl` is `nhdsGT_le_cofinite a` and the like;
-in general the condition is that intervals between points near the end are near the end. -/
+/-- **A semialgebraic property holds near an end or fails near it.** The filter `l` is one of `𝓝[>]
+a`, `𝓝[<] a`, `atTop`, `atBot`, for which `hl` is `ConvexAnalysis.nhdsGT_le_cofinite a` and the
+like; in general the condition is that intervals between points near the end are near the end. -/
 theorem eventually_or_eventually_not (hS : IsSemialgebraic S) {l : Filter ℝ}
     [TendstoIxxClass Icc l l] (hl : l ≤ cofinite) : (∀ᶠ t in l, t ∈ S) ∨ ∀ᶠ t in l, t ∉ S := by
   obtain ⟨Z, hZ⟩ := hS.exists_finset_forall_uIcc
@@ -197,29 +201,36 @@ theorem eventually_or_eventually_not (hS : IsSemialgebraic S) {l : Filter ℝ}
 
 /-- Punctured one-sided neighbourhoods avoid finite sets; the condition `hl` of
 `ConvexAnalysis.IsSemialgebraic.eventually_or_eventually_not` for `𝓝[>] a`. -/
-theorem _root_.ConvexAnalysis.nhdsGT_le_cofinite (a : ℝ) : 𝓝[>] a ≤ cofinite :=
+protected theorem _root_.ConvexAnalysis.nhdsGT_le_cofinite (a : ℝ) : 𝓝[>] a ≤ cofinite :=
   (nhdsWithin_mono a fun _ h ↦ ne_of_gt h).trans (nhdsNE_le_cofinite a)
 
 /-- Punctured one-sided neighbourhoods avoid finite sets; the condition `hl` of
 `ConvexAnalysis.IsSemialgebraic.eventually_or_eventually_not` for `𝓝[<] a`. -/
-theorem _root_.ConvexAnalysis.nhdsLT_le_cofinite (a : ℝ) : 𝓝[<] a ≤ cofinite :=
+protected theorem _root_.ConvexAnalysis.nhdsLT_le_cofinite (a : ℝ) : 𝓝[<] a ≤ cofinite :=
   (nhdsWithin_mono a fun _ h ↦ ne_of_lt h).trans (nhdsNE_le_cofinite a)
 
 /-- A semialgebraic property of a real number `t` holds for all `t > a` close to `a` or for none. -/
 theorem eventually_nhdsGT_or (hS : IsSemialgebraic S) (a : ℝ) :
     (∀ᶠ t in 𝓝[>] a, t ∈ S) ∨ ∀ᶠ t in 𝓝[>] a, t ∉ S :=
-  hS.eventually_or_eventually_not (nhdsGT_le_cofinite a)
+  hS.eventually_or_eventually_not (ConvexAnalysis.nhdsGT_le_cofinite a)
 
 /-- A semialgebraic property of a real number `t` holds for all `t < a` close to `a` or for none. -/
 theorem eventually_nhdsLT_or (hS : IsSemialgebraic S) (a : ℝ) :
     (∀ᶠ t in 𝓝[<] a, t ∈ S) ∨ ∀ᶠ t in 𝓝[<] a, t ∉ S :=
-  hS.eventually_or_eventually_not (nhdsLT_le_cofinite a)
+  hS.eventually_or_eventually_not (ConvexAnalysis.nhdsLT_le_cofinite a)
+
+/-- A semialgebraic property that holds at points arbitrarily near an end holds at all points near
+it. The hypotheses on the filter `l` are those of
+`ConvexAnalysis.IsSemialgebraic.eventually_or_eventually_not`. -/
+theorem eventually_of_frequently (hS : IsSemialgebraic S) {l : Filter ℝ}
+    [TendstoIxxClass Icc l l] (hl : l ≤ cofinite) (h : ∃ᶠ t in l, t ∈ S) : ∀ᶠ t in l, t ∈ S :=
+  (hS.eventually_or_eventually_not hl).resolve_right h
 
 /-- A semialgebraic property that holds for some `t > a` arbitrarily close to `a` holds for all
 `t > a` close to `a`. -/
 theorem eventually_nhdsGT_of_frequently (hS : IsSemialgebraic S) {a : ℝ}
     (h : ∃ᶠ t in 𝓝[>] a, t ∈ S) : ∀ᶠ t in 𝓝[>] a, t ∈ S :=
-  (hS.eventually_nhdsGT_or a).resolve_right h
+  hS.eventually_of_frequently (ConvexAnalysis.nhdsGT_le_cofinite a) h
 
 /-- A semialgebraic subset of the line without interior points is finite. -/
 theorem finite_of_interior_eq_empty (hS : IsSemialgebraic S) (h : interior S = ∅) :
@@ -628,14 +639,14 @@ theorem _root_.ConvexAnalysis.IsSemialgebraic.exists_finset_continuousAt_strictM
 private theorem exists_disjoint_Ioo_right (Z : Finset ℝ) (a : ℝ) :
     ∃ b > a, Disjoint (Ioo a b) (Z : Set ℝ) := by
   obtain ⟨b, hb, h⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-    (nhdsGT_le_cofinite a Z.finite_toSet.compl_mem_cofinite)
+    (ConvexAnalysis.nhdsGT_le_cofinite a Z.finite_toSet.compl_mem_cofinite)
   exact ⟨b, hb, disjoint_left.2 h⟩
 
 /-- A finite set of real numbers leaves an interval `(b, a)` to the left of each point `a`. -/
 private theorem exists_disjoint_Ioo_left (Z : Finset ℝ) (a : ℝ) :
     ∃ b < a, Disjoint (Ioo b a) (Z : Set ℝ) := by
   obtain ⟨b, hb, h⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1
-    (nhdsLT_le_cofinite a Z.finite_toSet.compl_mem_cofinite)
+    (ConvexAnalysis.nhdsLT_le_cofinite a Z.finite_toSet.compl_mem_cofinite)
   exact ⟨b, hb, disjoint_left.2 h⟩
 
 /-- **Monotonicity to the right of a point**: a semialgebraic function is continuous on some
@@ -827,12 +838,13 @@ theorem exists_abs_pow_le (hh : IsSemialgebraicFun h) (h0 : Tendsto h (𝓝[>] a
 /-- **A length bound for a semialgebraic curve that converges at an end point.** Let `γ t → q` for
 `t → a+`. There are a semialgebraic function `L` and an exponent `N ≥ 1` such that on some interval
 `(a, b)` the maps `γ` and `L` are continuous, `‖γ t - γ s‖ ≤ L t - L s` for `s ≤ t`,
-`‖γ t - q‖ ≤ L t` and `L t ^ N ≤ t - a`. The function `L` is a multiple of the sum of the distances
+`‖γ t - q‖ ≤ L t` and `L t ^ N ≤ t - a`. So `L` is nonnegative and monotone on `(a, b)`, and
+`L t → 0` for `t → a+`. The function `L` is a multiple of the sum of the distances
 of the coordinates to their limits, which are monotone near `a`; it bounds the length of the curve
 from `q` to `γ t`, and no derivatives are needed. -/
 theorem exists_norm_sub_le_sub {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {γ : ℝ → W}
     (hγ : IsSemialgebraicFun γ) {q : W} (hq : Tendsto γ (𝓝[>] a) (𝓝 q)) :
-    ∃ L : ℝ → ℝ, IsSemialgebraicFun L ∧ ∃ N : ℕ, 0 < N ∧ ∃ b > a,
+    ∃ L : ℝ → ℝ, IsSemialgebraicFun L ∧ Tendsto L (𝓝[>] a) (𝓝 0) ∧ ∃ N : ℕ, 0 < N ∧ ∃ b > a,
       ContinuousOn γ (Ioo a b) ∧ ContinuousOn L (Ioo a b) ∧
       (∀ s ∈ Ioo a b, ∀ t ∈ Ioo a b, s ≤ t → ‖γ t - γ s‖ ≤ L t - L s) ∧
       ∀ t ∈ Ioo a b, ‖γ t - q‖ ≤ L t ∧ L t ^ N ≤ t - a := by
@@ -858,14 +870,17 @@ theorem exists_norm_sub_le_sub {W : Type*} [NormedAddCommGroup W] [NormedSpace �
       (tendsto_finsetSum _ fun i _ ↦ ((hlim i).sub_const _).abs).const_mul C
     simpa using this
   obtain ⟨N, hN, hpow⟩ := hL.exists_abs_pow_le hL0
-  obtain ⟨Z₀, hZ₀⟩ := hγ.exists_finset_continuousAt
   choose Z hZ hZ' using fun i ↦ (hi i).exists_finset_continuousAt_strictMonoOn
-  obtain ⟨b₁, hb₁, hd⟩ := exists_disjoint_Ioo_right (Z₀ ∪ Finset.univ.biUnion Z) a
+  obtain ⟨b₁, hb₁, hd⟩ := exists_disjoint_Ioo_right (Finset.univ.biUnion Z) a
   obtain ⟨b₂, hb₂, hpow'⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1 hpow
   set b := min b₁ b₂
-  have hd' : ∀ t ∈ Ioo a b, t ∉ Z₀ ∧ ∀ i, t ∉ Z i := fun t ht ↦ by
+  have hd' : ∀ t ∈ Ioo a b, ∀ i, t ∉ Z i := fun t ht ↦ by
     simpa using disjoint_left.1 hd ⟨ht.1, ht.2.trans_le (min_le_left _ _)⟩
-  have hγc : ContinuousOn γ (Ioo a b) := fun t ht ↦ (hZ₀ t (hd' t ht).1).continuousWithinAt
+  have hc (i) : ContinuousOn (fun t ↦ e (γ t) i) (Ioo a b) := fun t ht ↦
+    (hZ i t (hd' t ht i)).continuousWithinAt
+  have hγc : ContinuousOn γ (Ioo a b) :=
+    (e.symm.continuous.comp_continuousOn (continuousOn_pi.2 hc)).congr fun t _ ↦
+      (e.symm_apply_apply (γ t)).symm
   -- each coordinate moves away from its limit, so its distance to the limit adds up
   have hmono (i) (s) (hs : s ∈ Ioo a b) (t) (ht : t ∈ Ioo a b) (hst : s ≤ t) :
       |e (γ t) i - e (γ s) i| = |e (γ t) i - e q i| - |e (γ s) i - e q i| := by
@@ -873,7 +888,7 @@ theorem exists_norm_sub_le_sub {W : Type*} [NormedAddCommGroup W] [NormedSpace �
       filter_upwards [Ioo_mem_nhdsGT hs.1] with r hr using ⟨⟨hr.1, hr.2.trans hs.2⟩, hr.2.le⟩
     have hcase : MonotoneOn (fun t ↦ e (γ t) i) (Ioo a b) ∨
         AntitoneOn (fun t ↦ e (γ t) i) (Ioo a b) := by
-      rcases hZ' i (Ioo a b) ordConnected_Ioo (disjoint_left.2 fun t ht ↦ (hd' t ht).2 i)
+      rcases hZ' i (Ioo a b) ordConnected_Ioo (disjoint_left.2 fun t ht ↦ hd' t ht i)
         with ⟨c, hc⟩ | h1 | h1
       · exact .inl fun s hs t ht _ ↦ ((hc s hs).trans (hc t ht).symm).le
       · exact .inl h1.monotoneOn
@@ -887,10 +902,9 @@ theorem exists_norm_sub_le_sub {W : Type*} [NormedAddCommGroup W] [NormedSpace �
       have h3 : e (γ t) i ≤ e (γ s) i := h1 hs ht hst
       rw [abs_of_nonpos (by linarith), abs_of_nonpos (by linarith), abs_of_nonpos (by linarith)]
       ring
-  refine ⟨L, hL, N, hN, b, lt_min hb₁ hb₂, hγc, ?_, fun s hs t ht hst ↦ ?_, fun t ht ↦ ⟨?_, ?_⟩⟩
-  · have hc (i) : ContinuousOn (fun t ↦ e (γ t) i) (Ioo a b) := fun t ht ↦
-      (hZ i t ((hd' t ht).2 i)).continuousWithinAt
-    exact continuousOn_const.mul (continuousOn_finsetSum _ fun i _ ↦
+  refine ⟨L, hL, hL0, N, hN, b, lt_min hb₁ hb₂, hγc, ?_, fun s hs t ht hst ↦ ?_,
+    fun t ht ↦ ⟨?_, ?_⟩⟩
+  · exact continuousOn_const.mul (continuousOn_finsetSum _ fun i _ ↦
       ((hc i).sub continuousOn_const).abs)
   · refine (hnorm _).trans_eq ?_
     simp only [L, ← mul_sub, ← Finset.sum_sub_distrib, map_sub, Pi.sub_apply]
@@ -905,9 +919,37 @@ then `‖γ t - q‖ ^ N ≤ t - a` for some `N ≥ 1` and all `t > a` close to 
 theorem exists_norm_sub_pow_le {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] {γ : ℝ → W}
     (hγ : IsSemialgebraicFun γ) {q : W} (hq : Tendsto γ (𝓝[>] a) (𝓝 q)) :
     ∃ N : ℕ, 0 < N ∧ ∀ᶠ t in 𝓝[>] a, ‖γ t - q‖ ^ N ≤ t - a := by
-  obtain ⟨L, -, N, hN, b, hb, -, -, -, h⟩ := hγ.exists_norm_sub_le_sub hq
+  obtain ⟨L, -, -, N, hN, b, hb, -, -, -, h⟩ := hγ.exists_norm_sub_le_sub hq
   refine ⟨N, hN, mem_of_superset (Ioo_mem_nhdsGT hb) fun t ht ↦ ?_⟩
   exact (pow_le_pow_left₀ (norm_nonneg _) (h t ht).1 N).trans (h t ht).2
+
+/-- Growth of a curve at a left end: if `γ t → q` for `t → a-`, then `‖γ t - q‖ ^ N ≤ a - t` for
+some `N ≥ 1` and all `t < a` close to `a`. For real functions take `W = ℝ`. -/
+theorem exists_norm_sub_pow_le_nhdsLT {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {γ : ℝ → W} (hγ : IsSemialgebraicFun γ) {q : W} (hq : Tendsto γ (𝓝[<] a) (𝓝 q)) :
+    ∃ N : ℕ, 0 < N ∧ ∀ᶠ t in 𝓝[<] a, ‖γ t - q‖ ^ N ≤ a - t := by
+  have h : IsSemialgebraicFun fun t ↦ γ (-t) := by fun_prop
+  obtain ⟨N, hN, h1⟩ := h.exists_norm_sub_pow_le (hq.comp tendsto_neg_nhdsGT_neg)
+  exact ⟨N, hN, (tendsto_neg_nhdsLT.eventually h1).mono fun t ht ↦ by
+    simpa [add_comm, sub_eq_add_neg] using ht⟩
+
+/-- Growth of a curve at `∞`: if `γ t → q` for `t → ∞`, then `‖γ t - q‖ ^ N ≤ t⁻¹` for some `N ≥ 1`
+and all large `t`. For real functions take `W = ℝ`. -/
+theorem exists_norm_sub_pow_le_atTop {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {γ : ℝ → W} (hγ : IsSemialgebraicFun γ) {q : W} (hq : Tendsto γ atTop (𝓝 q)) :
+    ∃ N : ℕ, 0 < N ∧ ∀ᶠ t in atTop, ‖γ t - q‖ ^ N ≤ t⁻¹ := by
+  have h : IsSemialgebraicFun fun t ↦ γ t⁻¹ := by fun_prop
+  obtain ⟨N, hN, h1⟩ := h.exists_norm_sub_pow_le (hq.comp tendsto_inv_nhdsGT_zero)
+  exact ⟨N, hN, (tendsto_inv_atTop_nhdsGT_zero.eventually h1).mono fun t ht ↦ by simpa using ht⟩
+
+/-- Growth of a curve at `-∞`: if `γ t → q` for `t → -∞`, then `‖γ t - q‖ ^ N ≤ (-t)⁻¹` for some
+`N ≥ 1` and all `t` close to `-∞`. For real functions take `W = ℝ`. -/
+theorem exists_norm_sub_pow_le_atBot {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W]
+    {γ : ℝ → W} (hγ : IsSemialgebraicFun γ) {q : W} (hq : Tendsto γ atBot (𝓝 q)) :
+    ∃ N : ℕ, 0 < N ∧ ∀ᶠ t in atBot, ‖γ t - q‖ ^ N ≤ (-t)⁻¹ := by
+  have h : IsSemialgebraicFun fun t ↦ γ (-t) := by fun_prop
+  obtain ⟨N, hN, h1⟩ := h.exists_norm_sub_pow_le_atTop (hq.comp tendsto_neg_atTop_atBot)
+  exact ⟨N, hN, (tendsto_neg_atBot_atTop.eventually h1).mono fun t ht ↦ by simpa using ht⟩
 
 end IsSemialgebraicFun
 

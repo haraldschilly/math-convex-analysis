@@ -28,11 +28,13 @@ closure.
 ## Implementation notes
 
 The choice is made coordinate by coordinate. In a nonempty semialgebraic subset `A` of the line the
-chosen point is the infimum of `A` if it belongs to `A`. Otherwise `A` contains an interval that
-starts at the infimum, and its midpoint is chosen, with lengths restricted to at most `1`, so that
-half-lines need no case of their own; if `A` is not bounded below, it contains a half-line
-`(-∞, x)`, and the point at distance `1` from its end is chosen. This is the operator in the proof
-of [Kurdyka, Proposition 1][Kurdyka1998] with other points in some cases. Each case is a first-order
+chosen point is the infimum of `A` if it belongs to `A`. If `A` is bounded below without a least
+element, it contains an interval that starts at the infimum, and the midpoint of the longest one is
+chosen, with lengths restricted to at most `1`. If `A` is not bounded below, it contains a half-line
+`(-∞, x)`, and the point at distance `1` from the end of the longest one is chosen, or `-1` if `A`
+is the whole line. This is the operator in the proof of [Kurdyka, Proposition 1][Kurdyka1998] with
+two differences: there the length of the interval is not restricted, so that an unbounded interval
+is a case of its own, and the point `0` is chosen in the whole line. Each case is a first-order
 description, so the result depends semialgebraically on parameters, and it depends only on `A`.
 
 The space of parameters `V` may have infinite dimension: the set `S` is the preimage of a set over a
@@ -40,11 +42,10 @@ finite-dimensional quotient of `V`.
 
 The project oka, from which other files of this directory are adapted, has choice for compact fibres
 over the line (the lexicographically smallest point); nothing in this file is taken from it. TauCeti
-(`TauCetiProject/TauCeti`) has definable choice for general fibres, with the same dependence on the
-fibre only, and curve selection in o-minimal structures on ordered groups. PaperLib
-(`google-deepmind/formal-papers`) has definable choice for general fibres in o-minimal structures on
-`ℝ`. Both work in coordinates `Fin n → ℝ`. Nothing is adapted from them. **Mathlib** has neither
-statement, see `OneVariable.lean`.
+(`TauCetiProject/TauCeti`) and PaperLib (`google-deepmind/formal-papers`) have definable choice for
+general fibres and curve selection in o-minimal structures on ordered groups, not only on `ℝ`; in
+TauCeti the choice depends on the fibre only, as here. Both work in coordinates, not in vector
+spaces. Nothing is adapted from them. **Mathlib** has neither statement, see `OneVariable.lean`.
 
 ## References
 
@@ -70,20 +71,22 @@ variable {V W : Type*} [AddCommGroup V] [Module ℝ V] [AddCommGroup W] [Module 
 /-! ### Choice in the line -/
 
 open scoped Classical in
-/-- A point of a nonempty semialgebraic subset `A` of the line: the infimum if it is in `A`; else,
-if `A` is bounded below, the midpoint of the longest interval of length at most `1` in `A` that
-starts at the infimum; else the point at distance `1` from the end of the half-line at `-∞` in `A`
-(the point `-1` if `A` is the whole line, where the supremum is `0` by convention). -/
+/-- A point of a nonempty semialgebraic subset `A` of the line. If `A` is bounded below, it is the
+infimum if that is in `A`, and else the midpoint of the longest interval of length at most `1` in
+`A` that starts at the infimum. If `A` is not bounded below, it is the point at distance `1` from
+the end of the longest half-line `(-∞, x)` in `A` (the point `-1` if `A` is the whole line, where
+the supremum is `0` by convention). -/
 private noncomputable def linePick (A : Set ℝ) : ℝ :=
-  if sInf A ∈ A then sInf A
-  else if BddBelow A then sInf A + sSup {d | 0 < d ∧ d ≤ 1 ∧ Ioo (sInf A) (sInf A + d) ⊆ A} / 2
+  if BddBelow A then
+    if sInf A ∈ A then sInf A
+    else sInf A + sSup {d | 0 < d ∧ d ≤ 1 ∧ Ioo (sInf A) (sInf A + d) ⊆ A} / 2
   else sSup {x | Iio x ⊆ A} - 1
 
 /-- The point `linePick A` is in `A`. -/
 private theorem linePick_mem {A : Set ℝ} (hA : IsSemialgebraic A) (hne : A.Nonempty) :
     linePick A ∈ A := by
   unfold linePick
-  split_ifs with h1 h2
+  split_ifs with h2 h1
   · exact h1
   · set m := sInf A
     set D := {d | 0 < d ∧ d ≤ 1 ∧ Ioo m (m + d) ⊆ A}
@@ -104,9 +107,9 @@ private theorem linePick_mem {A : Set ℝ} (hA : IsSemialgebraic A) (hne : A.Non
     obtain ⟨d, hd, hd'⟩ := exists_lt_of_lt_csSup ⟨_, hmem⟩ (half_lt_self hpos)
     exact hd.2.2 ⟨by linarith, by linarith⟩
   · have hev : ∀ᶠ t in atBot, t ∈ A := by
-      refine (hA.eventually_or_eventually_not atBot_le_cofinite).resolve_right fun h ↦ h2 ?_
-      obtain ⟨c, hc⟩ := eventually_atBot.1 h
-      exact ⟨c, fun t ht ↦ (not_le.1 fun htc ↦ hc t htc ht).le⟩
+      refine hA.eventually_of_frequently atBot_le_cofinite (frequently_atBot.2 fun c ↦ ?_)
+      obtain ⟨t, ht, htc⟩ := not_bddBelow_iff.1 h2 c
+      exact ⟨t, htc.le, ht⟩
     obtain ⟨c, hc⟩ := eventually_atBot.1 hev
     have hcE : c ∈ {x | Iio x ⊆ A} := fun t ht ↦ hc t (le_of_lt ht)
     by_cases hb : BddAbove {x | Iio x ⊆ A}
@@ -128,8 +131,8 @@ private theorem isSemialgebraicFun_linePick [FiniteDimensional ℝ V] {S : Set (
   have h2 : IsSemialgebraicFun fun v ↦ sSup {x | ∀ t, t < x → (v, t) ∈ S} := .sSup (by semialg)
   have h3 : IsSemialgebraic {v | (v, m v) ∈ S} := by semialg
   have h4 : IsSemialgebraic {v | ∃ c, ∀ t, (v, t) ∈ S → c ≤ t} := by semialg
-  have := IsSemialgebraicFun.ite h3 hm (.ite h4 (hm.add (h1.div (isSemialgebraicFun_const 2)))
-    (h2.sub (isSemialgebraicFun_const 1)))
+  have := IsSemialgebraicFun.ite h4 (.ite h3 hm (hm.add (h1.div (isSemialgebraicFun_const 2))))
+    (h2.sub (isSemialgebraicFun_const 1))
   refine (congrArg _ (funext fun v ↦ ?_)).mp this
   simp only [linePick, hm', bddBelow_def, subset_def, mem_ofPred_eq, mem_Ioo, mem_Iio, and_imp]
 
@@ -239,18 +242,19 @@ theorem exists_curve_of_frequently {S : Set (ℝ × W)} (hS : IsSemialgebraic S)
     (IsSemialgebraic.ofPred_exists hS).eventually_nhdsGT_of_frequently h
   obtain ⟨Z, hZ⟩ := hγ.exists_finset_continuousAt
   obtain ⟨b, hb, h3⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-    (h2.and (nhdsGT_le_cofinite a Z.finite_toSet.compl_mem_cofinite))
+    (h2.and (ConvexAnalysis.nhdsGT_le_cofinite a Z.finite_toSet.compl_mem_cofinite))
   exact ⟨γ, hγ, b, hb, fun t ht ↦ (hZ t (h3 ht).2).continuousWithinAt, fun t ht ↦ h1 t (h3 ht).1⟩
 
 /-- **The curve selection lemma** (variant of [Kurdyka, Proposition 1][Kurdyka1998], for
 semialgebraic sets). Each point `x` in the closure of a semialgebraic subset `A` of a
-finite-dimensional normed space is the limit of a semialgebraic curve in `A`: `γ` is continuous on
-some interval `(0, b)`, has values in `A` there, and `γ t → x` for `t → 0+`. For a curve that avoids
-`x` apply the theorem to `A \ {x}`. The source is on o-minimal structures and has a curve that is
+finite-dimensional normed space is the start of a semialgebraic curve in `A`: `γ 0 = x`, and `γ` is
+continuous on some interval `[0, b)` and has values in `A` on `(0, b)`. The limit `γ t → x` for
+`t → 0+` follows and is stated for convenience. For a curve that avoids `x` on `(0, b)` apply the
+theorem to `A \ {x}`. The source is on o-minimal structures and has a curve that is
 continuously differentiable up to the end point, which is not proved here. -/
 theorem exists_curve_of_mem_closure {A : Set W} (hA : IsSemialgebraic A) {x : W}
     (hx : x ∈ closure A) :
-    ∃ γ : ℝ → W, IsSemialgebraicFun γ ∧ ∃ b > 0, ContinuousOn γ (Ioo 0 b) ∧
+    ∃ γ : ℝ → W, IsSemialgebraicFun γ ∧ γ 0 = x ∧ ∃ b > 0, ContinuousOn γ (Ico 0 b) ∧
       (∀ t ∈ Ioo 0 b, γ t ∈ A) ∧ Tendsto γ (𝓝[>] 0) (𝓝 x) := by
   -- the norm of `W` need not be semialgebraic, so distances are measured in coordinates
   let e := toEuclidean (E := W)
@@ -263,14 +267,27 @@ theorem exists_curve_of_mem_closure {A : Set W} (hA : IsSemialgebraic A) {x : W}
   have h2 : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∃ w, (t, w) ∈ {p : ℝ × W | p.2 ∈ A ∧ ‖e p.2 - e x‖ < p.1} := by
     filter_upwards [self_mem_nhdsWithin] with t ht using hne t ht
   obtain ⟨γ, hγ, b, hb, hc, h3⟩ := hS.exists_curve_of_frequently h2.frequently
-  refine ⟨γ, hγ, b, hb, hc, fun t ht ↦ (h3 t ht).1, ?_⟩
   have h4 : Tendsto (fun t ↦ e (γ t)) (𝓝[>] 0) (𝓝 (e x)) := by
     refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun t ↦ norm_nonneg _)
       (mem_of_superset (Ioo_mem_nhdsGT hb) fun t ht ↦ (h3 t ht).2.le) ?_)
     exact tendsto_id.mono_left nhdsWithin_le_nhds
-  refine ((e.symm.continuous.tendsto _).comp h4).congr' (.of_forall fun t ↦ ?_) |>.trans ?_
-  · exact e.symm_apply_apply (γ t)
-  · rw [e.symm_apply_apply]
+  have h5 : Tendsto γ (𝓝[>] 0) (𝓝 x) := by
+    refine ((e.symm.continuous.tendsto _).comp h4).congr' (.of_forall fun t ↦ ?_) |>.trans ?_
+    · exact e.symm_apply_apply (γ t)
+    · rw [e.symm_apply_apply]
+  -- the fibre over `0` is empty, so the value there has to be set to `x`
+  have hne0 {t : ℝ} (ht : 0 < t) : Function.update γ 0 x t = γ t := Function.update_of_ne ht.ne' _ _
+  have h6 : Ico 0 b \ {0} ⊆ Ioo 0 b := fun t ht ↦ ⟨ht.1.1.lt_of_ne' ht.2, ht.1.2⟩
+  refine ⟨Function.update γ 0 x, ?_, Function.update_self .., b, hb, ?_, fun t ht ↦ ?_, ?_⟩
+  · classical
+    have h7 : IsSemialgebraic {t : ℝ | t = 0} := by semialg
+    exact (congrArg _ (funext fun t ↦ (Function.update_apply γ 0 x t).symm)).mp
+      ((isSemialgebraicFun_const x).ite h7 hγ)
+  · exact continuousOn_update_iff.2 ⟨hc.mono h6, fun _ ↦
+      h5.mono_left (nhdsWithin_mono 0 fun t ht ↦ (h6 ht).1)⟩
+  · rw [hne0 ht.1]
+    exact (h3 t ht).1
+  · exact h5.congr' (mem_of_superset self_mem_nhdsWithin fun t ht ↦ (hne0 ht).symm)
 
 end Curve
 

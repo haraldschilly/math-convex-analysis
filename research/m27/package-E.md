@@ -11,8 +11,14 @@ Files: `SemialgebraicKL.lean`, an example in `Examples/`.
    - The Fréchet subdifferential: `IsSemialgebraic {p : H × H | p.2 ∈ frechetSubdifferential f p.1}`.
    Way: `(r : EReal) ≤ a ↔ ∀ s : ℝ, a ≤ s → r ≤ s` removes `EReal`; name the epigraph and the graph as abstract sets
    `E G : Set (H × ℝ)`; then each description is one call of `semialg`. The infima in `ℝ` of package C are `0` where they do not exist.
-1. **Theorem**: a function `f : EuclideanSpace ℝ (Fin n) → EReal` that is nowhere `⊥` and has a semialgebraic graph has at each point with a
-   limiting subgradient a KL exponent in `[0, 1)`. Proof plan in `survey.md`, Section 2: a semialgebraic curve of nearly minimal
+1. **Theorem**: a function `f : H → EReal`, `H` a finite-dimensional inner product space, with semialgebraic epigraph has at each point
+   with a limiting subgradient a KL exponent in `[0, 1)`. Not needed: `f` nowhere `⊥`, lower semicontinuity, coordinates.
+   **A complete proof is in the appendix of `review-D-claude.md`** (`curve_lemma` and `main`, to be placed after the proofs of item 0
+   below); the exponent is `1 - 1 / (2N)` with `N` from `exists_norm_sub_le_sub`, or `0`. `curve_lemma` does not need finite dimension.
+   Two changes adapt it to the state after the fix round of package D; with them it compiles:
+   `ConvexAnalysis.nhdsGT_le_cofinite 0` in place of `nhdsGT_le_cofinite 0` (now `protected`), and the pattern
+   `⟨L, hL, -, N, hN, b, hb, hγc, hLc, hLL, hLN⟩` for `exists_norm_sub_le_sub` (new third component `Tendsto L (𝓝[>] 0) (𝓝 0)`).
+   Proof plan in `survey.md`, Section 2: a semialgebraic curve of nearly minimal
    subgradients, growth of its coordinates, and the curve lemma, which avoids derivatives of the curve; then the limit from
    Fréchet to limiting subgradients.
 2. Closure rules for semialgebraic extended-valued functions and instances: `ℓ⁰`, `ℓ¹`, bounded rank, spheres, polynomial constraints.

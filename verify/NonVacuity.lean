@@ -19934,8 +19934,8 @@ example : ((∃ y, Tendsto (fun t : ℝ ↦ 1 / t) (𝓝[>] 0) (𝓝 y)) ∨
     ∃ q, Tendsto (fun t : ℝ ↦ (t / |t|, t)) (𝓝[<] 0) (𝓝 q) := by
   have h1 : IsSemialgebraicFun fun t : ℝ ↦ 1 / t := by fun_prop
   have h2 : IsSemialgebraicFun fun t : ℝ ↦ (t / |t|, t) := by fun_prop
-  refine ⟨h1.exists_tendsto_or (nhdsGT_le_cofinite 0),
-    h2.exists_tendsto_of_norm_le (nhdsLT_le_cofinite 0) (C := 1) ?_⟩
+  refine ⟨h1.exists_tendsto_or (ConvexAnalysis.nhdsGT_le_cofinite 0),
+    h2.exists_tendsto_of_norm_le (ConvexAnalysis.nhdsLT_le_cofinite 0) (C := 1) ?_⟩
   filter_upwards [Ioo_mem_nhdsLT (show (-1 : ℝ) < 0 by norm_num)] with t ht
   refine max_le ?_ ?_
   · simpa [abs_div] using div_self_le_one |t|
@@ -19944,15 +19944,29 @@ example : ((∃ y, Tendsto (fun t : ℝ ↦ 1 / t) (𝓝[>] 0) (𝓝 y)) ∨
 
 /-- **Growth and length of a curve** (`IsSemialgebraicFun.exists_norm_sub_le_sub`,
 `IsSemialgebraicFun.exists_norm_sub_pow_le`) for `(√t, t)`, which is not Lipschitz at `0`. -/
-example : (∃ N : ℕ, 0 < N ∧ ∀ᶠ t in 𝓝[>] (0 : ℝ), ‖(√t, t) - (0, 0)‖ ^ N ≤ t - 0) ∧
-    ∃ L : ℝ → ℝ, IsSemialgebraicFun L ∧ ∃ b > 0,
+example : (∃ N : ℕ, 0 < N ∧ ∀ᶠ t in 𝓝[>] (0 : ℝ), ‖(√t, t) - (0, 0)‖ ^ N ≤ t) ∧
+    ∃ L : ℝ → ℝ, IsSemialgebraicFun L ∧ Tendsto L (𝓝[>] 0) (𝓝 0) ∧ ∃ b > 0,
       ∀ s ∈ Ioo 0 b, ∀ t ∈ Ioo 0 b, s ≤ t → ‖(√t, t) - (√s, s)‖ ≤ L t - L s := by
   have h1 : IsSemialgebraicFun fun t : ℝ ↦ (√t, t) := by fun_prop
   have h2 : Tendsto (fun t : ℝ ↦ (√t, t)) (𝓝[>] 0) (𝓝 (0, 0)) := by
     have hc : Continuous fun t : ℝ ↦ (√t, t) := by fun_prop
     simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
-  obtain ⟨L, hL, -, -, b, hb, -, -, h3, -⟩ := h1.exists_norm_sub_le_sub h2
-  exact ⟨h1.exists_norm_sub_pow_le h2, L, hL, b, hb, h3⟩
+  obtain ⟨L, hL, hL0, -, -, b, hb, -, -, h3, -⟩ := h1.exists_norm_sub_le_sub h2
+  exact ⟨by simpa only [sub_zero] using h1.exists_norm_sub_pow_le h2, L, hL, hL0, b, hb, h3⟩
+
+/-- **Growth at the other ends** (`IsSemialgebraicFun.exists_norm_sub_pow_le_nhdsLT`,
+`IsSemialgebraicFun.exists_norm_sub_pow_le_atTop`,
+`IsSemialgebraicFun.exists_norm_sub_pow_le_atBot`) for `√(1 - t)` at `1` and `t⁻¹` at `±∞`. -/
+example : (∃ N : ℕ, 0 < N ∧ ∀ᶠ t in 𝓝[<] (1 : ℝ), ‖√(1 - t) - 0‖ ^ N ≤ 1 - t) ∧
+    (∃ N : ℕ, 0 < N ∧ ∀ᶠ t : ℝ in atTop, ‖t⁻¹ - 0‖ ^ N ≤ t⁻¹) ∧
+    ∃ N : ℕ, 0 < N ∧ ∀ᶠ t : ℝ in atBot, ‖t⁻¹ - 0‖ ^ N ≤ (-t)⁻¹ := by
+  have h1 : IsSemialgebraicFun fun t : ℝ ↦ √(1 - t) := by fun_prop
+  have h2 : IsSemialgebraicFun fun t : ℝ ↦ t⁻¹ := by fun_prop
+  refine ⟨h1.exists_norm_sub_pow_le_nhdsLT ?_,
+    h2.exists_norm_sub_pow_le_atTop tendsto_inv_atTop_zero,
+    h2.exists_norm_sub_pow_le_atBot tendsto_inv_atBot_zero⟩
+  have hc : Continuous fun t : ℝ ↦ √(1 - t) := by fun_prop
+  simpa using (hc.tendsto 1).mono_left nhdsWithin_le_nhds
 
 /-- **Choice with unbounded fibres that are not closed**
 (`IsSemialgebraic.exists_isSemialgebraicFun_mem`): a semialgebraic `g` with `x · g x > 1` for all
@@ -19982,8 +19996,9 @@ example : ∃ g : ℝ → ℝ, IsSemialgebraicFun g ∧ ∀ t > 0, t ≤ g t ∧
 
 /-- **The curve selection lemma** (`IsSemialgebraic.exists_curve_of_mem_closure`) at the end point
 `(0, 0)` of the open upper branch of the cusp `y² = x³`. -/
-example : ∃ γ : ℝ → ℝ × ℝ, IsSemialgebraicFun γ ∧ ∃ b > 0, ContinuousOn γ (Ioo 0 b) ∧
-    (∀ t ∈ Ioo 0 b, 0 < (γ t).2 ∧ (γ t).2 ^ 2 = (γ t).1 ^ 3) ∧ Tendsto γ (𝓝[>] 0) (𝓝 (0, 0)) := by
+example : ∃ γ : ℝ → ℝ × ℝ, IsSemialgebraicFun γ ∧ γ 0 = (0, 0) ∧ ∃ b > 0,
+    ContinuousOn γ (Ico 0 b) ∧ (∀ t ∈ Ioo 0 b, 0 < (γ t).2 ∧ (γ t).2 ^ 2 = (γ t).1 ^ 3) ∧
+    Tendsto γ (𝓝[>] 0) (𝓝 (0, 0)) := by
   have hA : IsSemialgebraic {p : ℝ × ℝ | 0 < p.2 ∧ p.2 ^ 2 = p.1 ^ 3} := by semialg
   refine hA.exists_curve_of_mem_closure ?_
   have hc : Continuous fun t : ℝ ↦ (t ^ 2, t ^ 3) := by fun_prop
