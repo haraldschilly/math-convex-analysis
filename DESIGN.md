@@ -361,6 +361,7 @@ Open Mathlib pull requests the library follows:
 | #41501 | Baillon–Haddad, `CocoerciveWith` | bridge from its form |
 | #45720 | the coercion `Dyadic → ℝ` in the `inclusion` tactic | rename it in the bridge |
 | #47157 | the supporting hyperplane theorem | compare with the normal cone results and with `Convex.exists_ne_zero_forall_inner_sub_nonpos` (`EssentiallySmooth.lean`) |
+| #47864 | the Fenchel–Moreau theorem and subdifferentials of convex functions | compare its conjugate and subdifferential with ours; bridge lemmas |
 | #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`). An inner product, a `ProperSpace` instance or a changed norm in Mathlib's scope `Matrix.Norms.Frobenius` would clash with our scoped instances there; then drop ours |

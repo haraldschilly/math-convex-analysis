@@ -218,6 +218,69 @@ theorem exists_fenchelConjugate_add_comp_eq_add_of_exists_dual (A : H →L[ℝ] 
       (bot_lt_fenchelConjugate hg.some_mem _).ne',
     map_neg, sub_neg_eq_add, add_comm u]
 
+/-- **From attainment to the formula for the conjugate of `f + g ∘ A`**: if `dom f` and
+`dom (g ∘ A)` are nonempty and some `w` has `(f + g ∘ A)* u = f* (u - A† w) + g* w`, then
+`(f + g ∘ A)* u = ⨅ w, f* (u - A† w) + g* w`. -/
+theorem fenchelConjugate_add_comp_eq_iInf_of_exists_add (A : H →L[ℝ] K)
+    (hf : (effectiveDomain f).Nonempty) (hg : (effectiveDomain (g ∘ A)).Nonempty) {u : H}
+    (h : ∃ w, fenchelConjugate (f + g ∘ A) u =
+      fenchelConjugate f (u - (A†) w) + fenchelConjugate g w) :
+    fenchelConjugate (f + g ∘ A) u =
+      ⨅ w, fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
+  refine le_antisymm (le_iInf (fenchelConjugate_add_comp_le A hf hg u)) ?_
+  obtain ⟨w, hw⟩ := h
+  exact hw ▸ iInf_le _ w
+
+/-- **From the conjugate of `f + g ∘ A` to its subdifferential**: if every `u` has some `w` with
+`(f + g ∘ A)* u = f* (u - A† w) + g* w`, then `∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))`. This is the
+step from [BC, Theorem 15.27][BC] to [BC, Theorem 16.47][BC], shared by all qualification
+conditions: at a subgradient the Fenchel–Young inequalities of `f` and `g` hold with equality. No
+convexity is needed. -/
+theorem subdifferential_add_comp_eq_of_forall_exists_add (A : H →L[ℝ] K)
+    (h : ∀ u, ∃ w, fenchelConjugate (f + g ∘ A) u =
+      fenchelConjugate f (u - (A†) w) + fenchelConjugate g w) (x : H) :
+    subdifferential (f + g ∘ A) x = subdifferential f x + (A†) '' subdifferential g (A x) := by
+  refine Subset.antisymm (fun u hu ↦ ?_)
+    (subset_subdifferential_add_comp_continuousLinearMap f g A x)
+  obtain ⟨w, hw⟩ := h u
+  have hsum := hasSubgradientAt_iff_add_fenchelConjugate_eq.1 hu
+  rw [hw, Pi.add_apply, Function.comp_apply] at hsum
+  have hbot : ⊥ < f x + g (A x) + (fenchelConjugate f (u - (A†) w) + fenchelConjugate g w) :=
+    hsum ▸ EReal.bot_lt_coe _
+  obtain ⟨h12, h34⟩ := EReal.bot_lt_add_iff.1 hbot
+  obtain ⟨h1, h2⟩ := EReal.bot_lt_add_iff.1 h12
+  obtain ⟨h3, h4⟩ := EReal.bot_lt_add_iff.1 h34
+  have htop : f x + g (A x) < ⊤ := hu.1
+  have hfx : f x ≠ ⊤ := fun ht ↦ by simp [ht, EReal.top_add_of_ne_bot h2.ne'] at htop
+  have hgx : g (A x) ≠ ⊤ := fun ht ↦ by simp [ht, EReal.add_top_of_ne_bot h1.ne'] at htop
+  have y1 := inner_le_add_fenchelConjugate h1 ⟨x, hfx.lt_top⟩ (u - (A†) w)
+  have y2 := inner_le_add_fenchelConjugate h2 ⟨A x, hgx.lt_top⟩ w
+  -- all four terms are real
+  have hF : fenchelConjugate f (u - (A†) w) ≠ ⊤ := fun ht ↦ by
+    rw [ht, EReal.top_add_of_ne_bot h4.ne', EReal.add_top_of_ne_bot h12.ne'] at hsum
+    exact EReal.coe_ne_top _ hsum.symm
+  have hG : fenchelConjugate g w ≠ ⊤ := fun ht ↦ by
+    rw [ht, EReal.add_top_of_ne_bot h3.ne', EReal.add_top_of_ne_bot h12.ne'] at hsum
+    exact EReal.coe_ne_top _ hsum.symm
+  obtain ⟨a, ha⟩ : ∃ a : ℝ, f x = a := ⟨_, (EReal.coe_toReal hfx h1.ne').symm⟩
+  obtain ⟨b, hb⟩ : ∃ b : ℝ, g (A x) = b := ⟨_, (EReal.coe_toReal hgx h2.ne').symm⟩
+  obtain ⟨a', ha'⟩ : ∃ a' : ℝ, fenchelConjugate f (u - (A†) w) = a' :=
+    ⟨_, (EReal.coe_toReal hF h3.ne').symm⟩
+  obtain ⟨b', hb'⟩ : ∃ b' : ℝ, fenchelConjugate g w = b' :=
+    ⟨_, (EReal.coe_toReal hG h4.ne').symm⟩
+  rw [ha, ha', ← EReal.coe_add, EReal.coe_le_coe_iff] at y1
+  rw [hb, hb', ← EReal.coe_add, EReal.coe_le_coe_iff] at y2
+  rw [ha, hb, ha', hb', ← EReal.coe_add, ← EReal.coe_add, ← EReal.coe_add,
+    EReal.coe_eq_coe_iff] at hsum
+  have hin : ⟪x, u - (A†) w⟫_ℝ + ⟪A x, w⟫_ℝ = ⟪x, u⟫_ℝ := by
+    rw [inner_sub_right, ContinuousLinearMap.adjoint_inner_right, sub_add_cancel]
+  refine ⟨u - (A†) w, hasSubgradientAt_iff_add_fenchelConjugate_eq.2 ?_, _,
+    ⟨w, hasSubgradientAt_iff_add_fenchelConjugate_eq.2 ?_, rfl⟩, sub_add_cancel _ _⟩
+  · rw [ha, ha', ← EReal.coe_add, EReal.coe_eq_coe_iff]
+    linarith
+  · rw [hb, hb', ← EReal.coe_add, EReal.coe_eq_coe_iff]
+    linarith
+
 /-- **Conjugate of `f + g ∘ A`, with attainment** [BC, Theorem 15.27][BC] under the condition
 `cont g ∩ A (dom f) ≠ ∅` of [BC, Proposition 15.24 (vii)][BC]: for convex `f` and `g` with `g`
 bounded above near `A x₀` for some `x₀ ∈ dom f`, every `u` has some `w` with
@@ -244,11 +307,10 @@ lower semicontinuous. -/
 theorem fenchelConjugate_add_comp_eq_iInf (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[ℝ] K)
     {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (u : H) :
     fenchelConjugate (f + g ∘ A) u =
-      ⨅ w, fenchelConjugate f (u - (A†) w) + fenchelConjugate g w := by
-  have hAx₀ : x₀ ∈ effectiveDomain (g ∘ A) := hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)
-  refine le_antisymm (le_iInf (fenchelConjugate_add_comp_le A ⟨x₀, hx₀⟩ ⟨x₀, hAx₀⟩ u)) ?_
-  obtain ⟨w, hw⟩ := exists_fenchelConjugate_add_comp_eq_add hf hg A hx₀ hM u
-  exact hw ▸ iInf_le _ w
+      ⨅ w, fenchelConjugate f (u - (A†) w) + fenchelConjugate g w :=
+  fenchelConjugate_add_comp_eq_iInf_of_exists_add A ⟨x₀, hx₀⟩
+    ⟨x₀, hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)⟩
+    (exists_fenchelConjugate_add_comp_eq_add hf hg A hx₀ hM u)
 
 /-- If `(g ∘ A)* u = (0 + g ∘ A)* u` is attained in the formula of
 `ConvexAnalysis.exists_fenchelConjugate_add_comp_eq_add` with `f = 0`, then `(g ∘ A)* u` is `⊤`

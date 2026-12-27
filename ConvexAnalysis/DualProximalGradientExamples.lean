@@ -506,8 +506,7 @@ theorem exists_dual_projection_iInter [FiniteDimensional ℝ H] (hC : ∀ i, Con
   obtain ⟨ys, h3, h4⟩ := exists_dual_of_intrinsicInterior
     (f := fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal)) (G := fun i ↦ convexIndicator (C i))
     ((strongConvexFun_norm_sub_sq_div_two d).convexFun zero_le_one)
-    (lowerSemicontinuous_norm_sub_sq_div_two d) (fun i ↦ convexFun_convexIndicator_iff.2 (hC i))
-    (fun i ↦ lowerSemicontinuous_convexIndicator_iff.2 (hcl i)) (z := z) (x := p)
+    (fun i ↦ convexFun_convexIndicator_iff.2 (hC i)) (z := z) (x := p)
     (by
       have h : effectiveDomain (fun x ↦ ((‖x - d‖ ^ 2 / 2 : ℝ) : EReal)) = univ :=
         eq_univ_of_forall fun x ↦ EReal.coe_lt_top _

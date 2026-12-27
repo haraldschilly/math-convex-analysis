@@ -26,6 +26,10 @@ solvable, and no primal minimizer is needed.
   value. No primal minimizer is needed.
 * `ConvexAnalysis.isMinOn_add_comp_iff`: the primal optimality condition `-A† w ∈ ∂f x` for some
   `w ∈ ∂g (A x)`.
+* `ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich` and
+  `ConvexAnalysis.isMinOn_add_comp_iff_of_subdifferential_eq`: the steps that all qualification
+  conditions share, from affine minorants to dual attainment and from the sum rule to the
+  optimality condition.
 * `ConvexAnalysis.iSup_neg_fenchelConjugate_sub_eq_iInf_add`: **Fenchel duality**, the case
   `A = id`.
 
@@ -56,7 +60,7 @@ optimality conditions
 public section
 
 open Set Filter Topology
-open scoped InnerProductSpace InnerProduct
+open scoped InnerProductSpace InnerProduct Pointwise
 
 namespace ConvexAnalysis
 
@@ -68,19 +72,28 @@ section Complete
 
 variable [CompleteSpace K]
 
-/-- Strong duality when the primal value is greater than `⊥`; see
-`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`. -/
-private theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_bot_lt (hf : ConvexFun f)
-    (hg : ConvexFun g)
-    (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
-    (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) (hbot : ⊥ < ⨅ x, f x + g (A x)) :
+/-- **From an affine sandwich to strong duality**: suppose that some `x₀ ∈ dom f` has `A x₀ ∈ dom g`
+and that every real lower bound `c` of `f + g ∘ A` admits `w` and `β` with `β + ⟪·, w⟫ ≤ g` and
+`c - β - ⟪A ·, w⟫ ≤ f`. Then some `w` attains the primal value in the dual problem,
+`-f* (A† w) - g* (-w) = inf_x f x + g (A x)`. This is the last step in the proof of
+[BC, Theorem 15.23][BC], shared by the continuity form
+(`ConvexAnalysis.exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`) and the forms with polyhedral
+terms and with relative interiors in `ConvexAnalysis.PolyhedralQualification`. No convexity is
+needed. -/
+theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich (A : H →L[ℝ] K)
+    {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ effectiveDomain g)
+    (h : ∀ c : ℝ, (∀ y, (c : EReal) ≤ f y + g (A y)) → ∃ (w : K) (β : ℝ),
+      (∀ z, ((β + ⟪z, w⟫_ℝ : ℝ) : EReal) ≤ g z) ∧
+        ∀ y, ((c - β - ⟪A y, w⟫_ℝ : ℝ) : EReal) ≤ f y) :
     ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
+  rcases eq_bot_or_bot_lt (⨅ x, f x + g (A x)) with hbot | hbot
+  · refine ⟨0, ?_⟩
+    rw [hbot, ← le_bot_iff, ← hbot]
+    exact le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x 0
   set P := ⨅ x, f x + g (A x)
-  have htop : P < ⊤ := (iInf_le _ x₀).trans_lt (EReal.add_lt_top hx₀.ne
-    (hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)).ne)
+  have htop : P < ⊤ := (iInf_le _ x₀).trans_lt (EReal.add_lt_top hx₀.ne hAx₀.ne)
   obtain ⟨c, hcP⟩ : ∃ c : ℝ, P = c := ⟨_, (EReal.coe_toReal htop.ne hbot.ne').symm⟩
-  have hc : ∀ y, (c : EReal) ≤ f y + g (A y) := fun y ↦ hcP ▸ iInf_le _ y
-  obtain ⟨w, β, hg', hf'⟩ := exists_affine_sandwich hf hg A hx₀ hM hc
+  obtain ⟨w, β, hg', hf'⟩ := h c fun y ↦ hcP ▸ iInf_le _ y
   refine ⟨-w, le_antisymm (le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x (-w)) ?_⟩
   have h1 : fenchelConjugate f ((A†) (-w)) ≤ ((β - c : ℝ) : EReal) := by
     refine fenchelConjugate_le_iff.2 fun y ↦ ?_
@@ -118,11 +131,9 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp (hf : ConvexFun f) (hg 
     (A : H →L[ℝ] K) {x₀ : H} (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ}
     (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) :
     ∃ w : K, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w) = ⨅ x, f x + g (A x) := by
-  rcases eq_bot_or_bot_lt (⨅ x, f x + g (A x)) with h | h
-  · refine ⟨0, ?_⟩
-    rw [h, ← le_bot_iff, ← h]
-    exact le_iInf fun x ↦ neg_fenchelConjugate_sub_le_add_comp f g A x 0
-  · exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_bot_lt hf hg A hx₀ hM h
+  exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_exists_sandwich A hx₀
+    (hM.self_of_nhds.trans_lt (EReal.coe_lt_top M))
+    fun _ hc ↦ exists_affine_sandwich hf hg A hx₀ hM hc
 
 /-- **Zero duality gap**: under the qualification of
 `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`, the dual value equals the primal value. -/
@@ -143,6 +154,27 @@ theorem exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_continuousAt (hf : C
   obtain ⟨M, hM⟩ := exists_eventually_le_of_upperSemicontinuousAt hgc.upperSemicontinuousAt hAx₀
   exact exists_neg_fenchelConjugate_sub_eq_iInf_add_comp hf hg A hx₀ hM
 
+/-- **From the sum rule to the optimality condition**: if some `x₀ ∈ dom f` has `A x₀ ∈ dom g` and
+`∂(f + g ∘ A) x = ∂f x + A† (∂g (A x))`, then `x` minimizes `f + g ∘ A` (with a value greater than
+`⊥`) iff `-A† w ∈ ∂f x` for some `w ∈ ∂g (A x)`. This is the step from [BC, Theorem 16.47][BC] to
+[BC, Theorem 27.2][BC], shared by all qualification conditions. -/
+theorem isMinOn_add_comp_iff_of_subdifferential_eq (A : H →L[ℝ] K) {x₀ : H}
+    (hx₀ : x₀ ∈ effectiveDomain f) (hAx₀ : A x₀ ∈ effectiveDomain g) {x : H}
+    (hx : ⊥ < f x + g (A x)) (h : subdifferential (f + g ∘ A) x =
+      subdifferential f x + (A†) '' subdifferential g (A x)) :
+    IsMinOn (f + g ∘ A) univ x ↔
+      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
+  have key : IsMinOn (f + g ∘ A) univ x ↔ (0 : H) ∈ subdifferential (f + g ∘ A) x := by
+    rw [mem_subdifferential, hasSubgradientAt_zero_iff]
+    exact ⟨fun h ↦ ⟨(h (mem_univ x₀)).trans_lt (EReal.add_lt_top hx₀.ne hAx₀.ne), hx, h⟩,
+      fun h ↦ h.2.2⟩
+  rw [key, h]
+  constructor
+  · rintro ⟨v, hv, _, ⟨w, hw, rfl⟩, h0⟩
+    exact ⟨w, hw, by rwa [← eq_neg_of_add_eq_zero_left h0]⟩
+  · rintro ⟨w, hw, hv⟩
+    exact ⟨_, hv, _, ⟨w, hw, rfl⟩, neg_add_cancel _⟩
+
 /-- **Primal optimality condition** under the qualification of strong duality [BC, Theorem 27.2][BC]
 (there for lower semicontinuous `f`, `g` under interiority conditions):
 `x` minimizes `f + g ∘ A` (with a value greater than `⊥`) iff `-A† w ∈ ∂f x` for some
@@ -151,18 +183,10 @@ theorem isMinOn_add_comp_iff (hf : ConvexFun f) (hg : ConvexFun g) (A : H →L[�
     (hx₀ : x₀ ∈ effectiveDomain f) {M : ℝ} (hM : ∀ᶠ z in 𝓝 (A x₀), g z ≤ M) {x : H}
     (hx : ⊥ < f x + g (A x)) :
     IsMinOn (f + g ∘ A) univ x ↔
-      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x := by
-  have hdom : (f + g ∘ A) x₀ < ⊤ := EReal.add_lt_top hx₀.ne
-    (hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)).ne
-  have key : IsMinOn (f + g ∘ A) univ x ↔ (0 : H) ∈ subdifferential (f + g ∘ A) x := by
-    rw [mem_subdifferential, hasSubgradientAt_zero_iff]
-    exact ⟨fun h ↦ ⟨(h (mem_univ x₀)).trans_lt hdom, hx, h⟩, fun h ↦ h.2.2⟩
-  rw [key, subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀ hM]
-  constructor
-  · rintro ⟨v, hv, _, ⟨w, hw, rfl⟩, h0⟩
-    exact ⟨w, hw, by rwa [← eq_neg_of_add_eq_zero_left h0]⟩
-  · rintro ⟨w, hw, hv⟩
-    exact ⟨_, hv, _, ⟨w, hw, rfl⟩, neg_add_cancel _⟩
+      ∃ w ∈ subdifferential g (A x), -((A†) w) ∈ subdifferential f x :=
+  isMinOn_add_comp_iff_of_subdifferential_eq A hx₀
+    (hM.self_of_nhds.trans_lt (EReal.coe_lt_top M)) hx
+    (subdifferential_add_comp_continuousLinearMap_of_eventually_le hf hg A hx₀ hM x)
 
 end Complete
 

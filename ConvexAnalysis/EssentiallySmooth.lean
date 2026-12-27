@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.BregmanDistance
 public import ConvexAnalysis.EpsSubdifferential
+public import ConvexAnalysis.PolyhedralQualification
 public import ConvexAnalysis.SriQualification
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
@@ -920,7 +921,7 @@ theorem IsEssentiallySmooth.infimalConvolution (hf : IsEssentiallySmooth f)
   have h1 : ∀ u ∈ S, (subdifferential (fenchelConjugate f) u).Nonempty ∧
       (subdifferential (fenchelConjugate g) u).Nonempty := fun u hu ↦ by
     have := hS hu
-    rwa [mem_ofPred_eq, subdifferential_add_of_intrinsicInterior hfc hgc hfcl hgcl h,
+    rwa [mem_ofPred_eq, subdifferential_add_of_intrinsicInterior hfc hgc h,
       Set.add_nonempty] at this
   have h2 : ∀ u ∈ S, u ∈ effectiveDomain (fenchelConjugate f) := fun u hu ↦
     HasSubgradientAt.mem_effectiveDomain (h1 u hu).1.some_mem

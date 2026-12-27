@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.ProxCalculus
 public import ConvexAnalysis.SeparableSum
+public import ConvexAnalysis.PolyhedralQualification
 public import ConvexAnalysis.SriQualification
 public import ConvexAnalysis.UniformConvexity
 
@@ -951,10 +952,9 @@ theorem exists_dual_of_subdifferential_add_sum {x : H}
 omit [CompleteSpace H] in
 /-- **Dual solutions for `min f + ∑ i, G i` in finite dimension**, under the qualification condition
 in the hypotheses of [Beck, Assumption 12.14][Beck]: the relative interiors of the domains have a
-common point. -/
+common point. No lower semicontinuity is needed. -/
 theorem exists_dual_of_intrinsicInterior [FiniteDimensional ℝ H] (hf : ConvexFun f)
-    (hflsc : LowerSemicontinuous f) (hG : ∀ i, ConvexFun (G i))
-    (hGlsc : ∀ i, LowerSemicontinuous (G i)) {z : H}
+    (hG : ∀ i, ConvexFun (G i)) {z : H}
     (hzf : z ∈ intrinsicInterior ℝ (effectiveDomain f))
     (hzG : ∀ i, z ∈ intrinsicInterior ℝ (effectiveDomain (G i))) {x : H}
     (hx : HasSubgradientAt (f + ∑ i, G i) 0 x) :
@@ -962,8 +962,7 @@ theorem exists_dual_of_intrinsicInterior [FiniteDimensional ℝ H] (hf : ConvexF
       HasSubgradientAt f (∑ i, ys i) x ∧ ∀ i, HasSubgradientAt (G i) (-ys i) x := by
   refine exists_dual_of_subdifferential_add_sum ?_ hx
   have h := subdifferential_sum_univ_of_intrinsicInterior (f := fun o : Option ι ↦ o.elim f G)
-    (Option.forall.2 ⟨hf, hG⟩) (Option.forall.2 ⟨hflsc, hGlsc⟩)
-    ⟨z, mem_iInter.2 (Option.forall.2 ⟨hzf, hzG⟩)⟩ x
+    (Option.forall.2 ⟨hf, hG⟩) ⟨z, mem_iInter.2 (Option.forall.2 ⟨hzf, hzG⟩)⟩ x
   simpa [Fintype.sum_option] using h
 
 /-- **Rate of the dual proximal gradient method for `min f + ∑ i, G i`** with `p` terms: for
