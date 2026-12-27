@@ -93,8 +93,10 @@ that may be unbounded.
   polyhedrality of the closed convex hull of the feasible set [HT, Proposition IX.10][HT].
   "On an edge" means that the linear functionals active at the point have a common kernel of
   dimension at most one.
-* Not formalized: [HT, Proposition IX.10 and Corollary IX.3][HT] (they need Minkowski–Weyl), and the
-  algorithms of the chapter with cuts, cone splitting and edge search.
+* Not formalized: [HT, Proposition IX.10 and Corollary IX.3][HT], and the algorithms of the chapter
+  with cuts, cone splitting and edge search. The theorem of Minkowski and Weyl is available
+  (`ConvexAnalysis.isPolyhedralSet_iff_exists_finset`); the proposition also needs the extreme
+  points of `D ∩ {f ≤ α}` on the edges of `D`.
 * Mathlib has neither linear complementarity problems nor bilinear programs, and no open Mathlib
   pull request adds them (searched on 2026-12-22 for "linear complementarity", "bilinear program",
   "concave minimization").

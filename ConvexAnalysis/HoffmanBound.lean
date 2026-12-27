@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.PolyhedralDuality
+public import ConvexAnalysis.PolyhedralSet
 
 /-!
 # Hoffman's error bound for linear systems
@@ -25,7 +25,8 @@ Kurdyka–Łojasiewicz exponents (`KLPolyhedral.lean`) and linear convergence wi
 * `ConvexAnalysis.exists_sum_abs_le_mul_norm_sum_smul`: one constant that bounds the coefficients of
   all linear combinations of linearly independent vectors among finitely many given ones.
 * `ConvexAnalysis.isClosed_setOf_exists_forall_le`: the right sides `b` for which `ℓ i y ≤ b i` has
-  a solution form a closed set.
+  a solution form a closed set, a consequence of
+  `ConvexAnalysis.isPolyhedralSet_setOf_exists_forall_le`.
 
 ## Implementation notes
 
@@ -284,52 +285,10 @@ theorem exists_infDist_le_sum_inner [Fintype ι] {κ : Type*} [Fintype κ] {H : 
 /-! ### Consistent right sides -/
 
 /-- **The right sides for which a finite linear system is consistent form a closed set**: the `b`
-such that `ℓ i y ≤ b i` for all `i` has a solution `y`. They are the finitely generated cone
-`range (ℓ i)_i + [0, ∞)^ι` (`ConvexAnalysis.isClosed_finiteCone`). In particular linear images of
-polyhedra are closed. The space needs no topology. -/
+such that `ℓ i y ≤ b i` for all `i` has a solution `y`. They form even a polyhedral set
+(`ConvexAnalysis.isPolyhedralSet_setOf_exists_forall_le`). The space needs no topology. -/
 theorem isClosed_setOf_exists_forall_le {ι E : Type*} [Finite ι] [AddCommGroup E] [Module ℝ E]
-    (ℓ : ι → E →ₗ[ℝ] ℝ) : IsClosed {b : ι → ℝ | ∃ y, ∀ i, ℓ i y ≤ b i} := by
-  classical
-  have := Fintype.ofFinite ι
-  set L : E →ₗ[ℝ] ι → ℝ := LinearMap.pi ℓ
-  set u := Module.finBasis ℝ (LinearMap.range L)
-  convert isClosed_finiteCone (Sum.elim (Sum.elim (fun j ↦ (u j : ι → ℝ)) fun j ↦ -(u j : ι → ℝ))
-    fun i : ι ↦ (Pi.single i 1 : ι → ℝ)) using 1
-  ext b
-  simp only [mem_ofPred_eq, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-  constructor
-  · rintro ⟨y, hy⟩
-    set c := u.repr ⟨L y, y, rfl⟩ with hc
-    refine ⟨Sum.elim (Sum.elim (fun j ↦ max (c j) 0) fun j ↦ max (-c j) 0) fun i ↦ b i - ℓ i y,
-      ?_, ?_⟩
-    · rintro ((j | j) | i)
-      · exact le_max_right _ _
-      · exact le_max_right _ _
-      · exact sub_nonneg.2 (hy i)
-    · have h1 : ∑ j, c j • (u j : ι → ℝ) = L y := by
-        have := congrArg (LinearMap.range L).subtype (u.sum_repr ⟨L y, y, rfl⟩)
-        rw [map_sum] at this
-        exact this
-      have h2 : ∑ j, (max (c j) 0 • (u j : ι → ℝ)) + ∑ j, max (-c j) 0 • -(u j : ι → ℝ) = L y := by
-        rw [← h1, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun j _ ↦ ?_
-        rw [smul_neg, ← sub_eq_add_neg, ← sub_smul]
-        congr 1
-        rcases le_total (c j) 0 with h | h
-        · rw [max_eq_right h, max_eq_left (neg_nonneg.2 h)]; ring
-        · rw [max_eq_left h, max_eq_right (neg_nonpos.2 h)]; ring
-      simp only [Sum.elim_inl, Sum.elim_inr]
-      rw [h2]
-      ext i
-      simp [L, Finset.sum_apply, Pi.single_apply]
-  · rintro ⟨l, hl, rfl⟩
-    obtain ⟨y, hy⟩ : (∑ j, l (.inl (.inl j)) • (u j : ι → ℝ) +
-        ∑ j, l (.inl (.inr j)) • -(u j : ι → ℝ)) ∈ LinearMap.range L :=
-      add_mem (sum_mem fun j _ ↦ Submodule.smul_mem _ _ (u j).2)
-        (sum_mem fun j _ ↦ Submodule.smul_mem _ _ (neg_mem (u j).2))
-    refine ⟨y, fun i ↦ ?_⟩
-    rw [← hy]
-    have h1 := hl (.inr i)
-    simpa [L, Finset.sum_apply, Pi.single_apply] using h1
+    (ℓ : ι → E →ₗ[ℝ] ℝ) : IsClosed {b : ι → ℝ | ∃ y, ∀ i, ℓ i y ≤ b i} :=
+  (isPolyhedralSet_setOf_exists_forall_le ℓ).isClosed
 
 end ConvexAnalysis

@@ -9,6 +9,7 @@ public import ConvexAnalysis.ClusterPoints
 public import ConvexAnalysis.ConcaveCuttingPlanes
 public import ConvexAnalysis.ConcaveMinimization
 public import ConvexAnalysis.OuterApproximation
+public import ConvexAnalysis.PolyhedralSet
 
 /-!
 # Successive approximation methods for concave minimization
@@ -28,7 +29,6 @@ of easier problems, after [HT, Chapter VI][HT].
 
 ## Main definitions
 
-* `ConvexAnalysis.genPolyhedron V U`: the polyhedron `conv V + cone {U j}`.
 * `ConvexAnalysis.relaxedSet D₁ A b S`: the relaxation with the constraints of `S` only.
 * `ConvexAnalysis.annexSeq P₁ z`: the expanding polytopes `P (k + 1) = conv (P k ∪ {z k})`.
 * `ConvexAnalysis.weightSet v D`: the feasible set of the linear program of
@@ -40,9 +40,11 @@ of easier problems, after [HT, Chapter VI][HT].
 
 * `ConvexAnalysis.ConcaveOn.le_apply_add_of_forall_le`: a concave function bounded below on one
   halfline does not decrease in this direction from any point [HT, Proposition VI.1][HT];
-  `ConvexAnalysis.ConcaveOn.exists_isMinOn_genPolyhedron_or`: on a polyhedron `conv V + cone {U j}`
-  it attains its minimum in `V` or is unbounded below on the halflines in some direction `U j`
-  [HT, Corollary VI.1][HT].
+  `ConvexAnalysis.ConcaveOn.exists_isMinOn_convexHull_add_hull_or`: on a polyhedron
+  `conv V + cone U` it attains its minimum in `V` or is unbounded below on the halflines in some
+  direction `u ∈ U` [HT, Corollary VI.1][HT]; so
+  `ConvexAnalysis.ConcaveOn.exists_isMinOn_of_isPolyhedralSet`: it attains its minimum over every
+  nonempty polyhedral set on which it is bounded below.
 * `ConvexAnalysis.outerApprox_length_le`: **finiteness of outer approximation** under `m` linear
   constraints, at most `m` iterations [HT, Theorems VI.1, VI.4][HT], with the two stopping tests
   `ConvexAnalysis.isMinOn_of_isMinOn_relaxedSet` and
@@ -116,7 +118,7 @@ underestimation, convex envelope, concave interpolant, recession direction, glob
 
 open Set Filter Topology Bornology
 
-open scoped InnerProductSpace
+open scoped InnerProductSpace Pointwise
 
 namespace ConvexAnalysis
 
@@ -174,41 +176,57 @@ theorem ConcaveOn.exists_lt_of_lt (hf : ConcaveOn ℝ univ f) {x₀ : E} {t : �
   by_contra! hc
   exact (ConcaveOn.le_apply_add_of_forall_le hf hc x₀ ht).not_gt h
 
-variable {κ : Type*} [Fintype κ]
-
-/-- The polyhedron `conv V + cone {U j}` with vertices among `V` and extreme directions among the
-`U j`. -/
-def genPolyhedron (V : Set E) (U : κ → E) : Set E :=
-  {x | ∃ y ∈ convexHull ℝ V, ∃ c : κ → ℝ, (∀ j, 0 ≤ c j) ∧ x = y + ∑ j, c j • U j}
-
-/-- `conv V ⊆ conv V + cone {U j}`. -/
-theorem convexHull_subset_genPolyhedron (V : Set E) (U : κ → E) :
-    convexHull ℝ V ⊆ genPolyhedron V U := fun x hx ↦ ⟨x, hx, 0, fun _ ↦ le_rfl, by simp⟩
-
-/-- **[HT, Corollary VI.1][HT]**: a concave function on the polyhedron `conv V + cone {U j}`, `V`
-finite and nonempty, attains its minimum at a point of `V`, or it is unbounded below on every
-halfline in the direction of some `U j`. -/
-theorem ConcaveOn.exists_isMinOn_genPolyhedron_or (hf : ConcaveOn ℝ univ f) {V : Set E}
-    (hV : V.Finite) (hne : V.Nonempty) (U : κ → E) :
-    (∃ v ∈ V, IsMinOn f (genPolyhedron V U) v) ∨
-      ∃ j, ∀ x : E, ∀ c : ℝ, ∃ s : ℝ, 0 ≤ s ∧ f (x + s • U j) < c := by
-  classical
-  by_cases h : ∃ j, ∃ x : E, ∃ t : ℝ, 0 ≤ t ∧ f (x + t • U j) < f x
-  · obtain ⟨j, x, t, ht, hlt⟩ := h
-    exact Or.inr ⟨j, ConcaveOn.exists_lt_of_lt hf ht hlt⟩
+/-- **[HT, Corollary VI.1][HT]**: a concave function on the set `conv V + cone U`, `V` finite and
+nonempty, attains its minimum at a point of `V`, or it is unbounded below on every halfline in some
+direction `u ∈ U`. In [HT] the set is a polyhedron with vertices `V` and extreme directions `U`;
+by `ConvexAnalysis.IsPolyhedralSet.exists_finset` every polyhedral set in finite dimension has this
+form. -/
+theorem ConcaveOn.exists_isMinOn_convexHull_add_hull_or (hf : ConcaveOn ℝ univ f) {V : Set E}
+    (hV : V.Finite) (hne : V.Nonempty) (U : Set E) :
+    (∃ v ∈ V, IsMinOn f (convexHull ℝ V + (PointedCone.hull ℝ U : Set E)) v) ∨
+      ∃ u ∈ U, ∀ x : E, ∀ c : ℝ, ∃ s : ℝ, 0 ≤ s ∧ f (x + s • u) < c := by
+  by_cases h : ∃ u ∈ U, ∃ x : E, ∃ t : ℝ, 0 ≤ t ∧ f (x + t • u) < f x
+  · obtain ⟨u, hu, x, t, ht, hlt⟩ := h
+    exact Or.inr ⟨u, hu, ConcaveOn.exists_lt_of_lt hf ht hlt⟩
   · push Not at h
     obtain ⟨v, hv, hmin⟩ := ConcaveOn.exists_mem_isMinOn_convexHull
       (hf.subset (subset_univ _) (convex_convexHull ℝ V)) hV hne
     refine Or.inl ⟨v, hv, isMinOn_iff.2 ?_⟩
-    rintro _ ⟨y, hy, c, hc, rfl⟩
+    rintro _ ⟨y, hy, u, hu, rfl⟩
     refine (isMinOn_iff.1 hmin y hy).trans ?_
-    have key : ∀ s : Finset κ, f y ≤ f (y + ∑ j ∈ s, c j • U j) := fun s ↦ by
-      induction s using Finset.induction_on with
-      | empty => simp
-      | insert j s hj ih =>
-        rw [Finset.sum_insert hj, add_comm (c j • U j), ← add_assoc]
-        exact ih.trans (h j _ _ (hc j))
-    exact key Finset.univ
+    suffices key : ∀ y, ∀ t : ℝ, 0 ≤ t → f y ≤ f (y + t • u) by simpa using key y 1 zero_le_one
+    clear hy
+    induction hu using Submodule.span_induction with
+    | mem u hu => exact h u hu
+    | zero => simp
+    | add u w _ _ hu hw =>
+      intro y t ht
+      rw [smul_add, ← add_assoc]
+      exact (hu y t ht).trans (hw _ t ht)
+    | smul r u _ hu =>
+      intro y t ht
+      rw [← Nonneg.coe_smul, smul_smul]
+      exact hu y _ (mul_nonneg ht r.2)
+
+/-- **A concave function that is bounded below on a nonempty polyhedral set attains its minimum
+there**, in finite dimension (compare [HT, Corollary VI.1][HT]). This needs the theorem of Minkowski
+and Weyl. Convexity is not enough: `exp` on `ℝ`. -/
+theorem ConcaveOn.exists_isMinOn_of_isPolyhedralSet [TopologicalSpace E] [FiniteDimensional ℝ E]
+    (hf : ConcaveOn ℝ univ f) {C : Set E} (hC : IsPolyhedralSet C) (hne : C.Nonempty)
+    (hb : BddBelow (f '' C)) : ∃ x ∈ C, IsMinOn f C x := by
+  obtain ⟨V, U, rfl⟩ := hC.exists_finset
+  have hV : (V : Set E).Nonempty := convexHull_nonempty_iff.1 hne.of_add_left
+  have hVC : ∀ v ∈ (V : Set E), ∀ u ∈ PointedCone.hull ℝ (U : Set E),
+      v + u ∈ convexHull ℝ (V : Set E) + (PointedCone.hull ℝ (U : Set E) : Set E) :=
+    fun v hv u hu ↦ ⟨v, subset_convexHull ℝ _ hv, u, hu, rfl⟩
+  rcases ConcaveOn.exists_isMinOn_convexHull_add_hull_or hf V.finite_toSet hV (U : Set E) with
+    ⟨v, hv, hmin⟩ | ⟨u, hu, h⟩
+  · exact ⟨v, by simpa using hVC v hv 0 (zero_mem _), hmin⟩
+  · obtain ⟨v, hv⟩ := hV
+    obtain ⟨m, hm⟩ := hb
+    obtain ⟨s, hs, hlt⟩ := h v m
+    exact absurd (hm (mem_image_of_mem f (hVC v hv _ (PointedCone.smul_mem _ hs
+      (PointedCone.subset_hull hu))))) (not_le.2 hlt)
 
 end Halfline
 

@@ -112,6 +112,8 @@ import ConvexAnalysis.HoffmanBound
 import ConvexAnalysis.KLCalculus
 import ConvexAnalysis.KLExponent
 import ConvexAnalysis.KLPolyhedral
+import ConvexAnalysis.MinkowskiWeyl
+import ConvexAnalysis.PolyhedralSet
 import ConvexAnalysis.PolyhedralFunction
 import ConvexAnalysis.PolyhedralSeparation
 import ConvexAnalysis.PolyhedralQualification

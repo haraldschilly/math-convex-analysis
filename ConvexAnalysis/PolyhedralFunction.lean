@@ -38,6 +38,10 @@ exponent `1 / 2` of these functions is in `KLPolyhedral.lean`.
   (`ConvexAnalysis.isPolyhedralFun_mul_max_zero`), indicator functions of polyhedra given by
   inequalities and equations (`ConvexAnalysis.isPolyhedralFun_convexIndicator_of_eq`), of boxes and
   of the nonnegative orthant.
+* Polyhedral sets: `ConvexAnalysis.isPolyhedralFun_convexIndicator_iff` (indicator functions),
+  `ConvexAnalysis.isPolyhedralFun_iff_isPolyhedralSet_epigraph` (epigraphs),
+  `ConvexAnalysis.IsPolyhedralFun.isPolyhedralSet_setOf_le` (sublevel sets) and
+  `ConvexAnalysis.IsPolyhedralFun.isPolyhedralSet_effectiveDomain` (domains).
 * `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_comp_add`: **existence of minimizers** of
   `h (A x) + P x` for strongly convex `h`, if the function is bounded below.
 * `ConvexAnalysis.StrongConvexOn.mul_norm_sub_sq_le_of_midpoint`: strong convexity of `h` at a
@@ -48,7 +52,9 @@ exponent `1 / 2` of these functions is in `KLPolyhedral.lean`.
 
 The definition describes the epigraph and not the function, which avoids maxima over finite sets and
 the case distinction for `⊤`. The functionals are continuous, so that polyhedral functions are lower
-semicontinuous in infinite dimension as well.
+semicontinuous in infinite dimension as well. The epigraph is polyhedral in the sense of
+`ConvexAnalysis.IsPolyhedralSet` (`ConvexAnalysis.PolyhedralSet`); the inequalities are kept in the
+form `a i x - b i ≤ t` and `c j x ≤ d j` here, since the proofs need the coefficient of `t`.
 
 PaperLib (`google-deepmind/formal-papers`, `VariationalAnalysis/PolyhedralFunction.lean`) has
 `IsPolyhedralConvexFun`, a proper function whose epigraph is a convex polyhedron, with lower
@@ -238,15 +244,108 @@ theorem IsPolyhedralFun.sum' {ι : Type*} {s : Finset ι} {P : ι → H → ERea
     (hP : ∀ i ∈ s, IsPolyhedralFun (P i)) : IsPolyhedralFun (∑ i ∈ s, P i) := by
   simpa only [Finset.sum_fn] using IsPolyhedralFun.sum hP
 
+/-! ### Polyhedral functions and polyhedral sets -/
+
+/-- **The indicator function of `C` is polyhedral iff `C` is a polyhedral set** (compare the
+examples in [R, Section 19][R]). -/
+theorem isPolyhedralFun_convexIndicator_iff {C : Set H} :
+    IsPolyhedralFun (convexIndicator C) ↔ IsPolyhedralSet C := by
+  constructor
+  · rintro ⟨m, n, a, b, c, d, h⟩
+    refine .of_finite (Sum.elim a c) (Sum.elim b d) fun x ↦ ?_
+    have h0 := h x 0
+    simp only [sub_nonpos] at h0
+    simp only [Sum.forall, Sum.elim_inl, Sum.elim_inr, ← h0]
+    by_cases hx : x ∈ C <;> simp [hx]
+  · rintro ⟨n, c, d, rfl⟩
+    refine .of_finite (ι := Unit) (fun _ ↦ 0) (fun _ ↦ 0) c d fun x t ↦ ?_
+    by_cases hx : x ∈ {x | ∀ j, c j x ≤ d j}
+    · simpa [convexIndicator_of_mem hx] using fun _ ↦ hx
+    · simpa [convexIndicator_of_notMem hx] using fun _ ↦ hx
+
+/-- The indicator function of a polyhedral set is polyhedral. -/
+theorem IsPolyhedralSet.isPolyhedralFun_convexIndicator {C : Set H} (hC : IsPolyhedralSet C) :
+    IsPolyhedralFun (convexIndicator C) :=
+  isPolyhedralFun_convexIndicator_iff.2 hC
+
+/-- **A function without the value `⊥` is polyhedral iff its epigraph is a polyhedral set**, the
+definition of [R, Section 19][R]. A function with a polyhedral epigraph may be `⊥`, as the constant
+`⊥`; this is excluded in `ConvexAnalysis.IsPolyhedralFun`. -/
+theorem isPolyhedralFun_iff_isPolyhedralSet_epigraph (hP : ∀ x, ⊥ < P x) :
+    IsPolyhedralFun P ↔ IsPolyhedralSet (epigraph P) := by
+  constructor
+  · rintro ⟨m, n, a, b, c, d, h⟩
+    refine .of_finite (Sum.elim (fun i ↦ a i ∘L .fst ℝ H ℝ - .snd ℝ H ℝ) fun j ↦ c j ∘L .fst ℝ H ℝ)
+      (Sum.elim b d) fun p ↦ ?_
+    simp only [mem_epigraph, h, Sum.forall, Sum.elim_inl, Sum.elim_inr, _root_.sub_apply,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
+      sub_le_comm]
+  · rintro ⟨n, c, d, h⟩
+    -- the constraints are `ℓ j x + s j t ≤ d j`
+    set ℓ : Fin n → H →L[ℝ] ℝ := fun j ↦ c j ∘L .inl ℝ H ℝ
+    set s : Fin n → ℝ := fun j ↦ c j (0, 1)
+    have hc : ∀ j x t, c j (x, t) = ℓ j x + t * s j := fun j x t ↦ by
+      have e : ((x, t) : H × ℝ) = (x, 0) + t • (0, 1) := by simp
+      rw [e, map_add, map_smul]
+      rfl
+    have hepi : ∀ x (t : ℝ), P x ≤ t ↔ ∀ j, ℓ j x + t * s j ≤ d j := fun x t ↦ by
+      simpa only [mem_epigraph, mem_ofPred_eq, hc] using Set.ext_iff.1 h (x, t)
+    by_cases htop : ∀ x, P x = ⊤
+    · rw [show P = fun _ ↦ ⊤ from funext htop]
+      exact .of_finite (ι := Unit) (κ := Unit) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ 0) (fun _ ↦ -1)
+        fun x t ↦ by simp
+    push Not at htop
+    obtain ⟨x₀, hx₀⟩ := htop
+    obtain ⟨t₀, ht₀⟩ : ∃ t₀ : ℝ, P x₀ = t₀ := ⟨_, (EReal.coe_toReal hx₀ (hP x₀).ne').symm⟩
+    -- the epigraph contains an upward half-line and no downward one
+    have hs : ∀ j, s j ≤ 0 := fun j ↦ by
+      by_contra! hj
+      have h1 := (hepi x₀ (max t₀ ((d j - ℓ j x₀ + 1) / s j))).1
+        (ht₀.le.trans (EReal.coe_le_coe_iff.2 (le_max_left _ _))) j
+      have h2 := mul_le_mul_of_nonneg_right (le_max_right t₀ ((d j - ℓ j x₀ + 1) / s j)) hj.le
+      rw [div_mul_cancel₀ _ hj.ne'] at h2
+      linarith
+    have : Nonempty {j // s j < 0} := by
+      by_contra! hne
+      have hs0 : ∀ j, s j = 0 := fun j ↦ (hs j).antisymm (not_lt.1 fun hj ↦ hne.elim ⟨j, hj⟩)
+      have h1 := (hepi x₀ (t₀ - 1)).2 fun j ↦ by
+        simpa [hs0 j] using (hepi x₀ t₀).1 ht₀.le j
+      rw [ht₀, EReal.coe_le_coe_iff] at h1
+      linarith
+    refine .of_finite (fun j : {j // s j < 0} ↦ (-s j)⁻¹ • ℓ j) (fun j ↦ (-s j)⁻¹ * d j)
+      (fun j : {j // s j = 0} ↦ ℓ j) (fun j ↦ d j) fun x t ↦ (hepi x t).trans ?_
+    have h1 : ∀ j, s j < 0 → (((-s j)⁻¹ • ℓ j) x - (-s j)⁻¹ * d j ≤ t ↔ ℓ j x + t * s j ≤ d j) :=
+      fun j hj ↦ by
+        rw [_root_.smul_apply, smul_eq_mul, ← mul_sub, inv_mul_le_iff₀ (neg_pos.2 hj)]
+        constructor <;> intro h <;> linarith
+    simp only [Subtype.forall]
+    refine ⟨fun h2 ↦ ⟨fun j hj ↦ (h1 j hj).2 (h2 j), fun j hj ↦ by simpa [hj] using h2 j⟩,
+      fun ⟨h2, h3⟩ j ↦ ?_⟩
+    rcases (hs j).lt_or_eq with hj | hj
+    · exact (h1 j hj).1 (h2 j hj)
+    · simpa [hj] using h3 j hj
+
+/-- The sublevel sets of a polyhedral function are polyhedral [R, Section 19][R]. -/
+theorem IsPolyhedralFun.isPolyhedralSet_setOf_le (hP : IsPolyhedralFun P) (t : ℝ) :
+    IsPolyhedralSet {x | P x ≤ t} := by
+  obtain ⟨m, n, a, b, c, d, h⟩ := hP
+  refine .of_finite (Sum.elim a c) (Sum.elim (fun i ↦ t + b i) d) fun x ↦ ?_
+  simp only [mem_ofPred_eq, h, Sum.forall, Sum.elim_inl, Sum.elim_inr, sub_le_iff_le_add]
+
+/-- The effective domain of a polyhedral function is polyhedral. -/
+theorem IsPolyhedralFun.isPolyhedralSet_effectiveDomain (hP : IsPolyhedralFun P) :
+    IsPolyhedralSet (effectiveDomain P) := by
+  obtain ⟨m, n, a, b, c, d, h⟩ := hP
+  refine .of_finite c d fun x ↦ ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
+  · obtain ⟨t, ht, -⟩ := EReal.lt_iff_exists_real_btwn.1 (mem_effectiveDomain.1 hx)
+    exact ((h x t).1 ht.le).2
+  · obtain ⟨i, hi⟩ := Finite.exists_max fun i ↦ a i x - b i
+    exact ((h x _).2 ⟨hi, hx⟩).trans_lt (EReal.coe_lt_top _)
+
 /-- The indicator function of a polyhedron `{x | c j x ≤ d j}` is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator {κ : Type*} [Finite κ] (c : κ → H →L[ℝ] ℝ) (d : κ → ℝ) :
-    IsPolyhedralFun (convexIndicator {x | ∀ j, c j x ≤ d j}) := by
-  refine .of_finite (ι := Unit) (fun _ ↦ 0) (fun _ ↦ 0) c d fun x t ↦ ?_
-  by_cases hx : ∀ j, c j x ≤ d j
-  · rw [convexIndicator_of_mem (show x ∈ {x | ∀ j, c j x ≤ d j} from hx)]
-    simp [hx]
-  · rw [convexIndicator_of_notMem (show x ∉ {x | ∀ j, c j x ≤ d j} from hx)]
-    simp [hx]
+    IsPolyhedralFun (convexIndicator {x | ∀ j, c j x ≤ d j}) :=
+  (isPolyhedralSet_setOf_forall_le c d).isPolyhedralFun_convexIndicator
 
 /-- `μ |a x|` is polyhedral, for a continuous linear functional `a` and `μ ≥ 0`. -/
 theorem isPolyhedralFun_mul_abs {μ : ℝ} (hμ : 0 ≤ μ) (a : H →L[ℝ] ℝ) :
@@ -265,6 +364,7 @@ theorem isPolyhedralFun_mul_sum_abs {ι : Type*} [Fintype ι] {μ : ℝ} (hμ : 
   convert h using 2 with x
   rw [Finset.mul_sum, EReal.coe_finsetSum]
   rfl
+
 /-! ### Constructors -/
 
 /-- The constant function `⊤` is polyhedral. -/
@@ -324,26 +424,18 @@ theorem isPolyhedralFun_mul_max_zero {r : ℝ} (hr : 0 ≤ r) (a : H →L[ℝ] �
 `e k x = f k` is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator_of_eq {κ κ' : Type*} [Finite κ] [Finite κ']
     (c : κ → H →L[ℝ] ℝ) (d : κ → ℝ) (e : κ' → H →L[ℝ] ℝ) (f : κ' → ℝ) :
-    IsPolyhedralFun (convexIndicator {x | (∀ j, c j x ≤ d j) ∧ ∀ k, e k x = f k}) := by
-  convert isPolyhedralFun_convexIndicator (Sum.elim c (Sum.elim e fun k ↦ -e k))
-    (Sum.elim d (Sum.elim f fun k ↦ -f k)) using 3 with x
-  simp only [Sum.forall, Sum.elim_inl, Sum.elim_inr, neg_apply, neg_le_neg_iff,
-    ← forall_and, le_antisymm_iff]
+    IsPolyhedralFun (convexIndicator {x | (∀ j, c j x ≤ d j) ∧ ∀ k, e k x = f k}) :=
+  (isPolyhedralSet_setOf_forall_le_and_forall_eq c d e f).isPolyhedralFun_convexIndicator
 
 /-- The indicator function of a box `{x | ∀ i, l i ≤ x i ∧ x i ≤ u i}` is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator_box {ι : Type*} [Fintype ι] (l u : ι → ℝ) :
-    IsPolyhedralFun (convexIndicator {x : EuclideanSpace ℝ ι | ∀ i, l i ≤ x i ∧ x i ≤ u i}) := by
-  convert isPolyhedralFun_convexIndicator
-    (Sum.elim (fun i ↦ -(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ))
-      fun i ↦ EuclideanSpace.proj i) (Sum.elim (fun i ↦ -l i) u) using 3 with x
-  simp [Sum.forall, forall_and]
+    IsPolyhedralFun (convexIndicator {x : EuclideanSpace ℝ ι | ∀ i, l i ≤ x i ∧ x i ≤ u i}) :=
+  (isPolyhedralSet_euclidean_box l u).isPolyhedralFun_convexIndicator
 
 /-- The indicator function of the nonnegative orthant is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator_nonneg {ι : Type*} [Fintype ι] :
-    IsPolyhedralFun (convexIndicator {x : EuclideanSpace ℝ ι | ∀ i, 0 ≤ x i}) := by
-  convert isPolyhedralFun_convexIndicator
-    (fun i ↦ -(EuclideanSpace.proj i : EuclideanSpace ℝ ι →L[ℝ] ℝ)) (fun _ ↦ 0) using 3 with x
-  simp
+    IsPolyhedralFun (convexIndicator {x : EuclideanSpace ℝ ι | ∀ i, 0 ≤ x i}) :=
+  isPolyhedralSet_euclidean_nonneg.isPolyhedralFun_convexIndicator
 
 end Polyhedral
 

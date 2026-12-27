@@ -6,7 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.GeneralizedInteriors
-public import ConvexAnalysis.PolyhedralDuality
+public import ConvexAnalysis.PolyhedralSet
 
 /-!
 # Proper separation and separation from a polyhedron
@@ -28,13 +28,16 @@ constraints need no interior point in convex duality (`ConvexAnalysis.Polyhedral
   with strict inequality at some point of `D`.
 * `ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff`: the statement as an
   equivalence; `ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty` is
-  [R, Theorem 20.2][R] itself.
+  [R, Theorem 20.2][R] itself, and `ConvexAnalysis.IsPolyhedralSet.disjoint_intrinsicInterior_iff`
+  states it for polyhedral sets.
 * `ConvexAnalysis.Convex.exists_le_of_notMem_intrinsicInterior`: a **supporting functional** at a
   point outside the relative interior (part of [R, Theorem 11.6][R]).
 * `ConvexAnalysis.exists_nonneg_sum_smul_eq_zero_of_forall_exists_lt`: **Farkas' lemma for
   infeasible systems** (part of [R, Theorem 22.1][R]), and
   `ConvexAnalysis.exists_nonneg_sum_mul_le_of_disjoint`: **strong separation of disjoint polyhedra**
-  [R, Corollary 19.3.3][R], both on every real vector space.
+  [R, Corollary 19.3.3][R], both on every real vector space;
+  `ConvexAnalysis.IsPolyhedralSet.exists_le_lt_le_of_disjoint` is the second one for polyhedral
+  sets, without multipliers.
 
 ## Implementation notes
 
@@ -51,11 +54,15 @@ a nonnegative combination. The proof of [R, Theorem 20.2][R] begins in the same 
 with polyhedral cones instead of Farkas' lemma, so it gives a hyperplane without multipliers; the
 duality theorems need the multipliers.
 
-A polyhedron is given by a finite family of inequalities. Mathlib (master, 2026-12-27) has strong
-separation (`geometric_hahn_banach_closed_point`) and `intrinsicInterior`, but neither theorem; the
-open pull request #47157 proves the supporting hyperplane theorem. Both separation theorems are also
-in ReasBook (Sections 11 and 20 of its formalization of [R], for sets in `Fin n → ℝ`, without
-multipliers), and proper separation is in PaperLib. No code is taken from them.
+A polyhedron is given by a finite family of inequalities, since the multipliers belong to them; the
+versions for `ConvexAnalysis.IsPolyhedralSet` follow. The book proves [R, Corollary 19.3.3][R] from
+the closedness of the difference of the two sets; Farkas' lemma needs no closedness.
+
+Mathlib (master, 2026-12-27) has strong separation (`geometric_hahn_banach_closed_point`) and
+`intrinsicInterior`, but neither theorem; the open pull request #47157 proves the supporting
+hyperplane theorem. Both separation theorems are also in ReasBook (Sections 11 and 20 of its
+formalization of [R], for sets in `Fin n → ℝ`, without multipliers), and proper separation is in
+PaperLib. No code is taken from them.
 
 ## References
 
@@ -270,6 +277,22 @@ theorem exists_nonneg_sum_mul_le_of_disjoint {V κ κ' : Type*} [Fintype κ] [Fi
     Finset.sum_le_sum fun j _ ↦ mul_le_mul_of_nonneg_left (hx j) (hμ _)
   linarith
 
+/-- **Strong separation of disjoint polyhedral sets**, more general than
+[R, Corollary 19.3.3][R]: if two polyhedral sets in a real topological vector space of any dimension
+are disjoint, some continuous linear functional is at most `γ` on `C` and at least `δ > γ` on `D`.
+If both sets are nonempty, the functional is not `0`; the sets may also be empty. For the
+multipliers see `ConvexAnalysis.exists_nonneg_sum_mul_le_of_disjoint`. -/
+theorem IsPolyhedralSet.exists_le_lt_le_of_disjoint {X : Type*} [AddCommGroup X] [Module ℝ X]
+    [TopologicalSpace X] [IsTopologicalAddGroup X] [ContinuousSMul ℝ X] {C D : Set X}
+    (hC : IsPolyhedralSet C) (hD : IsPolyhedralSet D) (h : Disjoint C D) :
+    ∃ (w : X →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ x ∈ C, w x ≤ γ) ∧ ∀ x ∈ D, δ ≤ w x := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  obtain ⟨n', c', d', rfl⟩ := hD
+  obtain ⟨lam, γ, δ, -, hlt, h1, h2⟩ := exists_nonneg_sum_mul_le_of_disjoint
+    (fun j ↦ (c j : X →ₗ[ℝ] ℝ)) d (fun j ↦ (c' j : X →ₗ[ℝ] ℝ)) d' h
+  exact ⟨∑ j, lam j • c j, γ, δ, hlt, fun x hx ↦ by simpa using h1 x hx,
+    fun x hx ↦ by simpa using h2 x hx⟩
+
 /-- **Separation from a polyhedron, with multipliers**: if a nonempty convex set `D` in finite
 dimension has no relative interior point in the polyhedron `{x | ∀ k, c k x ≤ d k}`, then a
 nonnegative combination of the inequalities separates the two sets, `∑ λ k d k ≤ ∑ λ k c k x` on
@@ -398,6 +421,18 @@ theorem Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty {κ : 
   obtain ⟨x, hx⟩ := hP
   obtain ⟨h1, -, y, -, h2⟩ := h
   exact ((h1 x hx).trans_lt h2).ne rfl
+
+/-- **Separation from a polyhedral set by a hyperplane** [R, Theorem 20.2][R]: a nonempty polyhedral
+set `C` and a nonempty convex set `D` in finite dimension can be separated by a hyperplane
+`{x | w x = β}`, `w ≠ 0`, that does not contain `D` iff `C` contains no relative interior point of
+`D`. This is `ConvexAnalysis.Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty`
+without the inequalities. -/
+theorem IsPolyhedralSet.disjoint_intrinsicInterior_iff (hC : IsPolyhedralSet C)
+    (hCne : C.Nonempty) (hD : Convex ℝ D) (hne : D.Nonempty) :
+    Disjoint C (intrinsicInterior ℝ D) ↔ ∃ (w : E →L[ℝ] ℝ) (β : ℝ), w ≠ 0 ∧
+      (∀ x ∈ C, w x ≤ β) ∧ (∀ x ∈ D, β ≤ w x) ∧ ∃ x ∈ D, β < w x := by
+  obtain ⟨n, c, d, rfl⟩ := hC
+  exact Convex.disjoint_setOf_forall_le_intrinsicInterior_iff_of_nonempty hD hne c d hCne
 
 end Proper
 

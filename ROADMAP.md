@@ -5360,8 +5360,30 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   Fenchel–Moreau theorem and subdifferentials) is added to section 7 of `DESIGN.md`. ReasBook has [R, Theorems 11.3, 20.1, 20.2, 31.1] for functions and sets on `Fin n → ℝ`,
   TauCeti the rules with relative interiors, PaperLib proper separation. Nothing adapted.
   Reviews: `research/m20/review-A-claude.md`, `research/gemini-reviews/review-M20A.md`.
-- [ ] B. Polyhedral sets and Minkowski–Weyl: cones (adapted from TauCeti and Mei, Apache-2.0), sets, images under linear maps, sums, strong separation of
-  disjoint polyhedra ([R, Theorems 19.1, 19.3]).
+- [x] B. Polyhedral sets and Minkowski–Weyl: cones, sets, images under linear maps, sums, strong separation of disjoint polyhedra ([R, Theorems 19.1, 19.3]).
+  `MinkowskiWeyl.lean` (only Mathlib imports): over every linearly ordered field, a cone in a finite-dimensional space is finitely generated iff it is given by
+  finitely many linear inequalities (`PointedCone.fg_iff_dualFG`), and solution sets of finitely many inequalities are the sets `conv V + cone U` with finite `V`, `U`.
+  The proof is our own: two elimination steps, a half-space cutting a finitely generated cone and a ray added to a cone given by inequalities, both in every
+  dimension. It uses neither closedness nor Farkas' lemma, and nothing had to be restricted to `ℝ`.
+  `PolyhedralSet.lean`: `IsPolyhedralSet` with constructors for half-spaces, equations, boxes, orthants, simplices, affine subspaces, intersections, products,
+  preimages, translates and multiples; the theorem ([R, Theorem 19.1 (a) ⇔ (c)]); bounded sets and cones; linear images, where only the target must have finite
+  dimension ([R, Theorem 19.3]); sums in every dimension ([R, Corollary 19.3.2]); attained minima of linear functionals; recession cones from the inequalities and
+  from the generators ([R, Theorem 19.5]); closed convex hulls of unions, generated cones ([R, Theorems 19.6, 19.7, Corollary 19.7.1]). A point is polyhedral iff the
+  space has finite dimension (`isPolyhedralSet_singleton_iff`), so finite dimension cannot be dropped.
+  Bridges to `IsPolyhedralFun` through indicator, epigraph, sublevel sets and domain (`PolyhedralFunction.lean`); separation of polyhedral sets ([R, Corollary 19.3.3,
+  Theorem 20.2], `PolyhedralSeparation.lean`); optimality conditions, sum rule and normal cones from package A for `IsPolyhedralSet`
+  (`PolyhedralOptimality.lean`); a concave function that is bounded below attains its minimum on a polyhedral set (`ConcaveSuccessiveApproximation.lean`).
+  **Changed statements**: `genPolyhedron` is gone, `convexHull ℝ V + PointedCone.hull ℝ U` is the only form of a set given by generators
+  (`ConcaveOn.exists_isMinOn_convexHull_add_hull_or` replaces `ConcaveOn.exists_isMinOn_genPolyhedron_or`);
+  `normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior` is now `normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior`, with the hypothesis on the set;
+  `isClosed_setOf_exists_forall_le` (`HoffmanBound.lean`) has the same statement and is a corollary of `isPolyhedralSet_setOf_exists_forall_le`.
+  **Left out**: the characterization by finitely many faces (package E); the formulas of [R, Theorems 19.6, 19.7] for the sets themselves; polars and functions (package C);
+  [HT, Proposition IX.10, Corollary IX.3], which also need the extreme points of a polyhedron cut by a reverse convex constraint; facets, minimal descriptions,
+  rational data and an executable elimination.
+  **Findings**: Section 19 of [R] was read completely and no false statement was found. The library's versions of [R, Corollaries 19.3.2, 19.3.3] hold in every dimension.
+  **Mathlib and other projects** (2026-12-27): Mathlib has `PointedCone.DualFG` and `Convexity.IsPolytope` (without a link to `convexHull`), but neither the theorem nor
+  polyhedral sets, and no open pull request on them was found. TauCeti (`fg_iff_dualFG` over ordered fields, `IsConvexPolyhedron`), Mei, PaperLib and ReasBook ([R, Theorems
+  19.1–19.7] on `Fin n → ℝ`) have the theorem. Nothing adapted: our proof is of similar length and rests on Mathlib alone.
 - [ ] C. Polyhedral functions: images with attainment, conjugates, subdifferentials, attained infimal convolutions ([R, Theorems 19.2, 23.10,
   Corollaries 19.3.4, 20.1.1]); the value function of a linear program; strict complementarity (Goldman–Tucker).
 - [ ] D. Closedness of images, sums and infimal convolutions under recession conditions ([R, Theorems 9.1, 9.2, 20.3]) and existence of minimizers over
@@ -5383,7 +5405,7 @@ other rows or with its earlier figures (55% before M17, 62% after it).
 |---|---|---|
 | [BC] | about 77% (70%) | polars of intersections (6.35–6.37), the barrier cone; support points (7.1); Pasch–Hausdorff envelopes (12.3), infimal postcomposition (12.5); proximal average (14.2), Toland–Singer (14.5); Ekeland–Lebourg (18.1); partial inverses (20.3); Debrunner–Flor (21.2), local boundedness and Rockafellar–Veselý (21.4); distance, perspective and spectral functions (24.3–24.8); local maximal monotonicity, parallel sums and compositions (25.2, 25.5, 25.6); Spingarn and parallel splitting (Chapters 26, 28); subgradient projectors (29.5, 29.6) |
 | Beck | 73% of the theorems, lemmas and corollaries, 62% with definitions and examples (count of 2026-12-26 with M20-A, below) | block proximal gradient methods (Chapter 11) and dual block methods (12.17, 12.18); further groups in the list below |
-| [R] | about 55% (50%) | closedness criteria (Section 9); gauges and polars of functions (Section 15); faces and Minkowski–Weyl (Sections 18, 19; partly in Mathlib); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
+| [R] | about 55% (50%) | closedness criteria (Section 9); gauges and polars of functions (Section 15); faces (Section 18; partly in Mathlib) and polyhedral functions (rest of Section 19); maxima of convex functions (Section 32); saddle functions, minimax and bifunctions (Sections 33–39) |
 | Neumaier | about 65% (50%) | interpolation forms (2.4); sublinear maps and the distance `q` (3.3, 3.5); the parts of 4.3–4.5 listed as left out in M18-F; hull computation (Chapter 6) |
 | NW | about 60% (25%) | Hessian modification and interpolation details (3.4, 3.5); large-scale methods: preconditioned CG, sparse updates, partially separable functions (rest of Chapter 7); derivatives (Chapter 8); quadratic interpolation models and Nelder–Mead (parts of Chapter 9); the watchdog strategy (Chapter 15) |
 | Nesterov | about 45% (30%) | minimax and functional constraints (2.3, 3.2.4, 3.2.5); Grünbaum's theorem and the lower bound for minimization with a separation oracle (Lemma 3.2.6, Theorem 3.2.8); the constrained level method (3.3.4); optimal second-order methods, modified Gauss–Newton (4.3, 4.4); epigraph and implicit barriers, Fenchel duality of self-concordant functions, finding the analytic center (rest of Chapter 5); excessive gap (6.2); Chapter 7 |

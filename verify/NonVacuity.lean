@@ -666,6 +666,9 @@ coordinate search for `‖y‖²` on `ℝ²`), `SimplexGradient` (`norm_simplexG
 `ξ₁² + ι_{ξ₂ = 0}` with constraints that are all active, the intervals `[0, 1]` and `[-1, 0]`, and a
 convex function on `ℝ` that is not lower semicontinuous; the library's
 `exists_isPolyhedralFun_subdifferential_add_ne` shows that the relative interior is needed),
+`MinkowskiWeyl` and `PolyhedralSet` (the set `x ≥ 0`, `y ≥ 0`, `x + y ≥ 1` with its generators; and
+examples that images need polyhedral sets, that `isPolyhedralSet_iff_exists_finset` needs finite
+dimension, and that `IsPolyhedralSet.closure_convexHull_iUnion` needs the closure),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
@@ -20469,11 +20472,8 @@ example (x u : EuclideanSpace ℝ (Fin 2)) :
 
 /-- The indicator function of `[a, b]` is polyhedral. -/
 theorem isPolyhedralFun_convexIndicator_Icc (a b : ℝ) :
-    IsPolyhedralFun (convexIndicator (Icc a b)) := by
-  convert isPolyhedralFun_convexIndicator
-    (![-ContinuousLinearMap.id ℝ ℝ, ContinuousLinearMap.id ℝ ℝ]) ![-a, b] using 2
-  ext x
-  simp [Fin.forall_fin_two]
+    IsPolyhedralFun (convexIndicator (Icc a b)) :=
+  (isPolyhedralSet_Icc a b).isPolyhedralFun_convexIndicator
 
 /-- **Condition (a) with a linear map**
 (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`,
@@ -20631,18 +20631,298 @@ example : subdifferential ((fun y : ℝ ↦ ((y ^ 2 : ℝ) : EReal)) + convexInd
   simpa using h.hasGradientAt'
 
 /-- **Normal cones of a finite intersection**
-(`normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior`): two intervals with one common
+(`normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior`): two intervals with one common
 point. -/
 example (x : ℝ) : normalCone (⋂ i ∈ Finset.univ, (![Icc 0 1, Icc 1 2] : Fin 2 → Set ℝ) i) x =
     ∑ i, normalCone ((![Icc 0 1, Icc 1 2] : Fin 2 → Set ℝ) i) x := by
-  refine normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior (x₀ := 1)
+  refine normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior (x₀ := 1)
     (fun i _ ↦ ?_) (fun i _ ↦ .inl ?_) x
   · fin_cases i
     exacts [convex_Icc 0 1, convex_Icc 1 2]
   · fin_cases i
-    exacts [⟨isPolyhedralFun_convexIndicator_Icc 0 1, by simp⟩,
-      ⟨isPolyhedralFun_convexIndicator_Icc 1 2, by simp⟩]
+    exacts [⟨isPolyhedralSet_Icc 0 1, by simp⟩, ⟨isPolyhedralSet_Icc 1 2, by simp⟩]
 
 end PolyhedralCalculus
+
+/-! ### Polyhedral sets (`MinkowskiWeyl`, `PolyhedralSet`) -/
+
+section PolyhedralSets
+
+open scoped Topology Pointwise
+
+/-- The unbounded polyhedral set `x ≥ 0`, `y ≥ 0`, `x + y ≥ 1` in the plane. -/
+def cutQuadrant : Set (ℝ × ℝ) := {p | 0 ≤ p.1 ∧ 0 ≤ p.2 ∧ 1 ≤ p.1 + p.2}
+
+theorem isPolyhedralSet_cutQuadrant : IsPolyhedralSet cutQuadrant :=
+  (isPolyhedralSet_setOf_ge (.fst ℝ ℝ ℝ) 0).inter
+    ((isPolyhedralSet_setOf_ge (.snd ℝ ℝ ℝ) 0).inter
+      (isPolyhedralSet_setOf_ge (ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ) 1))
+
+/-- The coordinate vectors are the vertices of `cutQuadrant` and generate its directions. -/
+def coordPair : Set (ℝ × ℝ) := {(1, 0), (0, 1)}
+
+theorem finite_coordPair : coordPair.Finite := by simp [coordPair]
+
+theorem mem_hull_coordPair {p : ℝ × ℝ} :
+    p ∈ PointedCone.hull ℝ coordPair ↔ 0 ≤ p.1 ∧ 0 ≤ p.2 := by
+  constructor
+  · intro h
+    induction h using Submodule.span_induction with
+    | mem p hp => rcases hp with rfl | rfl <;> simp
+    | zero => simp
+    | add p q _ _ hp hq => exact ⟨add_nonneg hp.1 hq.1, add_nonneg hp.2 hq.2⟩
+    | smul r p _ hp => exact ⟨mul_nonneg r.2 hp.1, mul_nonneg r.2 hp.2⟩
+  · rintro ⟨h1, h2⟩
+    have e : p = p.1 • ((1, 0) : ℝ × ℝ) + p.2 • (0, 1) := by ext <;> simp
+    rw [e]
+    exact add_mem (PointedCone.smul_mem _ h1 (PointedCone.subset_hull (by simp [coordPair])))
+      (PointedCone.smul_mem _ h2 (PointedCone.subset_hull (by simp [coordPair])))
+
+/-- **Inequalities and generators of the same set** (`isPolyhedralSet_iff_exists_finset`). -/
+theorem cutQuadrant_eq :
+    cutQuadrant = convexHull ℝ coordPair + (PointedCone.hull ℝ coordPair : Set (ℝ × ℝ)) := by
+  ext p
+  constructor
+  · rintro ⟨h1, h2, h3⟩
+    have hs : 0 < p.1 + p.2 := by linarith
+    refine ⟨(p.1 / (p.1 + p.2)) • (1, 0) + (p.2 / (p.1 + p.2)) • (0, 1),
+      convex_convexHull ℝ _ (subset_convexHull ℝ _ (by simp [coordPair]))
+        (subset_convexHull ℝ _ (by simp [coordPair])) (by positivity) (by positivity)
+        (by field_simp), (1 - (p.1 + p.2)⁻¹) • p, ?_, ?_⟩
+    · have h4 : 0 ≤ 1 - (p.1 + p.2)⁻¹ := sub_nonneg.2 (inv_le_one_of_one_le₀ h3)
+      exact mem_hull_coordPair.2 ⟨mul_nonneg h4 h1, mul_nonneg h4 h2⟩
+    · ext <;> simp <;> field_simp <;> ring
+  · rintro ⟨v, hv, u, hu, rfl⟩
+    have hu' := mem_hull_coordPair.1 hu
+    have hv' : v ∈ cutQuadrant := convexHull_min (by
+      rintro _ (rfl | rfl) <;> simp [cutQuadrant]) isPolyhedralSet_cutQuadrant.convex hv
+    obtain ⟨h1, h2, h3⟩ := hv'
+    refine ⟨add_nonneg h1 hu'.1, add_nonneg h2 hu'.2, ?_⟩
+    simp only [Prod.fst_add, Prod.snd_add]
+    linarith [hu'.1, hu'.2]
+
+/-- **Recession cone from the generators** (`recessionCone_convexHull_add_hull`): the directions of
+`cutQuadrant` are the quadrant. -/
+example : recessionCone cutQuadrant = {p : ℝ × ℝ | 0 ≤ p.1 ∧ 0 ≤ p.2} := by
+  rw [cutQuadrant_eq, recessionCone_convexHull_add_hull finite_coordPair finite_coordPair
+    ⟨(1, 0), by simp [coordPair]⟩]
+  ext p
+  exact mem_hull_coordPair
+
+/-- **Images and sums** (`IsPolyhedralSet.image`, `IsPolyhedralSet.add`): the image under
+`(x, y) ↦ x - y`, and the sum with the line `y = 0`, are closed. -/
+example : IsClosed ((fun p : ℝ × ℝ ↦ p.1 - p.2) '' cutQuadrant) ∧
+    IsClosed (cutQuadrant + {p : ℝ × ℝ | p.2 = 0}) :=
+  ⟨(isPolyhedralSet_cutQuadrant.image (LinearMap.fst ℝ ℝ ℝ - LinearMap.snd ℝ ℝ ℝ)).isClosed,
+    (isPolyhedralSet_cutQuadrant.add (isPolyhedralSet_setOf_eq (.snd ℝ ℝ ℝ) 0)).isClosed⟩
+
+/-- **A projection that is not closed**: the closed convex set `x > 0`, `x y ≥ 1` has the projection
+`(0, ∞)`. So `IsPolyhedralSet.image` fails for closed convex sets, and this set is not
+polyhedral. -/
+example : Convex ℝ {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} ∧
+    IsClosed {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} ∧
+    ¬ IsClosed (Prod.fst '' {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2}) ∧
+    ¬ IsPolyhedralSet {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} := by
+  have h : Prod.fst '' {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} = Ioi 0 := by
+    ext x
+    constructor
+    · rintro ⟨p, hp, rfl⟩
+      exact hp.1
+    · intro hx
+      exact ⟨(x, x⁻¹), ⟨hx, (mul_inv_cancel₀ (ne_of_gt hx)).ge⟩, rfl⟩
+  have h1 : ¬ IsClosed (Prod.fst '' {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2}) := by
+    rw [h]
+    intro hc
+    have := hc.closure_eq
+    rw [closure_Ioi] at this
+    exact lt_irrefl (0 : ℝ) (this.subset self_mem_Ici)
+  refine ⟨?_, ?_, h1, fun hP ↦ h1 (hP.image (LinearMap.fst ℝ ℝ ℝ)).isClosed⟩
+  · rintro ⟨x, y⟩ ⟨hx, hxy⟩ ⟨x', y'⟩ ⟨hx', hxy'⟩ a b ha hb hab
+    dsimp only at hx hxy hx' hxy'
+    have hy : 0 < y := by by_contra! h; nlinarith
+    have hy' : 0 < y' := by by_contra! h; nlinarith
+    have h2 : 2 ≤ x * y' + x' * y := by
+      nlinarith [sq_nonneg (x * y' - x' * y), mul_pos hx hy', mul_pos hx' hy,
+        mul_le_mul hxy hxy' zero_le_one (by positivity)]
+    constructor
+    · change 0 < a * x + b * x'
+      rcases ha.eq_or_lt with rfl | ha
+      · obtain rfl : b = 1 := by linarith
+        simpa using hx'
+      · have := mul_pos ha hx
+        have := mul_nonneg hb hx'.le
+        linarith
+    · change 1 ≤ (a * x + b * x') * (a * y + b * y')
+      have hb' : b = 1 - a := by linarith
+      have e : (a * x + b * x') * (a * y + b * y') - 1 =
+          a ^ 2 * (x * y - 1) + b ^ 2 * (x' * y' - 1) + a * b * (x * y' + x' * y - 2) := by
+        subst hb'; ring
+      have := mul_nonneg (sq_nonneg a) (sub_nonneg.2 hxy)
+      have := mul_nonneg (sq_nonneg b) (sub_nonneg.2 hxy')
+      have := mul_nonneg (mul_nonneg ha hb) (sub_nonneg.2 h2)
+      linarith
+  · have e : {p : ℝ × ℝ | 0 < p.1 ∧ 1 ≤ p.1 * p.2} = {p | 0 ≤ p.1} ∩ {p | 1 ≤ p.1 * p.2} := by
+      ext p
+      refine and_congr_left fun h ↦ ⟨le_of_lt, fun h0 ↦ h0.lt_of_ne fun h2 ↦ ?_⟩
+      rw [← h2, zero_mul] at h
+      linarith
+    rw [e]
+    exact (isClosed_le (by fun_prop) (by fun_prop)).inter (isClosed_le (by fun_prop) (by fun_prop))
+
+/-- **Finite dimension is needed** (`isPolyhedralSet_singleton_iff`,
+`isPolyhedralSet_iff_exists_finset`): in an infinite-dimensional space the convex hull of a finite
+set need not be polyhedral, and the whole space is polyhedral without finitely many generators. -/
+example {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [IsTopologicalAddGroup E]
+    [ContinuousSMul ℝ E] [T2Space E] (hE : ¬ FiniteDimensional ℝ E) :
+    ¬ IsPolyhedralSet (convexHull ℝ {(0 : E)}) ∧ IsPolyhedralSet (univ : Set E) ∧
+      ¬ ∃ V U : Finset E,
+        univ = convexHull ℝ (V : Set E) + (PointedCone.hull ℝ (U : Set E) : Set E) := by
+  classical
+  refine ⟨fun h ↦ hE (isPolyhedralSet_singleton_iff.1 (by simpa using h)), isPolyhedralSet_univ,
+    fun ⟨V, U, h⟩ ↦ hE ⟨V ∪ U, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
+  obtain ⟨v, hv, u, hu, rfl⟩ := h.subset (mem_univ x)
+  refine add_mem (convexHull_min (fun v hv ↦ Submodule.subset_span (by simp [Finset.mem_coe.1 hv]))
+    (Submodule.convex _) hv) ?_
+  have h2 : PointedCone.hull ℝ (U : Set E) ≤
+      PointedCone.ofSubmodule (Submodule.span ℝ ((V ∪ U : Finset E) : Set E)) :=
+    Submodule.span_le.2 fun u hu ↦ Submodule.subset_span (by simp [Finset.mem_coe.1 hu])
+  exact h2 hu
+
+/-- The space `ℓ²` satisfies the hypothesis of the previous example. -/
+example : ¬ FiniteDimensional ℝ (lp (fun _ : ℕ ↦ ℝ) 2) := by
+  intro h
+  have hv := (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ ↦ ℝ) 2)).orthonormal.linearIndependent
+  exact not_finite_iff_infinite.2 (inferInstance : Infinite ℕ) hv.finite
+
+/-- **The closure in `IsPolyhedralSet.closure_convexHull_iUnion` is needed**: the convex hull of the
+line `y = 0` and the point `(0, 1)` is not closed; its closure is polyhedral. -/
+example : ¬ IsClosed (convexHull ℝ (⋃ i, (![{p | p.2 = 0}, {(0, 1)}] : Fin 2 → Set (ℝ × ℝ)) i)) ∧
+    IsPolyhedralSet (closure
+      (convexHull ℝ (⋃ i, (![{p | p.2 = 0}, {(0, 1)}] : Fin 2 → Set (ℝ × ℝ)) i))) := by
+  constructor
+  · intro hc
+    set K := convexHull ℝ (⋃ i, (![{p | p.2 = 0}, {(0, 1)}] : Fin 2 → Set (ℝ × ℝ)) i)
+    have hK : K ⊆ {p | p.2 < 1 ∨ p = (0, 1)} := by
+      refine convexHull_min (iUnion_subset fun i ↦ ?_) ?_
+      · fin_cases i
+        · intro p hp
+          exact .inl ((show p.2 = 0 from hp).trans_lt one_pos)
+        · intro p hp
+          exact .inr hp
+      · rintro p hp q hq a b ha hb hab
+        rcases ha.eq_or_lt with rfl | ha
+        · obtain rfl : b = 1 := by linarith
+          simpa using hq
+        rcases hb.eq_or_lt with rfl | hb
+        · obtain rfl : a = 1 := by linarith
+          simpa using hp
+        have h1 : ∀ r : ℝ × ℝ, r.2 < 1 ∨ r = (0, 1) → r.2 ≤ 1 := by
+          rintro r (h | rfl)
+          exacts [h.le, le_rfl]
+        rcases hp with hp' | rfl
+        · refine .inl ?_
+          change a * p.2 + b * q.2 < 1
+          nlinarith [h1 q hq]
+        · rcases hq with hq' | rfl
+          · refine .inl ?_
+            change a * 1 + b * q.2 < 1
+            nlinarith
+          · refine .inr ?_
+            ext <;> simp [hab]
+    -- the points `(1, 1 - 1 / (n + 1))` belong to `K`
+    have h2 : ∀ n : ℕ, ((1 : ℝ), 1 - 1 / ((n : ℝ) + 1)) ∈ K := fun n ↦ by
+      have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+      have h3 : 1 / ((n : ℝ) + 1) ≤ 1 := (div_le_one hn).2 (by simp)
+      have h4 := convex_convexHull ℝ (⋃ i, (![{p | p.2 = 0}, {(0, 1)}] : Fin 2 → Set (ℝ × ℝ)) i)
+        (subset_convexHull ℝ _ (mem_iUnion.2 ⟨0, show (((n : ℝ) + 1, 0) : ℝ × ℝ).2 = 0 from rfl⟩))
+        (subset_convexHull ℝ _ (mem_iUnion.2 ⟨1, show ((0, 1) : ℝ × ℝ) ∈ {(0, 1)} from rfl⟩))
+        (a := 1 / ((n : ℝ) + 1)) (b := 1 - 1 / ((n : ℝ) + 1)) (by positivity) (by linarith)
+        (by ring)
+      convert h4 using 1
+      ext <;> simp [hn.ne']
+    have h5 : Tendsto (fun n : ℕ ↦ ((1 : ℝ), 1 - 1 / ((n : ℝ) + 1))) atTop (𝓝 (1, 1)) := by
+      have h := (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).const_sub 1
+      rw [sub_zero] at h
+      exact tendsto_const_nhds.prodMk_nhds h
+    have h6 := hK (hc.mem_of_tendsto h5 (.of_forall h2))
+    simp at h6
+  · refine IsPolyhedralSet.closure_convexHull_iUnion fun i ↦ ?_
+    fin_cases i
+    · exact isPolyhedralSet_setOf_eq (.snd ℝ ℝ ℝ) 0
+    · exact isPolyhedralSet_singleton_iff.2 inferInstance
+
+/-- **Strong separation** (`IsPolyhedralSet.exists_le_lt_le_of_disjoint`) of `cutQuadrant` from the
+half-plane `x + y ≤ 0`. -/
+example : ∃ (w : ℝ × ℝ →L[ℝ] ℝ) (γ δ : ℝ), γ < δ ∧ (∀ p ∈ cutQuadrant, w p ≤ γ) ∧
+    ∀ p ∈ {p : ℝ × ℝ | p.1 + p.2 ≤ 0}, δ ≤ w p :=
+  isPolyhedralSet_cutQuadrant.exists_le_lt_le_of_disjoint
+    (isPolyhedralSet_setOf_le (ContinuousLinearMap.fst ℝ ℝ ℝ + ContinuousLinearMap.snd ℝ ℝ ℝ) 0)
+    (Set.disjoint_left.2 fun p hp (hq : p.1 + p.2 ≤ 0) ↦ by linarith [hp.2.2])
+
+/-- **Separation from a polyhedral set** (`IsPolyhedralSet.disjoint_intrinsicInterior_iff`): the
+half-line `x ≤ 0` meets `[0, 1]`, but not its interior. -/
+example : ∃ (w : ℝ →L[ℝ] ℝ) (β : ℝ), w ≠ 0 ∧ (∀ x ∈ Iic (0 : ℝ), w x ≤ β) ∧
+    (∀ x ∈ Icc (0 : ℝ) 1, β ≤ w x) ∧ ∃ x ∈ Icc (0 : ℝ) 1, β < w x := by
+  refine ((isPolyhedralSet_Iic 0).disjoint_intrinsicInterior_iff ⟨0, by simp⟩ (convex_Icc 0 1)
+    ⟨0, by simp⟩).1 (Set.disjoint_left.2 fun x hx hx' ↦ ?_)
+  rw [(Convex.closure_eq_closure_iff_intrinsicInterior_eq (convex_Icc 0 1) (convex_Ioo 0 1)).1 (by
+    rw [closure_Icc, closure_Ioo zero_ne_one])] at hx'
+  replace hx' := intrinsicInterior_subset hx'
+  exact absurd (mem_Iic.1 hx) (not_le.2 hx'.1)
+
+/-- **Attained minima on unbounded polyhedral sets** (`IsPolyhedralSet.exists_isMinOn`,
+`ConcaveOn.exists_isMinOn_of_isPolyhedralSet`): the linear `2 x + y` and the concave
+`min (2 x + y) 3`. -/
+example : (∃ p ∈ cutQuadrant, IsMinOn (fun p : ℝ × ℝ ↦ 2 * p.1 + p.2) cutQuadrant p) ∧
+    ∃ p ∈ cutQuadrant, IsMinOn (fun p : ℝ × ℝ ↦ min (2 * p.1 + p.2) 3) cutQuadrant p := by
+  have hne : cutQuadrant.Nonempty := ⟨(1, 0), by simp [cutQuadrant]⟩
+  set ℓ : ℝ × ℝ →ₗ[ℝ] ℝ := (2 : ℝ) • LinearMap.fst ℝ ℝ ℝ + LinearMap.snd ℝ ℝ ℝ
+  refine ⟨isPolyhedralSet_cutQuadrant.exists_isMinOn hne ℓ ⟨0, ?_⟩,
+    ConcaveOn.exists_isMinOn_of_isPolyhedralSet (f := fun p : ℝ × ℝ ↦ min (2 * p.1 + p.2) 3)
+      ((ℓ.concaveOn convex_univ).inf (concaveOn_const 3 convex_univ)) isPolyhedralSet_cutQuadrant
+      hne ⟨0, ?_⟩⟩
+  · rintro _ ⟨p, hp, rfl⟩
+    change 0 ≤ 2 * p.1 + p.2
+    linarith [hp.1, hp.2.1]
+  · rintro _ ⟨p, hp, rfl⟩
+    exact le_min (by linarith [hp.1, hp.2.1]) (by norm_num)
+
+/-- **Polytopes and polyhedral cones** (`isPolyhedralSet_and_isBounded_iff_exists_finset`,
+`IsPolyhedralSet.hull_of_zero_mem`, `isPolyhedralSet_pointedCone_iff_fg`): the unit square is the
+convex hull of a finite set and generates a finitely generated cone. -/
+example : (∃ V : Finset (ℝ × ℝ), Icc 0 1 ×ˢ Icc 0 1 = convexHull ℝ (V : Set (ℝ × ℝ))) ∧
+    (PointedCone.hull ℝ (Icc (0 : ℝ) 1 ×ˢ Icc (0 : ℝ) 1)).FG := by
+  have h := (isPolyhedralSet_Icc 0 1).prod (isPolyhedralSet_Icc 0 1)
+  exact ⟨isPolyhedralSet_and_isBounded_iff_exists_finset.1
+      ⟨h, (Metric.isBounded_Icc 0 1).prod (Metric.isBounded_Icc 0 1)⟩,
+    isPolyhedralSet_pointedCone_iff_fg.1
+      (h.hull_of_zero_mem ⟨⟨le_rfl, zero_le_one⟩, le_rfl, zero_le_one⟩)⟩
+
+/-- **Normal cones and optimality on polyhedral sets**
+(`normalCone_inter_of_isPolyhedralSet_of_isPolyhedralSet`, `normalCone_inter_of_isPolyhedralSet`,
+`subdifferential_add_convexIndicator_of_isPolyhedralSet`,
+`isMinOn_iff_exists_neg_mem_normalCone_of_isPolyhedralSet`). The intervals `[0, 1]` and `[1, 2]`
+have disjoint interiors; the other statements use the point `1` in the interior of `(0, 2)` and of
+the domain of `jumpFun`. -/
+example (x : ℝ) :
+    normalCone (Icc 0 1 ∩ Icc 1 2) x = normalCone (Icc 0 1) x + normalCone (Icc (1 : ℝ) 2) x ∧
+      normalCone (Ioo 0 2 ∩ Icc 1 2) x = normalCone (Ioo 0 2) x + normalCone (Icc (1 : ℝ) 2) x ∧
+      subdifferential (jumpFun + convexIndicator (Icc 1 2)) x =
+        subdifferential jumpFun x + normalCone (Icc 1 2) x ∧
+      (IsMinOn jumpFun (Icc 1 2) 1 ↔
+        ∃ u ∈ subdifferential jumpFun 1, -u ∈ normalCone (Icc (1 : ℝ) 2) 1) := by
+  have h2 := isPolyhedralSet_Icc 1 2
+  have h : (algebraicRelativeInterior (effectiveDomain jumpFun) ∩ Icc 1 2).Nonempty :=
+    ⟨1, Convex.intrinsicInterior_subset_algebraicRelativeInterior
+      convexFun_jumpFun.convex_effectiveDomain one_mem_intrinsicInterior_jumpFun, by simp⟩
+  exact ⟨normalCone_inter_of_isPolyhedralSet_of_isPolyhedralSet (isPolyhedralSet_Icc 0 1) h2
+      ⟨1, by simp⟩ x,
+    normalCone_inter_of_isPolyhedralSet (convex_Ioo 0 2) h2
+      ⟨1, interior_subset_algebraicRelativeInterior (by simp), by simp⟩ x,
+    subdifferential_add_convexIndicator_of_isPolyhedralSet convexFun_jumpFun h2 h x,
+    isMinOn_iff_exists_neg_mem_normalCone_of_isPolyhedralSet convexFun_jumpFun h2 h (by simp)
+      (by simp [jumpFun])⟩
+
+end PolyhedralSets
 
 end NonVacuity

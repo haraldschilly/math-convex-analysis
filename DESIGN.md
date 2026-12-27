@@ -150,7 +150,9 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   constant in `(f x - f z) ^ θ ≤ c ‖u‖` for rates with explicit constants, and `HasKLExponentAt f z θ` without it;
   both require the inequality only where `f z < f x` and put no condition on `θ`. Polyhedral functions are
   `IsPolyhedralFun P`: the epigraph is the solution set of finitely many continuous linear inequalities, and `P` never takes the
-  value `⊥`. Descent methods under KL take the
+  value `⊥`. Polyhedral sets are `IsPolyhedralSet C`: the solution set of finitely many continuous linear inequalities, indexed by
+  `Fin n`; new statements about polyhedra use it unless they need the inequalities themselves (multipliers). A set given by
+  generators is `convexHull ℝ V + (PointedCone.hull ℝ U : Set E)`, without a definition of its own. Descent methods under KL take the
   conditions of Attouch–Bolte–Svaiter (sufficient decrease, relative error, continuity) as hypotheses on the
   sequence; for the rates they are bundled with their constants in `IsDescentSeqTo f a b x z`. PALM
   iterates are the predicate `IsPALMSeq f g Φ' s t z` on `z : ℕ → WithLp 2 (H × K)`, with step sizes (`s k = 1 / c k`
@@ -362,7 +364,7 @@ Open Mathlib pull requests the library follows:
 | #45720 | the coercion `Dyadic → ℝ` in the `inclusion` tactic | rename it in the bridge |
 | #47157 | the supporting hyperplane theorem | compare with the normal cone results and with `Convex.exists_ne_zero_forall_inner_sub_nonpos` (`EssentiallySmooth.lean`) |
 | #47864 | the Fenchel–Moreau theorem and subdifferentials of convex functions | compare its conjugate and subdifferential with ours; bridge lemmas |
-| #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` |
+| #37951 | `PointedCone.dual` takes a cone instead of a set | adapt the bridges in `Polar.lean` and the cones in `MinkowskiWeyl.lean` |
 | #39393 | von Neumann's minimax theorem for matrix games | bridge for two-player Nash equilibria |
 | #41477 | Hilbert–Schmidt inner product and norm | replace `frobeniusNorm` in `Broyden.lean` by it; compare with `frobeniusInnerProductSpace` (`SpectralFunction.lean`). An inner product, a `ProperSpace` instance or a changed norm in Mathlib's scope `Matrix.Norms.Frobenius` would clash with our scoped instances there; then drop ours |
 | #44928 | the Brunn–Minkowski inequality | Grünbaum's theorem, which gives `θ = 1 - 1/e` in `CuttingPlaneSchemes.lean` |

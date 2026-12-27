@@ -30,8 +30,13 @@ condition is not needed.
   `∂(f + ι_P) x = ∂f x + N_P x` for a polyhedron `P`.
 * `ConvexAnalysis.normalCone_inter_setOf_inner_le`,
   `ConvexAnalysis.normalCone_inter_of_intrinsicInterior` and
-  `ConvexAnalysis.normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior`: **normal cones of
+  `ConvexAnalysis.normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior`: **normal cones of
   intersections** [R, Corollary 23.8.1][R].
+* For a set `P` with `ConvexAnalysis.IsPolyhedralSet P` in a Hilbert space, without a list of
+  inequalities: `ConvexAnalysis.isMinOn_iff_exists_neg_mem_normalCone_of_isPolyhedralSet`,
+  `ConvexAnalysis.subdifferential_add_convexIndicator_of_isPolyhedralSet`,
+  `ConvexAnalysis.normalCone_inter_of_isPolyhedralSet` and
+  `ConvexAnalysis.normalCone_inter_of_isPolyhedralSet_of_isPolyhedralSet`.
 * `ConvexAnalysis.exists_isPolyhedralFun_subdifferential_add_ne`: a common point of the domains does
   not suffice when only one of the two functions is polyhedral.
 
@@ -57,7 +62,8 @@ this file uses Farkas' lemma, which is proved there from the first of them.
 The multipliers come directly from
 `ConvexAnalysis.exists_lagrangeMultipliers_of_le_of_mem_algebraicRelativeInterior`, and the sum rule
 and the normal cone of `C ∩ P` follow from the optimality condition for a tilted function, so none
-of them needs completeness of `H`.
+of them needs completeness of `H`. The versions for `ConvexAnalysis.IsPolyhedralSet` assume it,
+because there the inequalities are continuous functionals and have to be written as inner products.
 
 For Mathlib and other projects see `ConvexAnalysis.PolyhedralQualification`.
 
@@ -239,6 +245,18 @@ theorem isMinOn_setOf_inner_le_iff_exists_neg_mem_normalCone (hf : ConvexFun f) 
   rw [neg_neg, normalCone_polyhedron a β hx]
   exact ⟨lam, hlam, hslack, rfl⟩
 
+/-- **Minimization over a polyhedral set with normal cones**, more general than the polyhedral case
+of [R, Theorem 27.4][R]: `ConvexAnalysis.isMinOn_setOf_inner_le_iff_exists_neg_mem_normalCone` for a
+polyhedral set `P` in a Hilbert space. -/
+theorem isMinOn_iff_exists_neg_mem_normalCone_of_isPolyhedralSet [CompleteSpace H]
+    (hf : ConvexFun f) {P : Set H} (hP : IsPolyhedralSet P)
+    (h : (algebraicRelativeInterior (effectiveDomain f) ∩ P).Nonempty) {x : H} (hx : x ∈ P)
+    (hbot : ⊥ < f x) :
+    IsMinOn f P x ↔ ∃ u ∈ subdifferential f x, -u ∈ normalCone P x := by
+  obtain ⟨n, a, β, rfl⟩ := hP.exists_inner
+  obtain ⟨x₀, hx₀, h₀⟩ := h
+  exact isMinOn_setOf_inner_le_iff_exists_neg_mem_normalCone hf a β hx₀ h₀ hx hbot
+
 /-- **Minimization over a convex set with normal cones and relative interiors**, the case
 `ri (dom f) ∩ ri C ≠ ∅` of [R, Theorem 27.4][R]: for a convex `f` on a finite-dimensional space and
 a convex set `C`, a point `x ∈ C` with `f x > ⊥` minimizes `f` on `C` iff some `u ∈ ∂f x` has
@@ -302,6 +320,18 @@ theorem subdifferential_add_convexIndicator_setOf_inner_le (hf : ConvexFun f)
     (EReal.bot_lt_add_iff.2 ⟨hbot, EReal.bot_lt_coe _⟩)).1 hmin
   exact ⟨v - -u, hasSubgradientAt_add_inner_iff.1 hv, -v, hn, by simp⟩
 
+/-- **Sum rule with the indicator function of a polyhedral set**: `∂(f + ι_P) x = ∂f x + N_P x` for
+every `x` if the polyhedral set `P` in a Hilbert space contains a relative interior point of the
+domain of the convex function `f`, see
+`ConvexAnalysis.subdifferential_add_convexIndicator_setOf_inner_le`. -/
+theorem subdifferential_add_convexIndicator_of_isPolyhedralSet [CompleteSpace H]
+    (hf : ConvexFun f) {P : Set H} (hP : IsPolyhedralSet P)
+    (h : (algebraicRelativeInterior (effectiveDomain f) ∩ P).Nonempty) (x : H) :
+    subdifferential (f + convexIndicator P) x = subdifferential f x + normalCone P x := by
+  obtain ⟨n, a, β, rfl⟩ := hP.exists_inner
+  obtain ⟨x₀, hx₀, h₀⟩ := h
+  exact subdifferential_add_convexIndicator_setOf_inner_le hf a β hx₀ h₀ x
+
 /-- **Normal cone of the intersection with a polyhedron**, more general than the case of two sets,
 one of them polyhedral, in [R, Corollary 23.8.1][R]: if the polyhedron
 `P = {y | ∀ k, ⟪a k, y⟫ ≤ β k}` contains a relative interior point of the convex set `C`, then
@@ -314,6 +344,27 @@ theorem normalCone_inter_setOf_inner_le (hC : Convex ℝ C) (a : κ → H) (β :
   rw [← subdifferential_convexIndicator, convexIndicator_inter,
     subdifferential_add_convexIndicator_setOf_inner_le (convexFun_convexIndicator_iff.2 hC) a β
       (by rwa [effectiveDomain_convexIndicator]) h₀, subdifferential_convexIndicator]
+
+/-- **Normal cone of the intersection of a convex and a polyhedral set**, more general than the case
+of two sets, one of them polyhedral, in [R, Corollary 23.8.1][R]: `N_{C ∩ P} x = N_C x + N_P x` for
+every `x` if the polyhedral set `P` in a Hilbert space contains a relative interior point of the
+convex set `C`. -/
+theorem normalCone_inter_of_isPolyhedralSet [CompleteSpace H] (hC : Convex ℝ C) {P : Set H}
+    (hP : IsPolyhedralSet P) (h : (algebraicRelativeInterior C ∩ P).Nonempty) (x : H) :
+    normalCone (C ∩ P) x = normalCone C x + normalCone P x := by
+  obtain ⟨n, a, β, rfl⟩ := hP.exists_inner
+  obtain ⟨x₀, hx₀, h₀⟩ := h
+  exact normalCone_inter_setOf_inner_le hC a β hx₀ h₀ x
+
+/-- **Normal cone of the intersection of two polyhedral sets**, more general than this case of
+[R, Corollary 23.8.1][R]: `N_{P ∩ Q} x = N_P x + N_Q x` for every `x` if the polyhedral sets `P` and
+`Q` in a Hilbert space have a common point. -/
+theorem normalCone_inter_of_isPolyhedralSet_of_isPolyhedralSet [CompleteSpace H] {P Q : Set H}
+    (hP : IsPolyhedralSet P) (hQ : IsPolyhedralSet Q) (h : (P ∩ Q).Nonempty) (x : H) :
+    normalCone (P ∩ Q) x = normalCone P x + normalCone Q x := by
+  simp only [← subdifferential_convexIndicator, convexIndicator_inter]
+  exact subdifferential_add_of_isPolyhedralFun_of_isPolyhedralFun hP.isPolyhedralFun_convexIndicator
+    hQ.isPolyhedralFun_convexIndicator (by simpa only [effectiveDomain_convexIndicator] using h) x
 
 /-- **Normal cone of the intersection of two convex sets**, the case of two sets without polyhedral
 ones in [R, Corollary 23.8.1][R]: `N_{C ∩ D} x = N_C x + N_D x` for every `x` if the relative
@@ -329,11 +380,10 @@ theorem normalCone_inter_of_intrinsicInterior [FiniteDimensional ℝ H] {D : Set
 /-- **Normal cone of a finite intersection** [R, Corollary 23.8.1][R]: let `C i`, `i ∈ s`, be
 finitely many convex sets in a finite-dimensional space, and let a point `x₀` lie in each polyhedral
 `C i` and in the relative interior of every other `C i`. Then `N_{⋂ C i} x = ∑ N_{C i} x` for every
-`x`. That `C i` is polyhedral is expressed by its indicator function, see
-`ConvexAnalysis.isPolyhedralFun_convexIndicator`. -/
-theorem normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior [FiniteDimensional ℝ H]
+`x`. -/
+theorem normalCone_biInter_of_isPolyhedralSet_or_mem_intrinsicInterior [FiniteDimensional ℝ H]
     {ι : Type*} {s : Finset ι} {C : ι → Set H} (hC : ∀ i ∈ s, Convex ℝ (C i)) {x₀ : H}
-    (hx₀ : ∀ i ∈ s, IsPolyhedralFun (convexIndicator (C i)) ∧ x₀ ∈ C i ∨
+    (hx₀ : ∀ i ∈ s, IsPolyhedralSet (C i) ∧ x₀ ∈ C i ∨
       x₀ ∈ intrinsicInterior ℝ (C i)) (x : H) :
     normalCone (⋂ i ∈ s, C i) x = ∑ i ∈ s, normalCone (C i) x := by
   have e : convexIndicator (⋂ i ∈ s, C i) = ∑ i ∈ s, convexIndicator (C i) := by
@@ -346,7 +396,8 @@ theorem normalCone_biInter_of_isPolyhedralFun_or_mem_intrinsicInterior [FiniteDi
   rw [← subdifferential_convexIndicator, e,
     subdifferential_sum_of_isPolyhedralFun_or_mem_intrinsicInterior
       (fun i hi ↦ convexFun_convexIndicator_iff.2 (hC i hi)) (x₀ := x₀)
-      (by simpa only [effectiveDomain_convexIndicator] using hx₀)]
+      (by simpa only [effectiveDomain_convexIndicator, isPolyhedralFun_convexIndicator_iff]
+        using hx₀)]
   simp only [subdifferential_convexIndicator]
 
 end Optimality

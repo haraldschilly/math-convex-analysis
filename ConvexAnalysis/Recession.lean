@@ -40,7 +40,7 @@ Recession cones:
 * `ConvexAnalysis.Convex.isBounded_iff_recessionCone_subset`: in finite dimension a nonempty closed
   convex set is bounded iff `rec C = {0}`; in every normed space bounded sets have `rec C ⊆ {0}`.
 * `ConvexAnalysis.recessionCone_pointedCone` (`rec K = K` for a convex cone) and
-  `ConvexAnalysis.recessionCone_setOf_inner_le_of_affine` (polyhedral sets).
+  `ConvexAnalysis.recessionCone_setOf_forall_le` (solution sets of linear inequalities).
 
 Recession functions, for proper `f`:
 * `ConvexAnalysis.IsProper.epigraph_recessionFunction`: `epi (rec f) = rec (epi f)`;
@@ -305,24 +305,32 @@ section Polyhedral
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
+/-- The recession cone of a nonempty set `{x | ∀ k, c k x ≤ d k}`, `c k` linear functionals on a
+real vector space, is the cone `{v | ∀ k, c k v ≤ 0}` of the homogeneous inequalities
+[R, Section 8][R]. The index set may be infinite. -/
+theorem recessionCone_setOf_forall_le {E : Type*} [AddCommGroup E] [Module ℝ E] {κ : Type*}
+    (c : κ → E →ₗ[ℝ] ℝ) (d : κ → ℝ)
+    (hne : {x | ∀ k, c k x ≤ d k}.Nonempty) :
+    recessionCone {x | ∀ k, c k x ≤ d k} = {v | ∀ k, c k v ≤ 0} := by
+  ext v
+  refine ⟨fun hv k ↦ ?_, fun hv x hx k ↦ ?_⟩
+  · obtain ⟨x, hx⟩ := hne
+    by_contra! hpos
+    obtain ⟨n, hn⟩ := exists_nat_gt ((d k - c k x) / c k v)
+    have h := nsmul_mem_recessionCone hv n x hx k
+    rw [map_add, map_nsmul, nsmul_eq_mul] at h
+    rw [div_lt_iff₀ hpos] at hn
+    linarith
+  · rw [map_add]
+    linarith [hx k, hv k]
+
 /-- The recession cone of a nonempty polyhedral set `{x | ∀ k, ⟪a k, x⟫ ≤ β k}` is the cone
 `{d | ∀ k, ⟪a k, d⟫ ≤ 0}` of the homogeneous inequalities [R, Section 8][R]. The index set may be
 infinite. -/
 theorem recessionCone_setOf_inner_le_of_affine {ι : Type*} (a : ι → H) (β : ι → ℝ)
     (hne : {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k}.Nonempty) :
-    recessionCone {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k} = {d | ∀ k, ⟪a k, d⟫_ℝ ≤ 0} := by
-  ext d
-  refine ⟨fun hd k ↦ ?_, fun hd x hx k ↦ ?_⟩
-  · obtain ⟨x, hx⟩ := hne
-    by_contra hpos
-    rw [not_le] at hpos
-    obtain ⟨n, hn⟩ := exists_nat_gt ((β k - ⟪a k, x⟫_ℝ) / ⟪a k, d⟫_ℝ)
-    have h := nsmul_mem_recessionCone hd n x hx k
-    rw [← Nat.cast_smul_eq_nsmul ℝ, inner_add_right, real_inner_smul_right] at h
-    rw [div_lt_iff₀ hpos] at hn
-    linarith
-  · rw [inner_add_right]
-    linarith [hx k, hd k]
+    recessionCone {x | ∀ k, ⟪a k, x⟫_ℝ ≤ β k} = {d | ∀ k, ⟪a k, d⟫_ℝ ≤ 0} :=
+  recessionCone_setOf_forall_le (fun k ↦ innerₗ H (a k)) β hne
 
 end Polyhedral
 
