@@ -15,8 +15,9 @@ import ConvexAnalysis.LinearProgramming
 # Conjugates and local structure of polyhedral functions
 
 In finite dimension the conjugate of a polyhedral function is polyhedral, and so are support
-functions and polars of polyhedral sets. Near a point of its domain a polyhedral function is equal
-to its directional derivative, and its subdifferential is given by the active inequalities.
+functions and polars of polyhedral sets. In a neighborhood of a point `x` of its domain a polyhedral
+function is equal to `P x` plus its directional derivative, and its subdifferential is given by the
+active inequalities.
 
 ## Main statements
 
@@ -31,7 +32,9 @@ to its directional derivative, and its subdifferential is given by the active in
   `ConvexAnalysis.supportFunction_convexHull_add_hull`: the support function of `conv V + cone U`.
 * `ConvexAnalysis.subdifferential_eq_convexHull_add_hull`: **`∂P x` is the convex hull of the active
   slopes plus the cone of the active constraints**, in every inner product space.
-* `ConvexAnalysis.IsPolyhedralFun.eventually_inv_mul_sub_eq_supportFunction`,
+* `ConvexAnalysis.IsPolyhedralFun.eventually_add_eq_add_supportFunction`: **`P (x + y)` is equal to
+  `P x` plus the support function of `∂P x` at `y`, for all `y` near `0`**;
+  `ConvexAnalysis.IsPolyhedralFun.eventually_inv_mul_sub_eq_supportFunction`,
   `ConvexAnalysis.IsPolyhedralFun.tendsto_inv_mul_sub`,
   `ConvexAnalysis.IsPolyhedralFun.supportFunction_subdifferential`,
   `ConvexAnalysis.IsPolyhedralFun.isPolyhedralSet_subdifferential`: **directional derivatives and
@@ -119,29 +122,6 @@ theorem forall_mem_convexHull_add_hull_le_iff {V U : Set E} (hV : V.Nonempty) (�
     rw [map_add]
     linarith
 
-private theorem mem_convexHull_range_iff {ι : Type*} [Fintype ι] (v : ι → E) (x : E) :
-    x ∈ convexHull ℝ (range v) ↔
-      ∃ r : ι → ℝ, (∀ i, 0 ≤ r i) ∧ ∑ i, r i = 1 ∧ ∑ i, r i • v i = x := by
-  classical
-  constructor
-  · intro hx
-    have h : convexHull ℝ (range v) ⊆
-        {x | ∃ r : ι → ℝ, (∀ i, 0 ≤ r i) ∧ ∑ i, r i = 1 ∧ ∑ i, r i • v i = x} := by
-      refine convexHull_min ?_ ?_
-      · rintro _ ⟨i, rfl⟩
-        refine ⟨Pi.single i 1, fun j ↦ ?_, by simp, by simp [Pi.single_apply]⟩
-        rw [Pi.single_apply]
-        split_ifs <;> norm_num
-      · rintro _ ⟨r, hr, hr1, rfl⟩ _ ⟨r', hr', hr1', rfl⟩ α β hα hβ hαβ
-        refine ⟨α • r + β • r', fun i ↦ add_nonneg (mul_nonneg hα (hr i)) (mul_nonneg hβ (hr' i)),
-          ?_, ?_⟩
-        · simp [Finset.sum_add_distrib, ← Finset.mul_sum, hr1, hr1', hαβ]
-        · simp [Finset.sum_add_distrib, add_smul, mul_smul, Finset.smul_sum]
-    exact h hx
-  · rintro ⟨r, h0, h1, rfl⟩
-    exact (convex_convexHull ℝ _).sum_mem (fun i _ ↦ h0 i) h1
-      fun i _ ↦ subset_convexHull ℝ _ (mem_range_self i)
-
 end Algebraic
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {P : E → EReal}
@@ -170,16 +150,51 @@ theorem IsPolyhedralFun.exists_generators [FiniteDimensional ℝ E] (hP : IsPoly
   constructor
   · intro hx
     obtain ⟨v, hv, u, ⟨s, hs, rfl⟩, hvu⟩ := (key t).1 hx
-    obtain ⟨r, hr, hr1, rfl⟩ := (mem_convexHull_range_iff _ _).1 hv
+    obtain ⟨r, hr, hr1, rfl⟩ := mem_convexHull_range_iff_exists_sum_smul.1 hv
     refine ⟨r, s, hr, hs, hr1, ?_, le_of_eq ?_⟩
     · simpa [Prod.fst_sum] using congrArg Prod.fst hvu
     · simpa [Prod.snd_sum] using congrArg Prod.snd hvu
   · rintro ⟨r, s, hr, hs, hr1, hx, ht⟩
-    refine le_trans ((key _).2 ⟨_, (mem_convexHull_range_iff _ _).2 ⟨r, hr, hr1, rfl⟩, _,
+    refine le_trans ((key _).2 ⟨_, mem_convexHull_range_iff_exists_sum_smul.2 ⟨r, hr, hr1, rfl⟩, _,
       ⟨s, hs, rfl⟩, ?_⟩) (EReal.coe_le_coe_iff.2 ht)
     ext
     · simpa [Prod.fst_sum] using hx
     · simp [Prod.snd_sum]
+
+/-- A function given by finitely many generators as in
+`ConvexAnalysis.isPolyhedralFun_of_generators` has a polyhedral epigraph; it may take the value
+`⊥`. -/
+theorem isPolyhedralSet_epigraph_of_generators [FiniteDimensional ℝ E] {ι κ : Type*} [Fintype ι]
+    [Fintype κ] (a : ι → E) (α : ι → ℝ) (b : κ → E) (β : κ → ℝ)
+    (h : ∀ (x : E) (t : ℝ), P x ≤ t ↔ ∃ (r : ι → ℝ) (s : κ → ℝ), (∀ i, 0 ≤ r i) ∧
+      (∀ j, 0 ≤ s j) ∧ ∑ i, r i = 1 ∧ ∑ i, r i • a i + ∑ j, s j • b j = x ∧
+        ∑ i, r i * α i + ∑ j, s j * β j ≤ t) : IsPolyhedralSet (epigraph P) := by
+  -- the epigraph has the additional direction `(0, 1)`
+  convert isPolyhedralSet_convexHull_add_hull (finite_range fun i ↦ (a i, α i))
+    (finite_range fun j : Option κ ↦ j.elim ((0 : E), (1 : ℝ)) fun j ↦ (b j, β j)) using 1
+  rw [coe_hull_range_eq]
+  ext ⟨x, t⟩
+  rw [mem_epigraph, h]
+  constructor
+  · rintro ⟨r, s, hr, hs, hr1, rfl, ht⟩
+    refine ⟨_, mem_convexHull_range_iff_exists_sum_smul.2 ⟨r, hr, hr1, rfl⟩, _,
+      ⟨fun j ↦ j.elim (t - (∑ i, r i * α i + ∑ j, s j * β j)) s, ?_, rfl⟩, ?_⟩
+    · rintro (_ | j)
+      · exact sub_nonneg.2 ht
+      · exact hs j
+    · ext
+      · simp [Fintype.sum_option, Prod.fst_sum]
+      · simp only [Fintype.sum_option, Prod.snd_add, Prod.snd_sum, Prod.smul_snd, smul_eq_mul,
+          Option.elim_none, Option.elim_some, mul_one]
+        ring
+  · rintro ⟨v, hv, u, ⟨s, hs, rfl⟩, hvu⟩
+    obtain ⟨r, hr, hr1, rfl⟩ := mem_convexHull_range_iff_exists_sum_smul.1 hv
+    have h1 := congrArg Prod.fst hvu
+    have h2 := congrArg Prod.snd hvu
+    simp only [Fintype.sum_option, Prod.fst_sum, Prod.snd_sum, Prod.fst_add, Prod.snd_add,
+      Prod.smul_fst, Prod.smul_snd, Option.elim_none, Option.elim_some, smul_zero, zero_add,
+      smul_eq_mul, mul_one] at h1 h2
+    exact ⟨r, fun j ↦ s (some j), hr, fun j ↦ hs _, hr1, h1, by linarith [hs none]⟩
 
 /-- **Functions given by finitely many generators are polyhedral**, the converse half of
 [R, Corollary 19.1.2][R]: if `P x ≤ t` iff `x = ∑ r i a i + ∑ s j b j` with `r, s ≥ 0`, `∑ r i = 1`
@@ -191,33 +206,8 @@ theorem isPolyhedralFun_of_generators [FiniteDimensional ℝ E] {ι κ : Type*} 
     (h : ∀ (x : E) (t : ℝ), P x ≤ t ↔ ∃ (r : ι → ℝ) (s : κ → ℝ), (∀ i, 0 ≤ r i) ∧
       (∀ j, 0 ≤ s j) ∧ ∑ i, r i = 1 ∧ ∑ i, r i • a i + ∑ j, s j • b j = x ∧
         ∑ i, r i * α i + ∑ j, s j * β j ≤ t) : IsPolyhedralFun P := by
-  rw [isPolyhedralFun_iff_isPolyhedralSet_epigraph fun x ↦ bot_lt_iff_ne_bot.2 (hbot x)]
-  -- the epigraph has the additional direction `(0, 1)`
-  convert isPolyhedralSet_convexHull_add_hull (finite_range fun i ↦ (a i, α i))
-    (finite_range fun j : Option κ ↦ j.elim ((0 : E), (1 : ℝ)) fun j ↦ (b j, β j)) using 1
-  rw [coe_hull_range_eq]
-  ext ⟨x, t⟩
-  rw [mem_epigraph, h]
-  constructor
-  · rintro ⟨r, s, hr, hs, hr1, rfl, ht⟩
-    refine ⟨_, (mem_convexHull_range_iff _ _).2 ⟨r, hr, hr1, rfl⟩, _,
-      ⟨fun j ↦ j.elim (t - (∑ i, r i * α i + ∑ j, s j * β j)) s, ?_, rfl⟩, ?_⟩
-    · rintro (_ | j)
-      · exact sub_nonneg.2 ht
-      · exact hs j
-    · ext
-      · simp [Fintype.sum_option, Prod.fst_sum]
-      · simp only [Fintype.sum_option, Prod.snd_add, Prod.snd_sum, Prod.smul_snd, smul_eq_mul,
-          Option.elim_none, Option.elim_some, mul_one]
-        ring
-  · rintro ⟨v, hv, u, ⟨s, hs, rfl⟩, hvu⟩
-    obtain ⟨r, hr, hr1, rfl⟩ := (mem_convexHull_range_iff _ _).1 hv
-    have h1 := congrArg Prod.fst hvu
-    have h2 := congrArg Prod.snd hvu
-    simp only [Fintype.sum_option, Prod.fst_sum, Prod.snd_sum, Prod.fst_add, Prod.snd_add,
-      Prod.smul_fst, Prod.smul_snd, Option.elim_none, Option.elim_some, smul_zero, zero_add,
-      smul_eq_mul, mul_one] at h1 h2
-    exact ⟨r, fun j ↦ s (some j), hr, fun j ↦ hs _, hr1, h1, by linarith [hs none]⟩
+  exact (isPolyhedralFun_iff_isPolyhedralSet_epigraph fun x ↦ bot_lt_iff_ne_bot.2 (hbot x)).2
+    (isPolyhedralSet_epigraph_of_generators a α b β h)
 
 end Generators
 
@@ -363,6 +353,13 @@ theorem IsPolyhedralSet.polar [FiniteDimensional ℝ H] (hC : IsPolyhedralSet C)
   · rw [polar_eq_setOf_supportFunction_le]
     exact (hC.isPolyhedralFun_supportFunction hne).isPolyhedralSet_setOf_le 1
 
+/-- **A closed convex set that contains `0` is polyhedral iff its polar is**, by
+[R, Corollary 19.2.2][R] for `C` and for its polar and the bipolar theorem, in finite dimension. -/
+theorem isPolyhedralSet_polar_iff [FiniteDimensional ℝ H] (hcl : IsClosed C) (hC : Convex ℝ C)
+    (h0 : 0 ∈ C) : IsPolyhedralSet (ConvexAnalysis.polar C) ↔ IsPolyhedralSet C := by
+  have := FiniteDimensional.completeSpace ℝ H
+  exact ⟨fun h ↦ polar_polar_eq_self_iff.2 ⟨hcl, hC, h0⟩ ▸ h.polar, fun h ↦ h.polar⟩
+
 /-- The polar cone of a polyhedral set is polyhedral, in finite dimension. In every dimension the
 polar cone of a finite set is polyhedral (`ConvexAnalysis.isPolyhedralSet_polarCone_of_finite`). -/
 theorem IsPolyhedralSet.polarCone [FiniteDimensional ℝ H] (hC : IsPolyhedralSet C) :
@@ -404,11 +401,12 @@ private theorem exists_active [Finite ι]
   rw [hr, EReal.coe_le_coe_iff] at this
   exact ⟨i, (h1.1 i).antisymm this⟩
 
-/-- **The subdifferential of a polyhedral function**: if `P` is the maximum of the functions
-`⟪a i, ·⟫ - b i` on the polyhedron `{y | ∀ j, ⟪c j, y⟫ ≤ d j}` and `P x = r` is finite, then `∂P x`
-is the convex hull of the active `a i` plus the cone generated by the active `c j`. The formula is
-part of [Luan–Yao–Yen, Theorem 4.14][LuanYaoYen2018] and holds in every real inner product space;
-in finite dimension it shows that `∂P x` is polyhedral, part of [R, Theorem 23.10][R]. -/
+/-- **The subdifferential of a polyhedral function is generated by the active inequalities**, part
+of [Luan–Yao–Yen, Theorem 4.14][LuanYaoYen2018] and sharper than [R, Theorem 23.10][R]: if `P` is
+the maximum of the functions `⟪a i, ·⟫ - b i` on the polyhedron `{y | ∀ j, ⟪c j, y⟫ ≤ d j}` and
+`P x = r` is finite, then `∂P x` is the convex hull of the active `a i` plus the cone generated by
+the active `c j`. This holds in every real inner product space; in finite dimension it shows that
+`∂P x` is polyhedral, which is the statement of [R] (as is that `∂P x` is not empty). -/
 theorem subdifferential_eq_convexHull_add_hull [Finite ι] [Finite κ]
     (h : ∀ (y : H) (t : ℝ), P y ≤ t ↔ (∀ i, ⟪a i, y⟫_ℝ - b i ≤ t) ∧ ∀ j, ⟪c j, y⟫_ℝ ≤ d j)
     (hr : P x = r) :
@@ -527,50 +525,48 @@ private theorem ereal_eq_of_forall_le_coe_iff {y z : EReal} (h : ∀ s : ℝ, y 
   le_antisymm (EReal.le_of_forall_lt_iff_le.1 fun s hs ↦ (h s).2 hs.le)
     (EReal.le_of_forall_lt_iff_le.1 fun s hs ↦ (h s).1 hs.le)
 
-private theorem eventually_inv_mul_sub_eq [Finite ι] [Finite κ]
+private theorem eventually_add_eq [Finite ι] [Finite κ]
     (h : ∀ (y : H) (t : ℝ), P y ≤ t ↔ (∀ i, ⟪a i, y⟫_ℝ - b i ≤ t) ∧ ∀ j, ⟪c j, y⟫_ℝ ≤ d j)
-    (hr : P x = r) (v : H) : ∀ᶠ t in 𝓝[>] (0 : ℝ),
-      ((t⁻¹ : ℝ) : EReal) * (P (x + t • v) - r) = supportFunction (subdifferential P x) v := by
+    (hr : P x = r) :
+    ∀ᶠ y in 𝓝 (0 : H), P (x + y) = r + supportFunction (subdifferential P x) y := by
   obtain ⟨i₀, hi₀⟩ := exists_active h hr
   have hx := (h x r).1 hr.le
-  -- for small `t` only the active indices matter
-  have hlt : ∀ q δ : ℝ, 0 < δ → ∀ᶠ t in 𝓝[>] (0 : ℝ), t * q < δ := fun q δ hδ ↦ by
-    have : Tendsto (fun t : ℝ ↦ t * q) (𝓝[>] 0) (𝓝 (0 * q)) :=
-      (tendsto_id.mono_left nhdsWithin_le_nhds).mul_const q
-    rw [zero_mul] at this
-    exact this.eventually_lt_const hδ
-  have h1 : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ i, ⟪a i, x⟫_ℝ - b i ≠ r →
-      t * (⟪a i, v⟫_ℝ - ⟪a i₀, v⟫_ℝ) < r - (⟪a i, x⟫_ℝ - b i) :=
+  -- for small `y` only the active indices matter
+  have hlt : ∀ (w : H) (δ : ℝ), 0 < δ → ∀ᶠ y in 𝓝 (0 : H), ⟪w, y⟫_ℝ < δ := fun w δ hδ ↦
+    (innerSL ℝ w).continuous.continuousAt.eventually_lt_const (by simpa using hδ)
+  have h1 : ∀ᶠ y in 𝓝 (0 : H), ∀ i, ⟪a i, x⟫_ℝ - b i ≠ r →
+      ⟪a i - a i₀, y⟫_ℝ < r - (⟪a i, x⟫_ℝ - b i) :=
     eventually_all.2 fun i ↦ by
       by_cases hi : ⟪a i, x⟫_ℝ - b i = r
       · simp [hi]
-      · filter_upwards [hlt (⟪a i, v⟫_ℝ - ⟪a i₀, v⟫_ℝ) (r - (⟪a i, x⟫_ℝ - b i))
-          (sub_pos.2 (lt_of_le_of_ne (hx.1 i) hi))] with t ht _ using ht
-  have h2 : ∀ᶠ t in 𝓝[>] (0 : ℝ), ∀ j, ⟪c j, x⟫_ℝ ≠ d j → t * ⟪c j, v⟫_ℝ < d j - ⟪c j, x⟫_ℝ :=
+      · filter_upwards [hlt (a i - a i₀) _ (sub_pos.2 (lt_of_le_of_ne (hx.1 i) hi))] with y hy _
+          using hy
+  have h2 : ∀ᶠ y in 𝓝 (0 : H), ∀ j, ⟪c j, x⟫_ℝ ≠ d j → ⟪c j, y⟫_ℝ < d j - ⟪c j, x⟫_ℝ :=
     eventually_all.2 fun j ↦ by
       by_cases hj : ⟪c j, x⟫_ℝ = d j
       · simp [hj]
-      · filter_upwards [hlt ⟪c j, v⟫_ℝ (d j - ⟪c j, x⟫_ℝ)
-          (sub_pos.2 (lt_of_le_of_ne (hx.2 j) hj))] with t ht _ using ht
-  filter_upwards [h1, h2, self_mem_nhdsWithin] with t ht1 ht2 ht
-  rw [mem_Ioi] at ht
+      · filter_upwards [hlt (c j) _ (sub_pos.2 (lt_of_le_of_ne (hx.2 j) hj))] with y hy _ using hy
+  filter_upwards [h1, h2] with y hy1 hy2
   refine ereal_eq_of_forall_le_coe_iff fun s ↦ ?_
-  rw [ereal_inv_mul_sub_le_iff ht, h, supportFunction_subdifferential_le_coe_iff h hr]
-  simp only [inner_add_right, real_inner_smul_right]
+  have e : (r : EReal) + supportFunction (subdifferential P x) y ≤ s ↔
+      supportFunction (subdifferential P x) y ≤ ((s - r : ℝ) : EReal) := by
+    rw [EReal.coe_sub, EReal.le_sub_iff_add_le (.inl (EReal.coe_ne_bot _))
+      (.inl (EReal.coe_ne_top _)), add_comm]
+  rw [e, h, supportFunction_subdifferential_le_coe_iff h hr]
+  simp only [inner_add_right]
   constructor
   · rintro ⟨h3, h4⟩
-    exact ⟨fun i hi ↦ le_of_mul_le_mul_left (by linarith [h3 i]) ht,
-      fun j hj ↦ le_of_mul_le_mul_left (by linarith [h4 j]) ht⟩
+    exact ⟨fun i hi ↦ by linarith [h3 i], fun j hj ↦ by linarith [h4 j]⟩
   · rintro ⟨h3, h4⟩
     refine ⟨fun i ↦ ?_, fun j ↦ ?_⟩
     · by_cases hi : ⟪a i, x⟫_ℝ - b i = r
-      · linarith [mul_le_mul_of_nonneg_left (h3 i hi) ht.le]
-      · have := ht1 i hi
-        rw [mul_sub] at this
-        linarith [mul_le_mul_of_nonneg_left (h3 i₀ hi₀) ht.le]
+      · linarith [h3 i hi]
+      · have := hy1 i hi
+        rw [inner_sub_left] at this
+        linarith [h3 i₀ hi₀]
     · by_cases hj : ⟪c j, x⟫_ℝ = d j
-      · linarith [mul_nonpos_of_nonneg_of_nonpos ht.le (h4 j hj)]
-      · linarith [ht2 j hj]
+      · linarith [h4 j hj]
+      · linarith [hy2 j hj]
 
 /-- A polyhedral function on a Hilbert space in terms of inner products. -/
 theorem IsPolyhedralFun.exists_inner [CompleteSpace H] (hP : IsPolyhedralFun P) :
@@ -580,16 +576,34 @@ theorem IsPolyhedralFun.exists_inner [CompleteSpace H] (hP : IsPolyhedralFun P) 
   exact ⟨m, n, fun i ↦ (InnerProductSpace.toDual ℝ H).symm (a i), b,
     fun j ↦ (InnerProductSpace.toDual ℝ H).symm (c j), d, by simpa using h⟩
 
-/-- **A polyhedral function is locally equal to its directional derivative**: if `P x = r` is
-finite, then for every direction `v` the difference quotient `(P (x + t v) - r) / t` is equal to the
-support function of `∂P x` at `v` for all small `t > 0`. So the directional derivative is this
-support function, part of [R, Theorem 23.10][R], and it is attained by the quotient. The space is
-any real Hilbert space. How small `t` has to be depends on `v`. -/
+/-- **A polyhedral function is locally equal to its directional derivative**, sharper than
+[R, Theorem 23.10][R], where the directional derivative is a limit: if `P x = r` is
+finite, then `P (x + y) = r + σ_{∂P x} y` for all `y` in a neighborhood of `0`, where `σ_{∂P x}` is
+the support function of `∂P x`. The space is any real Hilbert space. -/
+theorem IsPolyhedralFun.eventually_add_eq_add_supportFunction [CompleteSpace H]
+    (hP : IsPolyhedralFun P) (hr : P x = r) :
+    ∀ᶠ y in 𝓝 (0 : H), P (x + y) = r + supportFunction (subdifferential P x) y := by
+  obtain ⟨m, n, a, b, c, d, h⟩ := hP.exists_inner
+  exact eventually_add_eq h hr
+
+/-- **The difference quotients of a polyhedral function are constant for small steps**, sharper than
+[R, Theorem 23.10][R], where the directional derivative is a limit: if `P x = r` is finite, then for
+every direction `v` the quotient `(P (x + t v) - r) / t` is equal to the support function of `∂P x`
+at `v` for all small `t > 0`. This is
+`ConvexAnalysis.IsPolyhedralFun.eventually_add_eq_add_supportFunction` along a ray. -/
 theorem IsPolyhedralFun.eventually_inv_mul_sub_eq_supportFunction [CompleteSpace H]
     (hP : IsPolyhedralFun P) (hr : P x = r) (v : H) : ∀ᶠ t in 𝓝[>] (0 : ℝ),
       ((t⁻¹ : ℝ) : EReal) * (P (x + t • v) - r) = supportFunction (subdifferential P x) v := by
-  obtain ⟨m, n, a, b, c, d, h⟩ := hP.exists_inner
-  exact eventually_inv_mul_sub_eq h hr v
+  have h0 : Tendsto (fun t : ℝ ↦ t • v) (𝓝[>] 0) (𝓝 0) := by
+    have : Tendsto (fun t : ℝ ↦ t • v) (𝓝 0) (𝓝 ((0 : ℝ) • v)) :=
+      tendsto_id.smul_const v
+    rw [zero_smul] at this
+    exact this.mono_left nhdsWithin_le_nhds
+  filter_upwards [h0.eventually (hP.eventually_add_eq_add_supportFunction hr),
+    self_mem_nhdsWithin] with t ht ht0
+  rw [mem_Ioi] at ht0
+  rw [ht, supportFunction_smul ht0, EReal.add_sub_cancel_left, ← mul_assoc, ← EReal.coe_mul,
+    inv_mul_cancel₀ ht0.ne', EReal.coe_one, one_mul]
 
 /-- **The directional derivative of a polyhedral function** at a point `x` of its domain is the
 support function of `∂P x`, part of [R, Theorem 23.10][R], in every real Hilbert space. -/

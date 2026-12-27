@@ -220,12 +220,12 @@ theorem IsValueFunction.isPolyhedralFun [NormedAddCommGroup E] [NormedSpace ℝ 
     · rw [convexIndicator_of_notMem hx, EReal.coe_add_top, eq_comm, iInf_eq_top]
       intro y
       rw [convexIndicator_of_notMem fun hy ↦ hx ⟨(x, y), hy, rfl⟩, EReal.coe_add_top]
-  refine (isPolyhedralFun_iff_isPolyhedralSet_epigraph fun x ↦ bot_lt_iff_ne_bot.2 ?_).2 ?_
-  · by_cases hx : x ∈ Prod.fst '' Ω
-    · simp [convexIndicator_of_mem hx]
-    · simp [convexIndicator_of_notMem hx]
-  · rw [e]
-    exact isPolyhedralSet_epigraph_iInf_prodMk hΦ.isPolyhedralSet_epigraph
+  rw [e]
+  refine hΦ.isPolyhedralFun_iInf_prodMk_iff.2 fun x ↦ ?_
+  rw [← congrFun e x]
+  by_cases hx : x ∈ Prod.fst '' Ω
+  · simp [convexIndicator_of_mem hx]
+  · simp [convexIndicator_of_notMem hx]
 
 /-- **Lower bounds** ([HT, Proposition VIII.3][HT]): if `ψ ≤ f` on `M`, every lower bound of
 `ψ x + d y` over the points of `Ω` with `x ∈ M` is a lower bound of `f + g` on `M`. In the book

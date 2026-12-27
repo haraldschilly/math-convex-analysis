@@ -670,10 +670,11 @@ convex function on `ℝ` that is not lower semicontinuous; the library's
 examples that images need polyhedral sets, that `isPolyhedralSet_iff_exists_finset` needs finite
 dimension, and that `IsPolyhedralSet.closure_convexHull_iUnion` needs the closure),
 `PolyhedralImage`, `PolyhedralConjugate` and `PolyhedralDualQualification` (`|x|`, `[-1, 1]`, a
-partial minimum with the value `⊥`, half-spaces in `ℓ²`, a half-plane with the unit disc, and a
-convex function without lower semicontinuity, for which the primal attainment fails),
+partial minimum with the value `⊥`, half-spaces in `ℓ²`, a half-plane with the unit disc, and two
+examples without primal attainment: a convex function that is not lower semicontinuous, and an
+operator on `ℓ²` whose range is not closed),
 `LinearProgramValue` and `StrictComplementarity` (programs with one constraint, one with a vertex
-that is not strictly complementary and one with an infeasible dual program),
+that is not strictly complementary, one with an infeasible dual program, and the shadow price `1`),
 `SriQualification` (on the segment `[0, 1] × {0}` of the Euclidean plane, where both domains have
 empty interior and `0 ∉ core`: Attouch–Brézis
 `fenchelConjugate_add_eq_infimalConvolution_of_zero_mem_strongRelativeInterior`, the sum rules
@@ -21046,8 +21047,8 @@ theorem isPolyhedralFun_abs_add_abs_sub :
   (isPolyhedralFun_mul_abs zero_le_one (.fst ℝ ℝ ℝ)).add
     (isPolyhedralFun_mul_abs zero_le_one (ContinuousLinearMap.fst ℝ ℝ ℝ - .snd ℝ ℝ ℝ))
 
-/-- **Partial minimization and images** (`IsPolyhedralFun.iInf_prodMk`, `exists_eq_iInf_prodMk`,
-`IsPolyhedralFun.iInf_image`, `exists_eq_iInf_image`) for `|x| + |x - y|`, minimized over `x`. -/
+/-- **Partial minimization** (`IsPolyhedralFun.iInf_prodMk`, `exists_eq_iInf_prodMk`) for
+`|x| + |x - y|`, minimized over `x`. -/
 example : (IsPolyhedralFun fun y : ℝ ↦
       ⨅ x : ℝ, ((1 * |x| : ℝ) : EReal) + ((1 * |x - y| : ℝ) : EReal)) ∧
     ∃ x : ℝ, ((1 * |x| : ℝ) : EReal) + ((1 * |x - 3| : ℝ) : EReal) =
@@ -21062,17 +21063,30 @@ example : (IsPolyhedralFun fun y : ℝ ↦
     exists_eq_iInf_prodMk isPolyhedralFun_abs_add_abs_sub.isPolyhedralSet_epigraph (hbot 3)⟩
   simp
 
-example : IsPolyhedralFun fun y : ℝ ↦ ⨅ (x : ℝ) (_ : (2 • LinearMap.id : ℝ →ₗ[ℝ] ℝ) x = y),
-    ((1 * |x| : ℝ) : EReal) := by
-  refine ((isPolyhedralFun_mul_abs zero_le_one (.id ℝ ℝ)).isPolyhedralFun_iInf_image_iff _).2
-    fun y h ↦ ?_
-  have : (0 : EReal) ≤ ⨅ (x : ℝ) (_ : (2 • LinearMap.id : ℝ →ₗ[ℝ] ℝ) x = y),
-      ((1 * |x| : ℝ) : EReal) := le_iInf₂ fun x _ ↦ EReal.coe_nonneg.2 (by positivity)
-  exact absurd (h ▸ this) (by simp)
+/-- **Images** (`IsPolyhedralFun.iInf_image`, `exists_eq_iInf_image`,
+`IsPolyhedralFun.recessionFunction_iInf_image`) of `|x|` under the map `2 x`. -/
+example :
+    let A : ℝ →ₗ[ℝ] ℝ := (2 : ℝ) • LinearMap.id
+    let P := fun x : ℝ ↦ ((1 * |x| : ℝ) : EReal)
+    (IsPolyhedralFun fun y : ℝ ↦ ⨅ (x : ℝ) (_ : A x = y), P x) ∧
+      (∃ x, A x = 3 ∧ P x = ⨅ (x : ℝ) (_ : A x = 3), P x) ∧
+      recessionFunction (fun y : ℝ ↦ ⨅ (x : ℝ) (_ : A x = y), P x) =
+        fun z ↦ ⨅ (d) (_ : A d = z), recessionFunction P d := by
+  intro A P
+  have hP : IsPolyhedralFun P := isPolyhedralFun_mul_abs zero_le_one (.id ℝ ℝ)
+  have hbot : ∀ y, ⨅ (x : ℝ) (_ : A x = y), P x ≠ ⊥ := fun y h ↦ by
+    have : (0 : EReal) ≤ ⨅ (x : ℝ) (_ : A x = y), P x :=
+      le_iInf₂ fun x _ ↦ EReal.coe_nonneg.2 (by positivity)
+    exact absurd (h ▸ this) (by simp)
+  have htop : ⨅ (x : ℝ) (_ : A x = 0), P x ≠ ⊤ :=
+    ((iInf₂_le (f := fun x (_ : A x = 0) ↦ P x) 0 (map_zero A)).trans_lt (EReal.coe_lt_top _)).ne
+  exact ⟨hP.iInf_image A (hbot 0) htop,
+    exists_eq_iInf_image hP.isPolyhedralSet_epigraph A ⟨3 / 2, by simp [A]; norm_num⟩ (hbot 3),
+    hP.recessionFunction_iInf_image A (hbot 0) htop⟩
 
 /-- **Conjugates and support functions** (`IsPolyhedralFun.fenchelConjugate`,
-`IsPolyhedralSet.isPolyhedralFun_supportFunction`, `IsPolyhedralSet.polar`,
-`IsPolyhedralFun.exists_generators`) for `|x|` and `[-1, 1]`. -/
+`IsPolyhedralSet.isPolyhedralFun_supportFunction`, `IsPolyhedralSet.polar`) for `|x|` and
+`[-1, 1]`. -/
 example : IsPolyhedralFun (fenchelConjugate fun x : ℝ ↦ ((1 * |x| : ℝ) : EReal)) ∧
     IsPolyhedralFun (supportFunction (Icc (-1 : ℝ) 1)) ∧ IsPolyhedralSet (polar (Icc (-1 : ℝ) 1)) :=
   have h : IsPolyhedralSet (Icc (-1 : ℝ) 1) := (isPolyhedralSet_Ici _).inter (isPolyhedralSet_Iic _)
@@ -21288,8 +21302,8 @@ example :
     ⟨![1, 0], fun j ↦ by fin_cases j <;> simp, h⟩ ⟨0, by simp⟩⟩
   simpa using h 1
 
-/-- **The value function of a linear program** (`lpValue_eq_iSup`, `isPolyhedralFun_lpValue_iff`,
-`mem_subdifferential_lpValue_iff`, `eventually_inv_mul_lpValue_sub_eq`): for `min x₀ + 2 x₁` subject
+/-- **The value function of a linear program** (`isPolyhedralFun_lpValue_iff`,
+`mem_subdifferential_lpValue_iff`): for `min x₀ + 2 x₁` subject
 to `x₀ + x₁ = b`, `x ≥ 0`, at `b = 0`, where the feasible set is `{0}`, every `y ≤ 1` is a
 subgradient. The dual program `y ≤ -1`, `-y ≤ 0` of `min -x₀` subject to `x₀ - x₁ = b`, `x ≥ 0` is
 infeasible, and the value function is not polyhedral. -/
@@ -21303,7 +21317,7 @@ example :
   have hd : ∀ y : Fin 1 → ℝ, y 0 ≤ 1 → y ᵥ* A ≤ ![1, 2] := fun y hy j ↦ by
     fin_cases j <;> simp [A, Matrix.vecMul, dotProduct] <;> linarith
   refine ⟨isPolyhedralFun_lpValue_iff.2 ⟨0, hd 0 (by simp)⟩, fun y hy ↦ ?_, ?_⟩
-  · refine (mem_subdifferential_lpValue_iff ⟨0, le_rfl, by simp⟩ ⟨0, hd 0 (by simp)⟩).2
+  · refine mem_subdifferential_lpValue_iff.2
       ⟨hd _ hy, fun z _ ↦ by simp⟩
   · rw [isPolyhedralFun_lpValue_iff]
     rintro ⟨y, hy⟩
@@ -21311,6 +21325,248 @@ example :
     have h1 := hy 1
     simp [Matrix.vecMul, dotProduct] at h0 h1
     linarith
+
+/-- **Finite maxima and minimizers** (`isPolyhedralFun_coe_sup'`, `IsPolyhedralFun.coe_max`,
+`IsPolyhedralFun.exists_isMinOn`, `IsPolyhedralFun.exists_isMinOn_of_isPolyhedralSet`): the function
+`max |x| (2 x - 1)` is polyhedral, so it has a minimizer on `ℝ` and on `[2, ∞)`. -/
+example : (IsPolyhedralFun fun x : ℝ ↦ ((max |x| (2 * x - 1) : ℝ) : EReal)) ∧
+    (∃ x : ℝ, IsMinOn (fun x : ℝ ↦ ((max |x| (2 * x - 1) : ℝ) : EReal)) univ x) ∧
+    (∃ x ∈ Ici (2 : ℝ), IsMinOn (fun x : ℝ ↦ ((max |x| (2 * x - 1) : ℝ) : EReal)) (Ici 2) x) ∧
+    IsPolyhedralFun fun x : ℝ ↦ ((Finset.univ.sup' Finset.univ_nonempty
+      fun i : Fin 3 ↦ ((i : ℕ) • ContinuousLinearMap.id ℝ ℝ) x - (i : ℕ) : ℝ) : EReal) := by
+  have h1 : IsPolyhedralFun fun x : ℝ ↦ ((|x| : ℝ) : EReal) := by
+    simpa using isPolyhedralFun_mul_abs zero_le_one (.id ℝ ℝ)
+  have h2 : IsPolyhedralFun fun x : ℝ ↦ ((2 * x - 1 : ℝ) : EReal) := by
+    simpa using isPolyhedralFun_coe_clm_sub ((2 : ℝ) • .id ℝ ℝ) 1
+  have h := h1.coe_max h2
+  have hm : ∀ x : ℝ, ((0 : ℝ) : EReal) ≤ ((max |x| (2 * x - 1) : ℝ) : EReal) := fun x ↦
+    EReal.coe_le_coe_iff.2 ((abs_nonneg x).trans (le_max_left _ _))
+  exact ⟨h, h.exists_isMinOn hm, h.exists_isMinOn_of_isPolyhedralSet (isPolyhedralSet_Ici 2)
+    ⟨2, mem_Ici.2 le_rfl⟩ fun x _ ↦ hm x, isPolyhedralFun_coe_sup' _ _ _⟩
+
+/-- **Generators** (`IsPolyhedralFun.exists_generators`, `isPolyhedralSet_epigraph_of_generators`)
+of `|x|`: the epigraph is given by finitely many points and directions, and it is polyhedral. -/
+example : ∃ (k m : ℕ) (a : Fin k → ℝ) (α : Fin k → ℝ) (b : Fin m → ℝ) (β : Fin m → ℝ),
+    (∀ x t : ℝ, ((1 * |x| : ℝ) : EReal) ≤ t ↔ ∃ (r : Fin k → ℝ) (s : Fin m → ℝ), (∀ i, 0 ≤ r i) ∧
+      (∀ j, 0 ≤ s j) ∧ ∑ i, r i = 1 ∧ ∑ i, r i • a i + ∑ j, s j • b j = x ∧
+        ∑ i, r i * α i + ∑ j, s j * β j ≤ t) ∧
+    IsPolyhedralSet (epigraph fun x : ℝ ↦ ((1 * |x| : ℝ) : EReal)) := by
+  obtain ⟨k, m, a, α, b, β, h⟩ :=
+    (isPolyhedralFun_mul_abs zero_le_one (.id ℝ ℝ)).exists_generators
+  exact ⟨k, m, a, α, b, β, h, isPolyhedralSet_epigraph_of_generators a α b β h⟩
+
+/-- **Infimal convolution, its attainment and its recession function**
+(`IsPolyhedralFun.infimalConvolution`, `IsPolyhedralFun.exists_infimalConvolution_eq_add`,
+`IsPolyhedralFun.recessionFunction`, `IsPolyhedralFun.recessionFunction_infimalConvolution`) for
+`|⟪a, x⟫|` and `|⟪b, x⟫|` in `ℓ²`. -/
+example (a b x : lp (fun _ : ℕ ↦ ℝ) 2) :
+    let f := fun x ↦ ((1 * |inner ℝ a x| : ℝ) : EReal)
+    let g := fun x ↦ ((1 * |inner ℝ b x| : ℝ) : EReal)
+    IsPolyhedralFun (infimalConvolution f g) ∧
+      (∃ y, infimalConvolution f g x = f y + g (x - y)) ∧
+      IsPolyhedralFun (recessionFunction f) ∧
+      recessionFunction (infimalConvolution f g) =
+        infimalConvolution (recessionFunction f) (recessionFunction g) := by
+  intro f g
+  have hf : IsPolyhedralFun f := isPolyhedralFun_mul_abs zero_le_one (innerSL ℝ a)
+  have hg : IsPolyhedralFun g := isPolyhedralFun_mul_abs zero_le_one (innerSL ℝ b)
+  have h0 : ∀ x, 0 ≤ infimalConvolution f g x := fun x ↦ le_iInf fun y ↦
+    add_nonneg (EReal.coe_nonneg.2 (by positivity)) (EReal.coe_nonneg.2 (by positivity))
+  have hbot : ∀ x, infimalConvolution f g x ≠ ⊥ := fun x h ↦ absurd (h ▸ h0 x) (by simp)
+  have htop : infimalConvolution f g 0 ≠ ⊤ :=
+    ((infimalConvolution_le f g 0 0).trans_lt (by simp [f, g])).ne
+  exact ⟨hf.infimalConvolution hg (hbot 0) htop, hf.exists_infimalConvolution_eq_add hg (hbot x),
+    hf.recessionFunction ⟨0, EReal.coe_lt_top _⟩,
+    hf.recessionFunction_infimalConvolution hg (hbot 0) htop⟩
+
+/-- **Two polyhedral functions in infinite dimension**
+(`exists_add_comp_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun`,
+`exists_isMinOn_add_and_iInf_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun`): a half-space and
+`|⟪b, x⟫|` in `ℓ²`. -/
+example (a b : lp (fun _ : ℕ ↦ ℝ) 2) :
+    let f := convexIndicator {x | inner ℝ a x ≤ 1}
+    let g := fun x ↦ ((1 * |inner ℝ b x| : ℝ) : EReal)
+    let A : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2 := .id ℝ _
+    (∃ x, f x + g (A x) = ⨆ w, -fenchelConjugate f ((A†) w) - fenchelConjugate g (-w)) ∧
+      ∃ x, IsMinOn (fun x ↦ f x + g x) univ x ∧
+        ⨅ x, f x + g x = ⨆ w, -fenchelConjugate f w - fenchelConjugate g (-w) := by
+  intro f g A
+  have hf : IsPolyhedralFun f :=
+    (isPolyhedralSet_setOf_inner_le a 1).isPolyhedralFun_convexIndicator
+  have hg : IsPolyhedralFun g := isPolyhedralFun_mul_abs zero_le_one (innerSL ℝ b)
+  have h0 : 0 ∈ effectiveDomain (fenchelConjugate f) :=
+    zero_mem_effectiveDomain_fenchelConjugate (convexIndicator_nonneg _)
+  have h0' : -0 ∈ effectiveDomain (fenchelConjugate g) := by
+    rw [neg_zero]
+    exact zero_mem_effectiveDomain_fenchelConjugate fun x ↦ EReal.coe_nonneg.2 (by positivity)
+  exact ⟨exists_add_comp_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun hf hg A
+    ⟨0, by simpa using h0, h0'⟩,
+    exists_isMinOn_add_and_iInf_eq_iSup_of_isPolyhedralFun_of_isPolyhedralFun hf hg ⟨0, h0, h0'⟩⟩
+
+/-- **An operator on `ℓ²` whose range is not closed**: `T x = ∑ n, 2⁻ⁿ x n e n`. The vector
+`v = ∑ n, 2⁻ⁿ e n` is in the closure of the range and not in the range. -/
+theorem exists_mem_closure_range_notMem_range :
+    ∃ (T : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2) (v : lp (fun _ : ℕ ↦ ℝ) 2),
+      v ∈ closure (range T) ∧ v ∉ range T := by
+  set e : ℕ → lp (fun _ : ℕ ↦ ℝ) 2 := fun n ↦ lp.single 2 n (1 : ℝ)
+  have he : ∀ n, ‖e n‖ = 1 := fun n ↦ by simp [e, lp.norm_single]
+  have hin : ∀ n (x : lp (fun _ : ℕ ↦ ℝ) 2), ⟪e n, x⟫_ℝ = x n := fun n x ↦ by
+    simp [e, lp.inner_single_left]
+  have hgeo : Summable fun n : ℕ ↦ ((1 / 2 : ℝ)) ^ n := summable_geometric_two
+  have hS : Summable fun n ↦ ((1 / 2 : ℝ)) ^ n • (innerSL ℝ (e n)).smulRight (e n) :=
+    .of_norm_bounded hgeo fun n ↦ by
+      rw [norm_smul, ContinuousLinearMap.norm_smulRight_apply, innerSL_apply_norm, he]
+      simp
+  have hv : Summable fun n ↦ ((1 / 2 : ℝ)) ^ n • e n := .of_norm_bounded hgeo fun n ↦ by
+    rw [norm_smul, he]
+    simp
+  set T := ∑' n, ((1 / 2 : ℝ)) ^ n • (innerSL ℝ (e n)).smulRight (e n)
+  have hT : ∀ x, HasSum (fun n ↦ ((1 / 2 : ℝ)) ^ n • x n • e n) (T x) := fun x ↦ by
+    simpa [hin, T] using hS.hasSum.mapL (ContinuousLinearMap.apply ℝ _ x)
+  -- the coordinates of a sum `∑ n, c n • e n`
+  have hcoord : ∀ {c : ℕ → ℝ} {y : lp (fun _ : ℕ ↦ ℝ) 2}, HasSum (fun n ↦ c n • e n) y →
+      ∀ k, y k = c k := fun {c y} hy k ↦ by
+    have h := hy.mapL (innerSL ℝ (e k))
+    simp only [innerSL_apply_apply, hin] at h
+    refine h.unique ?_
+    convert hasSum_ite_eq k (c k) using 2 with n
+    by_cases hn : n = k
+    · simp [hn, e]
+    · simp [hn, e, Ne.symm hn]
+  refine ⟨T, ∑' n, ((1 / 2 : ℝ)) ^ n • e n, ?_, ?_⟩
+  · refine mem_closure_of_tendsto hv.hasSum (.of_forall fun s ↦ ?_)
+    refine Submodule.sum_mem (LinearMap.range T.toLinearMap) fun n _ ↦ ?_
+    refine ⟨e n, lp.ext (funext fun k ↦ ?_)⟩
+    have h1 := hcoord (c := fun j ↦ (1 / 2 : ℝ) ^ j * (e n) j) (y := T (e n))
+      (by simpa only [smul_smul] using hT (e n)) k
+    refine h1.trans ?_
+    by_cases hn : k = n
+    · subst hn
+      simp [e]
+    · simp [e, hn]
+  · rintro ⟨x, hx⟩
+    have h1 : ∀ k, x k = 1 := fun k ↦ by
+      have h2 := hcoord (c := fun j ↦ (1 / 2 : ℝ) ^ j * x j) (y := T x)
+        (by simpa only [smul_smul] using hT x) k
+      rw [hx, hcoord hv.hasSum k] at h2
+      have h3 : (0 : ℝ) < (1 / 2) ^ k := by positivity
+      exact (mul_right_inj' h3.ne').1 (h2.symm.trans (mul_one _).symm)
+    have h2 := (lp.memℓp x).summable (by norm_num)
+    simp only [h1] at h2
+    exact absurd (tendsto_nhds_unique h2.tendsto_atTop_zero tendsto_const_nhds) (by simp)
+
+/-- **Finite dimension of `H` is needed** in `exists_add_comp_eq_iSup_of_isPolyhedralFun_left` and
+`exists_add_comp_eq_iSup_of_intrinsicInterior`: for the polyhedral `f = 0`, for
+`g y = ‖y - v‖² / 2` and `A = T` as in `exists_mem_closure_range_notMem_range`, the other hypotheses
+hold with `w = 0`, and the infimum `0` is not attained. -/
+example : ∃ (T : lp (fun _ : ℕ ↦ ℝ) 2 →L[ℝ] lp (fun _ : ℕ ↦ ℝ) 2)
+    (g : lp (fun _ : ℕ ↦ ℝ) 2 → EReal),
+    let f : lp (fun _ : ℕ ↦ ℝ) 2 → EReal := fun _ ↦ ((0 : ℝ) : EReal)
+    IsPolyhedralFun f ∧ ConvexFun g ∧ LowerSemicontinuous g ∧
+      (∃ w, (T†) w ∈ intrinsicInterior ℝ (effectiveDomain (fenchelConjugate f)) ∧
+        -w ∈ algebraicRelativeInterior (effectiveDomain (fenchelConjugate g))) ∧
+      ¬∃ x, f x + g (T x) = ⨆ w, -fenchelConjugate f ((T†) w) - fenchelConjugate g (-w) := by
+  obtain ⟨T, v, hv, hv'⟩ := exists_mem_closure_range_notMem_range
+  refine ⟨T, fun y ↦ ((‖y - v‖ ^ 2 / 2 : ℝ) : EReal), isPolyhedralFun_const 0, ?_, ?_,
+    ⟨0, ?_, ?_⟩, ?_⟩
+  · exact (strongConvexFun_norm_sub_sq_div_two v).convexFun zero_le_one
+  · exact (continuous_coe_real_ereal.comp (by fun_prop)).lowerSemicontinuous
+  · have : effectiveDomain (fenchelConjugate fun _ : lp (fun _ : ℕ ↦ ℝ) 2 ↦ ((0 : ℝ) : EReal)) =
+        {0} := by
+      have h := fenchelConjugate_inner (0 : lp (fun _ : ℕ ↦ ℝ) 2)
+      simp only [inner_zero_left] at h
+      rw [h, effectiveDomain_convexIndicator]
+    rw [this, map_zero, intrinsicInterior_singleton]
+    rfl
+  · have : effectiveDomain (fenchelConjugate fun y : lp (fun _ : ℕ ↦ ℝ) 2 ↦
+        ((‖y - v‖ ^ 2 / 2 : ℝ) : EReal)) = univ := by
+      refine eq_univ_of_forall fun u ↦ ?_
+      refine lt_of_le_of_lt (fenchelConjugate_le_iff.2 fun y ↦ ?_)
+        (EReal.coe_lt_top (‖u‖ ^ 2 / 2 + ⟪v, u⟫_ℝ))
+      rw [← EReal.coe_sub, EReal.coe_le_coe_iff]
+      have h1 := norm_sub_sq_real (y - v) u
+      have h2 := sq_nonneg ‖y - v - u‖
+      rw [inner_sub_left] at h1
+      linarith
+    rw [this, algebraicRelativeInterior_univ]
+    trivial
+  · rintro ⟨x, hx⟩
+    have hinf := (isMinOn_and_iInf_eq_iSup_of_add_comp_eq_iSup (f := fun _ ↦ ((0 : ℝ) : EReal))
+      (g := fun y ↦ ((‖y - v‖ ^ 2 / 2 : ℝ) : EReal)) T hx).1
+    -- the distance of `T z` to `v` is arbitrarily small, and the one of `T x` is positive
+    have h1 : 0 < ‖T x - v‖ := norm_pos_iff.2 fun h ↦ hv' ⟨x, sub_eq_zero.1 h⟩
+    obtain ⟨_, ⟨z, rfl⟩, hz⟩ := Metric.mem_closure_iff.1 hv _ h1
+    have h2 := hinf (mem_univ z)
+    simp only [mem_ofPred_eq, EReal.coe_zero, zero_add, EReal.coe_le_coe_iff] at h2
+    rw [dist_comm, dist_eq_norm] at hz
+    nlinarith [norm_nonneg (T z - v)]
+
+/-- **Shadow price and sensitivity** (`eventually_lpValue_eq_of_forall_isMaxOn_eq`,
+`eventually_inv_mul_lpValue_sub_eq`, `lpValue_eq_iSup`): for `min x₀ + 2 x₁` subject to
+`x₀ + x₁ = b`, `x ≥ 0`, at `b = 1` the only dual solution is `1`, and the value is `b` near `1`. At
+`b = 0` the difference quotients in the direction `-1` are the supremum of `-y` over the dual
+solutions `y ≤ 1`, which is `⊤`: the program is infeasible for negative `b`. -/
+example :
+    let A : Matrix (Fin 1) (Fin 2) ℝ := !![1, 1]
+    (∀ᶠ b in 𝓝 (![1] : Fin 1 → ℝ), lpValue A ![1, 2] b = ((b 0 : ℝ) : EReal)) ∧
+    (∀ᶠ t in 𝓝[>] (0 : ℝ), ((t⁻¹ : ℝ) : EReal) *
+        (lpValue A ![1, 2] (0 + t • ![-1]) - lpValue A ![1, 2] 0) =
+      ⨆ (y) (_ : y ᵥ* A ≤ ![1, 2] ∧ IsMaxOn (fun y ↦ 0 ⬝ᵥ y) {y | y ᵥ* A ≤ ![1, 2]} y),
+        ((![-1] ⬝ᵥ y : ℝ) : EReal)) ∧
+    lpValue A ![1, 2] ![1] = ⨆ (y) (_ : y ᵥ* A ≤ ![1, 2]), ((![1] ⬝ᵥ y : ℝ) : EReal) := by
+  intro A
+  have hd : ∀ y : Fin 1 → ℝ, y ᵥ* A ≤ ![1, 2] ↔ y 0 ≤ 1 := fun y ↦ by
+    simp only [Pi.le_def, Fin.forall_fin_two]
+    simp only [A, Matrix.vecMul, dotProduct, Fin.sum_univ_one]
+    norm_num
+    intro h
+    linarith
+  have h1 : (![1] : Fin 1 → ℝ) ᵥ* A ≤ ![1, 2] := (hd _).2 (by simp)
+  have hmax : IsMaxOn (fun y ↦ (![1] : Fin 1 → ℝ) ⬝ᵥ y) {y | y ᵥ* A ≤ ![1, 2]} ![1] :=
+    fun y hy ↦ by simpa [dotProduct] using (hd y).1 hy
+  have huniq : ∀ z, z ᵥ* A ≤ ![1, 2] →
+      IsMaxOn (fun y ↦ (![1] : Fin 1 → ℝ) ⬝ᵥ y) {y | y ᵥ* A ≤ ![1, 2]} z → z = ![1] := by
+    intro z hz hz'
+    have h2 := (hd z).1 hz
+    have h3 : (![1] : Fin 1 → ℝ) ⬝ᵥ ![1] ≤ ![1] ⬝ᵥ z := hz' h1
+    simp only [dotProduct, Fin.sum_univ_one, Matrix.cons_val_fin_one, one_mul] at h3
+    ext i
+    fin_cases i
+    exact le_antisymm h2 h3
+  refine ⟨?_, eventually_inv_mul_lpValue_sub_eq ⟨0, le_rfl, by simp⟩ ⟨_, h1⟩ _,
+    lpValue_eq_iSup ⟨_, h1⟩ _⟩
+  filter_upwards [eventually_lpValue_eq_of_forall_isMaxOn_eq h1 hmax huniq] with b hb
+  simpa [dotProduct] using hb
+
+/-- **The optimal face** (`isMinOn_lp_iff_forall_eq_zero`, `isMaxOn_lp_dual_iff_forall_eq`) and
+**Tucker's theorem** (`exists_tucker_complementary`, `tucker_complementary_support_unique`): for
+`min x₁` subject to `x₀ + x₁ = 1`, `x ≥ 0`, the pair `(1, 0)`, `0` is strictly complementary, so a
+feasible `z` is optimal iff `z₁ = 0`. -/
+example :
+    let A : Matrix (Fin 1) (Fin 2) ℝ := !![1, 1]
+    (∀ z, 0 ≤ z → A *ᵥ z = ![1] →
+      (IsMinOn (fun x ↦ ![0, 1] ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = ![1]} z ↔ z 1 = 0)) ∧
+    (∀ w : Fin 1 → ℝ, w ᵥ* A ≤ ![0, 1] →
+      (IsMaxOn (fun y ↦ ![1] ⬝ᵥ y) {y | y ᵥ* A ≤ ![0, 1]} w ↔ (w ᵥ* A) 0 = 0)) ∧
+    ∃ x y, 0 ≤ x ∧ A *ᵥ x = 0 ∧ 0 ≤ y ᵥ* A ∧ (∀ j, 0 < x j ↔ (y ᵥ* A) j = 0) ∧
+      ∀ x' y', 0 ≤ x' → A *ᵥ x' = 0 → 0 ≤ y' ᵥ* A → (∀ j, 0 < x' j ↔ (y' ᵥ* A) j = 0) →
+        ∀ j, 0 < x j ↔ 0 < x' j := by
+  intro A
+  have hx : (0 : Fin 2 → ℝ) ≤ ![1, 0] := fun j ↦ by fin_cases j <;> simp
+  have hAx : A *ᵥ ![1, 0] = ![1] := by
+    ext i
+    simp [A, Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
+  have hy : (0 : Fin 1 → ℝ) ᵥ* A ≤ ![0, 1] := fun j ↦ by fin_cases j <;> simp
+  refine ⟨fun z hz hAz ↦ ?_, fun w hw ↦ ?_, ?_⟩
+  · rw [isMinOn_lp_iff_forall_eq_zero hx hAx hy (by simp [dotProduct, Fin.sum_univ_succ])
+      (fun j ↦ by fin_cases j <;> simp) hz hAz, Fin.forall_fin_two]
+    simp
+  · rw [isMaxOn_lp_dual_iff_forall_eq hx hAx hy (by simp [dotProduct, Fin.sum_univ_succ]) hw,
+      Fin.forall_fin_two]
+    simp
+  · obtain ⟨x, y, h1, h2, h3, h4⟩ := exists_tucker_complementary A
+    exact ⟨x, y, h1, h2, h3, h4, fun x' y' h1' h2' h3' h4' ↦
+      tucker_complementary_support_unique h1 h2 h3 h4 h1' h2' h3' h4'⟩
 
 /-- **The value function of a polyhedral problem** (`IsValueFunction.isPolyhedralFun`): the minimum
 of `y` over the points `(x, y)` of `cutQuadrant` is `max (1 - x) 0`, for `x ≥ 0`. -/

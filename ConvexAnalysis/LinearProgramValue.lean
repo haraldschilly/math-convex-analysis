@@ -29,11 +29,14 @@ value changes with `b`.
   with dot products on `m → ℝ`.
 * `ConvexAnalysis.eventually_inv_mul_lpValue_sub_eq`: **sensitivity**, the change of the value in a
   direction `v` is the largest `v ⬝ᵥ y` over the dual solutions `y`.
+* `ConvexAnalysis.eventually_lpValue_eq_of_forall_isMaxOn_eq`: **the shadow price**, if the dual
+  solution `y` is unique: the value is `b' ⬝ᵥ y` for all right-hand sides `b'` near `b`.
 * `ConvexAnalysis.lpValue_eq_iSup`: strong duality, also for infeasible programs;
   `ConvexAnalysis.lpValue_eq_of_eq`: the value from a pair of feasible points with equal objective
   values; `ConvexAnalysis.exists_lpValue_eq`: a finite value is attained.
-* `ConvexAnalysis.lpValue_eq_top_iff`, `ConvexAnalysis.lpValue_eq_bot_of_dual_infeasible`: the
-  values `⊤` and `⊥`.
+* `ConvexAnalysis.lpValue_eq_top_iff`, `ConvexAnalysis.lpValue_eq_bot_iff`: the values `⊤` and `⊥`;
+  `ConvexAnalysis.effectiveDomain_lpValue`, `ConvexAnalysis.convexFun_lpValue`: the domain, and
+  convexity without a hypothesis.
 
 ## Implementation notes
 
@@ -142,6 +145,13 @@ theorem lpValue_eq_bot_of_dual_infeasible (hd : ¬∃ y, y ᵥ* A ≤ c)
     exact EReal.coe_le_coe_iff.1 (h.ge.trans (lpValue_le hz hAz))⟩
   exact hd ⟨y, hy⟩
 
+/-- **The value of a linear program is `⊥` iff the program is feasible and its dual is not.** -/
+theorem lpValue_eq_bot_iff :
+    lpValue A c b = ⊥ ↔ (∃ x, 0 ≤ x ∧ A *ᵥ x = b) ∧ ¬∃ y, y ᵥ* A ≤ c :=
+  ⟨fun h ↦ ⟨lpValue_lt_top_iff.1 (h ▸ bot_lt_top), fun ⟨_, hy⟩ ↦
+    ((EReal.bot_lt_coe _).trans_le (le_lpValue hy)).ne' h⟩,
+    fun h ↦ lpValue_eq_bot_of_dual_infeasible h.2 h.1⟩
+
 /-! ### Polyhedral value functions -/
 
 /-- The epigraph of the value function of a linear program is polyhedral, also if the dual program
@@ -161,6 +171,17 @@ theorem isPolyhedralSet_epigraph_lpValue (A : Matrix m n ℝ) (c : n → ℝ) :
   by_cases hx : 0 ≤ x
   · simp [hx]
   · simp [hx]
+
+omit [Fintype m] in
+/-- The effective domain of the value function is the set of the right-hand sides for which the
+program is feasible. -/
+theorem effectiveDomain_lpValue :
+    effectiveDomain (lpValue A c) = {b | ∃ x, 0 ≤ x ∧ A *ᵥ x = b} :=
+  Set.ext fun _ ↦ lpValue_lt_top_iff
+
+/-- The value function of a linear program is convex, also if the dual program is infeasible. -/
+theorem convexFun_lpValue (A : Matrix m n ℝ) (c : n → ℝ) : ConvexFun (lpValue A c) :=
+  (isPolyhedralSet_epigraph_lpValue A c).convex
 
 /-- **The value function of a linear program is polyhedral iff the dual program is feasible**, part
 of [R, Theorem 29.2][R]: `b ↦ inf {c ⬝ᵥ x | A x = b, x ≥ 0}` is convex and piecewise linear on the
@@ -215,14 +236,15 @@ theorem forall_lpValue_add_le_iff (hbot : lpValue A c b ≠ ⊥) {y : m → ℝ}
     rw [h, ← EReal.coe_add, ← add_dotProduct, add_sub_cancel]
     exact le_lpValue hy
 
-/-- For a feasible program, a dual feasible `y` attains the value of the program iff it is a dual
-solution. -/
-theorem isMaxOn_iff_lpValue_eq (hp : ∃ x, 0 ≤ x ∧ A *ᵥ x = b) {y : m → ℝ} (hy : y ᵥ* A ≤ c) :
+/-- A dual feasible `y` attains the value of the program iff it is a dual solution. Then the program
+is feasible. -/
+theorem isMaxOn_iff_lpValue_eq {y : m → ℝ} (hy : y ᵥ* A ≤ c) :
     IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} y ↔
       lpValue A c b = ((b ⬝ᵥ y : ℝ) : EReal) := by
   constructor
   · intro h
-    obtain ⟨x, y', hx, hAx, hy', he⟩ := (lp_feasible_and_dual_feasible_iff A b c).1 ⟨hp, y, hy⟩
+    obtain ⟨x, y', hx, hAx, hy', he⟩ := exists_lp_strong_duality_of_dual A b c ⟨y, hy⟩
+      ⟨b ⬝ᵥ y, forall_mem_image.2 fun _ hz ↦ h hz⟩
     exact ((lpValue_eq_of_eq hx hAx hy' he).trans_le (EReal.coe_le_coe_iff.2 (h hy'))).antisymm
       (le_lpValue hy)
   · intro h y' hy'
@@ -236,18 +258,23 @@ theorem isPolyhedralFun_lpValue_ofLp (hd : ∃ y, y ᵥ* A ≤ c) :
   (isPolyhedralFun_lpValue_iff.2 hd).comp (EuclideanSpace.equiv m ℝ : EuclideanSpace ℝ m →L[ℝ] _)
 
 /-- **The subdifferential of the value function of a linear program is the set of dual solutions**,
-compare [R, Theorem 29.1][R] on Kuhn–Tucker vectors: for a right-hand side `b` where the program is
-feasible, and a feasible dual program, `y ∈ ∂(lpValue A c) b` iff `y` maximizes `b ⬝ᵥ y` subject to
-`yᵀ A ≤ c`. -/
-theorem mem_subdifferential_lpValue_iff {b y : EuclideanSpace ℝ m}
-    (hp : ∃ x, 0 ≤ x ∧ A *ᵥ x = ofLp b) (hd : ∃ y, y ᵥ* A ≤ c) :
+compare [R, Theorem 29.1][R] on Kuhn–Tucker vectors: `y ∈ ∂(lpValue A c) b` iff `y` maximizes
+`b ⬝ᵥ y` subject to `yᵀ A ≤ c`. No program has to be feasible: where the value is `⊤` or `⊥`, the
+subdifferential is empty, and the dual program is unbounded or infeasible. -/
+theorem mem_subdifferential_lpValue_iff {b y : EuclideanSpace ℝ m} :
     y ∈ subdifferential (fun b : EuclideanSpace ℝ m ↦ lpValue A c (ofLp b)) b ↔
       ofLp y ᵥ* A ≤ c ∧ IsMaxOn (fun y ↦ ofLp b ⬝ᵥ y) {y | y ᵥ* A ≤ c} (ofLp y) := by
-  obtain ⟨y₀, hy₀⟩ := hd
-  have hbot : lpValue A c (ofLp b) ≠ ⊥ := ((EReal.bot_lt_coe _).trans_le (le_lpValue hy₀)).ne'
-  have hr := EReal.coe_toReal (lpValue_lt_top_iff.2 hp).ne hbot
-  rw [and_congr_right fun hy ↦ isMaxOn_iff_lpValue_eq hp hy, ← forall_lpValue_add_le_iff hbot,
-    mem_subdifferential,
+  rw [and_congr_right fun hy ↦ isMaxOn_iff_lpValue_eq hy]
+  by_cases hbot : lpValue A c (ofLp b) = ⊥
+  · rw [subdifferential_eq_empty_of_eq_bot (f := fun b : EuclideanSpace ℝ m ↦ lpValue A c (ofLp b))
+      hbot, hbot]
+    simp
+  by_cases htop : lpValue A c (ofLp b) = ⊤
+  · rw [subdifferential_eq_empty_of_eq_top (f := fun b : EuclideanSpace ℝ m ↦ lpValue A c (ofLp b))
+      htop, htop]
+    simp
+  have hr := EReal.coe_toReal htop hbot
+  rw [← forall_lpValue_add_le_iff hbot, mem_subdifferential,
     hasSubgradientAt_iff_of_eq_coe (f := fun b : EuclideanSpace ℝ m ↦ lpValue A c (ofLp b)) hr.symm]
   refine ⟨fun h b' ↦ ?_, fun h b' ↦ ?_⟩
   · have := h (toLp 2 b')
@@ -273,12 +300,37 @@ theorem eventually_inv_mul_lpValue_sub_eq (hp : ∃ x, 0 ≤ x ∧ A *ᵥ x = b)
     (x := toLp 2 b) hr.symm (toLp 2 v)] with t ht
   rw [hr] at ht
   refine ht.trans (le_antisymm (iSup₂_le fun y hy ↦ ?_) (iSup₂_le fun y hy ↦ ?_))
-  · rw [mem_subdifferential_lpValue_iff hp hd] at hy
+  · rw [mem_subdifferential_lpValue_iff] at hy
     refine le_trans (le_of_eq ?_) (le_iSup₂ (f := fun y (_ : y ᵥ* A ≤ c ∧
       IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} y) ↦ ((v ⬝ᵥ y : ℝ) : EReal)) (ofLp y) hy)
     rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
   · refine le_trans (le_of_eq ?_) (inner_le_supportFunction
-      ((mem_subdifferential_lpValue_iff (y := toLp 2 y) hp hd).2 hy) _)
+      ((mem_subdifferential_lpValue_iff (y := toLp 2 y)).2 hy) _)
     rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial]
+
+/-- **The shadow price**: if `y` is the only dual solution for the right-hand side `b`, then the
+value of the linear program is `b' ⬝ᵥ y` for all right-hand sides `b'` near `b`. So a small change
+of the right-hand side by `v` changes the value by exactly `v ⬝ᵥ y`, and `y i` is the price of one
+unit of `b i`. -/
+theorem eventually_lpValue_eq_of_forall_isMaxOn_eq {y : m → ℝ} (hy : y ᵥ* A ≤ c)
+    (hmax : IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} y)
+    (huniq : ∀ z, z ᵥ* A ≤ c → IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} z → z = y) :
+    ∀ᶠ b' in 𝓝 b, lpValue A c b' = ((b' ⬝ᵥ y : ℝ) : EReal) := by
+  have e : subdifferential (fun b : EuclideanSpace ℝ m ↦ lpValue A c (ofLp b)) (toLp 2 b) =
+      {toLp 2 y} := by
+    ext z
+    rw [mem_subdifferential_lpValue_iff, mem_singleton_iff]
+    exact ⟨fun h ↦ congrArg (toLp 2) (huniq _ h.1 h.2), by rintro rfl; exact ⟨hy, hmax⟩⟩
+  have h := (isPolyhedralFun_lpValue_ofLp ⟨y, hy⟩).eventually_add_eq_add_supportFunction
+    (x := toLp 2 b) ((isMaxOn_iff_lpValue_eq hy).1 hmax)
+  have h0 : Tendsto (fun b' : m → ℝ ↦ toLp 2 (b' - b)) (𝓝 b) (𝓝 0) := by
+    have : Continuous fun b' : m → ℝ ↦ toLp 2 (b' - b) :=
+      (PiLp.continuous_toLp 2 _).comp (continuous_id.sub continuous_const)
+    simpa using this.tendsto b
+  filter_upwards [h0.eventually h] with b' hb'
+  rw [e] at hb'
+  simp only [ofLp_add, add_sub_cancel] at hb'
+  rw [hb', supportFunction, iSup_singleton, ← EReal.coe_add,
+    EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ← add_dotProduct, add_sub_cancel]
 
 end ConvexAnalysis

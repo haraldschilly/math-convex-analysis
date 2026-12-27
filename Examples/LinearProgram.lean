@@ -25,7 +25,7 @@ Linear programs of the library use matrices and plain functions `Fin n → ℝ`,
 `A *ᵥ x` (matrix times vector), `y ᵥ* A` (row vector times matrix) and `c ⬝ᵥ x` (dot product).
 -/
 
-open Set Matrix ConvexAnalysis
+open Set Matrix Filter Topology ConvexAnalysis
 
 namespace Examples.LinearProgram
 
@@ -132,7 +132,8 @@ example : IsMinOn (fun x ↦ cₛ ⬝ᵥ x) {x | 0 ≤ x ∧ Aₛ *ᵥ x = b} x�
 /-! ### 5. The optimal value as a function of the supplies
 
 `lpValue Aₛ cₛ b'` is the optimal value for the supplies `b'`, an extended real number: `⊤` if no
-plan is feasible. -/
+plan is feasible. The program is the minimization from Section 4. So the value is the *negative* of
+the profit, `-600` for the given supplies, and its dual solution is `-y`. -/
 
 /-- **The optimal value is a polyhedral convex function of the supplies**: the largest of finitely
 many affine functions, where the program is feasible. The only hypothesis is that the dual program
@@ -140,20 +141,47 @@ has a feasible point. -/
 theorem isPolyhedralFun_value : IsPolyhedralFun (lpValue Aₛ cₛ) :=
   isPolyhedralFun_lpValue_iff.2 ⟨-y, neg_y_feasible⟩
 
-/-- For the given supplies the value is `-600`, the negative profit. -/
+/-- For the given supplies the value is `-600`: `xₛ` and `-y` are feasible and have equal values. -/
 theorem value_eq : lpValue Aₛ cₛ b = ((-600 : ℝ) : EReal) := by
-  have h : b ⬝ᵥ -y = -600 := by rw [dotProduct_neg, values.2]
-  rw [← h]
-  refine lpValue_eq_of_eq xₛ_feasible.1 xₛ_feasible.2 neg_y_feasible (h ▸ ?_)
-  norm_num [cₛ, xₛ, dotProduct, Fin.sum_univ_succ]
+  have hy : b ⬝ᵥ -y = -600 := by rw [dotProduct_neg, values.2]
+  have hx : cₛ ⬝ᵥ xₛ = -600 := by norm_num [cₛ, xₛ, dotProduct, Fin.sum_univ_succ]
+  have h := lpValue_eq_of_eq xₛ_feasible.1 xₛ_feasible.2 neg_y_feasible (hx.trans hy.symm)
+  rw [h, hy]
 
-/-- **The prices are a subgradient of the value**: for all supplies `b'` the value is at least
-`-600 - (b' - b) ⬝ᵥ y`. By `forall_lpValue_add_le_iff` the vectors with this property are exactly
-the solutions of the dual program. -/
-example (b' : Fin 3 → ℝ) :
-    ((-600 : ℝ) : EReal) + (((b' - b) ⬝ᵥ -y : ℝ) : EReal) ≤ lpValue Aₛ cₛ b' := by
-  have h := (forall_lpValue_add_le_iff (y := -y) (value_eq ▸ EReal.coe_ne_bot _)).2
-    ⟨neg_y_feasible, by rw [value_eq, dotProduct_neg, values.2]⟩ b'
-  rwa [value_eq] at h
+/-- `-y` is a dual solution, and it is the only one. In the second part, `h0`, `h1` and `h2` are
+constraints of the dual program, and `h` says that `z` is at least as good as `-y`. Together they
+leave only one point. -/
+theorem neg_y_unique :
+    IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* Aₛ ≤ cₛ} (-y) ∧
+      ∀ z, z ᵥ* Aₛ ≤ cₛ → IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* Aₛ ≤ cₛ} z → z = -y := by
+  constructor
+  · rw [isMaxOn_iff_lpValue_eq neg_y_feasible, value_eq, dotProduct_neg, values.2]
+  · intro z hz hmax
+    have h0 := hz 0
+    have h1 := hz 1
+    have h2 := hz 4
+    have h : b ⬝ᵥ -y ≤ b ⬝ᵥ z := hmax neg_y_feasible
+    simp [Aₛ, cₛ, b, y, vecMul, dotProduct, Fin.sum_univ_succ] at h0 h1 h2 h
+    funext i
+    fin_cases i <;> simp [y] <;> linarith
+
+/-- **The exact value for small changes of the supplies.** `∀ᶠ b' in 𝓝 b` means "for all `b'` in a
+neighborhood of `b`". Since the dual solution is unique, the value is an affine function there. -/
+theorem value_near : ∀ᶠ b' in 𝓝 b, lpValue Aₛ cₛ b' = ((b' ⬝ᵥ -y : ℝ) : EReal) :=
+  eventually_lpValue_eq_of_forall_isMaxOn_eq neg_y_feasible neg_y_unique.1 neg_y_unique.2
+
+/-- **One more hour of sawing is worth exactly `10`, for small changes**: with `36 + s` hours the
+optimal profit is `600 + 10 s`, for all `s` near `0`, positive or negative. Section 3 has only the
+upper bound, but for every `s`. -/
+example : ∀ᶠ s in 𝓝 (0 : ℝ), lpValue Aₛ cₛ ![36 + s, 24, 8] = ((-(600 + 10 * s) : ℝ) : EReal) := by
+  -- the supplies depend continuously on `s`, and they are `b` for `s = 0`
+  have hc : Tendsto (fun s : ℝ ↦ ![36 + s, 24, 8]) (𝓝 0) (𝓝 b) := by
+    have h : Continuous fun s : ℝ ↦ ![36 + s, 24, 8] := by fun_prop
+    simpa [b] using h.tendsto 0
+  filter_upwards [hc.eventually value_near] with s hs
+  rw [hs]
+  congr 1
+  simp [y, dotProduct, Fin.sum_univ_succ]
+  ring
 
 end Examples.LinearProgram

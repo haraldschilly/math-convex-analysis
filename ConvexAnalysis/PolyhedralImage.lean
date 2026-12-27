@@ -30,6 +30,14 @@ polyhedral, if it has one finite value ([R, Section 19][R]).
   `ConvexAnalysis.IsPolyhedralFun.infimalConvolution`,
   `ConvexAnalysis.IsPolyhedralFun.exists_infimalConvolution_eq_add`, and
   `ConvexAnalysis.IsPolyhedralFun.epigraph_infimalConvolution`: `epi (f □ g) = epi f + epi g`.
+* **Minimizers** [R, Corollary 27.3.2][R]: `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn` and
+  `ConvexAnalysis.IsPolyhedralFun.exists_isMinOn_of_isPolyhedralSet`.
+* **Recession functions**: `ConvexAnalysis.IsPolyhedralFun.recessionFunction` is polyhedral;
+  `ConvexAnalysis.IsPolyhedralFun.recessionFunction_iInf_image`,
+  `ConvexAnalysis.IsPolyhedralFun.recessionFunction_infimalConvolution`: of images and of infimal
+  convolutions.
+* `ConvexAnalysis.exists_eq_iInf_of_isClosed`: attainment of an infimum from a closed projection of
+  the epigraph, for any function.
 
 ## Implementation notes
 
@@ -47,12 +55,14 @@ finite dimension.
 
 *Relation to other work.* That the infimal convolution of two polyhedral functions is polyhedral in
 locally convex Hausdorff spaces is [Luan–Yao–Yen, Proposition 3.12][LuanYaoYen2018], where one of
-the two functions may be polyhedral in a more general sense. Mathlib has no polyhedral functions
+the two functions may be polyhedral in a more general sense; the proof there shows the equality of
+the epigraphs, from which attainment follows. Mathlib has no polyhedral functions
 (2026-12-27). ReasBook has results of [R, Section 19][R] on `Fin n → ℝ`. Nothing is adapted.
 
 ## References
 
-* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 19, 29.
+* [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Sections 7, 9, 19,
+  27, 29.
 * [N. N. Luan, J.-C. Yao, N. D. Yen, *On some generalized polyhedral convex
   constructions*][LuanYaoYen2018], Numer. Funct. Anal. Optim. 39 (2018), 537–570.
 
@@ -75,9 +85,10 @@ section Epigraph
 
 variable {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] {P : H → EReal}
 
-/-- **A function with a polyhedral epigraph and one finite value never takes the value `⊥`.** This
-fact is used in the proof of [R, Theorem 23.10][R]. Without a finite value both `⊥` and `⊤` may
-occur; see `ConvexAnalysis.isPolyhedralSet_epigraph_iff`. -/
+/-- **A function with a polyhedral epigraph and one finite value never takes the value `⊥`**,
+special case of [R, Corollary 7.2.1][R] on lower semicontinuous convex functions, here in every
+dimension; the book uses it in the proof of [R, Theorem 23.10][R]. Without a finite value both `⊥`
+and `⊤` may occur; see `ConvexAnalysis.isPolyhedralSet_epigraph_iff`. -/
 theorem bot_lt_of_isPolyhedralSet_epigraph (hP : IsPolyhedralSet (epigraph P)) {x₀ : H}
     (hbot : P x₀ ≠ ⊥) (htop : P x₀ ≠ ⊤) (x : H) : ⊥ < P x := by
   have hlsc := ConvexAnalysis.lowerSemicontinuous_iff_isClosed_epigraph.2 hP.isClosed
@@ -126,9 +137,10 @@ section Attained
 
 variable {ι : Type*} {φ : ι → EReal}
 
-/-- If the real numbers above some value of `φ` form a closed set, then the infimum is below a real
-number only if a value is. -/
-private theorem iInf_le_coe_iff (hc : IsClosed {t : ℝ | ∃ i, φ i ≤ t}) (t : ℝ) :
+/-- If the real numbers `t` with `φ i ≤ t` for some `i` form a closed set, then `⨅ i, φ i ≤ t` for a
+real number `t` iff `φ i ≤ t` for some `i`. The closed set is the projection of an epigraph in the
+applications. -/
+theorem iInf_le_coe_iff_of_isClosed (hc : IsClosed {t : ℝ | ∃ i, φ i ≤ t}) (t : ℝ) :
     ⨅ i, φ i ≤ t ↔ ∃ i, φ i ≤ t := by
   refine ⟨fun h ↦ ?_, fun ⟨i, hi⟩ ↦ (iInf_le φ i).trans hi⟩
   have hs : ∀ s > t, s ∈ {t : ℝ | ∃ i, φ i ≤ t} := fun s hs ↦ by
@@ -137,13 +149,14 @@ private theorem iInf_le_coe_iff (hc : IsClosed {t : ℝ | ∃ i, φ i ≤ t}) (t
   exact hc.mem_of_tendsto (tendsto_id.mono_left nhdsWithin_le_nhds : Tendsto id (𝓝[>] t) (𝓝 t))
     (eventually_mem_nhdsWithin.mono hs)
 
-/-- In the situation of `iInf_le_coe_iff` an infimum other than `⊥` is attained. -/
-private theorem exists_eq_iInf [Nonempty ι] (hc : IsClosed {t : ℝ | ∃ i, φ i ≤ t})
+/-- **An infimum other than `⊥` is attained if the real numbers above some value form a closed
+set**: the set of `t` with `φ i ≤ t` for some `i`. The value `⊤` is included. -/
+theorem exists_eq_iInf_of_isClosed [Nonempty ι] (hc : IsClosed {t : ℝ | ∃ i, φ i ≤ t})
     (hbot : ⨅ i, φ i ≠ ⊥) : ∃ i, φ i = ⨅ i, φ i := by
   by_cases htop : ⨅ i, φ i = ⊤
   · exact ⟨Classical.arbitrary ι, by rw [htop]; exact iInf_eq_top.1 htop _⟩
   have hr := EReal.coe_toReal htop hbot
-  obtain ⟨i, hi⟩ := (iInf_le_coe_iff hc _).1 hr.ge
+  obtain ⟨i, hi⟩ := (iInf_le_coe_iff_of_isClosed hc _).1 hr.ge
   exact ⟨i, (hi.trans hr.le).antisymm (iInf_le φ i)⟩
 
 end Attained
@@ -171,14 +184,14 @@ private theorem isClosed_setOf_exists_prodMk_le (hΦ : IsPolyhedralSet (epigraph
 number `t` iff `Φ (x, y) ≤ t` for some `x`. -/
 theorem iInf_prodMk_le_coe_iff (hΦ : IsPolyhedralSet (epigraph Φ)) (y : F) (t : ℝ) :
     ⨅ x, Φ (x, y) ≤ t ↔ ∃ x, Φ (x, y) ≤ t :=
-  iInf_le_coe_iff (isClosed_setOf_exists_prodMk_le hΦ y) t
+  iInf_le_coe_iff_of_isClosed (isClosed_setOf_exists_prodMk_le hΦ y) t
 
 /-- **Partial minimization of a polyhedral function is attained**, part of [R, Theorem 29.2][R]: if
 `⨅ x, Φ (x, y)` is not `⊥`, then it is a value of `Φ` (the value `⊤` if `Φ (x, y) = ⊤` for all
 `x`). The spaces may have any dimension, and `Φ` may take the value `⊥` elsewhere. -/
 theorem exists_eq_iInf_prodMk (hΦ : IsPolyhedralSet (epigraph Φ)) {y : F}
     (hbot : ⨅ x, Φ (x, y) ≠ ⊥) : ∃ x, Φ (x, y) = ⨅ x, Φ (x, y) :=
-  exists_eq_iInf (isClosed_setOf_exists_prodMk_le hΦ y) hbot
+  exists_eq_iInf_of_isClosed (isClosed_setOf_exists_prodMk_le hΦ y) hbot
 
 /-- Partial minimization of a function with a polyhedral epigraph gives a function with a
 polyhedral epigraph, in every dimension, part of [R, Theorem 29.2][R]. The result may take the value
@@ -205,6 +218,14 @@ theorem IsPolyhedralFun.iInf_prodMk (hΦ : IsPolyhedralFun Φ) {y₀ : F}
     IsPolyhedralFun fun y ↦ ⨅ x, Φ (x, y) :=
   isPolyhedralFun_of_isPolyhedralSet_epigraph
     (isPolyhedralSet_epigraph_iInf_prodMk hΦ.isPolyhedralSet_epigraph) hbot htop
+
+/-- Partial minimization of a polyhedral function gives a polyhedral function iff the result does
+not take the value `⊥`, in every dimension. -/
+theorem IsPolyhedralFun.isPolyhedralFun_iInf_prodMk_iff (hΦ : IsPolyhedralFun Φ) :
+    (IsPolyhedralFun fun y ↦ ⨅ x, Φ (x, y)) ↔ ∀ y, ⨅ x, Φ (x, y) ≠ ⊥ :=
+  ⟨fun h y ↦ (h.bot_lt y).ne', fun h ↦ (isPolyhedralFun_iff_isPolyhedralSet_epigraph
+    fun y ↦ bot_lt_iff_ne_bot.2 (h y)).2
+      (isPolyhedralSet_epigraph_iInf_prodMk hΦ.isPolyhedralSet_epigraph)⟩
 
 end PartialMinimization
 
@@ -244,7 +265,7 @@ fibre. The spaces may have any dimension, and `A` need not be continuous. -/
 theorem iInf_image_le_coe_iff (hP : IsPolyhedralSet (epigraph P)) (A : E →ₗ[ℝ] F) (y : F)
     (t : ℝ) : ⨅ (x) (_ : A x = y), P x ≤ t ↔ ∃ x, A x = y ∧ P x ≤ t := by
   rw [iInf_subtype']
-  simpa using iInf_le_coe_iff (isClosed_setOf_exists_fiber_le hP A y) t
+  simpa using iInf_le_coe_iff_of_isClosed (isClosed_setOf_exists_fiber_le hP A y) t
 
 /-- **The infima that define the image of a polyhedral function are attained**, part of
 [R, Corollary 19.3.1][R]: if the infimum of `P` on the fibre `A x = y` is not `⊥` and the fibre is
@@ -256,8 +277,18 @@ theorem exists_eq_iInf_image (hP : IsPolyhedralSet (epigraph P)) (A : E →ₗ[�
   rw [iInf_subtype'] at hbot ⊢
   obtain ⟨x₀, hx₀⟩ := hy
   have : Nonempty {x // A x = y} := ⟨⟨x₀, hx₀⟩⟩
-  obtain ⟨x, hx⟩ := exists_eq_iInf (isClosed_setOf_exists_fiber_le hP A y) hbot
+  obtain ⟨x, hx⟩ := exists_eq_iInf_of_isClosed (isClosed_setOf_exists_fiber_le hP A y) hbot
   exact ⟨x, x.2, hx⟩
+
+/-- The epigraph of the image of a function with a polyhedral epigraph under a linear map `A` is the
+image of the epigraph under `A × id`, in every dimension. -/
+theorem epigraph_iInf_image (hP : IsPolyhedralSet (epigraph P)) (A : E →ₗ[ℝ] F) :
+    epigraph (fun y ↦ ⨅ (x) (_ : A x = y), P x) =
+      A.prodMap (LinearMap.id : ℝ →ₗ[ℝ] ℝ) '' epigraph P := by
+  ext ⟨y, t⟩
+  simp only [mem_epigraph, iInf_image_le_coe_iff hP, mem_image, LinearMap.prodMap_apply,
+    LinearMap.id_apply, Prod.exists, Prod.mk.injEq]
+  exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨x, t, h, hx, rfl⟩, by rintro ⟨x, s, h, hx, rfl⟩; exact ⟨x, hx, h⟩⟩
 
 /-- **The image of a function with a polyhedral epigraph under a linear map** `A`, the function
 `y ↦ inf {P x | A x = y}`, has a polyhedral epigraph, part of [R, Corollary 19.3.1][R]. The target
@@ -266,11 +297,8 @@ source may have any dimension, and `A` need not be continuous. The image may tak
 theorem isPolyhedralSet_epigraph_iInf_image [TopologicalSpace F] [IsTopologicalAddGroup F]
     [ContinuousSMul ℝ F] [T2Space F] [FiniteDimensional ℝ F] (hP : IsPolyhedralSet (epigraph P))
     (A : E →ₗ[ℝ] F) : IsPolyhedralSet (epigraph fun y ↦ ⨅ (x) (_ : A x = y), P x) := by
-  convert hP.image (A.prodMap (LinearMap.id : ℝ →ₗ[ℝ] ℝ)) using 1
-  ext ⟨y, t⟩
-  simp only [mem_epigraph, iInf_image_le_coe_iff hP, mem_image, LinearMap.prodMap_apply,
-    LinearMap.id_apply, Prod.exists, Prod.mk.injEq]
-  exact ⟨fun ⟨x, hx, h⟩ ↦ ⟨x, t, h, hx, rfl⟩, by rintro ⟨x, s, h, hx, rfl⟩; exact ⟨x, hx, h⟩⟩
+  rw [epigraph_iInf_image hP]
+  exact hP.image _
 
 end Topological
 
@@ -312,6 +340,41 @@ theorem isPolyhedralFun_iInf_image_zero_iff :
     · simp [convexIndicator, hy, Ne.symm hy]
   rw [this, isPolyhedralFun_convexIndicator_iff, isPolyhedralSet_singleton_iff]
 
+/-- **A polyhedral function attains its infimum over a polyhedral set on which it is bounded
+below**, more general than [R, Corollary 27.3.2][R]: the space may have any dimension. -/
+theorem IsPolyhedralFun.exists_isMinOn_of_isPolyhedralSet (hP : IsPolyhedralFun P) {C : Set H}
+    (hC : IsPolyhedralSet C) (hne : C.Nonempty) {m : ℝ} (hm : ∀ x ∈ C, (m : EReal) ≤ P x) :
+    ∃ x ∈ C, IsMinOn P C x := by
+  have hQ := hP.add hC.isPolyhedralFun_convexIndicator
+  have hle : ∀ x, (m : EReal) ≤ P x + convexIndicator C x := fun x ↦ by
+    by_cases hx : x ∈ C
+    · simpa [convexIndicator_of_mem hx] using hm x hx
+    · simp [convexIndicator_of_notMem hx, EReal.add_top_of_ne_bot (hP.bot_lt x).ne']
+  -- the image under the map `0`
+  obtain ⟨x, -, hx⟩ := exists_eq_iInf_image hQ.isPolyhedralSet_epigraph (0 : H →ₗ[ℝ] ℝ)
+    (y := 0) ⟨0, rfl⟩ ((EReal.bot_lt_coe m).trans_le (le_iInf₂ fun x _ ↦ hle x)).ne'
+  have hmin : ∀ y ∈ C, P x + convexIndicator C x ≤ P y := fun y hy ↦ by
+    rw [hx]
+    exact (iInf₂_le (f := fun x (_ : (0 : H →ₗ[ℝ] ℝ) x = 0) ↦ P x + convexIndicator C x) y
+      rfl).trans_eq (by simp [convexIndicator_of_mem hy])
+  by_cases hxC : x ∈ C
+  · exact ⟨x, hxC, fun y hy ↦ by simpa [convexIndicator_of_mem hxC] using hmin y hy⟩
+  · -- then `P = ⊤` on `C`
+    obtain ⟨z, hz⟩ := hne
+    refine ⟨z, hz, fun y hy ↦ ?_⟩
+    have := hmin y hy
+    rw [convexIndicator_of_notMem hxC, EReal.add_top_of_ne_bot (hP.bot_lt x).ne',
+      top_le_iff] at this
+    exact le_top.trans_eq this.symm
+
+/-- **A polyhedral function that is bounded below has a minimizer**, special case of
+[R, Corollary 27.3.2][R] for the whole space, here in every dimension. -/
+theorem IsPolyhedralFun.exists_isMinOn (hP : IsPolyhedralFun P) {m : ℝ}
+    (hm : ∀ x, (m : EReal) ≤ P x) : ∃ x, IsMinOn P univ x := by
+  obtain ⟨x, -, hx⟩ := hP.exists_isMinOn_of_isPolyhedralSet isPolyhedralSet_univ ⟨0, mem_univ _⟩
+    fun x _ ↦ hm x
+  exact ⟨x, hx⟩
+
 end Image
 
 /-! ### Infimal convolution -/
@@ -334,17 +397,18 @@ some `y`. -/
 theorem IsPolyhedralFun.infimalConvolution_le_coe_iff (hf : IsPolyhedralFun f)
     (hg : IsPolyhedralFun g) (x : H) (t : ℝ) :
     infimalConvolution f g x ≤ t ↔ ∃ y, f y + g (x - y) ≤ t :=
-  iInf_le_coe_iff (isClosed_setOf_exists_add_le hf hg x) t
+  iInf_le_coe_iff_of_isClosed (isClosed_setOf_exists_add_le hf hg x) t
 
 /-- **The infimal convolution of two polyhedral functions is attained** wherever it is not `⊥`, part
 of [R, Corollary 19.3.4][R], in every dimension. -/
 theorem IsPolyhedralFun.exists_infimalConvolution_eq_add (hf : IsPolyhedralFun f)
     (hg : IsPolyhedralFun g) {x : H} (hbot : infimalConvolution f g x ≠ ⊥) :
     ∃ y, infimalConvolution f g x = f y + g (x - y) :=
-  (exists_eq_iInf (isClosed_setOf_exists_add_le hf hg x) hbot).imp fun _ h ↦ h.symm
+  (exists_eq_iInf_of_isClosed (isClosed_setOf_exists_add_le hf hg x) hbot).imp fun _ h ↦ h.symm
 
 /-- The epigraph of the infimal convolution of two polyhedral functions is the sum of the
-epigraphs, in every dimension; so it is polyhedral. For general convex functions only
+epigraphs, in every dimension; so it is polyhedral. This equality is shown in the proof of
+[Luan–Yao–Yen, Proposition 3.12][LuanYaoYen2018]. For general convex functions only
 `epi f + epi g ⊆ epi (f □ g)` holds. -/
 theorem IsPolyhedralFun.epigraph_infimalConvolution (hf : IsPolyhedralFun f)
     (hg : IsPolyhedralFun g) :
@@ -391,5 +455,85 @@ theorem IsPolyhedralFun.isPolyhedralFun_infimalConvolution_iff (hf : IsPolyhedra
     fun x ↦ bot_lt_iff_ne_bot.2 (h x)).2 (hf.isPolyhedralSet_epigraph_infimalConvolution hg)⟩
 
 end InfimalConvolution
+
+/-! ### Recession functions -/
+
+section Recession
+
+variable {H K : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H] [NormedAddCommGroup K]
+  [NormedSpace ℝ K] {P f g : H → EReal}
+
+private theorem eq_of_epigraph_eq {α : Type*} {φ ψ : α → EReal} (h : epigraph φ = epigraph ψ) :
+    φ = ψ :=
+  funext fun x ↦ le_antisymm
+    (EReal.le_of_forall_lt_iff_le.1 fun s hs ↦ (Set.ext_iff.1 h (x, s)).2 hs.le)
+    (EReal.le_of_forall_lt_iff_le.1 fun s hs ↦ (Set.ext_iff.1 h (x, s)).1 hs.le)
+
+private theorem nonempty_epigraph {α : Type*} {P : α → EReal} (hne : (effectiveDomain P).Nonempty) :
+    (epigraph P).Nonempty := by
+  obtain ⟨x, hx⟩ := hne
+  obtain ⟨t, ht⟩ := mem_effectiveDomain_iff_exists_le.1 hx
+  exact ⟨(x, t), ht⟩
+
+/-- **The recession function of a polyhedral function is polyhedral**, part of
+[R, Corollary 19.5.1][R], for functions other than the constant `⊤`, in every dimension. -/
+theorem IsPolyhedralFun.recessionFunction (hP : IsPolyhedralFun P)
+    (hne : (effectiveDomain P).Nonempty) : IsPolyhedralFun (recessionFunction P) := by
+  have hp : IsProper P := ⟨hP.bot_lt, hne⟩
+  rw [isPolyhedralFun_iff_isPolyhedralSet_epigraph hp.bot_lt_recessionFunction,
+    hp.epigraph_recessionFunction]
+  exact hP.isPolyhedralSet_epigraph.recessionCone
+
+/-- **The recession function of the image of a polyhedral function** under a linear map is the image
+of the recession function. This is the conclusion of [R, Theorem 9.2][R], where the function is
+closed and convex and a condition on its recession directions takes the place of polyhedrality. The
+image is assumed to have one finite value. -/
+theorem IsPolyhedralFun.recessionFunction_iInf_image [FiniteDimensional ℝ K]
+    (hP : IsPolyhedralFun P) (A : H →ₗ[ℝ] K) {y₀ : K} (hbot : ⨅ (x) (_ : A x = y₀), P x ≠ ⊥)
+    (htop : ⨅ (x) (_ : A x = y₀), P x ≠ ⊤) :
+    ConvexAnalysis.recessionFunction (fun y ↦ ⨅ (x) (_ : A x = y), P x) =
+      fun z ↦ ⨅ (d) (_ : A d = z), ConvexAnalysis.recessionFunction P d := by
+  have hne : (effectiveDomain P).Nonempty := by
+    obtain ⟨x, hx⟩ := iInf_lt_iff.1 (lt_top_iff_ne_top.2 htop)
+    exact ⟨x, (iInf_lt_iff.1 hx).elim fun _ h ↦ h⟩
+  have hp : IsProper P := ⟨hP.bot_lt, hne⟩
+  have hp' : IsProper fun y ↦ ⨅ (x) (_ : A x = y), P x :=
+    ⟨(hP.iInf_image A hbot htop).bot_lt, y₀, lt_top_iff_ne_top.2 htop⟩
+  refine eq_of_epigraph_eq ?_
+  rw [hp'.epigraph_recessionFunction, epigraph_iInf_image hP.isPolyhedralSet_epigraph,
+    epigraph_iInf_image (hP.recessionFunction hne).isPolyhedralSet_epigraph,
+    hp.epigraph_recessionFunction,
+    hP.isPolyhedralSet_epigraph.recessionCone_image (nonempty_epigraph hne)]
+
+/-- **The recession function of the infimal convolution of two polyhedral functions** is the infimal
+convolution of the recession functions, in every dimension. This is the conclusion of
+[R, Corollary 9.2.1][R], where the functions are closed and convex, with a condition on their
+recession directions. The infimal convolution is assumed to have one finite value. -/
+theorem IsPolyhedralFun.recessionFunction_infimalConvolution (hf : IsPolyhedralFun f)
+    (hg : IsPolyhedralFun g) {x₀ : H} (hbot : ConvexAnalysis.infimalConvolution f g x₀ ≠ ⊥)
+    (htop : ConvexAnalysis.infimalConvolution f g x₀ ≠ ⊤) :
+    ConvexAnalysis.recessionFunction (ConvexAnalysis.infimalConvolution f g) =
+      ConvexAnalysis.infimalConvolution (ConvexAnalysis.recessionFunction f)
+        (ConvexAnalysis.recessionFunction g) := by
+  obtain ⟨y, hy : f y + g (x₀ - y) < ⊤⟩ := iInf_lt_iff.1 (lt_top_iff_ne_top.2 htop)
+  have hf' : (effectiveDomain f).Nonempty := ⟨y, lt_top_iff_ne_top.2 fun h : f y = ⊤ ↦ by
+    rw [h, EReal.top_add_of_ne_bot (hg.bot_lt _).ne'] at hy
+    exact lt_irrefl _ hy⟩
+  have hg' : (effectiveDomain g).Nonempty :=
+    ⟨x₀ - y, lt_top_iff_ne_top.2 fun h : g (x₀ - y) = ⊤ ↦ by
+      rw [h, EReal.add_top_of_ne_bot (hf.bot_lt _).ne'] at hy
+      exact lt_irrefl _ hy⟩
+  have hpf : IsProper f := ⟨hf.bot_lt, hf'⟩
+  have hpg : IsProper g := ⟨hg.bot_lt, hg'⟩
+  have hp : IsProper (ConvexAnalysis.infimalConvolution f g) :=
+    ⟨(hf.infimalConvolution hg hbot htop).bot_lt, x₀, lt_top_iff_ne_top.2 htop⟩
+  refine eq_of_epigraph_eq ?_
+  rw [hp.epigraph_recessionFunction, hf.epigraph_infimalConvolution hg,
+    (hf.recessionFunction hf').epigraph_infimalConvolution (hg.recessionFunction hg'),
+    hpf.epigraph_recessionFunction, hpg.epigraph_recessionFunction,
+    hf.isPolyhedralSet_epigraph.recessionCone_add hg.isPolyhedralSet_epigraph
+      (nonempty_epigraph hf') (nonempty_epigraph hg')]
+
+end Recession
 
 end ConvexAnalysis

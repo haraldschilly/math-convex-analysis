@@ -19,20 +19,25 @@ Tucker). Complementary slackness alone says only that at most one of them is.
 * `ConvexAnalysis.exists_lp_strictly_complementary`: **the theorem of Goldman and Tucker**;
   `ConvexAnalysis.exists_lp_strictly_complementary_iff`: such solutions exist iff both programs are
   feasible.
-* `ConvexAnalysis.exists_nonneg_mulVec_eq_zero_and_pos_iff`: **Tucker's complementarity theorem**
-  [R, Theorem 22.7][R] for a matrix.
+* `ConvexAnalysis.isMinOn_lp_iff_forall_eq_zero`, `ConvexAnalysis.isMaxOn_lp_dual_iff_forall_eq`:
+  such a pair describes the optimal faces of both programs.
+* `ConvexAnalysis.exists_tucker_complementary`: **Tucker's complementarity theorem**
+  [R, Theorem 22.7][R] for a matrix, with unique supports
+  (`ConvexAnalysis.tucker_complementary_support_unique`).
 
 ## Implementation notes
 
 For a fixed index `j` either some solution has `x j > 0`, or the largest `x j` over the solutions is
 `0`; then the duality theorem for this linear program gives a direction in which the dual solution
-can be moved so that the slack at `j` becomes positive. The mean of such pairs over the indices has
-the property for all `j`.
+can be moved so that the slack at `j` becomes positive. Such pairs for
+the single indices are combined by induction, with the midpoint in each step.
 
 PaperLib (`Optimization/LinearProgramming/StrictComplementarity.lean`) has the theorem over linearly
 ordered fields, for programs in standard and in inequality form, by way of skew-symmetric systems,
 and with it a description of the optimal faces. The proof here is independent and nothing is
-adapted. Mathlib has no linear programming duality (2026-12-27).
+adapted. ReasBook has [R, Theorem 22.7][R] for an arbitrary subspace of `Fin N → ℝ`, with the
+uniqueness of the supports; here the subspace is the kernel of a matrix. Mathlib has no linear
+programming duality (2026-12-27).
 
 ## References
 
@@ -169,16 +174,70 @@ theorem exists_lp_strictly_complementary_iff :
   · rintro ⟨x, y, hx, hAx, hy, -⟩
     exact ⟨⟨x, hx, hAx⟩, y, hy⟩
 
+variable {A b c}
+
+/-- **The optimal face by strict complementarity**: let `x`, `y` be solutions of a linear program
+and its dual with `x j > 0` exactly where the dual constraint `j` is active, as in
+`ConvexAnalysis.exists_lp_strictly_complementary_iff`. Then a feasible `z` is optimal iff `z j = 0`
+for all `j` with `x j = 0`. -/
+theorem isMinOn_lp_iff_forall_eq_zero {x z : n → ℝ} {y : m → ℝ} (hx : 0 ≤ x) (hAx : A *ᵥ x = b)
+    (hy : y ᵥ* A ≤ c) (hxy : c ⬝ᵥ x = b ⬝ᵥ y) (h : ∀ j, 0 < x j ↔ (y ᵥ* A) j = c j) (hz : 0 ≤ z)
+    (hAz : A *ᵥ z = b) :
+    IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = b} z ↔ ∀ j, x j = 0 → z j = 0 := by
+  have h1 : IsMinOn (fun x ↦ c ⬝ᵥ x) {x | 0 ≤ x ∧ A *ᵥ x = b} z ↔ c ⬝ᵥ z = b ⬝ᵥ y :=
+    ⟨fun hz' ↦ ((hz' ⟨hx, hAx⟩).trans_eq hxy).antisymm (lp_weak_duality A b c hz hAz hy),
+      fun e ↦ (lp_isMinOn_and_isMaxOn_of_eq A b c hz hAz hy e).1⟩
+  rw [h1, lp_complementary_slackness A b c hz hAz hy]
+  refine forall_congr' fun j ↦ ?_
+  rw [mul_eq_zero, sub_eq_zero, eq_comm (a := c j), ← h j, or_iff_not_imp_left, not_lt]
+  exact ⟨fun h2 h3 ↦ h2 h3.le, fun h2 h3 ↦ h2 (h3.antisymm (hx j))⟩
+
+/-- **The dual optimal face by strict complementarity**: for `x`, `y` as in
+`ConvexAnalysis.isMinOn_lp_iff_forall_eq_zero`, a dual feasible `w` is optimal iff the dual
+constraint `j` is active at `w` for all `j` with `x j > 0`. -/
+theorem isMaxOn_lp_dual_iff_forall_eq {x : n → ℝ} {y w : m → ℝ} (hx : 0 ≤ x) (hAx : A *ᵥ x = b)
+    (hy : y ᵥ* A ≤ c) (hxy : c ⬝ᵥ x = b ⬝ᵥ y) (hw : w ᵥ* A ≤ c) :
+    IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} w ↔ ∀ j, 0 < x j → (w ᵥ* A) j = c j := by
+  have h1 : IsMaxOn (fun y ↦ b ⬝ᵥ y) {y | y ᵥ* A ≤ c} w ↔ c ⬝ᵥ x = b ⬝ᵥ w :=
+    ⟨fun hw' ↦ (hxy.trans_le (hw' hy)).antisymm (lp_weak_duality A b c hx hAx hw),
+      fun e ↦ (lp_isMinOn_and_isMaxOn_of_eq A b c hx hAx hw e).2⟩
+  rw [h1, lp_complementary_slackness A b c hx hAx hw]
+  refine forall_congr' fun j ↦ ?_
+  rw [mul_eq_zero, sub_eq_zero, eq_comm (a := c j), or_comm, or_iff_not_imp_left]
+  exact ⟨fun h2 h3 ↦ h2 h3.ne', fun h2 h3 ↦ h2 (lt_of_le_of_ne (hx j) (Ne.symm h3))⟩
+
+variable (A)
+
 /-- **Tucker's complementarity theorem**, part of [R, Theorem 22.7][R] in matrix form: for every
 matrix `A` there are a solution `x ≥ 0` of `A x = 0` and a nonnegative vector `yᵀ A` of the row
 space whose supports are complementary: exactly one of `x j` and `(yᵀ A) j` is positive for
 every `j`. In [R] the kernel and the row space are any subspace of `ℝⁿ` and its orthogonal
-complement; the uniqueness of the supports is not stated here. -/
-theorem exists_nonneg_mulVec_eq_zero_and_pos_iff :
+complement. The supports are unique (`ConvexAnalysis.tucker_complementary_support_unique`). -/
+theorem exists_tucker_complementary :
     ∃ x y, 0 ≤ x ∧ A *ᵥ x = 0 ∧ 0 ≤ y ᵥ* A ∧ ∀ j, 0 < x j ↔ (y ᵥ* A) j = 0 := by
   obtain ⟨x, y, hx, hAx, hy, -, h⟩ := (exists_lp_strictly_complementary_iff A 0 0).1
     ⟨⟨0, le_rfl, mulVec_zero A⟩, 0, by rw [zero_vecMul]⟩
   exact ⟨x, -y, hx, hAx, by rw [neg_vecMul]; exact neg_nonneg.2 hy, fun j ↦ by
     rw [h j, neg_vecMul, Pi.neg_apply, neg_eq_zero, Pi.zero_apply]⟩
+
+variable {A}
+
+/-- **The supports in Tucker's complementarity theorem are unique**, part of [R, Theorem 22.7][R]:
+two pairs `x`, `y` and `x'`, `y'` as in `ConvexAnalysis.exists_tucker_complementary` have
+`x j > 0` for the same indices `j`. -/
+theorem tucker_complementary_support_unique {x x' : n → ℝ} {y y' : m → ℝ} (hx : 0 ≤ x)
+    (hAx : A *ᵥ x = 0) (hy : 0 ≤ y ᵥ* A) (h : ∀ j, 0 < x j ↔ (y ᵥ* A) j = 0) (hx' : 0 ≤ x')
+    (hAx' : A *ᵥ x' = 0) (hy' : 0 ≤ y' ᵥ* A) (h' : ∀ j, 0 < x' j ↔ (y' ᵥ* A) j = 0) (j : n) :
+    0 < x j ↔ 0 < x' j := by
+  -- a nonnegative vector of the kernel is orthogonal to a nonnegative vector of the row space
+  have key : ∀ {z : n → ℝ} {w : m → ℝ}, 0 ≤ z → A *ᵥ z = 0 → 0 ≤ w ᵥ* A → 0 < z j →
+      (w ᵥ* A) j = 0 := by
+    intro z w hz hAz hw hj
+    have h0 : ∑ i, (w ᵥ* A) i * z i = 0 := by
+      change (w ᵥ* A) ⬝ᵥ z = 0
+      rw [← dotProduct_mulVec, hAz, dotProduct_zero]
+    exact (mul_eq_zero.1 ((Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+      mul_nonneg (hw i) (hz i)).1 h0 j (Finset.mem_univ j))).resolve_right hj.ne'
+  exact ⟨fun hj ↦ (h' j).2 (key hx hAx hy' hj), fun hj ↦ (h j).2 (key hx' hAx' hy hj)⟩
 
 end ConvexAnalysis

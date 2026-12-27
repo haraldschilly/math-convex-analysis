@@ -5403,24 +5403,32 @@ in `IsPolyhedralFun`. Briefs in `research/m20/`; one package after another, two 
   (`isPolyhedralFun_iInf_image_zero_iff`). Images may be `⊥`: the epigraph is polyhedral without a condition, the function if one value is finite or iff no value is `⊥`.
   `PolyhedralConjugate.lean`: generators of polyhedral functions, both directions ([R, Corollary 19.1.2]); conjugates ([R, Theorem 19.2]), support functions and polars
   ([R, Corollaries 19.2.1, 19.2.2]) in finite dimension, which is needed (`isPolyhedralFun_fenchelConjugate_zero_iff`); the support function of `conv V + cone U` for all sets;
-  `∂P x` as convex hull of the active slopes plus cone of the active constraints in every inner product space, the directional derivative, equal to the difference quotient for small
-  steps, polyhedral in every Hilbert space, and polyhedral subdifferentials in finite dimension ([R, Theorem 23.10]).
+  `∂P x` as convex hull of the active slopes plus cone of the active constraints in every inner product space, `P (x + y) = P x + σ_{∂P x} y` for all `y` near `0`, with the directional
+  derivative polyhedral, in every Hilbert space, and polyhedral subdifferentials in finite dimension ([R, Theorem 23.10]).
   `PolyhedralDualQualification.lean`: `f □ g = (f* + g*)*` with attainment for a polyhedral `f`, for two polyhedral functions in every dimension, and for finitely many functions
   ([R, Corollary 20.1.1]); primal attainment and zero gap for `f + g ∘ A` ([R, Corollary 31.2.1 (b)] and the remark after it on polyhedral functions) in four cases, two polyhedral functions
-  in every dimension through the value function. The term that is not polyhedral has to be lower semicontinuous (counterexample in `verify/NonVacuity.lean`).
-  `LinearProgramValue.lean`: `lpValue A c b`, polyhedral iff the dual program is feasible; subgradients are the dual solutions; sensitivity in a direction; the values `⊤` and `⊥`.
-  `StrictComplementarity.lean`: the theorem of Goldman and Tucker, by the LP duality theorem for `max x j` over the solutions; Tucker's complementarity theorem ([R, Theorem 22.7]).
+  in every dimension through the value function, the others with `H` of finite dimension (needed; counterexample in `verify/NonVacuity.lean`) and any Hilbert space `K`;
+  minimizers of `f + g` ([R, Theorem 31.1 (b)]). The term that is not polyhedral has to be lower semicontinuous (counterexample in `verify/NonVacuity.lean`).
+  `LinearProgramValue.lean`: `lpValue A c b`, polyhedral iff the dual program is feasible; subgradients are the dual solutions; sensitivity in a direction; the exact value near `b` for a unique
+  dual solution (shadow price); the values `⊤` and `⊥`.
+  `StrictComplementarity.lean`: the theorem of Goldman and Tucker, by the LP duality theorem for `max x j` over the solutions; Tucker's complementarity
+  theorem with unique supports ([R, Theorem 22.7]); the optimal faces of both programs from a strictly complementary pair.
   `Decomposition.lean`: the value function of a polyhedral problem is polyhedral (`IsValueFunction.isPolyhedralFun`, now all of [HT, Proposition VIII.1]). Section 5 of `Examples/LinearProgram.lean`.
   **Left out**: [HT, Theorem VIII.4] is in the library since M17 (`benders_length_le`) and needs nothing from here; a definition of the directional derivative, which nothing needed
-  so far; optimal faces, bases and ranges of the right-hand side; strict complementarity in inequality form; uniqueness of the supports in [R, Theorem 22.7]; conjugates in infinite
+  so far; optimal bases and ranges of the right-hand side; strict complementarity in inequality form; conjugates in infinite
   dimension in the wider sense of Luan, Yao and Yen; `f □ g` with relative interiors for two functions, which is the `sri` form of `SriQualification.lean` or the finite family with two members.
   **Findings**: the results of [R, Sections 19, 20.1, 22.7, 23.10, 29.1, 29.2, 31.2] used here are correct as printed. Several hold in every dimension, which is partly known
   (Luan, Yao, Yen, arXiv:1705.06892, Proposition 3.12, Theorems 3.9, 4.14), see `FINDINGS.md`.
   **Mathlib and other projects** (2026-12-27): no polyhedral functions, value functions or strict complementarity in Mathlib, and no open pull request on them found. PaperLib has strict
   complementarity over ordered fields with optimal faces, sensitivity bounds and polyhedral functions; ReasBook has results of [R, Sections 19, 20, 23] on `Fin n → ℝ`; TauCeti and optlib were
   not found to have these results. Nothing adapted.
+  Reviews: Claude (`research/m20/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M20C.md`); what was done is in the section on reviews below.
 - [ ] D. Closedness of images, sums and infimal convolutions under recession conditions ([R, Theorems 9.1, 9.2, 20.3]) and existence of minimizers over
   closed and polyhedral sets ([R, Theorem 27.3]).
+  There since C: the polyhedral cases of the recession functions of images and infimal convolutions (`IsPolyhedralFun.recessionFunction_iInf_image`,
+  `IsPolyhedralFun.recessionFunction_infimalConvolution`) and of existence ([R, Corollary 27.3.2], `IsPolyhedralFun.exists_isMinOn_of_isPolyhedralSet`); the attainment step
+  `exists_eq_iInf_of_isClosed` (item 3 of the brief: the set of `t` with `f x ≤ t` for some `x` in the fibre is closed) for any function. Still open here: the recession
+  function of a partial minimum in every dimension (C has it for images with a target of finite dimension).
 - [ ] E. Minkowski's theorem in finite dimension, closed convex sets without lines ([R, Theorem 18.5]), finitely many faces of polyhedra, remaining results
   on relative interiors.
 
@@ -6811,3 +6819,16 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   `lowerSemicontinuous_comp_nonzeroIndices`; the comparisons with Mathlib and the lemmas left as they are, above. These two
   theorems are the only change in the public statements. The library now has 190395 lines. All checks of the run were
   repeated and pass; the vacuity scan covers the 14 changed modules.
+- 2026-12-27, M20-C as of commit `c91bee7`, by Claude (`research/m20/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M20C.md`). No false and no
+  vacuous statement. **Weaker hypotheses**: `exists_add_comp_eq_iSup_of_isPolyhedralFun_right` for every Hilbert space `K`; `isMaxOn_iff_lpValue_eq` without feasibility;
+  `mem_subdifferential_lpValue_iff` without any hypothesis (Claude proposed a value other than `⊥`, Gemini none; at the value `⊥` the subdifferential is empty by definition,
+  and no dual feasible point exists). Finite dimension of `H` is needed for `…_left` and `…_of_intrinsicInterior` (counterexample on `ℓ²` in `verify/NonVacuity.lean`); for `…_right` and
+  the infimal convolutions the module docstring has arguments by hand. **New**: the local identity on a whole neighborhood; the shadow price; `IsPolyhedralFun.exists_isMinOn` and
+  its form on polyhedral sets; Fenchel duality with a minimizer for `A = id`; the `iff` form for partial minimization, used in two proofs; finite maxima of affine functions; recession functions;
+  optimal faces and unique supports; properness for finite families; `lpValue_eq_bot_iff`, `effectiveDomain_lpValue`, `convexFun_lpValue`; `isPolyhedralSet_epigraph_of_generators`,
+  `isPolyhedralSet_polar_iff`; the attainment lemma `exists_eq_iInf_of_isClosed`, now public. **Changed**: `exists_nonneg_mulVec_eq_zero_and_pos_iff` is now
+  `exists_tucker_complementary`; `mem_convexHull_range_iff_exists_sum_smul` moved from `ConcaveMinimization.lean` to `MinkowskiWeyl.lean`, over ordered fields, and replaces a private copy.
+  **Texts**: the attainment in the paper of Luan, Yao and Yen, the tags and the first sentences of the citations, notes on ReasBook (checked in its files), Section 5 of
+  `Examples/LinearProgram.lean` with an exact statement, direct applications in `verify/NonVacuity.lean`. Not followed: Gemini's doubt about
+  [R, Theorem 23.10] as a source of `bot_lt_of_isPolyhedralSet_epigraph`; its proof does use the fact, in parentheses, and [R, Corollary 7.2.1] is now cited first.
+  All local checks repeated and pass; the vacuity scan covers the nine changed modules (258 theorems, no hit).

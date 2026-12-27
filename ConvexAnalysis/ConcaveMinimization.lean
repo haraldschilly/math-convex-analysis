@@ -5,6 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.5, Claude Opus 5.6
 -/
 module
 
+public import ConvexAnalysis.MinkowskiWeyl
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Convex.Jensen
 public import Mathlib.Analysis.Convex.KreinMilman
@@ -527,25 +528,6 @@ section Simplex
 
 variable {E : Type*} [AddCommGroup E] [Module ℝ E] {ι : Type*} [Fintype ι] {v : ι → E}
   {f : E → ℝ} {x : E}
-
-/-- A point lies in the convex hull of finitely many points `v i` if and only if it is a convex
-combination `∑ i, w i • v i` of them. -/
-theorem mem_convexHull_range_iff_exists_sum_smul :
-    x ∈ convexHull ℝ (range v) ↔
-      ∃ w : ι → ℝ, (∀ i, 0 ≤ w i) ∧ ∑ i, w i = 1 ∧ ∑ i, w i • v i = x := by
-  classical
-  refine ⟨fun h ↦ ?_, fun ⟨w, hw0, hw1, hx⟩ ↦
-    mem_convexHull_of_exists_fintype w v hw0 hw1 (fun i ↦ mem_range_self i) hx⟩
-  rw [convexHull_range_eq_exists_affineCombination] at h
-  obtain ⟨s, w, hw0, hw1, rfl⟩ := h
-  refine ⟨fun i ↦ if i ∈ s then w i else 0, fun i ↦ ?_, ?_, ?_⟩
-  · dsimp only
-    split_ifs with hi
-    exacts [hw0 i hi, le_rfl]
-  · rw [Finset.sum_ite_mem, Finset.univ_inter, hw1]
-  · rw [s.affineCombination_eq_linear_combination v w hw1]
-    simp_rw [ite_smul, zero_smul]
-    rw [Finset.sum_ite_mem, Finset.univ_inter]
 
 /-- A concave function on the convex hull of finitely many points is bounded below there. -/
 theorem ConcaveOn.bddBelow_image_convexHull_range (hf : ConcaveOn ℝ (convexHull ℝ (range v)) f) :

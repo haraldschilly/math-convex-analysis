@@ -417,6 +417,22 @@ theorem IsPolyhedralFun.iSup {ι : Type*} [Finite ι] [Nonempty ι] {P : ι → 
     (fun p : Σ i, Fin (n i) ↦ c p.1 p.2) (fun p ↦ d p.1 p.2) fun x t ↦ ?_
   simp only [iSup_le_iff, h, Sigma.forall, forall_and]
 
+/-- The maximum of two real functions that are polyhedral as functions to `EReal` is polyhedral. -/
+theorem IsPolyhedralFun.coe_max {f g : H → ℝ} (hf : IsPolyhedralFun fun x ↦ (f x : EReal))
+    (hg : IsPolyhedralFun fun x ↦ (g x : EReal)) :
+    IsPolyhedralFun fun x ↦ ((max (f x) (g x) : ℝ) : EReal) := by
+  convert hf.sup hg using 2 with x
+  exact EReal.coe_strictMono.monotone.map_sup _ _
+
+/-- **A finite maximum of affine functions is polyhedral**: `x ↦ max_i (a i x - b i)` over a
+nonempty finite set of indices. -/
+theorem isPolyhedralFun_coe_sup' {ι : Type*} {s : Finset ι} (hs : s.Nonempty)
+    (a : ι → H →L[ℝ] ℝ) (b : ι → ℝ) :
+    IsPolyhedralFun fun x ↦ ((s.sup' hs fun i ↦ a i x - b i : ℝ) : EReal) := by
+  have := hs.to_subtype
+  exact .of_finite (fun i : s ↦ a i) (fun i ↦ b i) (fun j : Empty ↦ j.elim) (fun j ↦ j.elim)
+    fun x t ↦ by simp [EReal.coe_le_coe_iff, Finset.sup'_le_iff]
+
 /-- The function `r max (a x - b) 0` with `r ≥ 0` is polyhedral. The hinge loss of a support vector
 machine is a sum of such terms. -/
 theorem isPolyhedralFun_mul_max_zero {r : ℝ} (hr : 0 ≤ r) (a : H →L[ℝ] ℝ) (b : ℝ) :
