@@ -62,6 +62,11 @@ calculus for absolutely continuous functions
 `f (y + t • v) - f y = ∫ s in 0..t, ⟪v, ∇f (y + s • v)⟫ ≤ c t`. Base points with this property are
 dense, and `f` is continuous, so the inequality holds for every `y` near `x`.
 
+*Other libraries.* TauCeti (`TauCetiProject/TauCeti`, commit 4deea3d) has Clarke's generalized
+gradient in `Analysis/Calculus/Clarke`, with this theorem for every null set `S`
+(`TauCeti.clarkeSubdiff_eq_convexHull_limits`, adapted there from B. Braams, `lean-CKMA`). The proof
+here is independent of it.
+
 ## References
 
 * [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Chapter 2.

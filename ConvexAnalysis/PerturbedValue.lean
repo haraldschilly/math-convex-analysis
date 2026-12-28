@@ -94,6 +94,10 @@ module docstrings and statements; nothing is taken from them.
   `VariationalAnalysis/ParametricValueSubdiff.lean`: the subdifferential of the value function of
   convex problems. `VariationalStability/ExactPenalization.lean`: the value function for perturbed
   constraints and its calmness, without generalized gradients.
+  `VariationalAnalysis/ParametricMinimization.lean`: Fréchet and limiting subgradients of the value
+  function `x ↦ inf P (x, ·)` of nonconvex problems, in terms of those of `P`.
+  `Control/MayerValueFunction.lean`: elements of Clarke's gradient of the value function of an
+  optimal control problem.
   `NonlinearProgramming/LagrangeNewton/KKTEnvelope.lean`: the value of a strongly convex problem as
   a differentiable function of the right side of linear equations.
 * OptimizationDynamics (`phierhager/OptimizationDynamics`, commit 2cfec3a).

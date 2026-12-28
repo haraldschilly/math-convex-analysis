@@ -70,8 +70,9 @@ for `C^k` maps, which is Mathlib's theorem; criteria by coderivatives (compare
 *Other libraries* (searched on 2026-12-28; nothing is adapted from them).
 * PaperLib (`google-deepmind/formal-papers`, commit a83cc06),
   `PaperLib/Optimization/VariationalAnalysis/ClarkeInverse.lean`: the inverse function theorem on
-  balls for spaces of equal dimension, through invariance of domain. A text search for "implicit" in
-  the files read found no implicit function theorem.
+  balls for spaces of equal dimension, through invariance of domain.
+  `PaperLib/Optimization/NonlinearProgramming/GeneralizedIFT.lean`: implicit functions of strongly
+  monotone Lipschitz maps and of variational inequalities, without generalized Jacobians.
 * OptimizationDynamics (`phierhager/OptimizationDynamics`, commit 2cfec3a),
   `OptimizationDynamics/Foundations/Analysis/Calculus/ClarkeInverse.lean`: the inverse function
   theorem for maps of a space into itself; `Nonconvex/BilevelAndImplicitDiff.lean` differentiates

@@ -532,6 +532,9 @@ counterexample to the first reading and the statement under the contextual one.
   holds where the activation is differentiable at the point; there the formula is the derivative. At a kink the equilibrium is still Lipschitz, but it need not be differentiable: for `W = 0` and ReLU in dimension one it is `max b 0`.
   The generalized Jacobian of the equilibrium then lies in the convex hull of the matrices of the formula, over all elements `J`. For a single `J` the matrix need not belong to it: in an example in `ℝ³` the formula with `J = I` gives a
   third component `2`, where every generalized derivative has `1`. The paper is informal at this point; its use of the formula for training is not affected.
+  Literature: Bolte, Le, Pauwels and Silveti-Falls (*Nonsmooth implicit differentiation for machine-learning and optimization*, NeurIPS 2021, arXiv:2106.04350v2, Section 3) noted before us that the theorem uses the
+  Clarke Jacobian formally as a classical Jacobian, and justify the formula with conservative Jacobians (their Proposition 3), for a path differentiable activation. The inclusion for the generalized Jacobian
+  and the examples are what is added here.
   Lean: [`hasFDerivAt_of_eventually_isFixedPt_layer`](ConvexAnalysis/EquilibriumNetwork.lean#ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer),
   [`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer),
   [`isFixedPt_layer_relu_and_not_differentiableAt`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.isFixedPt_layer_relu_and_not_differentiableAt),
@@ -1530,7 +1533,7 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_fritzJohn_dual_of_inequalities`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_fritzJohn_dual_of_inequalities),
   [`noAbnormalMultiplierAt_of_slater`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.noAbnormalMultiplierAt_of_slater).
 - **Clarke, Propositions 6.4.3 and 6.4.4, Theorems 6.5.2 and 6.6.1** (calm problems, perturbed constraints, value functions; of 6.5.2 the case without abnormal multipliers and its Corollaries 1, 2, 3 and 5).
-  The results are correct as printed. Clarke assumes finite dimension and a closed set `C` for all of them except 6.4.3, because he derives them from the generalized gradient of a value function.
+  The results are correct as printed. Clarke assumes a closed set `C` and, for all of them except 6.4.3, finite dimension, because he derives them from the generalized gradient of a value function.
   *Theorem 6.6.1 and Corollary 5:* with Ekeland's principle for the residual of the constraints they hold in every normed space if `C` is complete near the point; for 6.6.1 this gives an estimate for all points of
   `C` near `x`, not only for `x`. Completeness cannot be dropped: for the rational numbers as `C` and the constraint `y = 0` there is no abnormal multiplier, but `y + q = 0` has no solution in `C` for irrational `q`; for
   `C = {0} ∪ {p | p₂ ≠ 0}` in the plane and `p₂ = 0` the error bound without perturbation fails. *Proposition 6.4.4:* it holds in Banach spaces for every set `C`, since calmness passes to the closure of `C`.

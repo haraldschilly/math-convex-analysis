@@ -64,7 +64,13 @@ equilibrium with a generalized Jacobian of the activation and adds that this der
 exists; the proof shows that `I - D W` is invertible. Where `R` is differentiable at the point, the
 formula is the derivative (`ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer`). At a kink it
 holds as the inclusion proved here; the examples show that the derivative may fail to exist and that
-a single `D` may give a map outside the generalized Jacobian.
+a single `D` may give a map outside the generalized Jacobian. That the source uses the generalized
+Jacobian there formally as a derivative was noted by Bolte, Le, Pauwels and Silveti-Falls
+[BolteLePauwelsSilvetiFalls2021][BolteLePauwelsSilvetiFalls2021], who justify the formula with
+conservative Jacobians (Proposition 3 there): for a path differentiable `R` the maps
+`(I - D W)⁻¹ D (W' (·) z + c')`, with `D` in a convex-valued conservative Jacobian of `R`, form a
+conservative Jacobian of the equilibrium. Here `R` need not be path differentiable, and the
+statement is about the generalized Jacobian.
 
 *Left out.* Conditions for equality in the last inclusion; the backward pass for a chosen `D` at a
 kink as a conservative field of the loss.
@@ -73,6 +79,8 @@ kink as a conservative field of the loss.
 
 * [J. Bolte, E. Pauwels, *Conservative set valued fields, automatic differentiation, stochastic
   gradient methods and deep learning*][BoltePauwels2021], Math. Program., 2021.
+* [J. Bolte, T. Le, E. Pauwels, T. Silveti-Falls, *Nonsmooth implicit differentiation for
+  machine-learning and optimization*][BolteLePauwelsSilvetiFalls2021], NeurIPS 2021.
 * [F. H. Clarke, *Optimization and Nonsmooth Analysis*][Clarke], Wiley, 1983, Section 2.6.
 * [E. Winston, J. Z. Kolter, *Monotone operator equilibrium networks*][WinstonKolter2020], 2020.
 
@@ -98,7 +106,9 @@ variable {E G : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {J : E → Set (E →L[ℝ] G)}
 
 /-- **The generalized Jacobian lies in the convex hull of every conservative Jacobian**, a variant
-of [BoltePauwels2021, Corollary 1][BoltePauwels2021] for maps instead of real-valued functions. -/
+of [BolteLePauwelsSilvetiFalls2021, Theorem 1][BolteLePauwelsSilvetiFalls2021], which is stated for
+convex-valued conservative Jacobians; for real-valued functions it is
+[BoltePauwels2021, Corollary 1][BoltePauwels2021]. -/
 theorem IsConservativeMap.clarkeJacobian_subset_convexHull (h : IsConservativeMap F J) (x : E) :
     clarkeJacobian F x ⊆ convexHull ℝ (J x) := by
   borelize E
