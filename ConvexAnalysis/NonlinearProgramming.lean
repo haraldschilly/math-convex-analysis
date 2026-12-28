@@ -360,9 +360,10 @@ end Taylor
 
 section Inner
 
-/-- Linearly independent linear functionals `φ k` form a surjective map to `ℝ^κ`. -/
-theorem surjective_linearMapPi_of_linearIndependent {V κ : Type*} [AddCommGroup V] [Module ℝ V]
-    [Finite κ] {φ : κ → V →ₗ[ℝ] ℝ} (hφ : LinearIndependent ℝ φ) :
+/-- Finitely many linearly independent linear functionals `φ k` over a field `𝕜` form a surjective
+map to `𝕜^κ`. -/
+theorem surjective_linearMapPi_of_linearIndependent {𝕜 V κ : Type*} [Field 𝕜] [AddCommGroup V]
+    [Module 𝕜 V] [Finite κ] {φ : κ → V →ₗ[𝕜] 𝕜} (hφ : LinearIndependent 𝕜 φ) :
     Function.Surjective (LinearMap.pi φ) := by
   classical
   have := Fintype.ofFinite κ

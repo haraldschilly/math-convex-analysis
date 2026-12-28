@@ -54,6 +54,7 @@ Rockafellar and Wets) those of `frechetSubdifferential (convexIndicator C) x`.
 * `ConvexAnalysis.clarkeSubdifferential_infDist_eq_convexHull_perpendicularLimits`,
   `ConvexAnalysis.clarkeNormalCone_eq_closure_convexHull_perpendicularLimits`: **the generalized
   gradient and the normal cone from perpendiculars**.
+* `ConvexAnalysis.gradient_infDist_eq`: the gradient of the distance function, where it exists.
 * `ConvexAnalysis.clarkeNormalCone_eq_zero_iff`: the normal cone is `{0}` only at interior points of
   `closure C`; `ConvexAnalysis.clarkeNormalCone_eq_zero_iff_of_isComplete`: of `C` itself, if `C` is
   closed near the point.
@@ -855,8 +856,11 @@ theorem clarkeRegularSetAt_iff_limitingSubdifferential_subset (hx : x ∈ C)
 
 /-! ### Perpendiculars -/
 
-/-- A gradient of the distance to `C` near `x` is `0` or the unit vector of a perpendicular. -/
-private theorem gradient_infDist_eq (hne : C.Nonempty) (hd : DifferentiableAt ℝ (infDist · C) y) :
+/-- [Clarke, Proposition 2.5.4][Clarke], with the case of the gradient `0` included: in finite
+dimension, let the distance to `C` be differentiable at `y`. If `y ∈ closure C`, its gradient is
+`0`. Otherwise `closure C` has a unique point `p` nearest to `y`, and the gradient is the unit
+vector of `y - p`; in particular, it is not `0`. -/
+theorem gradient_infDist_eq (hne : C.Nonempty) (hd : DifferentiableAt ℝ (infDist · C) y) :
     (y ∈ closure C ∧ ∇ (infDist · C) y = 0) ∨ (y ∉ closure C ∧ ∃ p ∈ closure C,
       (∀ q ∈ closure C, q ≠ p → dist y p < dist y q) ∧
         ∇ (infDist · C) y = ‖y - p‖⁻¹ • (y - p)) := by

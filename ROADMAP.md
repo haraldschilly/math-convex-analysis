@@ -2420,10 +2420,10 @@ Nonlinear optimization (Nocedal–Wright, Nesterov):
   sufficient conditions quadratic growth of `φ₁(·; μ)` for `μ > ‖λ‖∞` (from `L + ∑ (μ - |λ i|) |v i| ≤ φ₁` and the
   proof of Theorem 12.6), with `f` and the `c i` with `λ i ≠ 0` twice differentiable at `x` and no continuity of the
   inactive constraints; first part under LICQ (a local solution is a local minimizer of `φ₁`, a strict one a strict
-  one), with metric regularity of the active constraints (`HasStrictFDerivAt.exists_eventually_norm_sub_le`, from
-  Mathlib's local inverse, and its LICQ form `LICQAt.exists_eventually_norm_sub_le`) giving feasible points `p` with
-  `‖p - y‖ ≤ K h(y)`; Mathlib's Graves theorem (`ApproximatesLinearOn.surjOn_closedBall_of_nonlinearRightInverse`)
-  could remove the finite dimension of the target, not done. Augmented Lagrangian (equality constraints, as in NW):
+  one), with metric regularity of the active constraints (`HasStrictFDerivAt.exists_eventually_norm_sub_le`, since
+  the docking pass after M26 from the Lyusternik–Graves theorem, and its LICQ form
+  `LICQAt.exists_eventually_norm_sub_le`) giving feasible points `p` with `‖p - y‖ ≤ K h(y)`; the version for Banach
+  spaces is in `LyusternikGraves.lean`. Augmented Lagrangian (equality constraints, as in NW):
   `L_A` (17.36), the update (17.39), the gradient (17.37); Finsler's (Debreu's) lemma
   `σ ‖w‖² ≤ B w w + μ̄ ∑ ⟪a i, w⟫²` (compactness of the unit sphere); quadratic growth of `L + (μ / 2) ∑ g i²` at a
   critical point with Hessian positive on `{⟪∇g i, w⟫ = 0}`, with `σ` independent of `μ`; Theorem 17.5 with
@@ -5625,7 +5625,7 @@ the other rows, which are estimates, or with their earlier figures (Beck: 55% be
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6) except the relation of Clarke's cones to limiting normals, which M26 added; epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
-| Clarke 1983 | 50% of the propositions, theorems and corollaries of Chapters 2, 6 and 7, Chapter 2 alone 56% (count of 2026-12-28, after M26, below); about 35% of the book, since Chapters 3–5 are open (estimates before: 20%, Chapter 2 65%) | extended-valued functions (2.4.11, 2.4.12, 2.9 without its corollaries on sets); integral functionals (2.7); maxima over infinite index sets (2.8); partial generalized gradients (2.3.15, 2.5.3); the other multiplier rule (6.2), Robinson–Ursescu (6.3.2), generic calmness (6.4.5), value functions with abnormal multipliers and their directional derivatives (6.5.2), second-order bounds (6.6.3, 6.6.4); the topics in analysis except the inverse function theorem and Ekeland's principle (7.2–7.4, 7.6–7.8); dynamic optimization (Chapters 3–5) |
+| Clarke 1983 | 50% of the propositions, theorems and corollaries of Chapters 2, 6 and 7, Chapter 2 alone 57% (count of 2026-12-28, after M26, below); about 35% of the book, since Chapters 3–5 are open (estimates before: 20%, Chapter 2 65%) | extended-valued functions (2.4.11, 2.4.12, 2.9 without its corollaries on sets); integral functionals (2.7); maxima over infinite index sets (2.8); partial generalized gradients of functions convex in one variable (2.5.3); the other multiplier rule (6.2), Robinson–Ursescu (6.3.2), generic calmness (6.4.5), value functions with abnormal multipliers and their directional derivatives (6.5.2), second-order bounds (6.6.3, 6.6.4); the topics in analysis except the inverse function theorem and Ekeland's principle (7.2–7.4, 7.6–7.8); dynamic optimization (Chapters 3–5) |
 
 ### Rockafellar, result by result
 
@@ -5665,34 +5665,34 @@ count of Beck below. Definitions, examples, remarks and lemmas without a number 
 and compared with the hypotheses of the Lean statements; in doubt it is a part. Some conventions:
 - The library works with Fréchet and strict Fréchet derivatives. A result on Gateaux or Hadamard derivatives is a part, and so is one on functions convex on an open
   set where the library needs the whole space.
-- A result that follows from one or two theorems of the library but is not stated there is a part (2.3.13, 2.3.14, 2.3.16).
+- A result that follows from one or two theorems of the library but is not stated there is a part (2.3.13–2.3.16).
 - If the only case the library has is another counted result, the general one is open: 2.8.2, whose case of finitely many functions is 2.3.12, and 2.9.8, whose
   case of sets is its Corollary 2.
-- Results that Mathlib has count as well (2.2.6, 2.4.1).
+- Results that Mathlib has count as well, among them 2.2.6 and 2.4.1.
 
 | Sections | full / part / open | covered |
 |---|---|---|
-| 2.1, 2.2 | 3 / 10 / 0 | 62% |
-| 2.3 | 6 / 9 / 2 | 62% |
+| 2.1, 2.2 | 2 / 11 / 0 | 58% |
+| 2.3 | 5 / 12 / 0 | 65% |
 | 2.4 | 15 / 0 / 2 | 88% |
-| 2.5 | 9 / 1 / 2 | 79% |
+| 2.5 | 10 / 0 / 2 | 83% |
 | 2.6 | 4 / 1 / 0 | 90% |
 | 2.7, 2.8 | 0 / 1 / 8 | 6% |
 | 2.9 | 1 / 3 / 13 | 15% |
-| Chapter 2 | 38 / 25 / 27 | 56% |
+| Chapter 2 | 37 / 28 / 25 | 57% |
 | 6.1, 6.2 | 2 / 0 / 3 | 40% |
 | 6.3, 6.4 | 4 / 1 / 3 | 56% |
 | 6.5, 6.6 | 4 / 3 / 5 | 46% |
 | Chapter 6 | 10 / 4 / 11 | 48% |
 | Chapter 7 | 3 / 0 / 13 | 19% |
-| all three | 51 / 29 / 51 | 50% |
+| all three | 50 / 32 / 49 | 50% |
 
-With parts counted as nothing or as full the figure is 39% or 61%. Chapter 1 is an introduction without numbered results. Chapters 3–5 on differential inclusions, optimal control
+With parts counted as nothing or as full the figure is 38% or 63%. Chapter 1 is an introduction without numbered results. Chapters 3–5 on differential inclusions, optimal control
 and the calculus of variations have about 55; they were found by their headings and not compared one by one, since the library has nothing on dynamic optimization. With them as open the
 book is at about 35%.
 
-What a part lacks: joint semicontinuity of `f°` in the point and the direction (2.1.1), support functions outside Hilbert spaces (2.1.4), converses of the criteria for strict differentiability
-in infinite dimension (2.2.1, 2.2.4), convex functions on open convex sets (2.2.7, 2.3.6), equality in the sum rule with more than two summands of which all but one are smooth (Corollaries 1
+What a part lacks, among others: joint semicontinuity of `f°` in the point and the direction (2.1.1), support functions outside Hilbert spaces (2.1.4), converses of the criteria for strict differentiability
+in infinite dimension (2.2.1, 2.2.4), continuous Gateaux derivatives (the corollary to 2.2.1), equality for a derivative with dense range (the corollary to 2.3.10), convex functions on open convex sets (2.2.7, 2.3.6), equality in the sum rule with more than two summands of which all but one are smooth (Corollaries 1
 and 2 to 2.3.3), abnormal multipliers of value functions (6.5.2). The estimate of 65% for Chapter 2 gave little weight to Section 2.9, which has as many results as
 Section 2.3.
 
@@ -7219,8 +7219,8 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   - Lyusternik's theorem, `exists_hasDerivAt_eq_of_hasStrictFDerivAt` (`NonlinearProgramming.lean`), from the Lyusternik–Graves theorem instead of the inverse function theorem on `F × ker G'`. The step from the linear estimate to a solution
     that depends differentiably on a parameter is a lemma of its own, `exists_hasFDerivAt_eq_of_eventually_exists` (`LyusternikGraves.lean`). The same lemma gives the map behind the chain rule for limiting
     subgradients (`LimitingCalculus.lean`).
-  - The estimate for the distance to the feasible set in the analysis of the quadratic penalty, `HasStrictFDerivAt.exists_eventually_norm_sub_le` (`PenaltyMethods.lean`), is a case of `exists_eq_and_norm_sub_le_of_finiteDimensional`.
-  - Two proofs that linearly independent functionals form a surjective map became one, `surjective_linearMapPi_of_linearIndependent` (`NonlinearProgramming.lean`), for linear functionals on any real vector space. `surjective_pi_of_linearIndependent` and
+  - The estimate for the distance to the feasible set in the analysis of the exact `ℓ₁` penalty, `HasStrictFDerivAt.exists_eventually_norm_sub_le` (`PenaltyMethods.lean`), is a case of `exists_eq_and_norm_sub_le_of_finiteDimensional`.
+  - Two proofs that linearly independent functionals form a surjective map became one, `surjective_linearMapPi_of_linearIndependent` (`NonlinearProgramming.lean`), for linear functionals on a vector space over any field. `surjective_pi_of_linearIndependent` and
     `exists_inner_eq_of_linearIndependent` follow from it.
   - Limits of gradients and limits of derivatives are cluster points: `mem_gradientLimits_iff_mapClusterPt`, `mem_jacobianLimits_iff_mapClusterPt`. The criterion with `ε` and the closedness, proved twice before, come from two lemmas in `ClusterPoints.lean`.
   - The lemmas on the contingent cone from `NonlinearProgramming.lean` and `ClarkeTangentCone.lean` are in the new file `ContingentCone.lean`; the form with sequences follows from the form with neighborhoods.
@@ -7231,7 +7231,15 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   **Left**: the KKT theorem for convex programs beside the Fritz John conditions, whose derivation is not shorter; the tangent cone under the Mangasarian–Fromovitz condition in `NonlinearProgramming.lean`, which needs only differentiable
   active constraints, where the version for Clarke's cone needs strict differentiability; the `ℓ₁` penalty under linearly independent gradients, whose weight is explicit, where calmness gives only its existence; the proof of the Lyusternik–Graves theorem from `ApproximatesLinearOn`, since
   Mathlib's `HasStrictFDerivAt.map_nhds_eq_of_surj` has no estimate; `concaveOn_generatingInf`, as noted in M18, because neither file imports the other.
-  **Count**: Clarke's Chapters 2, 6 and 7 result by result, 50% of 131 results (Chapter 2 56%, Chapter 6 48%, Chapter 7 19%; see the coverage section). The estimate for [RW] stays at 20%, since M26 added single results of its Chapter 6.
+  **Count**: Clarke's Chapters 2, 6 and 7 result by result, 50% of 131 results (Chapter 2 57%, Chapter 6 48%, Chapter 7 19%; see the coverage section). The estimate for [RW] stays at 20%, since M26 added single results of its Chapter 6.
   **Documentation**: rows on Lipschitz data, generalized Jacobians, constraint sets and value functions in `GETTING_STARTED.md`; `CONTENTS.md`, `README.md` and the module docstrings follow the moves. **Wording**: `tools/text_overlap.py` gives two hits that were not there at
   the eighth run, a common phrase on regular sets and the title of a paper; nothing had to be reworded.
-  All local checks pass (the external checker con-leche was left to CI); the vacuity scan covers the ten changed modules (302 theorems, no hit). An independent review is still to come.
+  All local checks pass (the external checker con-leche was left to CI); the vacuity scan covers the ten changed modules (302 theorems, no hit).
+- 2026-12-28, independent review of the ninth run (commit `82b4c3e`) by Claude. No error in the Lean part: no public declaration lost, and exactly the four statements named above are more general. More than 80 of the 131 results of the count of
+  Clarke were compared with the book once more.
+  **Count corrected**: 2.3.15 and the corollary to 2.3.10 from open to part, the corollary to 2.2.1 and Corollary 3 to 2.3.3 from full to part. Proposition 2.5.4 went from part to full, since `gradient_infDist_eq` (`ClarkeConeGeometry.lean`), so far private,
+  is public now. The totals stay at 50% and about 35%.
+  **Changed**: `surjective_linearMapPi_of_linearIndependent` holds over any field; three rows in `GETTING_STARTED.md` name their hypotheses; the source of the distance estimate for the `ℓ₁` penalty.
+  **Left**: 2.3.15 and 2.1.5 (c), which follow in a few lines from `clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt` and `mem_clarkeSubdifferentialDual_of_tendsto`, as statements of their own; a file of its own for the lemma on linearly independent functionals,
+  once there is a second one of its kind.
+  All local checks repeated and pass; the vacuity scan covers the two changed modules (121 theorems, no hit). The full vacuity scan and the external checker con-leche were left to CI.
