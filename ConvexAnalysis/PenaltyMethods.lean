@@ -68,8 +68,8 @@ growth of `φ₁(·; μ)` for every `μ > ‖λ‖∞`, and under LICQ a local s
 * `ConvexAnalysis.IsDirStationaryAt.exists_isKKTPoint_l1Penalty`,
   `ConvexAnalysis.isDirStationaryAt_l1Infeasibility`: **[NW, Theorem 17.4][NW]**.
 * `ConvexAnalysis.HasStrictFDerivAt.exists_eventually_norm_sub_le`: metric regularity of a strictly
-  differentiable map with surjective derivative onto a finite-dimensional space (a consequence of
-  the Lyusternik–Graves theorem, here proved from Mathlib's local inverse), and
+  differentiable map with surjective derivative onto a finite-dimensional space (the
+  Lyusternik–Graves theorem of `LyusternikGraves.lean`), and
   `ConvexAnalysis.LICQAt.exists_eventually_norm_sub_le`, its form for the active constraints under
   LICQ.
 
@@ -103,11 +103,7 @@ estimate for Lipschitz constraints, and `CalmProblem.lean` exact penalties for t
 Mathlib search (December 2026): Mathlib has no penalty functions, exact penalties or
 infeasibility measures; searches of its pull requests for "penalty", "exact penalty",
 "augmented Lagrangian" and "method of multipliers" found nothing related. optlib has no penalty
-methods either. Mathlib's `HasStrictFDerivAt.localInverse` (Banach spaces, invertible derivative)
-is used for metric regularity. Mathlib has Graves' theorem
-(`ApproximatesLinearOn.surjOn_closedBall_of_nonlinearRightInverse`) and the open mapping form
-`HasStrictFDerivAt.map_nhds_eq_of_surj`, but not the metric regularity estimate with a moving base
-point; deriving it from Graves' theorem would remove the finite dimension of the target.
+methods either.
 
 ## References
 
@@ -1046,46 +1042,22 @@ end ExactPenaltySecondOrder
 
 section MetricRegularity
 
-variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [CompleteSpace X]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
+variable {X Y : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X] [NormedAddCommGroup Y]
+  [NormedSpace ℝ Y] [FiniteDimensional ℝ Y]
 
 /-- **Metric regularity** (the Lyusternik–Graves theorem) for a map `G` that is strictly
 differentiable at `x` with a surjective derivative onto a finite-dimensional space: there is
 `K ≥ 0` such that for `(y, z)` near `(x, G x)` some `p` solves `G p = z` with
-`‖p - y‖ ≤ K ‖z - G y‖`. It follows, like
-`ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt`, from the inverse function theorem for
-`y ↦ (G y, P y)` with a projection `P` onto `ker G'`, and the Lipschitz continuity of the local
-inverse near `(G x, P x)`. Mathlib has Graves' theorem
-(`ApproximatesLinearOn.surjOn_closedBall_of_nonlinearRightInverse`), from which the estimate also
-follows in Banach spaces, and the open mapping form `HasStrictFDerivAt.map_nhds_eq_of_surj`, but
-not this estimate uniform in the base point `y`. -/
+`‖p - y‖ ≤ K ‖z - G y‖`. This is `ConvexAnalysis.exists_eq_and_norm_sub_le_of_finiteDimensional`
+with the difference in the other order; for Banach spaces see
+`ConvexAnalysis.exists_eq_and_norm_sub_le_of_hasStrictFDerivAt`. -/
 theorem HasStrictFDerivAt.exists_eventually_norm_sub_le {G : X → Y} {G' : X →L[ℝ] Y} {x : X}
     (hG : HasStrictFDerivAt G G' x) (hG' : G'.range = ⊤) :
     ∃ K : ℝ, 0 ≤ K ∧
       ∀ᶠ q : X × Y in 𝓝 (x, G x), ∃ p, G p = q.2 ∧ ‖p - q.1‖ ≤ K * ‖q.2 - G q.1‖ := by
-  have := FiniteDimensional.completeSpace ℝ Y
-  obtain ⟨P, hP⟩ := G'.ker_closedComplemented_of_finiteDimensional_range
-  set e := G'.equivProdOfSurjectiveOfIsCompl P hG' (LinearMap.range_eq_of_proj hP)
-    (LinearMap.isCompl_of_proj hP)
-  set Φ : X → Y × G'.ker := fun z ↦ (G z, P z)
-  have hΦ : HasStrictFDerivAt Φ (e : X →L[ℝ] Y × G'.ker) x := hG.prodMk P.hasStrictFDerivAt
-  set ψ := hΦ.localInverse Φ e x
-  obtain ⟨K, U, hU, hlip⟩ := hΦ.to_localInverse.exists_lipschitzOnWith
-  refine ⟨K, K.2, ?_⟩
-  have h1 : Tendsto (fun q : X × Y ↦ ((q.2, P q.1) : Y × G'.ker)) (𝓝 (x, G x)) (𝓝 (Φ x)) := by
-    have : Continuous fun q : X × Y ↦ ((q.2, P q.1) : Y × G'.ker) :=
-      continuous_snd.prodMk (P.continuous.comp continuous_fst)
-    simpa [Φ] using this.tendsto (x, G x)
-  have h2 : Tendsto (fun q : X × Y ↦ q.1) (𝓝 (x, G x)) (𝓝 x) := continuous_fst.tendsto _
-  have h3 : Tendsto (fun q : X × Y ↦ Φ q.1) (𝓝 (x, G x)) (𝓝 (Φ x)) :=
-    hΦ.continuousAt.tendsto.comp h2
-  filter_upwards [h1.eventually hΦ.eventually_right_inverse, h1.eventually hU,
-    h2.eventually hΦ.eventually_left_inverse, h3.eventually hU] with q hr hq hl hq'
-  refine ⟨ψ (q.2, P q.1), congrArg Prod.fst hr, ?_⟩
-  have := hlip.dist_le_mul _ hq _ hq'
-  rw [hl, dist_eq_norm, dist_eq_norm] at this
-  refine this.trans (le_of_eq ?_)
-  simp [Φ, Prod.norm_def]
+  obtain ⟨K, hK, h⟩ :=
+    exists_eq_and_norm_sub_le_of_finiteDimensional hG (LinearMap.range_eq_top.1 hG')
+  exact ⟨K, hK.le, by simpa only [norm_sub_rev] using h⟩
 
 end MetricRegularity
 

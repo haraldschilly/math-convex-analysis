@@ -5,11 +5,11 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import ConvexAnalysis.ContingentCone
+public import ConvexAnalysis.LyusternikGraves
 public import ConvexAnalysis.PolyhedralDuality
 public import Mathlib.Analysis.Calculus.TangentCone.Deriv
-public import Mathlib.Analysis.Calculus.Implicit
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
-public import Mathlib.Analysis.Calculus.TangentCone.Seq
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 
@@ -46,8 +46,6 @@ convex case under Slater's condition.
 
 ## Main statements
 
-* `ConvexAnalysis.mem_posTangentConeAt_iff_exists_seq_div`: the tangent cone of
-  [NW, Definition 12.2][NW] is Mathlib's `posTangentConeAt`.
 * `ConvexAnalysis.posTangentConeAt_subset_linearizedCone`: **`T_Ω(x) ⊆ F(x)`**
   [NW, Lemma 12.2 (i)][NW], with no differentiability hypothesis.
 * `ConvexAnalysis.IsLocalMinOn.inner_gradient_nonneg`: `⟪∇f x, d⟫ ≥ 0` on the tangent cone at a
@@ -57,7 +55,7 @@ convex case under Slater's condition.
   **KKT when `F(x) ⊆ T_s(x)`** for a local minimizer on any set `s`, so under the Abadie
   condition (`ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_abadieCQAt`).
 * `ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt`: **Lyusternik's theorem** in the
-  form of a curve, from Mathlib's inverse function theorem;
+  form of a curve, from the Lyusternik–Graves theorem (`LyusternikGraves.lean`);
   `ConvexAnalysis.posTangentConeAt_setOf_eq_eq_ker`: the tangent cone of a level set is `ker G'`;
   `ConvexAnalysis.exists_hasDerivAt_eq_of_linearIndependent`: the form for constraints.
 * `ConvexAnalysis.MFCQAt.abadieCQAt`, `ConvexAnalysis.LICQAt.abadieCQAt`
@@ -92,8 +90,8 @@ convex case under Slater's condition.
   as `g i ≤ 0` with `f₀ + ∑ i, μ i g i`. The equality indices are a set `E : Set ι`; there is one
   family of constraints, as in [NW][NW].
 * The tangent cone `T_Ω(x)` of [NW, Definition 12.2][NW] is Mathlib's `posTangentConeAt Ω x`
-  (`ConvexAnalysis.mem_posTangentConeAt_iff_exists_seq_div`). First-order necessity on the tangent
-  cone is Mathlib's `IsLocalMinOn.hasFDerivWithinAt_nonneg`.
+  (`ConvexAnalysis.mem_posTangentConeAt_iff_exists_seq_div` in `ContingentCone.lean`).
+  First-order necessity on the tangent cone is Mathlib's `IsLocalMinOn.hasFDerivWithinAt_nonneg`.
 * The Abadie condition `T_Ω(x) = F(x)` is named after Abadie; at feasible points it is equivalent to
   `F(x) ⊆ T_Ω(x)` (`ConvexAnalysis.abadieCQAt_iff`).
 * Smoothness is asked only where it is used. `T_Ω(x) ⊆ F(x)` and KKT under the Abadie condition
@@ -112,8 +110,8 @@ convex case under Slater's condition.
   basis of the null space of their Jacobian. Here Lyusternik's theorem is proved once
   (`ConvexAnalysis.exists_hasDerivAt_eq_of_hasStrictFDerivAt`): for `G` strictly differentiable at
   `x` with a surjective derivative onto a finite-dimensional space, every `d` is the velocity of a
-  curve `γ` through `x` with `G (γ t) = G x + t G' d`. It follows from Mathlib's inverse function
-  theorem for `y ↦ (G y, P y)`, with `P` a projection onto `ker G'`. Under MFCQ the curve for the
+  curve `γ` through `x` with `G (γ t) = G x + t G' d`. The point `γ t` is a solution of this
+  equation near `x + t d`, from the uniform Lyusternik–Graves theorem. Under MFCQ the curve for the
   equality constraints gives every direction of `F(x)` with strict inequalities for the active
   inequality constraints, and the closedness of the tangent cone gives the rest; LICQ implies MFCQ.
   The second-order necessary conditions use the curve for all active constraints, as in
@@ -164,91 +162,23 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddComm
 /-- **Lyusternik's theorem**, in the form of a curve: if `G : E → F` is strictly differentiable at
 `x` with a surjective derivative `G'` and `F` is finite-dimensional, then every `d : E` is the
 velocity at `0` of a curve `γ` through `x` along which `G` is affine, `G (γ t) = G x + t • G' d`
-for `t` near `0`. -/
-theorem exists_hasDerivAt_eq_of_hasStrictFDerivAt [CompleteSpace E] [FiniteDimensional ℝ F]
+for `t` near `0`. The space `E` need not be complete. -/
+theorem exists_hasDerivAt_eq_of_hasStrictFDerivAt [FiniteDimensional ℝ F]
     {G : E → F} {G' : E →L[ℝ] F} {x : E} (hG : HasStrictFDerivAt G G' x) (hG' : G'.range = ⊤)
     (d : E) :
-    ∃ γ : ℝ → E, γ 0 = x ∧ HasDerivAt γ d 0 ∧ ∀ᶠ t in 𝓝 0, G (γ t) = G x + t • G' d := by
-  have := FiniteDimensional.completeSpace ℝ F
-  obtain ⟨P, hP⟩ := G'.ker_closedComplemented_of_finiteDimensional_range
-  set e := G'.equivProdOfSurjectiveOfIsCompl P hG' (LinearMap.range_eq_of_proj hP)
-    (LinearMap.isCompl_of_proj hP)
-  set Φ : E → F × G'.ker := fun z ↦ (G z, P z)
-  have hΦ : HasStrictFDerivAt Φ (e : E →L[ℝ] F × G'.ker) x := hG.prodMk P.hasStrictFDerivAt
-  set ψ := hΦ.localInverse Φ e x
-  set ℓ : ℝ → F × G'.ker := fun t ↦ Φ x + t • e d
-  have hℓ : HasDerivAt ℓ (e d) 0 := by
-    convert ((hasDerivAt_id (0 : ℝ)).smul_const (e d)).const_add (Φ x) using 1
-    · rfl
-    · simp
-  have hℓ0 : ℓ 0 = Φ x := by simp [ℓ]
-  refine ⟨ψ ∘ ℓ, ?_, ?_, ?_⟩
-  · simp [hℓ0, ψ]
-  · have hψ := hΦ.to_localInverse.hasFDerivAt
-    rw [← hℓ0] at hψ
-    simpa using hψ.comp_hasDerivAt (0 : ℝ) hℓ
-  · have hcont : Tendsto ℓ (𝓝 0) (𝓝 (Φ x)) := by
-      rw [← hℓ0]
-      exact hℓ.continuousAt.tendsto
-    filter_upwards [hcont.eventually hΦ.eventually_right_inverse] with t ht
-    have := congrArg Prod.fst ht
-    simpa [ℓ, Φ, e] using this
-
-/-- **The tangent cone of [NW, Definition 12.2][NW]**: at a point `x ∈ s`, `d` lies in Mathlib's
-positive tangent cone iff there are points `z k ∈ s` (for large `k`) with `z k → x` and scalars
-`t k > 0` with `t k → 0` and `(z k - x) / t k → d`. -/
-theorem mem_posTangentConeAt_iff_exists_seq_div {s : Set E} {x d : E} (hx : x ∈ s) :
-    d ∈ posTangentConeAt s x ↔ ∃ (z : ℕ → E) (t : ℕ → ℝ), (∀ᶠ k in atTop, z k ∈ s) ∧
-      Tendsto z atTop (𝓝 x) ∧ (∀ k, 0 < t k) ∧ Tendsto t atTop (𝓝 0) ∧
-      Tendsto (fun k ↦ (t k)⁻¹ • (z k - x)) atTop (𝓝 d) := by
-  constructor
-  · intro hd
-    obtain ⟨c, e, he0, hes, hce⟩ := mem_tangentConeAt_iff_exists_seq.1 hd
-    have hce' : Tendsto (fun k ↦ (c k : ℝ) • e k) atTop (𝓝 d) := by
-      simpa [NNReal.smul_def] using hce
-    rcases eq_or_ne d 0 with rfl | hd0
-    · refine ⟨fun _ ↦ x, fun k ↦ 1 / ((k : ℝ) + 1), .of_forall fun _ ↦ hx, tendsto_const_nhds,
-        fun k ↦ by positivity, tendsto_one_div_add_atTop_nhds_zero_nat, by simp⟩
-    -- eventually `c k > 0` and `e k ≠ 0`, since `c k e k → d ≠ 0`
-    have hpos : ∀ᶠ k in atTop, 0 < (c k : ℝ) * ‖e k‖ := by
-      filter_upwards [hce'.norm.eventually (lt_mem_nhds (norm_pos_iff.2 hd0))] with k hk
-      rwa [norm_smul, Real.norm_of_nonneg (c k).coe_nonneg] at hk
-    set t : ℕ → ℝ := fun k ↦ if 0 < (c k : ℝ) then (c k : ℝ)⁻¹ else 1
-    have hcpos : ∀ k, 0 < (c k : ℝ) * ‖e k‖ → 0 < (c k : ℝ) ∧ ‖e k‖ ≠ 0 := fun k hk ↦
-      ⟨(c k).coe_nonneg.lt_of_ne fun h ↦ by rw [← h, zero_mul] at hk; exact lt_irrefl _ hk,
-        fun h ↦ by rw [h, mul_zero] at hk; exact lt_irrefl _ hk⟩
-    have ht : ∀ᶠ k in atTop, t k = (c k : ℝ)⁻¹ := by
-      filter_upwards [hpos] with k hk
-      simp only [t, (hcpos k hk).1, ↓reduceIte]
-    refine ⟨fun k ↦ x + e k, t, by simpa using hes, by simpa using he0.const_add x,
-      fun k ↦ ?_, ?_, ?_⟩
-    · simp only [t]
-      split_ifs with h
-      · exact inv_pos.2 h
-      · exact one_pos
-    · -- `(c k)⁻¹ = ‖e k‖ / ‖c k e k‖ → 0 / ‖d‖`
-      have h1 : Tendsto (fun k ↦ ‖e k‖ / ‖(c k : ℝ) • e k‖) atTop (𝓝 (0 / ‖d‖)) := by
-        have := he0.norm.div hce'.norm (norm_ne_zero_iff.2 hd0)
-        simpa [Pi.div_def] using this
-      rw [zero_div] at h1
-      refine h1.congr' ?_
-      filter_upwards [hpos, ht] with k hk hkt
-      have hc : (c k : ℝ) ≠ 0 := (hcpos k hk).1.ne'
-      have he : ‖e k‖ ≠ 0 := (hcpos k hk).2
-      rw [hkt, norm_smul, Real.norm_of_nonneg (c k).coe_nonneg]
-      field_simp
-    · refine hce'.congr' ?_
-      filter_upwards [ht] with k hk
-      simp [hk]
-  · rintro ⟨z, t, hz, hzx, ht0, -, hd⟩
-    refine mem_tangentConeAt_of_seq atTop (fun k ↦ (t k)⁻¹.toNNReal) (fun k ↦ z k - x)
-      (by simpa using hzx.sub_const x) (by simpa using hz) (hd.congr fun k ↦ ?_)
-    rw [NNReal.smul_def, Real.coe_toNNReal _ (inv_nonneg.2 (ht0 k).le)]
+    ∃ γ : ℝ → E, γ 0 = x ∧ HasDerivAt γ d 0 ∧ ∀ᶠ t in 𝓝 0, G (γ t) = G x + t • G' d :=
+  let ⟨_, _, hreg⟩ := exists_eq_and_norm_sub_le_of_finiteDimensional hG
+    (LinearMap.range_eq_top.1 hG')
+  have hq : HasDerivAt (fun t : ℝ ↦ G x + t • G' d) (G' d) 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (G' d)).const_add (G x)
+  exists_hasFDerivAt_eq_of_eventually_exists (L := .toSpanSingleton ℝ d) hG.hasFDerivAt hreg
+    (by simp) (by simpa [ContinuousLinearMap.comp_toSpanSingleton] using hq.hasFDerivAt)
 
 /-- **Lyusternik's theorem**: if `G` is strictly differentiable at `x` with a surjective derivative
 `G'` onto a finite-dimensional space, the tangent cone of the level set `{y | G y = G x}` at `x` is
-`ker G'`. -/
-theorem posTangentConeAt_setOf_eq_eq_ker [CompleteSpace E] [FiniteDimensional ℝ F]
+`ker G'`. For maps between Banach spaces and preimages of other sets see
+`ConvexAnalysis.posTangentConeAt_preimage_of_surjective`. -/
+theorem posTangentConeAt_setOf_eq_eq_ker [FiniteDimensional ℝ F]
     {G : E → F} {G' : E →L[ℝ] F} {x : E} (hG : HasStrictFDerivAt G G' x) (hG' : G'.range = ⊤) :
     posTangentConeAt {y | G y = G x} x = (G'.ker : Set E) := by
   ext d
@@ -280,12 +210,6 @@ theorem HasDerivAt.eventually_pos {g : ℝ → ℝ} {a : ℝ} (hg : HasDerivAt g
   exact (div_pos_iff_of_pos_right ht0).1 ht
 
 end Curves
-
-/-- The tangent cone is closed. -/
-theorem isClosed_tangentConeAt {R V : Type*} [AddCommGroup V] [SMul R V] [TopologicalSpace V]
-    (s : Set V) (x : V) : IsClosed (tangentConeAt R s x) := by
-  rw [tangentConeAt_eq_biInter_closure]
-  exact isClosed_biInter fun _ _ ↦ isClosed_closure
 
 section Taylor
 
@@ -436,33 +360,34 @@ end Taylor
 
 section Inner
 
+/-- Linearly independent linear functionals `φ k` form a surjective map to `ℝ^κ`. -/
+theorem surjective_linearMapPi_of_linearIndependent {V κ : Type*} [AddCommGroup V] [Module ℝ V]
+    [Finite κ] {φ : κ → V →ₗ[ℝ] ℝ} (hφ : LinearIndependent ℝ φ) :
+    Function.Surjective (LinearMap.pi φ) := by
+  classical
+  have := Fintype.ofFinite κ
+  rw [← LinearMap.dualMap_injective_iff, injective_iff_map_eq_zero]
+  intro ψ hψ
+  have h := Fintype.linearIndependent_iff.1 hφ (fun k ↦ ψ (Pi.single k 1)) <|
+    LinearMap.ext fun v ↦ by
+      have := LinearMap.congr_fun hψ v
+      rw [LinearMap.dualMap_apply, ← Finset.univ_sum_single (LinearMap.pi φ v), map_sum] at this
+      rw [LinearMap.sum_apply, ← this]
+      refine Finset.sum_congr rfl fun k _ ↦ ?_
+      rw [LinearMap.smul_apply, smul_eq_mul, mul_comm, ← smul_eq_mul, ← map_smul,
+        ← Pi.single_smul', smul_eq_mul, mul_one, LinearMap.pi_apply]
+  exact LinearMap.pi_ext' fun k ↦ LinearMap.ext_ring (by simpa using h k)
+
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- Linearly independent vectors `v k` have prescribed inner products: for every `t` some `y` has
 `⟪v k, y⟫ = t k` for all `k`. -/
 theorem exists_inner_eq_of_linearIndependent {κ : Type*} [Finite κ] {v : κ → H}
     (hv : LinearIndependent ℝ v) (t : κ → ℝ) : ∃ y, ∀ k, ⟪v k, y⟫_ℝ = t k := by
-  classical
-  have := Fintype.ofFinite κ
-  set L : H →ₗ[ℝ] κ → ℝ := LinearMap.pi fun k ↦ innerₗ H (v k)
-  suffices hL : LinearMap.range L = ⊤ by
-    obtain ⟨y, hy⟩ := LinearMap.range_eq_top.1 hL t
-    exact ⟨y, fun k ↦ congrFun hy k⟩
-  by_contra hne
-  obtain ⟨φ, hφ0, hφ⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
-  set μ : κ → ℝ := fun k ↦ φ fun j ↦ if k = j then 1 else 0
-  have hφμ : ∀ z : κ → ℝ, φ z = ∑ k, μ k * z k := fun z ↦ by
-    rw [LinearMap.pi_apply_eq_sum_univ φ z]
-    simp [μ, smul_eq_mul, mul_comm]
-  have hsum : ∑ k, μ k • v k = 0 := by
-    have h0 : ∀ y, ⟪∑ k, μ k • v k, y⟫_ℝ = 0 := fun y ↦ by
-      have := hφ (LinearMap.mem_range_self L y)
-      rw [LinearMap.mem_ker, hφμ] at this
-      simpa [sum_inner, real_inner_smul_left, L] using this
-    exact inner_self_eq_zero.1 (h0 _)
-  have hμ := Fintype.linearIndependent_iff.1 hv μ hsum
-  refine hφ0 (LinearMap.ext fun z ↦ ?_)
-  simp [hφμ, hμ]
+  have h : LinearIndependent ℝ fun k ↦ innerₗ H (v k) := hv.map' (innerₗ H)
+    (LinearMap.ker_eq_bot'.2 fun w hw ↦ inner_self_eq_zero.1 (LinearMap.congr_fun hw w))
+  obtain ⟨y, hy⟩ := surjective_linearMapPi_of_linearIndependent h t
+  exact ⟨y, fun k ↦ congrFun hy k⟩
 
 end Inner
 

@@ -253,6 +253,7 @@ import ConvexAnalysis.Closedness
 import ConvexAnalysis.ClosednessFunctions
 import ConvexAnalysis.ExistenceMinimizers
 import ConvexAnalysis.ExactPenalization
+import ConvexAnalysis.ContingentCone
 import ConvexAnalysis.ClarkeTangentCone
 import ConvexAnalysis.ClarkeNormalCone
 import ConvexAnalysis.ClarkeOuterChain

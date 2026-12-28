@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.AbsoluteContinuity
 public import ConvexAnalysis.Clarke
+public import ConvexAnalysis.ClusterPoints
 public import ConvexAnalysis.FenchelMoreau
 public import ConvexAnalysis.MaxRule
 public import Mathlib.Analysis.Calculus.Deriv.Comp
@@ -218,37 +219,25 @@ theorem mem_gradientLimits : u ∈ gradientLimits f x S ↔ ∃ xs : ℕ → H,
       Tendsto (fun k ↦ ∇ f (xs k)) atTop (𝓝 u) :=
   Iff.rfl
 
+/-- The limits of gradients are the cluster points of `∇ f` at `x` within the points outside `S` at
+which `f` is differentiable. -/
+theorem mem_gradientLimits_iff_mapClusterPt : u ∈ gradientLimits f x S ↔
+    MapClusterPt u (𝓝[{y | y ∉ S ∧ DifferentiableAt ℝ f y}] x) (∇ f) :=
+  exists_seq_tendsto_iff_mapClusterPt (s := {y | y ∉ S ∧ DifferentiableAt ℝ f y})
+
 /-- `u` is a limit of gradients iff there are points `y ∉ S`, arbitrarily close to `x`, where `f`
 is differentiable with `∇f y` arbitrarily close to `u`. -/
 theorem mem_gradientLimits_iff_forall_exists : u ∈ gradientLimits f x S ↔
     ∀ ε > 0, ∃ y, y ∉ S ∧ DifferentiableAt ℝ f y ∧ dist y x < ε ∧ dist (∇ f y) u < ε := by
-  constructor
-  · rintro ⟨xs, hx, hd, hu⟩ ε hε
-    obtain ⟨k, hk1, hk2⟩ :=
-      ((hx.eventually (ball_mem_nhds x hε)).and (hu.eventually (ball_mem_nhds u hε))).exists
-    exact ⟨xs k, (hd k).1, (hd k).2, hk1, hk2⟩
-  · intro h
-    choose xs hxs using fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat
-    have hlim : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    refine ⟨xs, ?_, fun k ↦ ⟨(hxs k).1, (hxs k).2.1⟩, ?_⟩
-    · exact tendsto_iff_dist_tendsto_zero.2
-        (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hxs n).2.2.1.le) hlim)
-    · exact tendsto_iff_dist_tendsto_zero.2
-        (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hxs n).2.2.2.le) hlim)
+  rw [mem_gradientLimits_iff_mapClusterPt, mapClusterPt_nhdsWithin_iff_forall_exists]
+  exact forall₂_congr fun _ _ ↦ exists_congr fun _ ↦ and_assoc
 
 /-- The set of limits of gradients is closed. -/
 theorem isClosed_gradientLimits (f : H → ℝ) (x : H) (S : Set H) :
     IsClosed (gradientLimits f x S) := by
-  refine isClosed_of_closure_subset fun u hu ↦ mem_gradientLimits_iff_forall_exists.2 ?_
-  intro ε hε
-  obtain ⟨w, hw, hwu⟩ := Metric.mem_closure_iff.1 hu (ε / 2) (half_pos hε)
-  obtain ⟨y, hyS, hyd, hyx, hyw⟩ :=
-    mem_gradientLimits_iff_forall_exists.1 hw (ε / 2) (half_pos hε)
-  refine ⟨y, hyS, hyd, hyx.trans (half_lt_self hε), ?_⟩
-  calc dist (∇ f y) u ≤ dist (∇ f y) w + dist w u := dist_triangle _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add hyw (by rwa [dist_comm])
-    _ = ε := add_halves ε
+  convert isClosed_setOfPred_clusterPt
+    (f := map (∇ f) (𝓝[{y | y ∉ S ∧ DifferentiableAt ℝ f y}] x)) using 1
+  exact ext fun _ ↦ mem_gradientLimits_iff_mapClusterPt
 
 /-- For `f` Lipschitz with constant `K` near `x`, the limits of gradients have norm at most `K`. -/
 theorem norm_le_of_mem_gradientLimits (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)

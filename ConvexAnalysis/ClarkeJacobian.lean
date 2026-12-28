@@ -352,22 +352,17 @@ theorem mem_jacobianLimits : A ∈ jacobianLimits F x S ↔ ∃ xs : ℕ → E, 
       Tendsto (fun k ↦ fderiv ℝ F (xs k)) atTop (𝓝 A) :=
   Iff.rfl
 
+/-- The limits of derivatives are the cluster points of `fderiv ℝ F` at `x` within the points
+outside `S` at which `F` is differentiable. -/
+theorem mem_jacobianLimits_iff_mapClusterPt : A ∈ jacobianLimits F x S ↔
+    MapClusterPt A (𝓝[{y | y ∉ S ∧ DifferentiableAt ℝ F y}] x) (fderiv ℝ F) :=
+  exists_seq_tendsto_iff_mapClusterPt (s := {y | y ∉ S ∧ DifferentiableAt ℝ F y})
+
 /-- A criterion for limits of derivatives without sequences. -/
 theorem mem_jacobianLimits_iff_forall_exists : A ∈ jacobianLimits F x S ↔
     ∀ ε > 0, ∃ y, y ∉ S ∧ DifferentiableAt ℝ F y ∧ dist y x < ε ∧ dist (fderiv ℝ F y) A < ε := by
-  constructor
-  · rintro ⟨xs, hx, hd, hA⟩ ε hε
-    obtain ⟨k, hk1, hk2⟩ :=
-      ((hx.eventually (ball_mem_nhds x hε)).and (hA.eventually (ball_mem_nhds A hε))).exists
-    exact ⟨xs k, (hd k).1, (hd k).2, hk1, hk2⟩
-  · intro h
-    choose xs hxs using fun n : ℕ ↦ h (1 / (n + 1)) Nat.one_div_pos_of_nat
-    have hlim : Tendsto (fun n : ℕ ↦ 1 / ((n : ℝ) + 1)) atTop (𝓝 0) :=
-      tendsto_one_div_add_atTop_nhds_zero_nat
-    exact ⟨xs, tendsto_iff_dist_tendsto_zero.2
-        (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hxs n).2.2.1.le) hlim),
-      fun k ↦ ⟨(hxs k).1, (hxs k).2.1⟩, tendsto_iff_dist_tendsto_zero.2
-        (squeeze_zero (fun _ ↦ dist_nonneg) (fun n ↦ (hxs n).2.2.2.le) hlim)⟩
+  rw [mem_jacobianLimits_iff_mapClusterPt, mapClusterPt_nhdsWithin_iff_forall_exists]
+  exact forall₂_congr fun _ _ ↦ exists_congr fun _ ↦ and_assoc
 
 /-- Leaving out more points gives fewer limits. -/
 theorem jacobianLimits_anti (F : E → G) (x : E) (h : S ⊆ S') :
@@ -391,15 +386,9 @@ theorem jacobianLimits_congr (h : F₁ =ᶠ[𝓝 x] F₂) (S : Set E) :
 /-- The set of limits of derivatives is closed. -/
 theorem isClosed_jacobianLimits (F : E → G) (x : E) (S : Set E) :
     IsClosed (jacobianLimits F x S) := by
-  refine isClosed_of_closure_subset fun A hA ↦ mem_jacobianLimits_iff_forall_exists.2 ?_
-  intro ε hε
-  obtain ⟨B, hB, hBA⟩ := Metric.mem_closure_iff.1 hA (ε / 2) (half_pos hε)
-  obtain ⟨y, hyS, hyd, hyx, hyB⟩ :=
-    mem_jacobianLimits_iff_forall_exists.1 hB (ε / 2) (half_pos hε)
-  refine ⟨y, hyS, hyd, hyx.trans (half_lt_self hε), ?_⟩
-  calc dist (fderiv ℝ F y) A ≤ dist (fderiv ℝ F y) B + dist B A := dist_triangle _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add hyB (by rwa [dist_comm])
-    _ = ε := add_halves ε
+  convert isClosed_setOfPred_clusterPt
+    (f := map (fderiv ℝ F) (𝓝[{y | y ∉ S ∧ DifferentiableAt ℝ F y}] x)) using 1
+  exact ext fun _ ↦ mem_jacobianLimits_iff_mapClusterPt
 
 /-- The derivative at `x` itself is a limit of derivatives (along a constant sequence), if
 `x ∉ S`. -/

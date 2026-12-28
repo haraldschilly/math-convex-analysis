@@ -4493,7 +4493,7 @@ example : IsLocalMinOn (fun x : ℝ ↦ x) (feasibleSet ∅ fun (_ : Fin 1) x �
   · exact hL.ne_zero ⟨0, Or.inr (by simp)⟩ hc
   · have h1 : (1 : ℝ) ∈ linearizedCone ∅ (fun (_ : Fin 1) (x : ℝ) ↦ -x ^ 2) 0 :=
       ⟨fun i hi ↦ absurd hi (notMem_empty i), fun _ _ _ ↦ by simp [hc]⟩
-    rw [← hA, mem_posTangentConeAt_iff_exists_seq_div h0] at h1
+    rw [← hA, mem_posTangentConeAt_iff_exists_seq_div] at h1
     obtain ⟨z, t, hz, -, -, -, hd⟩ := h1
     have : Tendsto (fun k ↦ (t k)⁻¹ • (z k - 0)) atTop (𝓝 0) :=
       tendsto_const_nhds.congr' (hz.mono fun k hk ↦ by simp [hΩ _ hk])

@@ -533,30 +533,13 @@ section Equations
 variable {E κ : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fintype κ] {h : κ → E → ℝ}
   {h' : κ → StrongDual ℝ E} {x : E}
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-private theorem apply_eq_sum_single [DecidableEq κ] (φ : (κ → ℝ) →ₗ[ℝ] ℝ) (w : κ → ℝ) :
-    φ w = ∑ j, w j * φ (Pi.single j 1) := by
-  rw [LinearMap.pi_apply_eq_sum_univ]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [smul_eq_mul]
-  congr 2
-  ext i
-  simp [Pi.single_apply, eq_comm]
-
-/-- Linearly independent functionals form a surjective map to `ℝ^κ`. -/
+/-- Linearly independent continuous functionals form a surjective map to `ℝ^κ`; see
+`ConvexAnalysis.surjective_linearMapPi_of_linearIndependent` for linear functionals. -/
 theorem surjective_pi_of_linearIndependent (hind : LinearIndependent ℝ h') :
-    Function.Surjective (ContinuousLinearMap.pi h') := by
-  classical
-  rw [← ContinuousLinearMap.coe_coe, ← LinearMap.range_eq_top]
-  by_contra hne
-  obtain ⟨φ, hφ, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.2 hne)
-  have h1 : ∑ j, φ (Pi.single j 1) • h' j = 0 := by
-    refine ContinuousLinearMap.ext fun v ↦ ?_
-    have h2 : φ (ContinuousLinearMap.pi h' v) = 0 := hle ⟨v, rfl⟩
-    rw [apply_eq_sum_single] at h2
-    simpa [mul_comm] using h2
-  have h3 := Fintype.linearIndependent_iff.1 hind _ h1
-  exact hφ (LinearMap.pi_ext' fun j ↦ LinearMap.ext_ring (by simpa using h3 j))
+    Function.Surjective (ContinuousLinearMap.pi h') :=
+  surjective_linearMapPi_of_linearIndependent
+    (hind.map' (ContinuousLinearMap.coeLM ℝ)
+      (LinearMap.ker_eq_bot.2 ContinuousLinearMap.coe_injective))
 
 /-- **Finitely many equations with independent derivatives,** in any normed space: let the
 functions `h j` be strictly differentiable at `x` with linearly independent derivatives `h' j`. Then
@@ -584,9 +567,9 @@ theorem clarkeNormalConeDual_equations (hh : ∀ j, HasStrictFDerivAt (h j) (h' 
     ext ξ
     constructor
     · rintro ⟨η, rfl⟩
-      refine ⟨fun j ↦ η (Pi.single j 1), ContinuousLinearMap.ext fun v ↦ ?_⟩
-      have h1 := apply_eq_sum_single η.toLinearMap (ContinuousLinearMap.pi h' v)
-      simpa [mul_comm] using h1.symm
+      refine ⟨fun j ↦ η fun i ↦ if j = i then 1 else 0, ContinuousLinearMap.ext fun v ↦ ?_⟩
+      simpa [mul_comm] using
+        (η.toLinearMap.pi_apply_eq_sum_univ (ContinuousLinearMap.pi h' v)).symm
     · rintro ⟨s, rfl⟩
       exact ⟨∑ j, s j • ContinuousLinearMap.proj j, ContinuousLinearMap.ext fun v ↦ by simp⟩
 

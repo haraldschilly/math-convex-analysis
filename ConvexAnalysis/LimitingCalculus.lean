@@ -6,8 +6,8 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.LimitingSubdifferential
+public import ConvexAnalysis.LyusternikGraves
 public import ConvexAnalysis.SeparableSum
-public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import Mathlib.Analysis.Normed.Module.ContinuousInverse
 
 /-!
@@ -35,9 +35,10 @@ blocks are in `LimitingSubdifferential.lean`.
 
 The chain rule needs no constraint qualification beyond surjectivity and no lower semicontinuity.
 The easy inclusion for `∂̂` holds for every differentiable `F`
-(`ConvexAnalysis.HasFrechetSubgradientAt.comp_hasFDerivAt`). For the other one, the inverse function
-theorem gives a map `ψ` with `F (ψ (h, k)) = k` whose derivative in `h` is the projection
-`h - R (F' h)` for a right inverse `R` of `F'`; testing the subgradient inequality along `ψ` shows
+(`ConvexAnalysis.HasFrechetSubgradientAt.comp_hasFDerivAt`). For the other one, the
+Lyusternik–Graves theorem gives a map `ψ` with `F (ψ (h, k)) = k` whose derivative in `h` is the
+projection `h - R (F' h)` for a right inverse `R` of `F'`; testing the subgradient inequality along
+`ψ` shows
 `u = F'† R† u` and `R† u ∈ ∂̂g (F x)`. No finite dimension is needed, but both spaces are complete,
 for the right inverse and the adjoint.
 
@@ -304,6 +305,7 @@ theorem exists_rightInverse_of_surjective (hF : Function.Surjective F') :
   ext k
   exact e.apply_symm_apply k
 
+omit [CompleteSpace H] in
 /-- A local right inverse of `F` with parameters: if `F` is strictly differentiable at `x` and `R`
 is a right inverse of the derivative `F'`, there is `ψ` with `F (ψ (h, k)) = k` near `(0, F x)`,
 `ψ (0, F x) = x`, whose derivative there is `(h, k) ↦ (h - R (F' h)) + R k`. -/
@@ -313,31 +315,12 @@ private theorem exists_local_rightInverse (hF : HasStrictFDerivAt F F' x) {R : K
       HasFDerivAt ψ ((ContinuousLinearMap.id ℝ H - R ∘L F') ∘L ContinuousLinearMap.fst ℝ H K +
         R ∘L ContinuousLinearMap.snd ℝ H K) (0, F x) := by
   have hR' : ∀ k, F' (R k) = k := fun k ↦ congr($hR k)
-  set L : H × K →L[ℝ] H := (ContinuousLinearMap.id ℝ H - R ∘L F') ∘L ContinuousLinearMap.fst ℝ H K +
-    R ∘L ContinuousLinearMap.snd ℝ H K
-  set Θ : H × K → H × K := fun p ↦ (p.1, F (x + L p))
-  have hL0 : x + L (0, 0) = x := by simp [L]
-  have hΘ : HasStrictFDerivAt Θ
-      ((ContinuousLinearEquiv.refl ℝ (H × K) : (H × K) ≃L[ℝ] (H × K)) : (H × K) →L[ℝ] (H × K))
-      ((0 : H), (0 : K)) := by
-    have h1 : HasStrictFDerivAt (fun p : H × K ↦ F (x + L p)) (F' ∘L L) ((0 : H), (0 : K)) :=
-      HasStrictFDerivAt.comp (g := F) (f := fun p ↦ x + L p) _ (by rwa [hL0])
-        (L.hasStrictFDerivAt.const_add x)
-    convert (hasStrictFDerivAt_fst (𝕜 := ℝ) (p := ((0 : H), (0 : K)))).prodMk h1 using 1
-    ext p <;> simp [L, hR']
-  have hΘ0 : Θ ((0 : H), (0 : K)) = (0, F x) := by simp only [Θ, hL0]
-  set G := hΘ.localInverse Θ _ _
-  have hG0 : G (0, F x) = ((0 : H), (0 : K)) := by
-    rw [← hΘ0]
-    exact hΘ.localInverse_apply_image
-  refine ⟨fun p ↦ x + L (G p), by simp only [hG0, hL0], ?_, ?_⟩
-  · have := hΘ.eventually_right_inverse
-    rw [hΘ0] at this
-    filter_upwards [this] with p hp
-    exact congrArg Prod.snd hp
-  · have := hΘ.to_localInverse.hasFDerivAt
-    rw [hΘ0] at this
-    exact (L.hasFDerivAt.comp (0, F x) this).const_add x
+  obtain ⟨m, -, hreg⟩ := exists_eq_and_norm_sub_le_of_rightInverse hF R hR'
+  obtain ⟨ψ, h0, h1, h2⟩ := exists_hasFDerivAt_eq_of_eventually_exists hF.hasFDerivAt hreg
+    (q := Prod.snd) (p₀ := ((0 : H), F x)) rfl (L := (ContinuousLinearMap.id ℝ H - R ∘L F') ∘L
+      ContinuousLinearMap.fst ℝ H K + R ∘L ContinuousLinearMap.snd ℝ H K)
+    (by convert hasFDerivAt_snd using 1; ext p <;> simp [hR'])
+  exact ⟨ψ, h0, h2, h1⟩
 
 /-- **Chain rule for Fréchet subgradients**, the easy inclusion: `F'† v ∈ ∂̂(g ∘ F) x` for
 `v ∈ ∂̂g (F x)`, if `F` is differentiable at `x`. -/

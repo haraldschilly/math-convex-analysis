@@ -25,6 +25,9 @@ level sets and preimages need (`ClarkeLevelSet.lean`).
   `ConvexAnalysis.exists_eq_and_norm_sub_le_of_finiteDimensional`: if the derivative has a
   continuous linear right inverse, for example for finitely many equations, the domain need not be
   complete.
+* `ConvexAnalysis.exists_hasFDerivAt_eq_of_eventually_exists`: from the linear estimate, a solution
+  that depends on a parameter and has a prescribed derivative there. `NonlinearProgramming.lean`
+  uses it for curves in level sets, `LimitingCalculus.lean` for a local right inverse.
 
 ## Implementation notes
 
@@ -53,7 +56,7 @@ Lyusternik–Graves theorem, metric regularity, strict derivative, surjective, r
 
 @[expose] public section
 
-open Set Filter Topology Metric
+open Set Filter Topology Metric Asymptotics
 open scoped NNReal
 
 namespace ConvexAnalysis
@@ -164,6 +167,36 @@ theorem exists_eq_and_norm_sub_le_of_finiteDimensional [FiniteDimensional ℝ F]
     (LinearMap.range_eq_top.2 hsurj)
   exact exists_eq_and_norm_sub_le_of_rightInverse hh R.toContinuousLinearMap
     fun q ↦ LinearMap.congr_fun hR q
+
+/-- **Solutions that depend differentiably on a parameter:** let `h` be differentiable at `x`, and
+let `h z = q` be solvable near `(x, h x)` with a linear estimate, as in the Lyusternik–Graves
+theorem. If the right-hand side `q p` has the derivative `h' ∘ L` at `p₀` and `q p₀ = h x`, then
+some solution `ψ p` of `h (ψ p) = q p` for `p` near `p₀` has the derivative `L` at `p₀`, with
+`ψ p₀ = x`. The point `ψ p` is the solution for the starting point `x + L (p - p₀)`. -/
+theorem exists_hasFDerivAt_eq_of_eventually_exists {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] {m : ℝ} (hh : HasFDerivAt h h' x)
+    (hreg : ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖)
+    {q : P → F} {p₀ : P} (hq₀ : q p₀ = h x) {L : P →L[ℝ] E} (hq : HasFDerivAt q (h' ∘L L) p₀) :
+    ∃ ψ : P → E, ψ p₀ = x ∧ HasFDerivAt ψ L p₀ ∧ ∀ᶠ p in 𝓝 p₀, h (ψ p) = q p := by
+  set y : P → E := fun p ↦ x + L (p - p₀)
+  have hy₀ : y p₀ = x := by simp [y]
+  have hy : HasFDerivAt y L p₀ := by
+    simpa [y, map_sub] using (L.hasFDerivAt.sub_const (L p₀)).const_add x
+  have hc : Tendsto (fun p ↦ (y p, q p)) (𝓝 p₀) (𝓝 (x, h x)) := by
+    simpa only [hy₀, hq₀] using hy.continuousAt.tendsto.prodMk_nhds hq.continuousAt.tendsto
+  obtain ⟨ψ, hψ⟩ := (hc.eventually hreg).choice
+  have h0 : ψ p₀ = x := by simpa [hy₀, hq₀, sub_eq_zero] using hψ.self_of_nhds.2
+  have h1 : HasFDerivAt (fun p ↦ h (y p) - q p) (0 : P →L[ℝ] F) p₀ := by
+    rw [← sub_self (h' ∘L L)]
+    exact (HasFDerivAt.comp p₀ (hy₀.symm ▸ hh) hy).sub hq
+  have h2 : (fun p ↦ ψ p - y p) =O[𝓝 p₀] fun p ↦ h (y p) - q p :=
+    .of_bound m (hψ.mono fun _ h ↦ h.2)
+  have h3 : HasFDerivAt (fun p ↦ ψ p - y p) (0 : P →L[ℝ] E) p₀ := .of_isLittleO (by
+    simpa [h0, hy₀] using h2.trans_isLittleO (by simpa [hy₀, hq₀] using h1.isLittleO))
+  refine ⟨ψ, h0, ?_, hψ.mono fun _ h ↦ h.1⟩
+  convert h3.add hy using 1
+  · ext p; simp
+  · simp
 
 end Solvability
 

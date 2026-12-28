@@ -5,12 +5,13 @@ Authors: Harald Schilly, Claude Opus 5.5
 -/
 module
 
+public import Mathlib.Topology.Bases
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.MetricSpace.Sequences
 public import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
-# Cluster points of sequences in proper metric spaces
+# Cluster points of sequences
 
 The set `ω = {z | MapClusterPt z atTop x}` of cluster points of a bounded sequence `x` in a proper
 metric space is nonempty and compact, the sequence approaches it, `dist (x k, ω) → 0`, and it is
@@ -26,6 +27,11 @@ Remark 3.3][BolteSabachTeboulle2014], used for PALM and the proximal gradient me
 * `ConvexAnalysis.tendsto_infDist_setOf_mapClusterPt`: `dist (x k, ω) → 0`.
 * `ConvexAnalysis.isConnected_setOf_mapClusterPt`: **the cluster points of a bounded sequence with
   vanishing steps form a connected set**.
+* `ConvexAnalysis.exists_seq_tendsto_iff_mapClusterPt`,
+  `ConvexAnalysis.mapClusterPt_nhdsWithin_iff_forall_exists`: the limits of `D (xs k)` along
+  sequences `xs k → x` in a set are the cluster points of `D` at `x` within this set, and a
+  criterion with `ε`; for the limits of gradients and of derivatives behind Clarke's generalized
+  gradient and Jacobian.
 
 ## Implementation notes
 
@@ -51,6 +57,37 @@ cluster point, limit set, omega limit, connected, proper metric space, bounded s
 open Set Filter Topology Metric
 
 namespace ConvexAnalysis
+
+section NhdsWithin
+
+variable {X Y : Type*} {D : X → Y} {s : Set X} {x : X} {y : Y}
+
+/-- Limits of `D (xs k)` along sequences `xs k → x` in `s` are the cluster points of `D` at `x`
+within `s`. -/
+theorem exists_seq_tendsto_iff_mapClusterPt [TopologicalSpace X] [FirstCountableTopology X]
+    [TopologicalSpace Y] [FirstCountableTopology Y] :
+    (∃ xs : ℕ → X, Tendsto xs atTop (𝓝 x) ∧ (∀ k, xs k ∈ s) ∧
+      Tendsto (fun k ↦ D (xs k)) atTop (𝓝 y)) ↔ MapClusterPt y (𝓝[s] x) D := by
+  refine ⟨fun ⟨xs, hx, hs, hD⟩ ↦ hD.mapClusterPt.of_comp
+    (tendsto_nhdsWithin_iff.2 ⟨hx, .of_forall hs⟩), fun h ↦ ?_⟩
+  obtain ⟨xs, hD, hx⟩ := h.exists_seq_tendsto
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (tendsto_nhdsWithin_iff.1 hx).2
+  exact ⟨fun k ↦ xs (k + N), (tendsto_add_atTop_iff_nat N).2 (tendsto_nhdsWithin_iff.1 hx).1,
+    fun k ↦ hN _ (Nat.le_add_left N k), (tendsto_add_atTop_iff_nat N).2 hD⟩
+
+/-- Cluster points of `D` at `x` within `s` with `ε`. -/
+theorem mapClusterPt_nhdsWithin_iff_forall_exists [PseudoMetricSpace X] [PseudoMetricSpace Y] :
+    MapClusterPt y (𝓝[s] x) D ↔ ∀ ε > 0, ∃ z ∈ s, dist z x < ε ∧ dist (D z) y < ε := by
+  refine mapClusterPt_iff_frequently.trans ⟨fun h ε hε ↦ ?_, fun h t ht ↦ ?_⟩
+  · obtain ⟨z, h1, h2, h3⟩ := ((h _ (ball_mem_nhds y hε)).and_eventually
+      (inter_mem_nhdsWithin s (ball_mem_nhds x hε))).exists
+    exact ⟨z, h2, h3, h1⟩
+  · obtain ⟨ε, hε, hεt⟩ := Metric.mem_nhds_iff.1 ht
+    refine nhdsWithin_basis_ball.frequently_iff.2 fun {δ} hδ ↦ ?_
+    obtain ⟨z, hz, h1, h2⟩ := h (min ε δ) (lt_min hε hδ)
+    exact ⟨z, ⟨h1.trans_le (min_le_right _ _), hz⟩, hεt (h2.trans_le (min_le_left _ _))⟩
+
+end NhdsWithin
 
 variable {X : Type*} [MetricSpace X] {x : ℕ → X}
 
