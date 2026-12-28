@@ -137,7 +137,13 @@ library, `not_clarkeRegularSetAt_axes`), `ClarkeOuterChain`, `ConstraintResidual
 `exists_residual_eq_zero_or_approx_multiplier` for `y - 1 = 0`;
 `IsLocalMinOn.exists_kkt_of_slater` for `-y²` on `[0, 1]`;
 `exists_fritzJohn_dual_of_eventually_exists_le` for the objectives `y` and `-y`;
-`IsLocalMinOn.exists_weights_dual_of_iSup` for `max y (-y)`), `ConvexAlternative` and `KKT`
+`IsLocalMinOn.exists_weights_dual_of_iSup` for `max y (-y)`), `ConstraintRegularity`,
+`CalmProblem` (`NoAbnormalMultiplierAt.exists_dist_le`, `IsLocalMinOn.isCalmProblemAt`,
+`IsCalmProblemAt.exists_isLocalMinOn_add_mul_max` and
+`IsCalmProblemAt.exists_isClarkeMultiplier_one` for `min y` s.t. `|x| - y = 0`), `PerturbedValue`
+(`HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset` with two solutions,
+`HasCompactSolutions.hasStrictFDerivAt_perturbedValue` for `min y` s.t. `y = 0`),
+`ConvexAlternative` and `KKT`
 (`exists_fritzJohn_of_isMinOn_of_convex` for `min y` s.t. `y² ≤ 0`,
 `isMinOn_iff_isMinOn_iSup_option` for `min y²` s.t. `y ≥ 1`), `ClusterPoints`
 (`isConnected_setOf_mapClusterPt`, with the
@@ -2391,6 +2397,113 @@ example : ∃ μ : Bool → ℝ, μ true = 1 / 2 ∧ μ false = 1 / 2 := by
     -(μ false • F false) + -(μ true • F true) = 0)
   simp [F] at h1 hsum
   exact ⟨μ, by linarith, by linarith⟩
+
+/-! ### `ConstraintRegularity`, `CalmProblem`, `PerturbedValue` -/
+
+/-- Metric regularity (`NoAbnormalMultiplierAt.exists_dist_le`) for the equality `|x| - y = 0` at
+`0`, which is not differentiable there; from it calmness of `min y`
+(`IsLocalMinOn.isCalmProblemAt`), an exact penalty
+(`IsCalmProblemAt.exists_isLocalMinOn_add_mul_max`) and a normal multiplier
+(`IsCalmProblemAt.exists_isClarkeMultiplier_one`). -/
+example : let h : Unit → ℝ × ℝ → ℝ := fun _ p ↦ |p.1| - p.2
+    (∃ m > 0, ∀ᶠ p : (ℝ × ℝ) × EuclideanSpace ℝ (Empty ⊕ Unit) in 𝓝 (0, 0), p.1 ∈ univ →
+      ∃ z ∈ perturbedFeasibleSet (fun _ : Empty ↦ 0) h univ p.2,
+        dist z p.1 ≤ m * constraintResidual (constraintMap (fun _ : Empty ↦ 0) h p.1 + p.2)) ∧
+    (∃ M₀, 0 ≤ M₀ ∧ ∀ M ≥ M₀, IsLocalMinOn (fun y : ℝ × ℝ ↦
+      y.2 + M * max ‖fun i : Empty ↦ max ((fun _ ↦ 0 : Empty → ℝ × ℝ → ℝ) i y) 0‖
+        ‖fun j ↦ h j y‖) univ 0) ∧
+    ∃ k r s, IsClarkeMultiplier Prod.snd (fun _ : Empty ↦ 0) h univ k 0 1 r s := by
+  intro h
+  have hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : ℝ × ℝ), LipschitzOnWith K (h j) U := fun _ ↦
+    ⟨_, univ, univ_mem, (lipschitzWith_abs_fst.sub LipschitzWith.prod_snd).lipschitzOnWith⟩
+  have hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : ℝ × ℝ), LipschitzOnWith K (Prod.snd : ℝ × ℝ → ℝ) U :=
+    ⟨1, univ, univ_mem, LipschitzWith.prod_snd.lipschitzOnWith⟩
+  have hC := IsClosed.exists_isComplete_inter isClosed_univ (0 : ℝ × ℝ)
+  obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap (g := fun _ : Empty ↦ 0)
+    isEmptyElim hh
+  obtain ⟨K', U', hU', hL'⟩ := exists_lipschitzOnWith_constraintMap
+    (g := Sum.elim (fun _ : Unit ↦ Prod.snd) fun _ : Empty ↦ 0)
+    (Sum.rec (fun _ ↦ hf) isEmptyElim) hh
+  have hh0 : ∀ j, h j 0 = 0 := by simp [h]
+  have hmin : IsLocalMinOn Prod.snd {y ∈ univ |
+      (∀ i : Empty, (fun _ ↦ 0 : Empty → ℝ × ℝ → ℝ) i y ≤ 0)
+      ∧ ∀ j, h j y = 0} 0 := eventually_nhdsWithin_of_forall fun y hy ↦ by
+    have h1 : |y.1| - y.2 = 0 := hy.2.2 ()
+    have h2 := abs_nonneg y.1
+    change (0 : ℝ) ≤ y.2
+    linarith
+  have hcq := noAbnormalMultiplierAt_abs_sub K
+  have hcalm := IsLocalMinOn.isCalmProblemAt hmin isEmptyElim hh0 hC hf hU hL le_rfl hcq
+  obtain ⟨r, s, H⟩ := hcalm.exists_isClarkeMultiplier_one (mem_univ _) isEmptyElim hh0 hC hU' hL'
+    le_rfl
+  exact ⟨hcq.exists_dist_le isEmptyElim hh0 hC hU hL le_rfl,
+    hcalm.exists_isLocalMinOn_add_mul_max
+      continuous_snd.continuousWithinAt.lowerSemicontinuousWithinAt isEmptyElim hh0, K', r, s, H⟩
+
+/-- The value function of a problem with two solutions
+(`HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset` with the data of
+`perturbedValue_eq_neg_abs`): `V w = -|w|`, and the solutions `(1, 0)`, `(-1, 0)` have the
+multipliers `-1`, `1`. -/
+example : ∃ V : EuclideanSpace ℝ (Empty ⊕ Unit) → ℝ, (∀ w, V w = -|w (.inr ())|) ∧
+    clarkeSubdifferential V 0 ⊆ convexHull ℝ
+      {WithLp.toLp 2 (Sum.elim isEmptyElim fun _ ↦ 1),
+        WithLp.toLp 2 (Sum.elim isEmptyElim fun _ ↦ -1)} := by
+  obtain ⟨hV, hΩ, hS, hcq, hM, -⟩ := perturbedValue_eq_neg_abs rfl (g := fun _ ↦ 0) rfl rfl
+  obtain ⟨K, hK⟩ := exists_forall_lipschitzOnWith_constraintMap (f := fun y : ℝ × ℝ ↦ y.1 * y.2)
+    (g := fun _ : Empty ↦ 0) (h := fun _ : Unit ↦ Prod.snd) hΩ.isCompact
+    (fun x _ ↦ (by fun_prop : ContDiff ℝ 1 fun y : ℝ × ℝ ↦ y.1 * y.2).contDiffAt
+      |>.exists_lipschitzOnWith)
+    (fun _ _ ↦ isEmptyElim) fun _ _ _ ↦ ⟨1, univ, univ_mem, LipschitzWith.prod_snd.lipschitzOnWith⟩
+  refine ⟨_, fun w ↦ by rw [hV, EReal.toReal_coe],
+    (hΩ.clarkeSubdifferential_perturbedValue_subset hK le_rfl (fun x _ ↦
+      IsClosed.exists_isComplete_inter
+        (((finite_singleton 1).insert (-1)).isClosed.prod isClosed_univ) x)
+      fun x _ ↦ hcq K x).trans (convexHull_mono ?_)⟩
+  refine iUnion₂_subset fun x hx b hb ↦ ?_
+  rw [hS] at hx
+  rw [hM K x hb]
+  rcases hx with rfl | rfl <;> simp
+
+/-- A differentiable value function (`HasCompactSolutions.hasStrictFDerivAt_perturbedValue`):
+`min y` over `[-1, 1]`, a compact part of the line, subject to `y = 0`. The multiplier is `-1`. -/
+example : HasStrictFDerivAt (fun w ↦ (perturbedValue (fun y : ℝ ↦ y) (fun _ : Empty ↦ 0)
+      (fun _ : Unit ↦ fun y ↦ y) univ w).toReal)
+    (innerSL ℝ (WithLp.toLp 2 (Sum.elim isEmptyElim fun _ ↦ -1) : EuclideanSpace ℝ (Empty ⊕ Unit)))
+    0 := by
+  have hV : ∀ w, perturbedValue (fun y : ℝ ↦ y) (fun _ : Empty ↦ 0) (fun _ : Unit ↦ fun y ↦ y)
+      univ w = ((-w (.inr ()) : ℝ) : EReal) := fun w ↦
+    perturbedValue_eq_of_isMinOn ⟨mem_univ _, isEmptyElim, by simp⟩ fun y hy ↦
+      (eq_neg_of_add_eq_zero_left (hy.2.2 ())).ge
+  have hΩ : HasCompactSolutions (fun y : ℝ ↦ y) (fun _ : Empty ↦ 0) (fun _ : Unit ↦ fun y ↦ y) univ
+      (Icc (-1) 1) := by
+    refine ⟨isCompact_Icc, subset_univ _, by rw [hV]; exact EReal.coe_ne_top _,
+      by rw [hV]; exact EReal.coe_ne_bot _, 1, one_pos, ?_⟩
+    filter_upwards [Metric.ball_mem_nhds 0 one_pos] with w hw _
+    have h1 := abs_le.1 ((PiLp.norm_apply_le w (.inr ())).trans (mem_ball_zero_iff.1 hw).le)
+    exact ⟨-w (.inr ()), ⟨by linarith, by linarith⟩, ⟨mem_univ _, isEmptyElim, by simp⟩, (hV w).ge⟩
+  obtain ⟨K, hK⟩ := exists_forall_lipschitzOnWith_constraintMap (f := fun y : ℝ ↦ y)
+    (g := fun _ : Empty ↦ 0) (h := fun _ : Unit ↦ fun y : ℝ ↦ y) hΩ.isCompact
+    (fun x _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩)
+    (fun _ _ ↦ isEmptyElim) fun _ _ _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩
+  have hd : ∀ x : ℝ, HasStrictFDerivAt (fun y : ℝ ↦ y) (.id ℝ ℝ) x := hasStrictFDerivAt_id
+  refine hΩ.hasStrictFDerivAt_perturbedValue hK le_rfl
+    (fun x _ ↦ IsClosed.exists_isComplete_inter isClosed_univ x)
+    (fun x _ ↦ noAbnormalMultiplierAt_of_zero_notMem
+      ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩ fun h0 ↦ ?_) fun x _ b hb ↦ ?_
+  · rw [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hd x)] at h0
+    simpa using congrArg (· (1 : ℝ)) h0
+  · have h1 := (mem_normalMultipliers.1 hb).zero_mem
+    have e : clarkeLagrangian (fun y : ℝ ↦ y) (fun _ : Empty ↦ 0) (fun _ : Unit ↦ fun y ↦ y)
+        univ K 1 (fun i ↦ b (.inl i)) (fun j ↦ b (.inr j)) = fun y ↦ (1 + b (.inr ())) • y := by
+      ext y
+      simp [clarkeLagrangian_apply, Metric.infDist_zero_of_mem (mem_univ y), add_mul]
+    rw [e, clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt
+      ((hd x).fun_const_smul (1 + b (.inr ())))] at h1
+    have h2 : 0 = 1 + b (.inr ()) := by simpa using congrArg (· (1 : ℝ)) h1
+    ext (i | j)
+    · exact i.elim
+    · change b (.inr ()) = -1
+      linarith
 
 end MultiplierRule
 

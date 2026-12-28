@@ -47,6 +47,8 @@ given null set `S` and the points where `f` is not differentiable [Clarke, Chapt
   function of `gradientLimits f x S` at `v`; `ConvexAnalysis.clarkeDeriv_eq_limsup_inner_gradient`:
   `f°(x; v)` is the upper limit of `⟪∇f y, v⟫` as `y → x` outside `S` through the points where `f`
   is differentiable; `ConvexAnalysis.nonempty_gradientLimits`.
+* `ConvexAnalysis.hasStrictFDerivAt_of_clarkeSubdifferential_subset_singleton`: `f` is strictly
+  differentiable at `x` if `∂_C f x` has only one element.
 
 ## Implementation notes
 
@@ -204,6 +206,41 @@ theorem isCompact_gradientLimits [FiniteDimensional ℝ H] (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (S : Set H) : IsCompact (gradientLimits f x S) :=
   Metric.isCompact_of_isClosed_isBounded (isClosed_gradientLimits f x S)
     (isBounded_iff_forall_norm_le.2 ⟨K, fun _ hu ↦ norm_le_of_mem_gradientLimits hU hf hu⟩)
+
+/-- **A single generalized gradient is a strict derivative**, the converse of the statement that
+`∂_C f x` is a singleton for strictly differentiable `f`, part of [Clarke, Proposition
+2.2.4][Clarke]: in finite dimension, if `f` is Lipschitz near `x` and `∂_C f x` contains at most
+`u`, then `f` is strictly differentiable at `x` with gradient `u`. -/
+theorem hasStrictFDerivAt_of_clarkeSubdifferential_subset_singleton [ProperSpace H] (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) (h : clarkeSubdifferential f x ⊆ {u}) :
+    HasStrictFDerivAt f (innerSL ℝ u) x := by
+  -- near `x` all generalized gradients are close to `u`
+  have key : ∀ ε > 0, ∀ᶠ z in 𝓝 x, ∀ w ∈ clarkeSubdifferential f z, ‖w - u‖ ≤ ε := by
+    intro ε hε
+    by_contra hne
+    simp only [not_eventually, not_forall, not_le] at hne
+    obtain ⟨xs, hxs, hw⟩ := frequently_iff_seq_forall.1 hne
+    choose w hw hwε using hw
+    have hb : ∀ᶠ n in atTop, w n ∈ closedBall (0 : H) K := by
+      filter_upwards [hxs.eventually (eventually_mem_nhds_iff.2 hU)] with n hn
+      exact mem_closedBall_zero_iff.2 (norm_le_of_mem_clarkeSubdifferential hn hf (hw n))
+    obtain ⟨b, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : H) K).tendsto_subseq' hb.frequently
+    have hbu : b = u := h (mem_clarkeSubdifferential_of_tendsto (hxs.comp hφ.tendsto_atTop)
+      (fun v ↦ ((continuous_const.inner continuous_id).tendsto b).comp hlim)
+      (Eventually.of_forall fun n ↦ hw (φ n)))
+    have h1 : Tendsto (fun n ↦ ‖w (φ n) - u‖) atTop (𝓝 ‖b - u‖) := (hlim.sub_const u).norm
+    have h2 := ge_of_tendsto' h1 fun n ↦ (hwε (φ n)).le
+    rw [hbu, sub_self, norm_zero] at h2
+    exact hε.not_ge h2
+  refine .of_isLittleO (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_)
+  obtain ⟨δ, hδ, hb⟩ := Metric.mem_nhds_iff.1 (inter_mem hU (key ε hε))
+  filter_upwards [prod_mem_nhds (ball_mem_nhds x hδ) (ball_mem_nhds x hδ)] with p hp
+  have hseg := (convex_ball x δ).segment_subset hp.2 hp.1
+  obtain ⟨z, hz, w, hw, he⟩ := exists_mem_clarkeSubdifferential_sub_eq_inner (f := f)
+    fun z hz ↦ ⟨K, ball x δ, isOpen_ball.mem_nhds (hseg hz), hf.mono fun y hy ↦ (hb hy).1⟩
+  have h1 := (hb (hseg (openSegment_subset_segment ℝ _ _ hz))).2 w hw
+  rw [he, innerSL_apply_apply, real_inner_comm, ← inner_sub_left, Real.norm_eq_abs]
+  exact (abs_real_inner_le_norm _ _).trans (by gcongr)
 
 section FiniteDimensional
 

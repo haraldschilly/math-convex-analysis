@@ -36,7 +36,8 @@ theorems for constraint systems, where there is no objective.
 * `ConvexAnalysis.max_zero_le_constraintResidual`, `ConvexAnalysis.abs_le_constraintResidual`,
   `ConvexAnalysis.constraintResidual_le_sqrt_card_mul`, `ConvexAnalysis.constraintResidual_le_sum`,
   `ConvexAnalysis.sum_le_sqrt_card_mul_constraintResidual`: comparison with the maximum and the sum
-  of the violations.
+  of the violations; `ConvexAnalysis.exists_norm_eq_constraintResidual`,
+  `ConvexAnalysis.constraintResidual_le_norm_sub`: it is the norm of the smallest correction.
 * `ConvexAnalysis.exists_approx_multiplier_of_isLocalMinOn`: **the approximate multiplier rule** at
   a point that violates the constraints.
 * `ConvexAnalysis.exists_residual_eq_zero_or_approx_multiplier`: near a point with a small residual
@@ -118,6 +119,17 @@ theorem constraintResidual_eq_zero_iff {w : EuclideanSpace ℝ (ι ⊕ κ)} :
     · simpa [residualVec] using h.1 i
     · simpa [residualVec] using h.2 j
 
+/-- The residual is the norm of the smallest correction: some `d` with `‖d‖ = constraintResidual w`
+moves `w` to values `w + d` that satisfy the constraints. No shorter `d` does
+(`ConvexAnalysis.constraintResidual_le_norm_sub`). -/
+theorem exists_norm_eq_constraintResidual (w : EuclideanSpace ℝ (ι ⊕ κ)) :
+    ∃ d : EuclideanSpace ℝ (ι ⊕ κ),
+      ‖d‖ = constraintResidual w ∧ constraintResidual (w + d) = 0 := by
+  refine ⟨-residualVec w, by rw [norm_neg, norm_residualVec],
+    constraintResidual_eq_zero_iff.2 ⟨fun i ↦ ?_, fun j ↦ ?_⟩⟩
+  · simp [residualVec]
+  · simp [residualVec]
+
 /-! ### Comparison with the maximum and the sum of the violations -/
 
 /-- The violation of an inequality is at most the residual. -/
@@ -174,6 +186,19 @@ theorem lipschitzWith_constraintResidual :
     LipschitzWith 1 (constraintResidual : EuclideanSpace ℝ (ι ⊕ κ) → ℝ) := by
   have h := lipschitzWith_one_norm.comp (lipschitzWith_residualVec (ι := ι) (κ := κ))
   rwa [one_mul, show norm ∘ residualVec = constraintResidual from funext norm_residualVec] at h
+
+/-- The residual of `w` is at most the distance from `w` to any value `z` that satisfies the
+constraints. -/
+theorem constraintResidual_le_norm_sub {w z : EuclideanSpace ℝ (ι ⊕ κ)}
+    (hz : constraintResidual z = 0) : constraintResidual w ≤ ‖w - z‖ := by
+  have h := lipschitzWith_constraintResidual.dist_le_mul w z
+  rw [hz, Real.dist_eq, sub_zero, NNReal.coe_one, one_mul, dist_eq_norm] at h
+  exact (le_abs_self _).trans h
+
+/-- The residual is at most the norm. -/
+theorem constraintResidual_le_norm (w : EuclideanSpace ℝ (ι ⊕ κ)) : constraintResidual w ≤ ‖w‖ := by
+  simpa using constraintResidual_le_norm_sub (w := w) (z := 0)
+    (constraintResidual_eq_zero_iff.2 (by simp))
 
 /-- The square of the residual is strictly differentiable. -/
 private theorem hasStrictFDerivAt_norm_residualVec_sq (w : EuclideanSpace ℝ (ι ⊕ κ)) :

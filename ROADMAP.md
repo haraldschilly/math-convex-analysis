@@ -3513,7 +3513,8 @@ Later milestones (each written out when it is next; for the order see the plan a
   projectors).
 - M24. Set-valued analysis I ([RW, Chapters 4–8]): set convergence, variational geometry, epi-convergence, horizon
   and regular subderivatives.
-- M25. Set-valued analysis II ([RW, Chapters 9–13]): Aubin property and metric regularity, the calculus of limiting
+- M25. Set-valued analysis II ([RW, Chapters 9–13]): Aubin property and metric regularity, the Robinson–Ursescu theorem
+  ([Clarke, Theorem 6.3.2], from M26-C), the calculus of limiting
   subdifferentials, piecewise linear-quadratic functions, graphical convergence, prox-regularity.
 - M26. Clarke's calculus for sets and vector maps: tangent and normal cones, generalized Jacobians, the multiplier
   rule, calmness and value functions (Clarke, Chapters 2, 6); planned below in the section M26.
@@ -5533,11 +5534,24 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   PaperLib has smooth Fritz John conditions and the max rule in the dual (`BanachClarke`). ReasBook has [Beck, Lemma 3.76, Theorem 3.77] without a set and in finite dimension (the theorem), and
   [R, Theorem 21.1] on `ℝⁿ`; LMLExplore has Fritz John multipliers for convex-like data. No rule with equalities that are only Lipschitz was found in the files read. No error was found in these passages of the books.
   Reviews: Claude (`research/m26/review-B-claude.md`) and Gemini (`research/gemini-reviews/review-M26B.md`); what was done is in the section on reviews below.
-- [ ] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
-  generalized gradients of value functions ([Clarke, Theorem 6.5.2, Corollaries 1, 2]), the Robinson–Ursescu theorem ([Clarke, Theorem
-  6.3.2]; to M25 if the package grows too large). *From the reviews of B:* the set of normal multipliers at `x` (`IsClarkeMultiplier` with `l = 1`) as an object, its closedness (from
-  `isClarkeMultiplier_of_tendsto`) and its boundedness if there is no abnormal multiplier belong here. Ready are `isComplete_inter_closedBall` for balls around moving points, the comparison of
-  `constraintResidual` with the maximum and the sum of the violations, and `infDist_prod_univ` for the problem in the variables `(y, p, q)`.
+- [x] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
+  generalized gradients of value functions ([Clarke, Theorem 6.5.2, Corollaries 1, 2]). `ConstraintRegularity.lean`: the feasible set for a perturbation `w = (p, q)`, one vector in
+  `EuclideanSpace ℝ (ι ⊕ κ)`; without an abnormal multiplier at `x` for some `k ≥ K`, and with `C` complete near `x`, from every `y ∈ C` near `x` a solution for `w` is reached within `m` times the residual; the
+  error bound, the case `y = x` (6.6.1) and the Aubin property of the solution set; a set in the plane that is not complete, for which this fails. `CalmProblem.lean`: `IsCalmProblemAt`; equivalence with an exact
+  penalty, for the residual, and the penalties with the sum and the maximum (6.4.3), for `f` lower semicontinuous at `x` within `C` and any constraints; calmness of local solutions without abnormal multipliers
+  (Corollary 5 to 6.5.2); normal multipliers of calm problems (6.4.4) with the bound `‖b‖ ≤ M`, KKT conditions in the dual and in Hilbert spaces; the set `normalMultipliers`, closed and compact under the
+  qualification; the `ℓ¹` penalty of `PenaltyMethods.lean` is exact under Mangasarian–Fromovitz; `min y` s.t. `y² = 0` is not calm; a constraint written twice. `PerturbedValue.lean`: `perturbedValue` in `EReal`,
+  `HasCompactSolutions` (Hypothesis 6.5.1 without finite dimension) with two sufficient conditions, 6.4.2, lower semicontinuity at `0`, gradients are normal multipliers, Lipschitz near `0`, the inclusion for `∂_C V 0`,
+  strict differentiability; two solutions with `V w = -|w|`. Elsewhere: limits of multipliers with variable factors `k` (`isClarkeMultiplier_of_tendsto`), strict differentiability from a single generalized gradient in finite dimension
+  (converse part of [Clarke, Proposition 2.2.4], `ClarkeGradientLimits.lean`), the residual as the norm of the smallest correction (`ConstraintResidual.lean`).
+  *Changes to the brief:* a solution is given instead of a bound for `infEDist` (this follows, `exists_infEDist_le`); in the proof of 6.4.4 the perturbation enters with a small factor, so that `k ≥ K` is enough; the Lipschitz property of `V`
+  comes from metric regularity and compactness, before its gradients are used; local completeness replaces a closed set in a Banach space. *Left out:* the Robinson–Ursescu theorem (6.3.2), because the package was large
+  without it and nothing here uses it; it goes to M25 with the set-valued notions. Sketch: Baire's theorem and a series of convex combinations give a ball in the image of a ball, and a segment argument the estimate;
+  for Clarke's bounded version the segment argument alone is enough and needs no completeness. Also left out: the exact formula of 6.5.2 with asymptotic gradients; 6.4.5.
+  *Mathlib:* nothing on metric regularity, calmness, exact penalties or value functions, and no open pull request (2026-12-28). *Other projects* (statements read, nothing adapted): OptimizationDynamics has metric regularity of
+  set-valued maps, for smooth data plus a convex graph and, in finite dimension, by the limiting coderivative; TauCeti the Lyusternik–Graves theorem; PaperLib and OptimizationDynamics Robinson–Ursescu, PaperLib calmness of optimal values with
+  exact penalization, and the convex value function. In the files read we did not find metric regularity worked out for Lipschitz constraints, normal multipliers of calm problems or generalized gradients of nonconvex value functions.
+  ReasBook and optlib were searched only by file name. No false statement was found in these passages of the book; a wrong sign in the proof of 6.4.3 is in `FINDINGS.md`.
 - [ ] E. Generalized Jacobians: scalarization, independence of null sets, mean value theorem, chain rule ([Clarke, 2.6.1–2.6.6]); the
   inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]).
 - [ ] D. Geometry of sets: sublevel sets, level sets `{h = 0}`, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
@@ -5568,7 +5582,7 @@ other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
-| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | sublevel sets, epigraphs and hypertangents (2.4.7–2.4.9); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule, calmness and value functions (6.2, 6.4–6.6); inverse functions (7.1) |
+| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | sublevel sets, epigraphs and hypertangents (2.4.7–2.4.9); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule (6.2), Robinson–Ursescu (6.3.2), the exact formula for value functions and second-order bounds (6.5.2, 6.6.2–6.6.4); inverse functions (7.1) |
 
 ### Rockafellar, result by result
 

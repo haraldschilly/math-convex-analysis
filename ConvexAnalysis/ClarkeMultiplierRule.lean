@@ -60,7 +60,9 @@ In normed spaces, with functionals:
   `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_of_hasStrictFDerivAt`,
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual`,
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_forall_nonneg`: the separated forms.
-* `ConvexAnalysis.isClarkeMultiplier_of_tendsto`: limits of multipliers are multipliers.
+* `ConvexAnalysis.isClarkeMultiplier_of_tendsto`: limits of multipliers are multipliers;
+  `ConvexAnalysis.zero_mem_clarkeSubdifferentialDual_clarkeLagrangian_of_tendsto`: limits of
+  critical points of the Lagrangian are critical points.
 * `ConvexAnalysis.IsLocalMinOn.exists_weights_dual_of_iSup`: stationarity for minimax problems over
   any set, and from it `ConvexAnalysis.exists_fritzJohn_dual_of_inequalities`,
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg` and
@@ -305,37 +307,56 @@ theorem isClarkeMultiplier_zero : IsClarkeMultiplier f g h C k x 0 0 0 := by
   rw [e, clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hasStrictFDerivAt_const 0 x)]
   rfl
 
-/-- **Limits of multipliers are multipliers**: if `(l a, r a, s a)` are multipliers at `u a` with
-`u a → x` and `(l a, r a, s a) → (l₀, r₀, s₀)`, then `(l₀, r₀, s₀)` is a multiplier at `x`, for data
-Lipschitz near `x`. Any filter is allowed. -/
-theorem isClarkeMultiplier_of_tendsto {α : Type*} {L : Filter α} [L.NeBot] {u : α → E} {l : α → ℝ}
-    {r : α → ι → ℝ} {s : α → κ → ℝ} {l₀ : ℝ} {r₀ : ι → ℝ} {s₀ : κ → ℝ}
+/-- **Limits of critical points of the Lagrangian are critical**: if `u a → x` is critical for the
+Lagrangian with the factor `k a → k₀` and the multipliers `(l a, r a, s a) → (l₀, r₀, s₀)`, then `x`
+is critical for the limit Lagrangian, for data Lipschitz near `x`. Any filter is allowed. -/
+theorem zero_mem_clarkeSubdifferentialDual_clarkeLagrangian_of_tendsto {α : Type*} {L : Filter α}
+    [L.NeBot] {u : α → E} {k l : α → ℝ} {r : α → ι → ℝ} {s : α → κ → ℝ} {k₀ l₀ : ℝ} {r₀ : ι → ℝ}
+    {s₀ : κ → ℝ}
     (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
-    (hu : Tendsto u L (𝓝 x)) (hl : Tendsto l L (𝓝 l₀)) (hr : Tendsto r L (𝓝 r₀))
-    (hs : Tendsto s L (𝓝 s₀))
-    (H : ∀ᶠ a in L, IsClarkeMultiplier f g h C k (u a) (l a) (r a) (s a)) :
-    IsClarkeMultiplier f g h C k x l₀ r₀ s₀ := by
-  have hr' := tendsto_pi_nhds.1 hr
+    (hu : Tendsto u L (𝓝 x)) (hk : Tendsto k L (𝓝 k₀)) (hl : Tendsto l L (𝓝 l₀))
+    (hr : Tendsto r L (𝓝 r₀)) (hs : Tendsto s L (𝓝 s₀))
+    (H : ∀ᶠ a in L, (0 : StrongDual ℝ E) ∈
+      clarkeSubdifferentialDual (clarkeLagrangian f g h C (k a) (l a) (r a) (s a)) (u a)) :
+    (0 : StrongDual ℝ E) ∈
+      clarkeSubdifferentialDual (clarkeLagrangian f g h C k₀ l₀ r₀ s₀) x := by
   obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap
     (g := Sum.elim (fun _ : Unit ↦ f) g) (Sum.rec (fun _ ↦ hf) hg) hh
+  let N : ℝ × ℝ × (ι → ℝ) × (κ → ℝ) → ℝ := fun p ↦
+    p.1 * √(p.2.1 ^ 2 + ∑ i, p.2.2.1 i ^ 2 + ∑ j, p.2.2.2 j ^ 2)
+  have hN : Continuous N := by fun_prop
+  have h0 := zero_mem_clarkeSubdifferentialDual_of_tendsto_multiplier (C := C) hU hL
+    (r := fun a ↦ Sum.elim (fun _ ↦ l a) (r a)) (r₀ := Sum.elim (fun _ ↦ l₀) r₀) (σ := fun _ ↦ 0)
+    hu tendsto_const_nhds ((hN.tendsto _).comp (hk.prodMk_nhds (hl.prodMk_nhds
+      (hr.prodMk_nhds hs))))
+    (tendsto_pi_nhds.2 (Sum.rec (fun _ ↦ hl) (tendsto_pi_nhds.1 hr))) hs fun v ↦ H.mono fun a h ↦ by
+      have h1 := mem_clarkeSubdifferentialDual.1 h v
+      simpa [Fintype.sum_sum_type, N, clarkeLagrangian] using h1
+  simpa [Fintype.sum_sum_type, N, clarkeLagrangian] using h0
+
+/-- **Limits of multipliers are multipliers**: if `(l a, r a, s a)` are multipliers at `u a` with
+`u a → x` and `(l a, r a, s a) → (l₀, r₀, s₀)`, then `(l₀, r₀, s₀)` is a multiplier at `x`, for data
+Lipschitz near `x`. The factors `k a → k₀` may vary, and any filter is allowed. -/
+theorem isClarkeMultiplier_of_tendsto {α : Type*} {L : Filter α} [L.NeBot] {u : α → E} {l : α → ℝ}
+    {k : α → ℝ} {r : α → ι → ℝ} {s : α → κ → ℝ} {k₀ l₀ : ℝ} {r₀ : ι → ℝ} {s₀ : κ → ℝ}
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hu : Tendsto u L (𝓝 x)) (hk : Tendsto k L (𝓝 k₀)) (hl : Tendsto l L (𝓝 l₀))
+    (hr : Tendsto r L (𝓝 r₀)) (hs : Tendsto s L (𝓝 s₀))
+    (H : ∀ᶠ a in L, IsClarkeMultiplier f g h C (k a) (u a) (l a) (r a) (s a)) :
+    IsClarkeMultiplier f g h C k₀ x l₀ r₀ s₀ := by
+  have hr' := tendsto_pi_nhds.1 hr
   refine ⟨ge_of_tendsto hl (H.mono fun a h ↦ h.1),
-    fun i ↦ ge_of_tendsto (hr' i) (H.mono fun a h ↦ h.2 i), fun i ↦ ?_, ?_⟩
-  · have hc : ContinuousAt (g i) x :=
-      (LipschitzOnWith.of_constraintMap_inl hL (.inr i)).continuousOn.continuousAt hU
-    exact tendsto_nhds_unique_of_eventuallyEq ((hr' i).mul (hc.tendsto.comp hu)) tendsto_const_nhds
-      (H.mono fun a h ↦ h.3 i)
-  · let N : ℝ × (ι → ℝ) × (κ → ℝ) → ℝ := fun p ↦
-      k * √(p.1 ^ 2 + ∑ i, p.2.1 i ^ 2 + ∑ j, p.2.2 j ^ 2)
-    have hN : Continuous N := by fun_prop
-    have h0 := zero_mem_clarkeSubdifferentialDual_of_tendsto_multiplier (C := C) hU hL
-      (r := fun a ↦ Sum.elim (fun _ ↦ l a) (r a)) (r₀ := Sum.elim (fun _ ↦ l₀) r₀) (σ := fun _ ↦ 0)
-      hu tendsto_const_nhds ((hN.tendsto _).comp (hl.prodMk_nhds (hr.prodMk_nhds hs)))
-      (tendsto_pi_nhds.2 (Sum.rec (fun _ ↦ hl) hr')) hs fun v ↦ H.mono fun a h ↦ by
-        have h1 := mem_clarkeSubdifferentialDual.1 h.4 v
-        simpa [Fintype.sum_sum_type, N, clarkeLagrangian] using h1
-    simpa [Fintype.sum_sum_type, N, clarkeLagrangian] using h0
+    fun i ↦ ge_of_tendsto (hr' i) (H.mono fun a h ↦ h.2 i), fun i ↦ ?_,
+    zero_mem_clarkeSubdifferentialDual_clarkeLagrangian_of_tendsto hf hg hh hu hk hl hr hs
+      (H.mono fun a h ↦ h.4)⟩
+  obtain ⟨K, U, hU, hL⟩ := hg i
+  exact tendsto_nhds_unique_of_eventuallyEq
+    ((hr' i).mul ((hL.continuousOn.continuousAt hU).tendsto.comp hu)) tendsto_const_nhds
+    (H.mono fun a h ↦ h.3 i)
 
 /-- Positive multiples of multipliers are multipliers. -/
 theorem IsClarkeMultiplier.smul {l : ℝ} {r : ι → ℝ} {s : κ → ℝ}

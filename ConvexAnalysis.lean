@@ -257,3 +257,6 @@ import ConvexAnalysis.ClarkeNormalCone
 import ConvexAnalysis.ClarkeOuterChain
 import ConvexAnalysis.ConstraintResidual
 import ConvexAnalysis.ClarkeMultiplierRule
+import ConvexAnalysis.ConstraintRegularity
+import ConvexAnalysis.CalmProblem
+import ConvexAnalysis.PerturbedValue

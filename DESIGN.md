@@ -335,6 +335,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   holds for closed sets in complete spaces (`IsClosed.exists_isComplete_inter`). The constraint qualification is
   `NoAbnormalMultiplierAt g h C k x`; the classical conditions are theorems that imply it for every
   `k ≥ 0` (use them with `IsLocalMinOn.exists_kkt_of_forall_nonneg`). In general it is not monotone in `k`.
+- Perturbed constraints `g i y + p i ≤ 0`, `h j y + q j = 0` have one perturbation vector `w : EuclideanSpace ℝ (ι ⊕ κ)`; normal
+  multipliers are vectors of the same space, so that they are gradients of `perturbedValue f g h C`. Calmness of a problem is
+  `IsCalmProblemAt`; "calm" without "problem" is kept for set-valued maps. `HasCompactSolutions f g h C Ω` says that the perturbed
+  problems have solutions in the compact set `Ω`. A set constraint is assumed complete near the point, not closed.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`
