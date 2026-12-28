@@ -822,7 +822,7 @@ of compiled code.
   which follows from `‖W - 2 (1 - α) I‖ + ‖W‖ ≤ 2 α` [Proposition 3.6 (iii)], and the relaxed deep weight-tied
   network converges weakly to a fixed point, the solution of `b ∈ z - W z + ∂φ z`; generalized to firmly
   nonexpansive `P`, `α ∈ (0, 1]` and `ρ k ∈ [0, 1 / α]`. Not done: Clarke generalized Jacobians where `R` is not
-  differentiable [Theorem 2] (the next item); strict differentiability; the convolutional and multi-tier
+  differentiable [Theorem 2] (the next item; for the generalized Jacobian of the equilibrium `ConservativeJacobian.lean`, M26-E); strict differentiability; the convolutional and multi-tier
   parameterizations [Section 4]; the converse of [Proposition 1] in infinite dimensions (needs square roots of
   positive operators); the Lipschitz bound in the weights of Pabbaraju–Winston–Kolter; Combettes–Pesquet for
   `m ≥ 2` layers (Condition 3.1 for products of weights between different spaces, [Lemma 3.7], the variational
@@ -862,7 +862,7 @@ of compiled code.
   Not done: arbitrary locally Lipschitz activations (the derivative of `G · i` vanishes a.e. on the preimage of any
   null set, by the coarea formula or Ambrosio–Dal Maso; the proof here needs countably many kinks); the finite union
   of manifolds of Bolte–Pauwels; explicit formulas for the derivative in the weights (`paramBackprop` uses `fderiv`
-  of the affine maps); generalized Jacobians of vector-valued maps (the matrix form of `jacobianProduct` is in
+  of the affine maps); generalized Jacobians of vector-valued maps (since M26-E in `ConservativeJacobian.lean`; the matrix form of `jacobianProduct` is in
   `NetworkVerification.lean`)
 - [x] conservative fields (`ConservativeField.lean`, after Bolte–Pauwels 2021, Math. Program., journal numbering):
   `IsConservativeMap F J` (conservative Jacobians, [Definition 4]) and `IsConservativeField f D` (the chain-rule
@@ -5550,7 +5550,7 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   without it and nothing here uses it; it goes to M25 with the set-valued notions. Sketch: Baire's theorem and a series of convex combinations give a ball in the image of a ball, and a segment argument the estimate;
   for Clarke's bounded version the segment argument alone is enough and needs no completeness. Also left out: Theorem 6.5.2 with abnormal multipliers and asymptotic gradients,
   with the inclusions of Corollary 1 and Corollary 3 for this case; Corollary 4, the bounds for the directional derivatives of `V` at `0` and `V'(0; u)` as an infimum over the solutions (the lower bound follows from Corollary 1; the
-  upper one adds `‖y - x‖²` to the objective and needs a localized Lipschitz constant); the corollary to 6.6.1, which needs generalized Jacobians (package E); 6.4.5; calm problems in incomplete spaces.
+  upper one adds `‖y - x‖²` to the objective and needs a localized Lipschitz constant); the corollary to 6.6.1, which needs generalized Jacobians (done in package E); 6.4.5; calm problems in incomplete spaces.
   *Mathlib:* nothing on metric regularity, calmness, exact penalties or value functions, and no open pull request (2026-12-28). *Other projects* (statements read, nothing adapted): OptimizationDynamics has metric regularity of
   set-valued maps, for smooth data plus a convex graph and, in finite dimension, by the limiting coderivative; TauCeti metric regularity, the Aubin property and linear openness of set-valued maps with their equivalence, and the Lyusternik–Graves theorem; TauCeti, PaperLib and OptimizationDynamics Robinson–Ursescu;
   PaperLib also linear openness, criteria by graphical derivatives and coderivatives, error bounds from slopes, calmness of optimal values with exact penalization, and value functions of convex problems. ReasBook has exact penalties for smooth
@@ -5558,8 +5558,22 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   optlib has none of this (text search). Branches, commits and files are in the module docstrings. No false statement was found in these passages of the book; a slip in the proof of 6.4.3 (signs, and an absolute value that must be dropped)
   is in `FINDINGS.md`.
   Reviews: Claude (`research/m26/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M26C.md`); what was done is in the section on reviews below.
-- [ ] E. Generalized Jacobians: scalarization, independence of null sets, mean value theorem, chain rule ([Clarke, 2.6.1–2.6.6]); the
-  inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]).
+- [x] E. Generalized Jacobians ([Clarke, 2.6.1–2.6.6]), the inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]). `ClarkeJacobian.lean`: `jacobianLimits F x S` and
+  `clarkeJacobian F x`, between finite-dimensional normed spaces; nonempty, convex, compact, bounded by the Lipschitz constant, closed graph, upper hemicontinuous, `{F'}` for strictly differentiable `F`, the generalized gradient for
+  real-valued functions; null sets may be left out; a Denjoy property of derivatives; the mean value theorem and inequality; the chain rule at a single point, for matrices, and with equality for a strictly differentiable outer
+  map (contains scalarization, 2.6.4 and 2.6.6); sums, multiples, pairs, product maps, rows; the Jacobians of `|t|` and `(|t|, |t|)`. `LipschitzInverse.lean`: lower bound for injective, solvability and openness for surjective, a Lipschitz inverse as an `OpenPartialHomeomorph` for bijective Jacobians;
+  the implicit function theorem for all values of `H` and for one; Jacobians of inverse and implicit functions; `|t|` has bijective limits of derivatives at `0` and no inverse; Clarke's example (p. 253) with its Jacobian. `ConservativeJacobian.lean`: the generalized
+  Jacobian lies in the convex hull of every conservative Jacobian, so in that of the backpropagation Jacobians, and is conservative if there is one; the Jacobian of a separable activation is diagonal; the equilibrium of `z = R (W z + c)` is Lipschitz in the parameters, and its generalized
+  Jacobian lies in the convex hull of `(I - D W)⁻¹ D (W'(·) z + c')`. `ClarkeGradientLimits.lean`: the bound for `f°(x; v)` from almost all derivatives now in normed spaces.
+  *Changes to the brief:* null sets come first, not scalarization. One lemma (integration by parts with a bump along a linear map `T`, Fubini, then scaling to a point) gives the independence of null sets for `T = 1` and the chain rule for matrices for general `T`;
+  scalarization, and with it 2.6.4 and 2.6.6, are special cases. No extension of `F` to a Lipschitz map of the whole space is needed for maps, only for its finitely many scalar components. The inverse function theorem does not use Clarke's separating vector: the lower bound follows from the mean value theorem, solvability from metric
+  regularity (package C); this also proves the corollary to 6.6.1, left out there. The spaces need not have the same dimension by assumption, it follows. The generalized Jacobian of the implicit function was added, because the equilibrium needs it.
+  *Left out:* the bound of 2.6.2 (d) by the constants of the components (ours is by the constant of `F`); Jacobians in infinite dimensions; coderivatives ([RW, Theorem 9.62], M25); semismooth Newton methods; [Clarke, 7.2–7.8]; whether the inclusion for the equilibrium is
+  strict, and the backward pass at a kink as a conservative field.
+  *Mathlib:* nothing, and no open pull request (2026-12-28: "generalized Jacobian", "Clarke", "Rademacher", "Lipschitz inverse function", "implicit function"). *Other projects* (read, nothing adapted): PaperLib has the Jacobian with compactness, scalarization, sum and chain rules for matrices, the mean value theorem and the inverse function theorem,
+  and, contrary to the survey, the independence of null sets, as a private lemma; OptimizationDynamics has scalarization, a chain rule for real-valued outer functions and the inverse function theorem for `E → E`; ReasBook (Sun and Yuan, Section 14.8) the definition, compactness, closed graph,
+  uniform invertibility and semismooth Newton methods, partly with open proofs. In the files read we found no implicit function theorem for Lipschitz maps. optlib has nothing (text search). Findings in `FINDINGS.md`: "strictly differentiable at x" in 2.6.6 must be at `F(x)`; a condition on the
+  neighborhood is missing in the proof of 7.1.1; the question about null sets (p. 71) has a known answer.
 - [ ] D. Geometry of sets: sublevel sets, level sets `{h = 0}`, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
   cones from limiting normals ([RW, Theorem 6.28, Exercise 6.38]).
 - [ ] The docking pass and the update of the paper.
@@ -5588,7 +5602,7 @@ other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
-| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | sublevel sets, epigraphs and hypertangents (2.4.7–2.4.9); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule (6.2), Robinson–Ursescu (6.3.2), the exact formula for value functions and second-order bounds (6.5.2, 6.6.2–6.6.4); inverse functions (7.1) |
+| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | sublevel sets, epigraphs and hypertangents (2.4.7–2.4.9); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule (6.2), Robinson–Ursescu (6.3.2), the exact formula for value functions and second-order bounds (6.5.2, 6.6.2–6.6.4) |
 
 ### Rockafellar, result by result
 

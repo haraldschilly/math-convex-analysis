@@ -37,8 +37,10 @@ given null set `S` and the points where `f` is not differentiable [Clarke, Chapt
   `x`, in the form used here (from
   `ConvexAnalysis.LipschitzOnWith.ae_differentiableAt_of_mem_interior`); Fubini along lines is
   `ConvexAnalysis.ae_ae_add_smul_notMem`, both in `AbsoluteContinuity.lean`.
-* `ConvexAnalysis.clarkeDeriv_le_of_eventually_inner_gradient_le`: if `⟪v, ∇f y⟫ ≤ c` at the points
-  `y` near `x` outside a null set at which `f` is differentiable, then `f°(x; v) ≤ c`.
+* `ConvexAnalysis.clarkeDeriv_le_of_eventually_fderiv_le`: if `f'(y) v ≤ c` at the points `y` near
+  `x` outside a null set at which `f` is differentiable, then `f°(x; v) ≤ c`, in finite-dimensional
+  normed spaces; `ConvexAnalysis.clarkeDeriv_le_of_eventually_inner_gradient_le` is the form with
+  `⟪v, ∇f y⟫ ≤ c` in inner product spaces.
 * `ConvexAnalysis.clarkeDeriv_le_supportFunction_gradientLimits`: `f°(x; v)` is at most the
   largest `⟪w, v⟫` over the limits of gradients `w`.
 * `ConvexAnalysis.clarkeSubdifferential_eq_convexHull_gradientLimits`: **Clarke's theorem**
@@ -77,6 +79,125 @@ open Set Filter Topology Function MeasureTheory Metric
 open scoped InnerProductSpace NNReal Gradient
 
 namespace ConvexAnalysis
+
+section NormedSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {K : ℝ≥0}
+
+/-- Along a segment on which `f` is Lipschitz and `f' v ≤ c` almost everywhere,
+`f (y + t • v) - f y ≤ c t`: the fundamental theorem of calculus for the absolutely continuous
+function `s ↦ f (y + s • v)`. -/
+theorem sub_le_of_ae_fderiv_le {f : E → ℝ} {v y : E} {t c : ℝ} (ht : 0 ≤ t) {B : Set E}
+    (hfB : LipschitzOnWith K f B) (hseg : ∀ s ∈ Icc 0 t, y + s • v ∈ B)
+    (hae : ∀ᵐ s : ℝ, s ∈ Icc 0 t →
+      DifferentiableAt ℝ f (y + s • v) ∧ fderiv ℝ f (y + s • v) v ≤ c) :
+    f (y + t • v) - f y ≤ c * t := by
+  set g : ℝ → ℝ := fun s ↦ f (y + s • v) with hg_def
+  have hline : LipschitzWith ‖v‖₊ fun s : ℝ ↦ y + s • v :=
+    LipschitzWith.of_dist_le_mul fun s s' ↦ by
+      rw [dist_eq_norm, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul, mul_comm]
+      rfl
+  have hg : LipschitzOnWith (K * ‖v‖₊) g (uIcc 0 t) :=
+    hfB.comp hline.lipschitzOnWith fun s hs ↦ hseg s (by rwa [uIcc_of_le ht] at hs)
+  have hac := hg.absolutelyContinuousOnInterval
+  have hle : ∫ s in (0 : ℝ)..t, deriv g s ≤ ∫ _ in (0 : ℝ)..t, c := by
+    refine intervalIntegral.integral_mono_ae_restrict ht hac.intervalIntegrable_deriv
+      intervalIntegrable_const ?_
+    filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem measurableSet_Icc] with s hs hsI
+    obtain ⟨hd, hc⟩ := hs hsI
+    have hgd : HasDerivAt g (fderiv ℝ f (y + s • v) v) s := by
+      have := hd.hasFDerivAt.comp_hasDerivAt s (((hasDerivAt_id s).smul_const v).const_add y)
+      simpa [hg_def, Function.comp_def] using this
+    rwa [hgd.deriv]
+  rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul, sub_zero] at hle
+  simpa [hg_def, mul_comm] using hle
+
+variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
+  [μ.IsAddHaarMeasure] {U : Set E}
+
+/-- **Rademacher's theorem** near `x`: the points of the interior of `U` at which a map
+Lipschitz on `U` is not differentiable form a null set. -/
+theorem measure_interior_inter_setOf_not_differentiableAt {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [FiniteDimensional ℝ F] {f : E → F} (hf : LipschitzOnWith K f U) :
+    μ (interior U ∩ {y | ¬DifferentiableAt ℝ f y}) = 0 := by
+  rw [measure_eq_zero_iff_ae_notMem]
+  filter_upwards [LipschitzOnWith.ae_differentiableAt_of_mem_interior μ hf] with y hy ⟨hyU, hnd⟩
+  exact hnd (hy hyU)
+
+variable {f : E → ℝ} {x v : E}
+
+/-- The case of `clarkeDeriv_le_of_eventually_fderiv_le` in which `f` is assumed to be
+differentiable outside `N`. -/
+private theorem clarkeDeriv_le_of_eventually_fderiv_le_aux (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) {N : Set E} (hN : μ N = 0) {c : ℝ}
+    (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y ∧ fderiv ℝ f y v ≤ c) :
+    clarkeDeriv f x v ≤ c := by
+  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 (inter_mem hU hc)
+  have hfB : LipschitzOnWith K f (ball x δ) := hf.mono fun y hy ↦ (hδU hy).1
+  have hseg : ∀ y, dist y x < δ / 2 → ∀ t, t * ‖v‖ < δ / 2 → ∀ s ∈ Icc 0 t,
+      y + s • v ∈ ball x δ := fun y hyx t htv s hs ↦ by
+    rw [mem_ball]
+    calc dist (y + s • v) x ≤ dist y x + ‖s • v‖ := by
+          rw [dist_eq_norm, dist_eq_norm, add_sub_right_comm]
+          exact norm_add_le _ _
+      _ < δ / 2 + δ / 2 := by
+          rw [norm_smul, Real.norm_of_nonneg hs.1]
+          exact add_lt_add_of_lt_of_le hyx
+            ((mul_le_mul_of_nonneg_right hs.2 (norm_nonneg v)).trans htv.le)
+      _ = δ := add_halves δ
+  -- the inequality for almost every base point
+  have hgood : ∀ᵐ y ∂μ, ∀ t, 0 ≤ t → dist y x < δ / 2 → t * ‖v‖ < δ / 2 →
+      f (y + t • v) - f y ≤ c * t := by
+    filter_upwards [ae_ae_add_smul_notMem hN v] with y hy t ht hyx htv
+    refine sub_le_of_ae_fderiv_le ht hfB (hseg y hyx t htv) ?_
+    filter_upwards [hy] with s hs hsI
+    exact (hδU (hseg y hyx t htv s hsI)).2 hs
+  -- for every base point, by density and continuity
+  have hall : ∀ y, dist y x < δ / 2 → ∀ t, 0 ≤ t → t * ‖v‖ < δ / 2 →
+      f (y + t • v) - f y ≤ c * t := by
+    intro y hyx t ht htv
+    by_contra hlt
+    push Not at hlt
+    have hc1 : ContinuousAt f (y + t • v) :=
+      hfB.continuousOn.continuousAt (isOpen_ball.mem_nhds (hseg y hyx t htv t ⟨ht, le_rfl⟩))
+    have hc2 : ContinuousAt f y := hfB.continuousOn.continuousAt
+      (isOpen_ball.mem_nhds (by simpa using hseg y hyx t htv 0 ⟨le_rfl, ht⟩))
+    have hcont : ContinuousAt (fun z ↦ f (z + t • v) - f z) y :=
+      (hc1.comp (f := fun z ↦ z + t • v) (by fun_prop)).sub hc2
+    have hW : {z | c * t < f (z + t • v) - f z} ∩ ball x (δ / 2) ∈ 𝓝 y :=
+      inter_mem (hcont.eventually (lt_mem_nhds hlt)) (isOpen_ball.mem_nhds hyx)
+    obtain ⟨z, ⟨hz1, hz2⟩, hz3⟩ := mem_closure_iff_nhds.1 ((Measure.dense_of_ae hgood) y) _ hW
+    exact (not_le.2 hz1) (hz3 t ht hz2 htv)
+  -- the difference quotients
+  have h2 : ∀ᶠ t : ℝ in 𝓝[>] 0, t * ‖v‖ < δ / 2 := by
+    have h : Tendsto (fun t : ℝ ↦ t * ‖v‖) (𝓝 0) (𝓝 0) := by
+      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).mul_const ‖v‖
+    exact (h.eventually (gt_mem_nhds (half_pos hδ))).filter_mono nhdsWithin_le_nhds
+  refine limsup_le_of_le (h := ?_)
+  filter_upwards [tendsto_fst.eventually (ball_mem_nhds x (half_pos hδ)),
+    tendsto_snd.eventually (h2.and self_mem_nhdsWithin)] with p hp ⟨htv, htpos⟩
+  have htpos' : 0 < p.2 := htpos
+  rw [EReal.coe_le_coe_iff, div_le_iff₀ htpos']
+  exact hall p.1 hp p.2 htpos'.le htv
+
+/-- **Clarke's directional derivative is controlled by derivatives** in finite-dimensional normed
+spaces: let `f` be Lipschitz near `x` and `N` a null set. If `f'(y) v ≤ c` at every point `y ∉ N`
+near `x` at which `f` is differentiable, then `f°(x; v) ≤ c`. By Rademacher's theorem the points
+near `x` at which `f` is not differentiable form a null set, which is added to `N`. -/
+theorem clarkeDeriv_le_of_eventually_fderiv_le (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) {N : Set E} (hN : μ N = 0) {c : ℝ}
+    (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y → fderiv ℝ f y v ≤ c) :
+    clarkeDeriv f x v ≤ c := by
+  refine clarkeDeriv_le_of_eventually_fderiv_le_aux (μ := μ)
+    (N := N ∪ (interior U ∩ {y | ¬DifferentiableAt ℝ f y})) hU hf
+    (measure_union_null hN (measure_interior_inter_setOf_not_differentiableAt hf)) ?_
+  filter_upwards [hc, interior_mem_nhds.2 hU] with y hy hyU hyN
+  have hd : DifferentiableAt ℝ f y := by
+    by_contra h
+    exact hyN (Or.inr ⟨hyU, h⟩)
+  exact ⟨hd, hy (fun h ↦ hyN (Or.inl h)) hd⟩
+
+end NormedSpace
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {f : H → ℝ} {x u v : H}
   {K : ℝ≥0} {U S : Set H}
@@ -167,35 +288,6 @@ theorem limsup_inner_gradient_le_clarkeDeriv (f : H → ℝ) (x : H) (S : Set H)
   rw [real_inner_comm]
   exact (gradient_mem_clarkeSubdifferential hyD.2 v).trans hy.le
 
-/-- Along a segment on which `f` is Lipschitz and `⟪v, ∇f⟫ ≤ c` almost everywhere,
-`f (y + t • v) - f y ≤ c t`: the fundamental theorem of calculus for the absolutely continuous
-function `s ↦ f (y + s • v)`. -/
-theorem sub_le_of_ae_inner_gradient_le {y : H} {t c : ℝ} (ht : 0 ≤ t) {B : Set H}
-    (hfB : LipschitzOnWith K f B) (hseg : ∀ s ∈ Icc 0 t, y + s • v ∈ B)
-    (hae : ∀ᵐ s : ℝ, s ∈ Icc 0 t →
-      DifferentiableAt ℝ f (y + s • v) ∧ ⟪v, ∇ f (y + s • v)⟫_ℝ ≤ c) :
-    f (y + t • v) - f y ≤ c * t := by
-  set g : ℝ → ℝ := fun s ↦ f (y + s • v) with hg_def
-  have hline : LipschitzWith ‖v‖₊ fun s : ℝ ↦ y + s • v :=
-    LipschitzWith.of_dist_le_mul fun s s' ↦ by
-      rw [dist_eq_norm, dist_eq_norm, add_sub_add_left_eq_sub, ← sub_smul, norm_smul, mul_comm]
-      rfl
-  have hg : LipschitzOnWith (K * ‖v‖₊) g (uIcc 0 t) :=
-    hfB.comp hline.lipschitzOnWith fun s hs ↦ hseg s (by rwa [uIcc_of_le ht] at hs)
-  have hac := hg.absolutelyContinuousOnInterval
-  have hle : ∫ s in (0 : ℝ)..t, deriv g s ≤ ∫ _ in (0 : ℝ)..t, c := by
-    refine intervalIntegral.integral_mono_ae_restrict ht hac.intervalIntegrable_deriv
-      intervalIntegrable_const ?_
-    filter_upwards [ae_restrict_of_ae hae, ae_restrict_mem measurableSet_Icc] with s hs hsI
-    obtain ⟨hd, hc⟩ := hs hsI
-    have hgd : HasDerivAt g (fderiv ℝ f (y + s • v) v) s := by
-      have := hd.hasFDerivAt.comp_hasDerivAt s (((hasDerivAt_id s).smul_const v).const_add y)
-      simpa [hg_def, Function.comp_def] using this
-    rw [hgd.deriv, ← inner_gradient_left, real_inner_comm]
-    exact hc
-  rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul, sub_zero] at hle
-  simpa [hg_def, mul_comm] using hle
-
 end Complete
 
 /-- In finite dimension, the limits of gradients of a function Lipschitz near `x` form a compact
@@ -210,85 +302,19 @@ section FiniteDimensional
 variable [FiniteDimensional ℝ H] [MeasurableSpace H] [BorelSpace H] {μ : Measure H}
   [μ.IsAddHaarMeasure]
 
-/-- **Rademacher's theorem** near `x`: the points of the interior of `U` at which a function
-Lipschitz on `U` is not differentiable form a null set. -/
-theorem measure_interior_inter_setOf_not_differentiableAt (hf : LipschitzOnWith K f U) :
-    μ (interior U ∩ {y | ¬DifferentiableAt ℝ f y}) = 0 := by
-  rw [measure_eq_zero_iff_ae_notMem]
-  filter_upwards [LipschitzOnWith.ae_differentiableAt_of_mem_interior μ hf] with y hy ⟨hyU, hnd⟩
-  exact hnd (hy hyU)
-
-/-- The case of `clarkeDeriv_le_of_eventually_inner_gradient_le` in which `f` is assumed to be
-differentiable outside `N`. -/
-private theorem clarkeDeriv_le_of_eventually_inner_gradient_le_aux (hU : U ∈ 𝓝 x)
-    (hf : LipschitzOnWith K f U) {N : Set H} (hN : μ N = 0) {c : ℝ}
-    (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y ∧ ⟪v, ∇ f y⟫_ℝ ≤ c) :
-    clarkeDeriv f x v ≤ c := by
-  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 (inter_mem hU hc)
-  have hfB : LipschitzOnWith K f (ball x δ) := hf.mono fun y hy ↦ (hδU hy).1
-  have hseg : ∀ y, dist y x < δ / 2 → ∀ t, t * ‖v‖ < δ / 2 → ∀ s ∈ Icc 0 t,
-      y + s • v ∈ ball x δ := fun y hyx t htv s hs ↦ by
-    rw [mem_ball]
-    calc dist (y + s • v) x ≤ dist y x + ‖s • v‖ := by
-          rw [dist_eq_norm, dist_eq_norm, add_sub_right_comm]
-          exact norm_add_le _ _
-      _ < δ / 2 + δ / 2 := by
-          rw [norm_smul, Real.norm_of_nonneg hs.1]
-          exact add_lt_add_of_lt_of_le hyx
-            ((mul_le_mul_of_nonneg_right hs.2 (norm_nonneg v)).trans htv.le)
-      _ = δ := add_halves δ
-  -- the inequality for almost every base point
-  have hgood : ∀ᵐ y ∂μ, ∀ t, 0 ≤ t → dist y x < δ / 2 → t * ‖v‖ < δ / 2 →
-      f (y + t • v) - f y ≤ c * t := by
-    filter_upwards [ae_ae_add_smul_notMem hN v] with y hy t ht hyx htv
-    refine sub_le_of_ae_inner_gradient_le ht hfB (hseg y hyx t htv) ?_
-    filter_upwards [hy] with s hs hsI
-    exact (hδU (hseg y hyx t htv s hsI)).2 hs
-  -- for every base point, by density and continuity
-  have hall : ∀ y, dist y x < δ / 2 → ∀ t, 0 ≤ t → t * ‖v‖ < δ / 2 →
-      f (y + t • v) - f y ≤ c * t := by
-    intro y hyx t ht htv
-    by_contra hlt
-    push Not at hlt
-    have hc1 : ContinuousAt f (y + t • v) :=
-      hfB.continuousOn.continuousAt (isOpen_ball.mem_nhds (hseg y hyx t htv t ⟨ht, le_rfl⟩))
-    have hc2 : ContinuousAt f y := hfB.continuousOn.continuousAt
-      (isOpen_ball.mem_nhds (by simpa using hseg y hyx t htv 0 ⟨le_rfl, ht⟩))
-    have hcont : ContinuousAt (fun z ↦ f (z + t • v) - f z) y :=
-      (hc1.comp (f := fun z ↦ z + t • v) (by fun_prop)).sub hc2
-    have hW : {z | c * t < f (z + t • v) - f z} ∩ ball x (δ / 2) ∈ 𝓝 y :=
-      inter_mem (hcont.eventually (lt_mem_nhds hlt)) (isOpen_ball.mem_nhds hyx)
-    obtain ⟨z, ⟨hz1, hz2⟩, hz3⟩ := mem_closure_iff_nhds.1 ((Measure.dense_of_ae hgood) y) _ hW
-    exact (not_le.2 hz1) (hz3 t ht hz2 htv)
-  -- the difference quotients
-  have h2 : ∀ᶠ t : ℝ in 𝓝[>] 0, t * ‖v‖ < δ / 2 := by
-    have h : Tendsto (fun t : ℝ ↦ t * ‖v‖) (𝓝 0) (𝓝 0) := by
-      simpa using (tendsto_id (x := 𝓝 (0 : ℝ))).mul_const ‖v‖
-    exact (h.eventually (gt_mem_nhds (half_pos hδ))).filter_mono nhdsWithin_le_nhds
-  refine limsup_le_of_le (h := ?_)
-  filter_upwards [tendsto_fst.eventually (ball_mem_nhds x (half_pos hδ)),
-    tendsto_snd.eventually (h2.and self_mem_nhdsWithin)] with p hp ⟨htv, htpos⟩
-  have htpos' : 0 < p.2 := htpos
-  rw [EReal.coe_le_coe_iff, div_le_iff₀ htpos']
-  exact hall p.1 hp p.2 htpos'.le htv
-
 /-- **Clarke's directional derivative is controlled by gradients** [Clarke, Chapter 2][Clarke]: let
 `f` be Lipschitz near `x` in finite dimension and `N` a null set. If `⟪v, ∇f y⟫ ≤ c` at every
 point `y ∉ N` near `x` at which `f` is differentiable, then `f°(x; v) ≤ c`. By Rademacher's
 theorem the points near `x` at which `f` is not differentiable form a null set
-(`measure_interior_inter_setOf_not_differentiableAt`), which is added to `N`. -/
+(`measure_interior_inter_setOf_not_differentiableAt`), which is added to `N`. The form
+with `fderiv` in normed spaces is `clarkeDeriv_le_of_eventually_fderiv_le`. -/
 theorem clarkeDeriv_le_of_eventually_inner_gradient_le (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) {N : Set H} (hN : μ N = 0) {c : ℝ}
     (hc : ∀ᶠ y in 𝓝 x, y ∉ N → DifferentiableAt ℝ f y → ⟪v, ∇ f y⟫_ℝ ≤ c) :
     clarkeDeriv f x v ≤ c := by
-  refine clarkeDeriv_le_of_eventually_inner_gradient_le_aux (μ := μ)
-    (N := N ∪ (interior U ∩ {y | ¬DifferentiableAt ℝ f y})) hU hf
-    (measure_union_null hN (measure_interior_inter_setOf_not_differentiableAt hf)) ?_
-  filter_upwards [hc, interior_mem_nhds.2 hU] with y hy hyU hyN
-  have hd : DifferentiableAt ℝ f y := by
-    by_contra h
-    exact hyN (Or.inr ⟨hyU, h⟩)
-  exact ⟨hd, hy (fun h ↦ hyN (Or.inl h)) hd⟩
+  refine clarkeDeriv_le_of_eventually_fderiv_le (μ := μ) hU hf hN (hc.mono fun y hy hyN hd ↦ ?_)
+  rw [← inner_gradient_left, real_inner_comm]
+  exact hy hyN hd
 
 /-- `f°(x; v)` is at most the support function of the limits of gradients at `v`: the largest
 `⟪w, v⟫` over the limits `w` of `∇f (x k)` with `x k → x` outside a null set `S`

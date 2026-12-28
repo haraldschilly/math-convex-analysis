@@ -933,6 +933,14 @@ counterexample to the first reading and the statement under the contextual one.
   Lean: [`exists_mem_perturbedFeasibleSet_norm_eq`](ConvexAnalysis/ConstraintRegularity.lean#ConvexAnalysis.exists_mem_perturbedFeasibleSet_norm_eq),
   [`IsCalmProblemAt.exists_isLocalMinOn_add_mul_max`](ConvexAnalysis/CalmProblem.lean#ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_max).
 
+- **Clarke, Theorem 2.6.6** (*Optimization and Nonsmooth Analysis*, pp. 72–73; chain rule for `g ∘ F`): equality is stated for `g`
+  "strictly differentiable at x". It has to be at `F(x)`, where the proof uses it; `g` need not even be defined on the space of `x`. A misprint without consequences.
+  Lean: [`clarkeSubdifferentialDual_comp_eq_image_clarkeJacobian`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_image_clarkeJacobian).
+- **Clarke, Theorem 7.1.1** (same book, p. 253; the inverse function theorem for Lipschitz maps): the statement is correct. At the end of the proof (p. 255) the domain of the inverse is
+  an arbitrary neighborhood `U` of `x₀` whose image lies in `V`. It must also lie in the ball on which the lower bound for `F` was shown; otherwise `F` need not be injective on `U`. With this
+  condition the proof is complete.
+  Lean: [`exists_openPartialHomeomorph_of_bijective`](ConvexAnalysis/LipschitzInverse.lean#ConvexAnalysis.exists_openPartialHomeomorph_of_bijective).
+
 ## Weaker hypotheses than in the source
 
 - **Nesterov, Theorems 5.1.13, 5.1.16, 5.2.1 and 5.2.2** (self-concordant functions: existence of the minimizer, local
@@ -1525,3 +1533,14 @@ counterexample to the first reading and the statement under the contextual one.
   [`HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue),
   [`HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq),
   [`HasCompactSolutions.hasStrictFDerivAt_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue).
+- **Clarke, Section 2.6 and Theorem 7.1.1** (generalized Jacobians and the inverse function theorem). *Null sets:* on p. 71 Clarke leaves open whether the generalized
+  Jacobian changes if the points of a null set are left out in its definition, and phrases his results so that it does not matter. It does not change. This is known: Fabian and Preiss (1987) prove it,
+  and Nazarov et al. (arXiv:2509.15368, Lemma 31) credit it to Warga (1981, Theorem 4; not read by us). *Chain rule:* the corollary to Theorem 2.6.6 is about the images `A v` of vectors. The inclusion holds for the
+  matrices themselves, with the convex hull of the products, and with equality for a strictly differentiable outer map. PaperLib has both too. *Inverse functions:* injective elements of the Jacobian are enough
+  for the lower bound `m ‖y - z‖ ≤ ‖F y - F z‖`, surjective ones for solvability with a linear estimate from every point near `x`, also between spaces of different dimension
+  (Clarke's corollary to Theorem 6.6.1 has nonsingular matrices and the point `x` only). We do not claim that this is new.
+  Lean: [`clarkeJacobian_eq_convexHull_jacobianLimits`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeJacobian_eq_convexHull_jacobianLimits),
+  [`clarkeJacobian_comp_subset`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeJacobian_comp_subset),
+  [`clarkeJacobian_comp_eq_of_hasStrictFDerivAt_outer`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeJacobian_comp_eq_of_hasStrictFDerivAt_outer),
+  [`exists_forall_mul_norm_sub_le`](ConvexAnalysis/LipschitzInverse.lean#ConvexAnalysis.exists_forall_mul_norm_sub_le),
+  [`exists_eq_and_norm_sub_le_of_surjective`](ConvexAnalysis/LipschitzInverse.lean#ConvexAnalysis.exists_eq_and_norm_sub_le_of_surjective).

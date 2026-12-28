@@ -146,6 +146,9 @@ library, `not_clarkeRegularSetAt_axes`), `ClarkeOuterChain`, `ConstraintResidual
 (`HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset` with two solutions,
 `HasCompactSolutions.hasStrictFDerivAt_perturbedValue_of_forall_nonneg` and
 `hasDerivAt_perturbedValue_single` for `min y` s.t. `y = 0`),
+`ClarkeJacobian`, `LipschitzInverse` (the maps `t ↦ (t, |t|)`, `(x, y) ↦ |x| + y` and
+`(x, y) ↦ (|x| + y, 2 x + |y|)`), `ConservativeJacobian`
+(`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer` for the equilibrium `max θ 0`),
 `ConvexAlternative` and `KKT`
 (`exists_fritzJohn_of_isMinOn_of_convex` for `min y` s.t. `y² ≤ 0`,
 `isMinOn_iff_isMinOn_iSup_option` for `min y²` s.t. `y ≥ 1`), `ClusterPoints`
@@ -23246,5 +23249,98 @@ example :
       (by simp) h).2 ⟨by simp, h⟩
 
 end Faces
+
+/-! ### Generalized Jacobians (`ClarkeJacobian`, `LipschitzInverse`, `ConservativeJacobian`) -/
+
+section GeneralizedJacobian
+
+open Filter Metric
+open scoped Topology NNReal InnerProductSpace
+
+private theorem lipschitzWith_abs : LipschitzWith 1 fun t : ℝ ↦ |t| := lipschitzWith_one_norm
+
+/-- **A lower bound from an injective Jacobian** (`exists_forall_mul_norm_sub_le`) with a range of
+larger dimension: the curve `t ↦ (t, |t|)`. -/
+example : ∃ m > 0, ∃ V ∈ 𝓝 (0 : ℝ), ∀ y ∈ V, ∀ z ∈ V,
+    m * ‖y - z‖ ≤ ‖((y, |y|) : ℝ × ℝ) - (z, |z|)‖ := by
+  refine exists_forall_mul_norm_sub_le (F := fun t : ℝ ↦ (t, |t|)) univ_mem
+    ((LipschitzWith.id.prodMk lipschitzWith_abs).lipschitzOnWith) fun A hA ↦ ?_
+  have h : clarkeJacobian (fun t : ℝ ↦ (t, |t|)) 0 = _ :=
+    clarkeJacobian_prodMk_eq_of_hasStrictFDerivAt univ_mem lipschitzWith_abs.lipschitzOnWith
+      (hasStrictFDerivAt_id (𝕜 := ℝ) (0 : ℝ))
+  rw [h] at hA
+  obtain ⟨B, -, rfl⟩ := hA
+  exact fun s t hst ↦ congrArg Prod.fst hst
+
+/-- **Solvability from a surjective Jacobian** (`exists_eq_and_norm_sub_le_of_surjective`) with a
+range of smaller dimension: the equation `|x| + y = w` in the plane, at `0`. -/
+example : ∃ m > 0, ∀ᶠ p : (ℝ × ℝ) × ℝ in 𝓝 (0, |(0 : ℝ × ℝ).1| + (0 : ℝ × ℝ).2),
+    ∃ z : ℝ × ℝ, |z.1| + z.2 = p.2 ∧ ‖z - p.1‖ ≤ m * ‖|p.1.1| + p.1.2 - p.2‖ := by
+  have hK : LipschitzWith (1 * 1) fun p : ℝ × ℝ ↦ |p.1| :=
+    lipschitzWith_abs.comp LipschitzWith.prod_fst
+  refine exists_eq_and_norm_sub_le_of_surjective (F := fun p : ℝ × ℝ ↦ |p.1| + p.2) univ_mem
+    ((hK.add LipschitzWith.prod_snd).lipschitzOnWith) fun A hA ↦ ?_
+  have h : clarkeJacobian (fun p : ℝ × ℝ ↦ |p.1| + p.2) 0 = _ :=
+    clarkeJacobian_add_eq_of_hasStrictFDerivAt univ_mem hK.lipschitzOnWith
+      (hasStrictFDerivAt_snd (𝕜 := ℝ) (p := (0 : ℝ × ℝ)))
+  rw [h] at hA
+  obtain ⟨B, hB, rfl⟩ := hA
+  obtain ⟨C, -, rfl⟩ := clarkeJacobian_comp_subset_of_hasStrictFDerivAt_inner
+    (g := fun t : ℝ ↦ |t|) (hasStrictFDerivAt_fst (𝕜 := ℝ) (p := (0 : ℝ × ℝ))) univ_mem
+    lipschitzWith_abs.lipschitzOnWith hB
+  refine fun w ↦ ⟨(0, w), ?_⟩
+  change C 0 + w = w
+  rw [map_zero, zero_add]
+
+/-- **The implicit function theorem** (`exists_implicitFunction_eq_of_bijective`): the solution
+`(x, y)` of `|x| + y = t`, `2 x + |y| = t` near `0` is a Lipschitz function of `t`. -/
+example : ∃ ζ : ℝ → ℝ × ℝ, ζ 0 = 0 ∧ (∃ L : ℝ≥0, ∃ W ∈ 𝓝 (0 : ℝ), LipschitzOnWith L ζ W) ∧
+    ∀ᶠ t in 𝓝 (0 : ℝ), absMixMap (ζ t) = (t, t) := by
+  let Δ : ℝ →L[ℝ] ℝ × ℝ := (ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.id ℝ ℝ)
+  let T : ℝ × (ℝ × ℝ) →L[ℝ] ℝ × ℝ := -(Δ.comp (ContinuousLinearMap.fst ℝ ℝ (ℝ × ℝ)))
+  obtain ⟨K, hM⟩ := exists_lipschitzWith_absMixMap
+  have hMs : LipschitzWith (K * 1) (absMixMap ∘ (Prod.snd : ℝ × (ℝ × ℝ) → ℝ × ℝ)) :=
+    hM.comp LipschitzWith.prod_snd
+  obtain ⟨ζ, hζ0, hζL, hζ, -, -⟩ := exists_implicitFunction_eq_of_bijective
+    (H := absMixMap ∘ Prod.snd + ⇑T) (p := (0, 0)) univ_mem
+    (hMs.add T.lipschitzWith).lipschitzOnWith fun A hA ↦ by
+      rw [clarkeJacobian_add_eq_of_hasStrictFDerivAt univ_mem hMs.lipschitzOnWith
+        T.hasStrictFDerivAt] at hA
+      obtain ⟨B, hB, rfl⟩ := hA
+      obtain ⟨C, hC, rfl⟩ := clarkeJacobian_comp_subset_of_hasStrictFDerivAt_inner
+        (hasStrictFDerivAt_snd (𝕜 := ℝ) (p := ((0, 0) : ℝ × (ℝ × ℝ)))) univ_mem
+        hM.lipschitzOnWith hB
+      have hCe : ((C.comp (ContinuousLinearMap.snd ℝ ℝ (ℝ × ℝ)) + T).comp
+          (ContinuousLinearMap.inr ℝ ℝ (ℝ × ℝ))) = C := by
+        ext <;> simp [T]
+      rw [hCe]
+      exact bijective_of_mem_clarkeJacobian_absMixMap hC
+  refine ⟨ζ, hζ0, hζL, hζ.mono fun t ht ↦ ?_⟩
+  have h0 : absMixMap 0 = 0 := by simp [absMixMap]
+  have ht' : absMixMap (ζ t) + -(t, t) = absMixMap 0 + T (0, 0) := ht
+  rw [h0, ← Prod.zero_eq_mk, map_zero, add_zero, add_neg_eq_zero] at ht'
+  exact ht'
+
+/-- **The generalized Jacobian of an equilibrium at a kink**
+(`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`): for `W = 0`, `c θ = θ` and the
+projection `R` onto `[0, ∞)` the equilibrium is `max θ 0`. -/
+example : clarkeJacobian (fun θ : ℝ ↦ max θ 0) 0 ⊆ convexHull ℝ
+    ((fun D ↦ Ring.inverse (ContinuousLinearMap.id ℝ ℝ - D ∘L (0 : ℝ →L[ℝ] ℝ)) ∘L D ∘L
+      ((ContinuousLinearMap.apply ℝ ℝ (max (0 : ℝ) 0)).comp (0 : ℝ →L[ℝ] ℝ →L[ℝ] ℝ) +
+        ContinuousLinearMap.id ℝ ℝ)) ''
+      clarkeJacobian (fun θ : ℝ ↦ max θ 0) ((0 : ℝ →L[ℝ] ℝ) (max 0 0) + 0)) := by
+  refine clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer (W := fun _ : ℝ ↦ 0)
+    (c := fun θ : ℝ ↦ θ) (R := fun θ : ℝ ↦ max θ 0) (m := 1) (fun x y ↦ ?_) one_pos
+    (.of_forall fun θ v ↦ ?_) (.of_forall fun θ ↦ ?_) (hasStrictFDerivAt_const _ _)
+    (hasStrictFDerivAt_id _)
+  · rw [Real.norm_eq_abs, sq_abs]
+    change _ ≤ (x - y) * (max x 0 - max y 0)
+    rcases max_cases x 0 with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+      rcases max_cases y 0 with ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> rw [h1, h3] <;> nlinarith
+  · simp
+  · change max ((0 : ℝ →L[ℝ] ℝ) (max θ 0) + θ) 0 = max θ 0
+    rw [zero_apply, zero_add]
+
+end GeneralizedJacobian
 
 end NonVacuity

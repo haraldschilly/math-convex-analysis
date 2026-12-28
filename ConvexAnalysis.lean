@@ -96,6 +96,7 @@ import ConvexAnalysis.NonsmoothBackprop
 import ConvexAnalysis.ConservativeField
 import ConvexAnalysis.CirculationField
 import ConvexAnalysis.ConservativeFieldCounterexamples
+import ConvexAnalysis.ConservativeJacobian
 import ConvexAnalysis.NetworkVerification
 import ConvexAnalysis.Yosida
 import ConvexAnalysis.MonotoneSum
@@ -258,5 +259,7 @@ import ConvexAnalysis.ClarkeOuterChain
 import ConvexAnalysis.ConstraintResidual
 import ConvexAnalysis.ClarkeMultiplierRule
 import ConvexAnalysis.ConstraintRegularity
+import ConvexAnalysis.ClarkeJacobian
+import ConvexAnalysis.LipschitzInverse
 import ConvexAnalysis.CalmProblem
 import ConvexAnalysis.PerturbedValue

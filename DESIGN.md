@@ -340,6 +340,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   `IsCalmProblemAt`; "calm" without "problem" is kept for set-valued maps. `HasCompactSolutions f g h C Ω` says that the perturbed
   problems have solutions in the compact set `Ω`. A set constraint is assumed complete near the point, not closed; results that
   only depend on its closure (multipliers of calm problems, value functions) have any set in a Banach space.
+- The generalized Jacobian `clarkeJacobian F x : Set (E →L[ℝ] G)` is the convex hull of the limits of derivatives
+  `jacobianLimits F x ∅`; results are for maps between finite-dimensional normed spaces that are Lipschitz near `x`. For
+  real-valued functions it is `clarkeSubdifferentialDual` (a theorem). The inverse function theorem returns an
+  `OpenPartialHomeomorph` that is `F` as a function, like Mathlib's.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`
