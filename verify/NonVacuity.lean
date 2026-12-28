@@ -150,6 +150,9 @@ library, `not_clarkeRegularSetAt_axes`), `ClarkeOuterChain`, `ConstraintResidual
 `(x, y) ↦ (|x| + y, 2 x + |y|)` and `t ↦ |t| + 2 t`), `ConservativeJacobian`
 (`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer` for the equilibrium `max θ 0`, its
 separable form for the network `EquilibriumKink`),
+`ClarkeSublevelSet`, `ClarkeLevelSet`, `ClarkeHypertangent`, `ClarkeConeGeometry` (the interval
+`{|y| ≤ 1}`, an inequality with an equation in the plane, the rational numbers in `(-∞, 0]`, the
+union of two axes; further examples are in the files),
 `ConvexAlternative` and `KKT`
 (`exists_fritzJohn_of_isMinOn_of_convex` for `min y` s.t. `y² ≤ 0`,
 `isMinOn_iff_isMinOn_iSup_option` for `min y²` s.t. `y ≥ 1`), `ClusterPoints`
@@ -23391,5 +23394,97 @@ example : clarkeJacobian EquilibriumKink.equilibrium 0 ⊆ convexHull ℝ
     (EquilibriumKink.biasDeriv.hasStrictFDerivAt.add_const _)
 
 end GeneralizedJacobian
+
+/-! ### Cones of sublevel sets, level sets and intersections (`ClarkeSublevelSet`, `ClarkeLevelSet`,
+`ClarkeHypertangent`, `ClarkeConeGeometry`) -/
+
+section ConesOfSets
+
+open Filter Metric Set
+open scoped Topology NNReal InnerProductSpace
+
+/-- `|y|` is regular at `1` and `0` is not a generalized gradient there. -/
+private theorem zero_notMem_clarkeSubdifferential_abs :
+    0 ∉ clarkeSubdifferential (fun y : ℝ ↦ |y|) 1 := by
+  rw [clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt
+    (hasStrictDerivAt_abs_pos one_pos).hasStrictFDerivAt, Set.mem_singleton_iff]
+  intro h
+  have := congrArg (InnerProductSpace.toDual ℝ ℝ) h.symm
+  rw [LinearIsometryEquiv.apply_symm_apply, map_zero] at this
+  simpa using congrArg (fun A : ℝ →L[ℝ] ℝ ↦ A 1) this
+
+/-- **The normal cone of a sublevel set** (`ClarkeRegularAt.clarkeNormalCone_sublevelSet`): the
+interval `[-1, 1]` as `{|y| ≤ |1|}`. -/
+example : clarkeNormalCone {y : ℝ | |y| ≤ |(1 : ℝ)|} 1 =
+    ⋃ (c : ℝ) (_ : 0 ≤ c), c • clarkeSubdifferential (fun y : ℝ ↦ |y|) 1 :=
+  ClarkeRegularAt.clarkeNormalCone_sublevelSet univ_mem
+    (LipschitzWith.of_dist_le_mul (K := 1) fun a b ↦ by
+      simpa [Real.dist_eq] using abs_abs_sub_abs_le a b).lipschitzOnWith
+    zero_notMem_clarkeSubdifferential_abs
+    (clarkeRegularAt_of_hasStrictFDerivAt (hasStrictDerivAt_abs_pos one_pos).hasStrictFDerivAt)
+
+/-- **Normal vectors of a set with an inequality and an equation**
+(`exists_of_mem_clarkeNormalConeDual_constraintSet`): `p₁ ≤ 0` and `p₂ = 0` in the plane, without
+abnormal multipliers at `0`. -/
+example {ξ : StrongDual ℝ (ℝ × ℝ)} (hξ : ξ ∈ clarkeNormalConeDual
+      {p ∈ (univ : Set (ℝ × ℝ)) | (∀ _ : Unit, p.1 ≤ 0) ∧ ∀ _ : Unit, p.2 = 0} 0) :
+    ∃ (r : Unit → ℝ) (s : Unit → ℝ) (η : Unit → StrongDual ℝ (ℝ × ℝ)), (∀ i, 0 ≤ r i) ∧
+      (∀ i, r i * (0 : ℝ × ℝ).1 = 0) ∧
+      (∀ i, η i ∈ clarkeSubdifferentialDual (fun p : ℝ × ℝ ↦ p.1) 0) ∧
+      ξ - (∑ i, r i • η i + ∑ j, s j • ContinuousLinearMap.snd ℝ ℝ ℝ) ∈
+        clarkeNormalConeDual (univ : Set (ℝ × ℝ)) 0 := by
+  have hfst : HasStrictFDerivAt (fun p : ℝ × ℝ ↦ p.1) (ContinuousLinearMap.fst ℝ ℝ ℝ) 0 :=
+    (ContinuousLinearMap.fst ℝ ℝ ℝ).hasStrictFDerivAt
+  refine exists_of_mem_clarkeNormalConeDual_constraintSet (g := fun _ p ↦ p.1)
+    (h := fun _ p ↦ p.2) (h' := fun _ ↦ ContinuousLinearMap.snd ℝ ℝ ℝ) (fun _ ↦ le_rfl)
+    (IsClosed.exists_isComplete_inter isClosed_univ _)
+    (fun _ ↦ hfst.exists_lipschitzOnWith)
+    (fun _ ↦ (ContinuousLinearMap.snd ℝ ℝ ℝ).hasStrictFDerivAt) (fun r s η _ _ hη hN ↦ ?_) hξ
+  have hη' : η () = ContinuousLinearMap.fst ℝ ℝ ℝ := by
+    simpa [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt hfst] using hη ()
+  rw [clarkeNormalConeDual_univ, Set.mem_singleton_iff, neg_eq_zero] at hN
+  have h1 := congrArg (fun A : ℝ × ℝ →L[ℝ] ℝ ↦ A (1, 0)) hN
+  have h2 := congrArg (fun A : ℝ × ℝ →L[ℝ] ℝ ↦ A (0, 1)) hN
+  simp only [Finset.univ_unique, Finset.sum_singleton, PUnit.default_eq_unit, hη'] at h1 h2
+  exact ⟨funext fun _ ↦ by simpa using h1, funext fun _ ↦ by simpa using h2⟩
+
+/-- The tangent cone of `(-∞, 0]` at `0` has the interior point `-1`. -/
+private theorem neg_one_mem_interior_clarkeTangentCone_Iic :
+    (-1 : ℝ) ∈ interior (clarkeTangentCone (Iic (0 : ℝ)) 0) := by
+  refine mem_interior.2 ⟨Iio 0, fun v hv ↦ ?_, isOpen_Iio, by simp⟩
+  exact Convex.mem_clarkeTangentCone_of_add_mem (convex_Iic 0) (subset_closure (by simp))
+    (by simpa using (mem_Iio.1 hv).le)
+
+/-- **The intersection of two regular sets in finite dimension**
+(`ClarkeRegularSetAt.inter_of_isComplete`): the rational numbers, which are not closed, and
+`(-∞, 0]`. -/
+example : clarkeNormalCone (range ((↑) : ℚ → ℝ) ∩ Iic 0) 0 =
+    clarkeNormalCone (range ((↑) : ℚ → ℝ)) 0 + clarkeNormalCone (Iic (0 : ℝ)) 0 := by
+  have hT := hypertangentCone_range_ratCast.1
+  exact (ClarkeRegularSetAt.inter_of_isComplete (C₁ := range ((↑) : ℚ → ℝ))
+    (clarkeRegularSetAt_iff_subset.2 (by rw [hT]; exact subset_univ _))
+    (Convex.clarkeRegularSetAt (convex_Iic 0) 0) ⟨0, by simp⟩ (by simp)
+    (IsClosed.exists_isComplete_inter isClosed_Iic 0)
+    ⟨-1, by rw [hT]; exact mem_univ _, neg_one_mem_interior_clarkeTangentCone_Iic⟩).2.2
+
+/-- **Clarke's normal cone without a closure** (`clarkeNormalCone_eq_convexHull`) for
+`(-∞, 0]`. -/
+example : clarkeNormalCone (Iic (0 : ℝ)) 0 =
+    convexHull ℝ (limitingSubdifferential (convexIndicator (Iic (0 : ℝ))) 0) :=
+  clarkeNormalCone_eq_convexHull (by simp) (IsClosed.exists_isComplete_inter isClosed_Iic 0)
+    ⟨-1, neg_one_mem_interior_clarkeTangentCone_Iic⟩
+
+/-- **Clarke's normal cone from limiting normals** (`clarkeNormalCone_eq_closure_convexHull`) where
+the limiting normals are not convex: for the union of two axes their closed convex hull is the
+plane. -/
+example : closure (convexHull ℝ {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0}) = univ := by
+  have hcl : IsClosed {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0} :=
+    (isClosed_eq (by fun_prop) continuous_const).union (isClosed_eq (by fun_prop) continuous_const)
+  have h := clarkeNormalCone_eq_closure_convexHull
+    (C := {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0}) (x := 0) (.inl rfl)
+    (IsClosed.exists_isComplete_inter hcl 0)
+  rwa [clarkeNormalCone_axes, limitingSubdifferential_axes.1, eq_comm] at h
+
+end ConesOfSets
 
 end NonVacuity

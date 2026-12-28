@@ -328,6 +328,10 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   function and by sequences are theorems. `clarkeNormalConeDual C x` (in the dual) and `clarkeNormalCone C x` (vectors of an inner
   product space) are its polars with the condition `x ∈ C`, as for `normalCone`. `ClarkeRegularSetAt C x` is regularity of the set,
   `ClarkeRegularAt f x` that of a function. The contingent cone is always Mathlib's.
+- Limiting and Fréchet normals of a set have no definition of their own: they are the elements of
+  `limitingSubdifferential (convexIndicator C) x` and `frechetSubdifferential (convexIndicator C) x`, with the descriptions of
+  [RW, Definition 6.3] as theorems (`ClarkeConeGeometry.lean`). `hypertangentCone C x` contains `x ∈ closure C` as a condition, like
+  `clarkeTangentCone C x`. "`C` is closed near `x`" is `∃ V ∈ 𝓝 x, IsComplete (C ∩ V)`.
 - Problems with Lipschitz data have the constraints `y ∈ C`, `g i y ≤ 0` (`i : ι`), `h j y = 0` (`j : κ`) with two finite index
   types, and all multipliers `l`, `r i`, `s j` enter with a plus sign, as for convex programs; `isKKTPoint_iff_isClarkeMultiplier`
   translates to the smooth programs with `c i ≥ 0`. Lipschitz constants of the whole system refer to `constraintMap g h`, with

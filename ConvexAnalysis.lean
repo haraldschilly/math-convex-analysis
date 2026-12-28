@@ -263,3 +263,7 @@ import ConvexAnalysis.ClarkeJacobian
 import ConvexAnalysis.LipschitzInverse
 import ConvexAnalysis.CalmProblem
 import ConvexAnalysis.PerturbedValue
+import ConvexAnalysis.ClarkeSublevelSet
+import ConvexAnalysis.ClarkeLevelSet
+import ConvexAnalysis.ClarkeHypertangent
+import ConvexAnalysis.ClarkeConeGeometry

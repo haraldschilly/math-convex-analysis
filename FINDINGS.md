@@ -951,6 +951,11 @@ counterexample to the first reading and the statement under the contextual one.
   values in the ball `x₀ + r B` on which the lower bound for `F` was shown. The neighborhood `U` on which `G(F(u)) = u` is claimed is there any neighborhood of `x₀` with `F(U) ⊆ V`. It must also lie in
   `x₀ + r B`: for a point `u ∈ U` outside this ball `G(F(u)) = u` is impossible. With this condition, which a smaller `U` satisfies, the proof is complete.
   Lean: [`exists_openPartialHomeomorph_of_bijective`](ConvexAnalysis/LipschitzInverse.lean#ConvexAnalysis.exists_openPartialHomeomorph_of_bijective).
+- **Clarke, Theorem 2.5.8** (same book, pp. 68–69; interior vectors of the tangent cone): the statement is correct. In the proof, inequality (4) says for the gradients of the distance
+  function near `x` only that `v · ∇d_C(y) ≤ 0`, for the one vector `v`. The integral at the end needs `w · ∇d_C(y) ≤ 0` for all `w` in `v + εB`. This follows from (3), which bounds `v · z` by `-k |z|`: near `x`
+  the gradients of length 1 satisfy `v · ∇d_C(y) ≤ -k/2`, so that every `w` with `|w - v| ≤ k/2` is good enough, and `ε` has to be chosen accordingly.
+  Lean: [`eventually_clarkeDeriv_infDist_nonpos`](ConvexAnalysis/ClarkeConeGeometry.lean#ConvexAnalysis.eventually_clarkeDeriv_infDist_nonpos),
+  [`mem_interior_clarkeTangentCone_iff`](ConvexAnalysis/ClarkeConeGeometry.lean#ConvexAnalysis.mem_interior_clarkeTangentCone_iff).
 
 ## Weaker hypotheses than in the source
 
@@ -1544,6 +1549,18 @@ counterexample to the first reading and the statement under the contextual one.
   [`HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue),
   [`HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq),
   [`HasCompactSolutions.hasStrictFDerivAt_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue).
+- **Clarke, Theorems 2.4.7, 2.4.8 and 2.5.8** (sublevel sets, hypertangents; with their corollaries). The results are correct as printed, for Banach spaces and, in Section 2.5, for closed sets in `ℝⁿ`.
+  *Theorem 2.4.7* and its two corollaries need no completeness, and hold for finitely many inequalities on an arbitrary set `C`, if some vector of the tangent cone of `C` is a strict descent direction of all active
+  constraints. *Theorem 2.4.8* holds in every topological vector space, and in its corollary the normal vectors may converge pointwise along any filter, without a bound. *Theorem 2.5.8* holds for every set in finite dimension:
+  the distance function sees only the closure. Its first corollary, hypertangents are the interior of the tangent cone, needs the set to be closed near the point (the rational numbers have no hypertangents); for other sets it describes
+  the hypertangents of the closure. These are small extensions by the same arguments; PaperLib has the inclusion for normal vectors with one inequality on an arbitrary set. We do not claim that they are new.
+  Lean: [`mem_clarkeTangentCone_of_forall_clarkeDeriv_le`](ConvexAnalysis/ClarkeSublevelSet.lean#ConvexAnalysis.mem_clarkeTangentCone_of_forall_clarkeDeriv_le),
+  [`exists_of_mem_clarkeNormalConeDual_inequalities`](ConvexAnalysis/ClarkeSublevelSet.lean#ConvexAnalysis.exists_of_mem_clarkeNormalConeDual_inequalities),
+  [`hypertangentCone_eq_interior`](ConvexAnalysis/ClarkeHypertangent.lean#ConvexAnalysis.hypertangentCone_eq_interior),
+  [`mem_clarkeNormalConeDual_of_tendsto`](ConvexAnalysis/ClarkeHypertangent.lean#ConvexAnalysis.mem_clarkeNormalConeDual_of_tendsto),
+  [`mem_interior_clarkeTangentCone_iff`](ConvexAnalysis/ClarkeConeGeometry.lean#ConvexAnalysis.mem_interior_clarkeTangentCone_iff),
+  [`hypertangentCone_closure`](ConvexAnalysis/ClarkeConeGeometry.lean#ConvexAnalysis.hypertangentCone_closure),
+  [`hypertangentCone_range_ratCast`](ConvexAnalysis/ClarkeHypertangent.lean#ConvexAnalysis.hypertangentCone_range_ratCast).
 - **Clarke, Proposition 2.6.4, Theorems 2.6.6 and 6.6.1** (generalized Jacobians; solvability of equations, with a step in the proof of Theorem 7.1.1). *Null sets:* on p. 71 Clarke leaves open whether the generalized
   Jacobian changes if the points of a null set are left out in its definition, and phrases his results so that it does not matter. It does not change. This is known: Fabian and Preiss (1987) prove it,
   and Nazarov et al. (arXiv:2509.15368, Lemma 31) credit an earlier proof to Warga (1981; not read by us). *Chain rule:* the corollary to Theorem 2.6.6 is about the images `A v` of vectors. The inclusion holds for the
