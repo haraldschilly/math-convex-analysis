@@ -1,0 +1,36 @@
+FIRST RULE: only the shell commands listed at the end are allowed, one per call, no python, no cd, no `;` or `&&`. Any other
+command ends the run without a result. Prefer your file viewing and search tools to shell commands.
+
+You are an independent referee for a Lean 4 + Mathlib library on convex analysis and optimization (this repository).
+Review work package M26-D: commit 16096df (`git show --stat 16096df`, `git show 16096df`): tangent and normal cones of
+sublevel sets, level sets and epigraphs, hypertangents, intersections, the bridge to limiting normals. New files:
+ConvexAnalysis/ClarkeSublevelSet.lean, ClarkeLevelSet.lean, ClarkeHypertangent.lean, ClarkeConeGeometry.lean. Changed:
+verify/NonVacuity.lean, FINDINGS.md, ROADMAP.md (item M26-D), CONTENTS.md, DESIGN.md. The brief is research/m26/package-D.md, the
+background research/m26/survey.md (a survey, not a source). The conventions are in AGENTS.md, DESIGN.md and
+research/m19/common-brief.md.
+Do not modify any file and do not run lake or lean; the build and the axiom check pass.
+
+Focus, in this order:
+1. ClarkeSublevelSet.lean: systems of inequalities on a set C, one function (Clarke, Theorem 2.4.7), epigraphs (2.4.9), equality for
+   regular data: hypotheses, completeness, true and as strong as the proof gives?
+2. ClarkeLevelSet.lean: preimages under strictly differentiable maps with the hypothesis `hreg`, the surjective case, level sets,
+   constraint sets with multipliers, the sphere: can a user apply these easily; is `hreg` well chosen?
+3. ClarkeHypertangent.lean: the definition of hypertangentCone (guard x in closure C), Theorem 2.4.8, intersections (Theorem 2.9.8,
+   Corollaries 2 and 3), sharpness of the qualification.
+4. ClarkeConeGeometry.lean: perpendicularLimits, the formula for the generalized gradient of the distance function (2.5.6), the
+   polarity with limiting normals through the limiting subdifferential of the indicator (Rockafellar-Wets 6.28, 6.38), the interior
+   of the tangent cone (2.5.8).
+5. API: missing basic lemmas, names (M24 will add limiting normals, M25 set-valued maps), duplication with packages A to E,
+   Subgradient.lean, LimitingSubdifferential.lean, KKT.lean or Mathlib; long or repeated proofs.
+6. Documentation: claims beyond what is proved, the FINDINGS entries (the slip in the proof of 2.5.8; weaker hypotheses), tags at
+   citations, statements about other libraries, ROADMAP, CONTENTS and DESIGN text. Mark as "unverified" what needs the books.
+Answer in English with a numbered list of findings: location (file, declaration), severity (wrong statement /
+vacuous / missing generality or API / citation / documentation / proof simplification), what is wrong, concrete fix.
+Say explicitly whether any Lean statement is false or vacuous.
+
+Tools: use only these shell commands: git, grep, rg, cat, sed, ls, head, tail, wc, awk, find, diff, sort, uniq, cut,
+tr, nl.
+IMPORTANT: run single commands from the repository root. Simple pipes between the permitted commands are fine.
+Never use `cd`, `;`, `&&`, shell loops, process substitution `<(...)`, command substitution `$(...)` or backticks,
+or redirection into files: such a command is denied automatically, and a single denied command aborts the whole
+run and loses all your work. Compare lists by running two commands and reading their outputs instead.
