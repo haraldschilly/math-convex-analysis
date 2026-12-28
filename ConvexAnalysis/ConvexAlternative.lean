@@ -32,6 +32,12 @@ Mathlib has Farkas' lemma for proper cones (`ProperCone.hyperplane_separation`) 
 theorems, but we found no theorem of the alternative for convex functions in it, and no open pull
 request on one (searched on 2026-12-28 for "theorem of the alternative", "Gordan" and "Farkas").
 
+ReasBook (`optpku/ReasBook`, branch `v4.26.0` at 1ca46da, `section21_part1.lean`,
+`theorem21_convex_inequality_alternative`) has Rockafellar's version: proper convex functions on
+`ℝⁿ` with values in `EReal`, finite on the relative interior of `C`, and `C` may be empty. Here the
+functions are finite on `C` and the space is any real vector space. Neither statement contains the
+other. We read the statement; nothing was adapted.
+
 ## References
 
 * [R. T. Rockafellar, *Convex Analysis*][R], Princeton University Press, 1970, Section 21.

@@ -483,10 +483,10 @@ theorem clarkeSubdifferential_iSup_subset [CompleteSpace H]
   exact (image_mono (clarkeSubdifferentialDual_iSup_subset hF)).trans_eq
     ((toDual ℝ H).symm.toLinearEquiv.toLinearMap.restrictScalars ℝ |>.image_convexHull _)
 
-/-- **Max rule with equality** for regular functions [Clarke, Proposition 2.3.12][Clarke]: for
-finitely many `F i : H → ℝ` Lipschitz near `x` whose active members are regular at `x`,
-`∂_C (⨆ i, F i) x` is the convex hull of the `∂_C (F i) x` over the active indices, and
-`⨆ i, F i` is regular at `x` (`clarkeRegularAt_iSup`). -/
+/-- **Max rule with equality** for regular functions in Hilbert spaces, special case of [Clarke,
+Proposition 2.3.12][Clarke]: for finitely many `F i : H → ℝ` Lipschitz near `x` whose active members
+are regular at `x`, `∂_C (⨆ i, F i) x` is the convex hull of the `∂_C (F i) x` over the active
+indices, and `⨆ i, F i` is regular at `x` (`clarkeRegularAt_iSup`). -/
 theorem clarkeSubdifferential_iSup [CompleteSpace H]
     (hF : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (F i) U)
     (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
@@ -590,10 +590,7 @@ theorem clarkeSubdifferential_comp_eq_of_convexOn (hG : HasStrictFDerivAt G G' x
     (hf : ConvexOn ℝ univ f) (hfc : ContinuousAt f (G x)) :
     clarkeSubdifferential (f ∘ G) x =
       (ContinuousLinearMap.adjoint G') '' subdifferential (fun y ↦ (f y : EReal)) (G x) := by
-  have htfae := (hf.continuousOn_tfae isOpen_univ univ_nonempty).out 3 1
-  have hloc : LocallyLipschitzOn univ f := htfae.1 ⟨G x, mem_univ _, hfc⟩
-  obtain ⟨K, U, hU, hK⟩ := hloc (mem_univ (G x))
-  rw [nhdsWithin_univ] at hU
+  obtain ⟨K, U, hU, hK⟩ := ConvexOn.exists_lipschitzOnWith hf univ_mem hfc
   rw [clarkeSubdifferential_comp_eq_of_clarkeRegularAt hG hU hK
     (clarkeRegularAt_of_convexOn hf hfc), clarkeSubdifferential_eq_subdifferential_coe hf hfc]
 

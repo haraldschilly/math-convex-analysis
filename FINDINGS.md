@@ -1486,10 +1486,15 @@ counterexample to the first reading and the statement under the contextual one.
   [`Convex.eq_convexHull_extremePoints_add_hull_extremeDirections`](ConvexAnalysis/MinkowskiTheorem.lean#ConvexAnalysis.Convex.eq_convexHull_extremePoints_add_hull_extremeDirections),
   [`isPolyhedralSet_iff_finite_setOf_isExtreme`](ConvexAnalysis/MinkowskiTheorem.lean#ConvexAnalysis.isPolyhedralSet_iff_finite_setOf_isExtreme).
 - **Clarke, Theorems 6.1.1 and 6.1.3, Proposition 6.3.1** (multiplier rule, Slater's condition). The results are correct as printed; the chapter assumes a closed set
-  `C` in a Banach space. The multiplier rule needs only that `C` is complete near the point, in a normed space. Without equality constraints the separated form
+  `C` in a Banach space and functions that are Lipschitz near every point of `C`. The multiplier rule needs only that `C` is complete near the point, in a normed space, and that the
+  functions are Lipschitz near the point; the factor `k` may equal the Lipschitz constant (Remark 6.1.2 has `k` above it). Completeness cannot be dropped: for the dense set
+  `C = {0} ∪ {p | p₂ ≠ 0}` in the plane, `min p₁` subject to `p₂ = 0` has only the multiplier `0`. Without equality constraints the separated form
   (Remark 6.1.2) holds for every set `C` in every normed space: the maximum of `f - f x` and the constraints has a local minimum over `C`, and the stationarity condition
-  and the max rule apply. In Slater's condition only the constraints active at the point must hold strictly. These are small extensions by known arguments; OptimizationDynamics has the case
-  without equalities under a descent direction, also for any set. We do not claim that they are new.
-  Lean: [`exists_multiplier_of_eventually_exists_le`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_multiplier_of_eventually_exists_le),
+  and the max rule apply. In Slater's condition the set need not be closed nor the space complete, and only the constraints active at the point need be convex and strict at a common point; the
+  others need only be Lipschitz near the point. (If all constraints are convex, strictness of the active ones is no weaker: it gives a point where all are strict.) These are small extensions by known
+  arguments; OptimizationDynamics has the case without equalities under a descent direction, also for any set. We do not claim that they are new.
+  Lean: [`IsLocalMinOn.exists_isClarkeMultiplier`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.IsLocalMinOn.exists_isClarkeMultiplier),
+  [`exists_multiplier_of_eventually_exists_le`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_multiplier_of_eventually_exists_le),
+  [`eq_zero_of_fritzJohn_of_not_isComplete`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.eq_zero_of_fritzJohn_of_not_isComplete),
   [`exists_fritzJohn_dual_of_inequalities`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_fritzJohn_dual_of_inequalities),
   [`noAbnormalMultiplierAt_of_slater`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.noAbnormalMultiplierAt_of_slater).

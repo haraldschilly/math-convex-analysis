@@ -38,12 +38,17 @@ In Hilbert spaces, with generalized gradients `u₀`, `u i`, `w j` of `f`, `g i`
 `n ∈ N_C x`:
 
 * `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn`: **Fritz John conditions**,
-  `l • u₀ + ∑ r i • u i + ∑ s j • w j + n = 0`, for `C` closed near `x`;
+  `l • u₀ + ∑ r i • u i + ∑ s j • w j + n = 0`, for `C` complete near `x`;
   `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_of_inequalities` for any `C`, without equalities;
   `ConvexAnalysis.exists_fritzJohn_of_eventually_exists_le` for several objectives.
 * `ConvexAnalysis.IsLocalMinOn.exists_kkt`: **KKT conditions**, `l = 1`, under
-  `ConvexAnalysis.NoAbnormalMultiplierAt`; `ConvexAnalysis.IsLocalMinOn.exists_kkt_of_slater` under
-  Slater's condition.
+  `ConvexAnalysis.NoAbnormalMultiplierAt` for arbitrarily large `k`;
+  `ConvexAnalysis.IsLocalMinOn.exists_kkt_of_forall_nonneg` with this qualification for all `k ≥ 0`,
+  as the sufficient conditions below give it; without equalities, for any `C`,
+  `ConvexAnalysis.IsLocalMinOn.exists_kkt_of_clarkeDeriv_neg` under a descent direction and
+  `ConvexAnalysis.IsLocalMinOn.exists_kkt_of_slater` under Slater's condition.
+* `ConvexAnalysis.IsLocalMinOn.exists_weights_of_iSup`: stationarity for minimax problems over any
+  set.
 
 In normed spaces, with functionals:
 
@@ -53,18 +58,28 @@ In normed spaces, with functionals:
   `ConvexAnalysis.IsLocalMinOn.exists_isClarkeMultiplier_one` with `l = 1`.
 * `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_dual`,
   `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_of_hasStrictFDerivAt`,
-  `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual`: the separated forms.
-* `ConvexAnalysis.IsLocalMinOn.exists_weights_of_iSup`: stationarity for minimax problems over any
-  set, and from it `ConvexAnalysis.exists_fritzJohn_dual_of_inequalities`,
+  `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual`,
+  `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_forall_nonneg`: the separated forms.
+* `ConvexAnalysis.isClarkeMultiplier_of_tendsto`: limits of multipliers are multipliers.
+* `ConvexAnalysis.IsLocalMinOn.exists_weights_dual_of_iSup`: stationarity for minimax problems over
+  any set, and from it `ConvexAnalysis.exists_fritzJohn_dual_of_inequalities`,
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg` and
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_slater`.
 
 Sufficient conditions for `ConvexAnalysis.NoAbnormalMultiplierAt`:
-`ConvexAnalysis.noAbnormalMultiplierAt_of_forall` (in terms of `N_C x`),
-`ConvexAnalysis.noAbnormalMultiplierAt_of_clarkeDeriv_neg` (a direction),
+`ConvexAnalysis.noAbnormalMultiplierAt_of_forall` (in terms of `N_C x`; in Hilbert spaces
+`ConvexAnalysis.noAbnormalMultiplierAt_of_forall_add_eq_zero`),
+`ConvexAnalysis.noAbnormalMultiplierAt_of_clarkeDeriv_neg_of_forall_mem` (a direction, with
+Lipschitz equalities), `ConvexAnalysis.noAbnormalMultiplierAt_of_clarkeDeriv_neg` (with strictly
+differentiable ones), `ConvexAnalysis.noAbnormalMultiplierAt_of_zero_notMem` (one Lipschitz
+equality and nothing else),
 `ConvexAnalysis.noAbnormalMultiplierAt_of_slater`,
 `ConvexAnalysis.noAbnormalMultiplierAt_of_mfcq`, `ConvexAnalysis.MFCQAt.noAbnormalMultiplierAt`.
-Without a qualification `l = 0` can be the only choice: `ConvexAnalysis.isClarkeMultiplier_sq_iff`.
+
+Counterexamples: without a qualification `l = 0` can be the only choice
+(`ConvexAnalysis.isClarkeMultiplier_sq_iff`); the rule with equalities is false if `C` is not
+complete near `x` (`ConvexAnalysis.eq_zero_of_fritzJohn_of_not_isComplete`); the qualification is
+not monotone in `k` (`ConvexAnalysis.noAbnormalMultiplierAt_neg_abs_iff`).
 
 ## Implementation notes
 
@@ -78,9 +93,11 @@ Several objectives cost nothing more.
 constraint that is only continuous can be dropped from the problem before the rule is applied.
 Functions that are differentiable at `x` but not strictly are not covered; for those see
 `ConvexAnalysis.IsLocalMinOn.exists_isKKTPoint_of_mfcqAt`, in which the objective and the active
-inequalities need only be differentiable at `x`. Completeness of `C` near `x` is used for Ekeland's
-principle. It is not needed without equalities, where the max rule gives the Fritz John conditions
-directly, but only in the separated form.
+inequalities need only be differentiable at `x`. With equalities `C` must be
+complete near `x`, also in finite dimension:
+`ConvexAnalysis.eq_zero_of_fritzJohn_of_not_isComplete` has a dense set `C` in the plane and linear
+data. The proof uses completeness for Ekeland's principle. It is not needed without equalities,
+where the max rule gives the Fritz John conditions directly, but only in the separated form.
 
 *The two forms.* `∂_C` of the Lagrangian is contained in the sum of the separate terms, in general
 strictly. The separated form is easier to use, and the constraint qualification in terms of the
@@ -91,8 +108,8 @@ Lagrangian is weaker than the separated one.
 *Other libraries.* Mathlib has Lagrange multipliers for equality constraints with strict derivatives
 (`IsLocalExtrOn.exists_multipliers_of_hasStrictFDerivAt`), and no open pull request on Fritz John or
 KKT conditions (searched on 2026-12-28 for "Fritz John", "Lagrange multipliers", "KKT", "Karush",
-"Mangasarian" and "Slater"). Two other projects were compared by reading statements; nothing is
-taken from them.
+"Mangasarian" and "Slater"). Other projects were compared by reading statements; nothing is taken
+from them.
 * OptimizationDynamics (`phierhager/OptimizationDynamics`, commit 2cfec3a).
   `ClarkeConstraints.lean`, adapted there from PaperLib: KKT conditions with Lipschitz inequalities
   and any set, under a common descent direction in the tangent cone; compare
@@ -102,8 +119,16 @@ taken from them.
 * PaperLib (`google-deepmind/formal-papers`, commit a83cc06). `FritzJohn.lean`,
   `FritzJohnCurvature.lean` and `MFCQ.lean`: smooth data, no set. `BanachClarke.lean`: the max rule
   in the dual, exact penalization and normal cones of `C ∩ {G ≤ 0}`.
+* ReasBook (`optpku/ReasBook`, branches `v4.26.0` at 1ca46da and `v4.30.0` at 27b1884) and optlib
+  (`optsuite/optlib`, commit af1328b), by a text search of all Lean files for "Fritz John", "KKT",
+  "Lagrange multiplier" and "Clarke". Fritz John conditions occur in ReasBook for convex data (see
+  `KKT.lean`) and, after Sun and Yuan, for differentiable data without a set
+  (`Theorem_8_2_16.lean`), where the proof is left open. Clarke's generalized gradient occurs in the
+  chapter on nonsmooth optimization of the same book, without constraints in the files that treat
+  minimizers.
 
-In these files we did not find a rule with equality constraints that are only Lipschitz.
+In these files we did not find a rule with equality constraints that are only Lipschitz. The other
+branches of ReasBook were not searched.
 
 ## References
 
@@ -132,14 +157,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} 
 
 /-! ### The rule with one Lagrangian -/
 
-omit [Fintype ι] [Fintype κ] in
-/-- A convex function continuous at `x` is Lipschitz near `x`. -/
-private theorem exists_lipschitzOnWith_of_convexOn (hf : ConvexOn ℝ univ f)
-    (hfc : ContinuousAt f x) : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U := by
-  have htfae := (hf.continuousOn_tfae isOpen_univ univ_nonempty).out 3 1
-  have hloc : LocallyLipschitzOn univ f := htfae.1 ⟨x, mem_univ _, hfc⟩
-  simpa only [nhdsWithin_univ] using hloc (mem_univ x)
-
 omit [NormedSpace ℝ E] in
 /-- A closed set in a complete space satisfies the completeness hypothesis of the multiplier rules
 at every point. -/
@@ -147,25 +164,18 @@ theorem IsClosed.exists_isComplete_inter [CompleteSpace E] (hC : IsClosed C) (x 
     ∃ V ∈ 𝓝 x, IsComplete (C ∩ V) :=
   ⟨univ, univ_mem, by simpa using hC.isComplete⟩
 
-omit [NormedSpace ℝ E] in
-private theorem isComplete_inter_closedBall {V : Set E} {ρ : ℝ} (hCV : IsComplete (C ∩ V))
-    (hV : closedBall x ρ ⊆ V) : IsComplete (C ∩ closedBall x ρ) := by
-  have h : C ∩ closedBall x ρ = (C ∩ V) ∩ closedBall x ρ := by
-    rw [inter_assoc, inter_eq_right.2 hV]
-  rw [h]
-  exact hCV.of_isClosed_subset (hCV.isClosed.inter isClosed_closedBall) inter_subset_left
-
 /-- **The multiplier rule for several objectives**, more general than [Clarke, Theorem
 6.1.3][Clarke]: let `x` be a local weak Pareto point, that is, no admissible `y` near `x` has `F a y
 < F a x` for all `a`. Then there are `l ≥ 0`, `r ≥ 0` and `s`, together of Euclidean norm `1`, with
 `r i * g i x = 0`, for which `x` is critical for `∑ l a • F a + ∑ r i • g i + ∑ s j • h j + k •
-infDist · C`. Here `k` is any number above a Lipschitz constant `K` near `x` of the map `(F, g, h)`.
-Clarke has a closed set `C` in a Banach space; here `C` is complete near `x`, in a normed space. -/
+infDist · C`. Here `k` is any number `≥ K` for a Lipschitz constant `K` near `x` of the map `(F, g,
+h)`. Clarke has a closed set `C` in a Banach space; here `C` is complete near `x`, in a normed
+space. -/
 theorem exists_multiplier_of_eventually_exists_le {o : Type*} [Fintype o] {F : o → E → ℝ}
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
     (hmin : ∀ᶠ y in 𝓝[{y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0}] x, ∃ a, F a x ≤ F a y)
     (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) (hU : U ∈ 𝓝 x)
-    (hL : LipschitzOnWith K (constraintMap (Sum.elim F g) h) U) (hk : K < k) :
+    (hL : LipschitzOnWith K (constraintMap (Sum.elim F g) h) U) (hk : K ≤ k) :
     ∃ (l : o → ℝ) (r : ι → ℝ) (s : κ → ℝ), (∀ a, 0 ≤ l a) ∧ (∀ i, 0 ≤ r i) ∧
       (∀ i, r i * g i x = 0) ∧ ∑ a, l a ^ 2 + ∑ i, r i ^ 2 + ∑ j, s j ^ 2 = 1 ∧
         (0 : StrongDual ℝ E) ∈ clarkeSubdifferentialDual
@@ -177,13 +187,13 @@ theorem exists_multiplier_of_eventually_exists_le {o : Type*} [Fintype o] {F : o
   have key : ∀ᶠ σ in 𝓝[>] (0 : ℝ), ∃ p : E × (o ⊕ ι → ℝ) × (κ → ℝ), dist p.1 x ≤ σ ∧
       (∀ c, 0 ≤ p.2.1 c) ∧ (∀ i, g i p.1 ≤ 0 → p.2.1 (.inr i) = 0) ∧
       ∑ c, p.2.1 c ^ 2 + ∑ j, p.2.2 j ^ 2 = 1 ∧ ∀ v, 0 ≤
-        clarkeDeriv (∑ c, p.2.1 c • Sum.elim F g c + ∑ j, p.2.2 j • h j + k • (infDist · C))
+        clarkeDeriv (∑ c, p.2.1 c • Sum.elim F g c + ∑ j, p.2.2 j • h j + (k + σ) • (infDist · C))
           p.1 v + ((σ * ‖v‖ : ℝ) : EReal) := by
-    filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hk)] with σ hσ
-    have hρ : 0 < min ρ₀ σ := lt_min hρ₀ hσ.1
+    filter_upwards [self_mem_nhdsWithin] with σ (hσ : 0 < σ)
+    have hρ : 0 < min ρ₀ σ := lt_min hρ₀ hσ
     have hsub := (closedBall_subset_closedBall (min_le_left ρ₀ σ) (x := x)).trans hball
     set ε := σ * min ρ₀ σ / (√(Fintype.card o) + 1) with hε
-    have hε0 : 0 < ε := div_pos (mul_pos hσ.1 hρ) (by positivity)
+    have hε0 : 0 < ε := div_pos (mul_pos hσ hρ) (by positivity)
     have hR : √(∑ c, max (Sum.elim F g c x + Sum.elim (fun a ↦ ε - F a x) 0 c) 0 ^ 2 +
         ∑ j, (h j x + (0 : κ → ℝ) j) ^ 2) < σ * min ρ₀ σ := by
       have e : ∑ c, max (Sum.elim F g c x + Sum.elim (fun a ↦ ε - F a x) 0 c) 0 ^ 2 +
@@ -191,14 +201,14 @@ theorem exists_multiplier_of_eventually_exists_le {o : Type*} [Fintype o] {F : o
         simp [Fintype.sum_sum_type, hhx, max_eq_right (hgx _), max_eq_left hε0.le]
       rw [e, Real.sqrt_mul (by positivity), Real.sqrt_sq hε0.le, hε, mul_div_assoc',
         div_lt_iff₀ (by positivity)]
-      nlinarith [mul_pos hσ.1 hρ]
+      nlinarith [mul_pos hσ hρ]
     obtain ⟨w, hwC, hw, hor⟩ := exists_residual_eq_zero_or_approx_multiplier hx
       (isComplete_inter_closedBall hCV fun y hy ↦ (hsub hy).1.1)
-      (hL.mono fun y hy ↦ (hsub hy).1.2) hσ.1
-      (by linarith [hσ.2] : K + σ ≤ k) hR
+      (hL.mono fun y hy ↦ (hsub hy).1.2) hσ
+      (add_le_add_left hk σ) hR
     have hwx : dist w x < min ρ₀ σ :=
       lt_of_mul_lt_mul_left (by linarith [Real.sqrt_nonneg (∑ c, max (Sum.elim F g c w +
-        Sum.elim (fun a ↦ ε - F a x) 0 c) 0 ^ 2 + ∑ j, (h j w + (0 : κ → ℝ) j) ^ 2)]) hσ.1.le
+        Sum.elim (fun a ↦ ε - F a x) 0 c) 0 ^ 2 + ∑ j, (h j w + (0 : κ → ℝ) j) ^ 2)]) hσ.le
     rcases hor with ⟨h1, h2⟩ | ⟨r, s, hr, hr0, hrs, happ⟩
     · -- the residual is positive, since `x` is a local solution
       obtain ⟨a, ha⟩ := (hsub (mem_closedBall.2 hwx.le)).2
@@ -213,7 +223,9 @@ theorem exists_multiplier_of_eventually_exists_le {o : Type*} [Fintype o] {F : o
   have hlim : Tendsto (fun σ ↦ (p σ).1) (𝓝[>] 0) (𝓝 x) := tendsto_iff_dist_tendsto_zero.2
     (squeeze_zero' (Eventually.of_forall fun _ ↦ dist_nonneg) (hp.mono fun σ h ↦ h.1) hσ0)
   obtain ⟨r, s, hr, hr0, hrs, h0⟩ := exists_multiplier_of_tendsto
-    (I := Sum.inr '' {i | g i x < 0}) hU hL hlim hσ0 (fun c ↦ hp.mono fun σ h ↦ h.2.1 c) (by
+    (I := Sum.inr '' {i | g i x < 0}) hU hL hlim hσ0
+    (by simpa using hσ0.const_add k : Tendsto (fun σ ↦ k + σ) _ (𝓝 k))
+    (fun c ↦ hp.mono fun σ h ↦ h.2.1 c) (by
       rintro _ ⟨i, hi, rfl⟩
       have hc : ContinuousAt (g i) x :=
         (LipschitzOnWith.of_constraintMap_inl hL (.inr i)).continuousOn.continuousAt hU
@@ -250,7 +262,9 @@ theorem clarkeLagrangian_apply (f : E → ℝ) (g : ι → E → ℝ) (h : κ �
 /-- **Multipliers of a problem with a set constraint**, in the sense of [Clarke, Section
 6.3][Clarke]: `l ≥ 0` for the objective, `r ≥ 0` for the inequalities `g i ≤ 0`, with `r i * g i x =
 0`, and `s` of any sign for the equalities `h j = 0`, such that `0` lies in the generalized gradient
-at `x` of the Lagrangian `ConvexAnalysis.clarkeLagrangian`. The multiplier `0` is allowed. -/
+at `x` of the Lagrangian `ConvexAnalysis.clarkeLagrangian`. The multiplier `0` is allowed. The
+feasibility of `x` is not part of it, unlike in `ConvexAnalysis.IsKKTPoint`; the theorems that need
+it assume it. -/
 structure IsClarkeMultiplier (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (C : Set E) (k : ℝ)
     (x : E) (l : ℝ) (r : ι → ℝ) (s : κ → ℝ) : Prop where
   /-- The multiplier of the objective is nonnegative. -/
@@ -265,7 +279,13 @@ structure IsClarkeMultiplier (f : E → ℝ) (g : ι → E → ℝ) (h : κ → 
 /-- **No abnormal multipliers**: only `(r, s) = 0` is a multiplier at `x` with `0` at the objective,
 in the sense of the condition `M₀ᵏ(x) = {0}` of [Clarke, Section 6.3][Clarke]. This is the
 constraint qualification under which the objective gets the multiplier `1`. The objective does not
-occur in it. -/
+occur in it, and the feasibility of `x` is not part of it.
+
+The factor `k` matters, and the condition is monotone in `k` in neither direction: for the
+constraint `-|y| + y / 2 ≤ 0` and `C = {0}` on the line it holds exactly for `1 / 2 < k < 3 / 2`
+(`ConvexAnalysis.noAbnormalMultiplierAt_neg_abs_iff`). It is useful for `k` at least a Lipschitz
+constant of the data: `ConvexAnalysis.IsLocalMinOn.exists_isClarkeMultiplier_one` needs it for one
+such `k`. The sufficient conditions below give it for every `k ≥ 0`. -/
 def NoAbnormalMultiplierAt (g : ι → E → ℝ) (h : κ → E → ℝ) (C : Set E) (k : ℝ) (x : E) : Prop :=
   ∀ r s, IsClarkeMultiplier 0 g h C k x 0 r s → r = 0 ∧ s = 0
 
@@ -275,6 +295,47 @@ theorem isClarkeMultiplier_zero_left_iff {r : ι → ℝ} {s : κ → ℝ} :
   have e : clarkeLagrangian f g h C k 0 r s = clarkeLagrangian 0 g h C k 0 r s := by
     simp [clarkeLagrangian]
   exact ⟨fun H ↦ ⟨H.1, H.2, H.3, e ▸ H.4⟩, fun H ↦ ⟨H.1, H.2, H.3, e ▸ H.4⟩⟩
+
+/-- The zero multiplier is always a multiplier. -/
+theorem isClarkeMultiplier_zero : IsClarkeMultiplier f g h C k x 0 0 0 := by
+  refine ⟨le_rfl, fun _ ↦ le_rfl, fun _ ↦ zero_mul _, ?_⟩
+  have e : clarkeLagrangian f g h C k 0 0 0 = fun _ ↦ (0 : ℝ) := by
+    ext y
+    simp [clarkeLagrangian_apply]
+  rw [e, clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hasStrictFDerivAt_const 0 x)]
+  rfl
+
+/-- **Limits of multipliers are multipliers**: if `(l a, r a, s a)` are multipliers at `u a` with
+`u a → x` and `(l a, r a, s a) → (l₀, r₀, s₀)`, then `(l₀, r₀, s₀)` is a multiplier at `x`, for data
+Lipschitz near `x`. Any filter is allowed. -/
+theorem isClarkeMultiplier_of_tendsto {α : Type*} {L : Filter α} [L.NeBot] {u : α → E} {l : α → ℝ}
+    {r : α → ι → ℝ} {s : α → κ → ℝ} {l₀ : ℝ} {r₀ : ι → ℝ} {s₀ : κ → ℝ}
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hu : Tendsto u L (𝓝 x)) (hl : Tendsto l L (𝓝 l₀)) (hr : Tendsto r L (𝓝 r₀))
+    (hs : Tendsto s L (𝓝 s₀))
+    (H : ∀ᶠ a in L, IsClarkeMultiplier f g h C k (u a) (l a) (r a) (s a)) :
+    IsClarkeMultiplier f g h C k x l₀ r₀ s₀ := by
+  have hr' := tendsto_pi_nhds.1 hr
+  obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap
+    (g := Sum.elim (fun _ : Unit ↦ f) g) (Sum.rec (fun _ ↦ hf) hg) hh
+  refine ⟨ge_of_tendsto hl (H.mono fun a h ↦ h.1),
+    fun i ↦ ge_of_tendsto (hr' i) (H.mono fun a h ↦ h.2 i), fun i ↦ ?_, ?_⟩
+  · have hc : ContinuousAt (g i) x :=
+      (LipschitzOnWith.of_constraintMap_inl hL (.inr i)).continuousOn.continuousAt hU
+    exact tendsto_nhds_unique_of_eventuallyEq ((hr' i).mul (hc.tendsto.comp hu)) tendsto_const_nhds
+      (H.mono fun a h ↦ h.3 i)
+  · let N : ℝ × (ι → ℝ) × (κ → ℝ) → ℝ := fun p ↦
+      k * √(p.1 ^ 2 + ∑ i, p.2.1 i ^ 2 + ∑ j, p.2.2 j ^ 2)
+    have hN : Continuous N := by fun_prop
+    have h0 := zero_mem_clarkeSubdifferentialDual_of_tendsto_multiplier (C := C) hU hL
+      (r := fun a ↦ Sum.elim (fun _ ↦ l a) (r a)) (r₀ := Sum.elim (fun _ ↦ l₀) r₀) (σ := fun _ ↦ 0)
+      hu tendsto_const_nhds ((hN.tendsto _).comp (hl.prodMk_nhds (hr.prodMk_nhds hs)))
+      (tendsto_pi_nhds.2 (Sum.rec (fun _ ↦ hl) hr')) hs fun v ↦ H.mono fun a h ↦ by
+        have h1 := mem_clarkeSubdifferentialDual.1 h.4 v
+        simpa [Fintype.sum_sum_type, N, clarkeLagrangian] using h1
+    simpa [Fintype.sum_sum_type, N, clarkeLagrangian] using h0
 
 /-- Positive multiples of multipliers are multipliers. -/
 theorem IsClarkeMultiplier.smul {l : ℝ} {r : ι → ℝ} {s : κ → ℝ}
@@ -326,17 +387,20 @@ theorem noAbnormalMultiplierAt_iff_forall_unit :
     rw [mul_zero, e _ _ hu] at h4
     exact H _ _ hm'.2 hm'.3 hu h4
 
-/-- **The Lagrange multiplier rule** [Clarke, Theorem 6.1.1][Clarke]: a local minimizer `x` of `f`
-over `y ∈ C` with `g i y ≤ 0` and `h j y = 0` has a multiplier `(l, r, s)` of Euclidean norm `1`,
-for every `k` above a Lipschitz constant `K` near `x` of the map `(f, g, h)`. There is no constraint
-qualification, and `l = 0` is possible. Clarke has a closed set `C` in a Banach space; here `C` is
-complete near `x`, in a normed space. Closed sets in complete spaces satisfy `hC` by
-`ConvexAnalysis.IsClosed.exists_isComplete_inter`. -/
+/-- **The Lagrange multiplier rule**, more general than [Clarke, Theorem 6.1.1][Clarke]: a local
+minimizer `x` of `f` over `y ∈ C` with `g i y ≤ 0` and `h j y = 0` has a multiplier `(l, r, s)` of
+Euclidean norm `1`, for every `k ≥ K`, where `K` is a Lipschitz constant near `x` of the map `(f, g,
+h)` for the Euclidean norm. There is no constraint qualification, and `l = 0` is possible. Clarke
+has a closed set `C` in a Banach space, functions that are Lipschitz near every point of `C`, and `k
+> K` [Clarke, Remark 6.1.2][Clarke]; here `C` is complete near `x`, in a normed space, and the
+functions are Lipschitz near `x`. Without completeness this is false
+(`ConvexAnalysis.eq_zero_of_fritzJohn_of_not_isComplete`). Closed sets in complete spaces satisfy
+`hC` by `ConvexAnalysis.IsClosed.exists_isComplete_inter`. -/
 theorem IsLocalMinOn.exists_isClarkeMultiplier
     (hmin : IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x)
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
     (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) (hU : U ∈ 𝓝 x)
-    (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K < k) :
+    (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k) :
     ∃ (l : ℝ) (r : ι → ℝ) (s : κ → ℝ), IsClarkeMultiplier f g h C k x l r s ∧
       l ^ 2 + ∑ i, r i ^ 2 + ∑ j, s j ^ 2 = 1 := by
   obtain ⟨l, r, s, hl, hr, hrg, hsum, h0⟩ := exists_multiplier_of_eventually_exists_le
@@ -352,7 +416,7 @@ theorem IsLocalMinOn.exists_isClarkeMultiplier_one
     (hmin : IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x)
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
     (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) (hU : U ∈ 𝓝 x)
-    (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K < k)
+    (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
     (hcq : NoAbnormalMultiplierAt g h C k x) :
     ∃ (r : ι → ℝ) (s : κ → ℝ), IsClarkeMultiplier f g h C k x 1 r s := by
   obtain ⟨l, r, s, H, hsum⟩ :=
@@ -433,9 +497,9 @@ theorem exists_fritzJohn_dual_of_eventually_exists_le {o : Type*} [Fintype o] {F
   obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap (g := Sum.elim F g)
     (Sum.rec hF hg) hh
   obtain ⟨l, r, s, hl, hr, hrg, hsum, h0⟩ := exists_multiplier_of_eventually_exists_le
-    hx hgx hhx hmin hC hU hL (lt_add_one (K : ℝ))
+    hx hgx hhx hmin hC hU hL (le_refl (K : ℝ))
   obtain ⟨ξ, hξ, hN⟩ := exists_of_zero_mem_clarkeSubdifferentialDual_sum_add
-    (G := Sum.elim (Sum.elim F g) h) (t := Sum.elim (Sum.elim l r) s) (c := K + 1) (C := C)
+    (G := Sum.elim (Sum.elim F g) h) (t := Sum.elim (Sum.elim l r) s) (c := K) (C := C)
     (x := x) (Sum.rec (Sum.rec hF hg) hh) (by positivity) hx
     (by simpa [Fintype.sum_sum_type] using h0)
   exact ⟨l, r, s, fun a ↦ ξ (.inl (.inl a)), fun i ↦ ξ (.inl (.inr i)), fun j ↦ ξ (.inr j), hl, hr,
@@ -506,12 +570,31 @@ theorem IsLocalMinOn.exists_kkt_dual
             -(ξ + ∑ i, r i • η i + ∑ j, s j • ζ j) ∈ clarkeNormalConeDual C x := by
   obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap
     (g := Sum.elim (fun _ : Unit ↦ f) g) (Sum.rec (fun _ ↦ hf) hg) hh
-  obtain ⟨k, hcq, hk⟩ := (hcq.and_eventually (eventually_gt_atTop (K : ℝ))).exists
+  obtain ⟨k, hcq, hk⟩ := (hcq.and_eventually (eventually_ge_atTop (K : ℝ))).exists
   obtain ⟨r, s, H⟩ :=
     IsLocalMinOn.exists_isClarkeMultiplier_one hmin hx hgx hhx hC hU hL hk hcq
   obtain ⟨ξ, η, ζ, hξ, hη, hζ, hN⟩ :=
-    H.exists_neg_mem_clarkeNormalConeDual (K.2.trans hk.le) hx hf hg hh
+    H.exists_neg_mem_clarkeNormalConeDual (K.2.trans hk) hx hf hg hh
   exact ⟨r, s, ξ, η, ζ, H.2, H.3, hξ, hη, hζ, by simpa using hN⟩
+
+/-- **KKT conditions for Lipschitz data** in normed spaces, with the constraint qualification for
+all `k ≥ 0`, as `ConvexAnalysis.noAbnormalMultiplierAt_of_forall` and the other sufficient
+conditions give it. For a weaker qualification see `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual`. -/
+theorem IsLocalMinOn.exists_kkt_dual_of_forall_nonneg
+    (hmin : IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x)
+    (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
+    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hcq : ∀ k, 0 ≤ k → NoAbnormalMultiplierAt g h C k x) :
+    ∃ (r : ι → ℝ) (s : κ → ℝ) (ξ : StrongDual ℝ E) (η : ι → StrongDual ℝ E)
+      (ζ : κ → StrongDual ℝ E), (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧
+        ξ ∈ clarkeSubdifferentialDual f x ∧ (∀ i, η i ∈ clarkeSubdifferentialDual (g i) x) ∧
+          (∀ j, ζ j ∈ clarkeSubdifferentialDual (h j) x) ∧
+            -(ξ + ∑ i, r i • η i + ∑ j, s j • ζ j) ∈ clarkeNormalConeDual C x :=
+  IsLocalMinOn.exists_kkt_dual hmin hx hgx hhx hC hf hg hh
+    ((eventually_ge_atTop 0).mono hcq).frequently
 
 /-! ### Constraint qualifications -/
 
@@ -529,6 +612,16 @@ theorem noAbnormalMultiplierAt_of_forall (hk : 0 ≤ k) (hx : x ∈ C)
   obtain ⟨ξ, η, ζ, -, hη, hζ, hN⟩ := H.exists_neg_mem_clarkeNormalConeDual hk hx
     ⟨0, univ, univ_mem, (LipschitzWith.const 0).lipschitzOnWith⟩ hg hh
   exact hcq r s η ζ H.2 H.3 hη hζ (by simpa using hN)
+
+omit [Fintype ι] [Fintype κ] in
+/-- A convex active constraint decreases in the direction of a point where it is negative. -/
+private theorem clarkeDeriv_sub_neg_of_convexOn {z : E} (hf : ConvexOn ℝ univ f)
+    (hfL : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U) (hfx : f x = 0) (hfz : f z < 0) :
+    clarkeDeriv f x (z - x) < 0 := by
+  obtain ⟨K, U, hU, hK⟩ := hfL
+  refine (clarkeDeriv_le_sub_of_convexOn hf (hK.continuousOn.continuousAt hU) _).trans_lt ?_
+  rw [add_sub_cancel, hfx, sub_zero]
+  exact EReal.coe_neg'.2 hfz
 
 omit [Fintype κ] in
 /-- The multipliers of the inequalities vanish if some tangent direction decreases all active
@@ -552,40 +645,78 @@ private theorem eq_zero_of_clarkeDeriv_neg {r : ι → ℝ} {η : ι → StrongD
     (le_antisymm (Finset.sum_nonpos fun i _ ↦ (h2 i).1) h1)
   exact funext fun i ↦ (h2 i).2 (h3 i (Finset.mem_univ i))
 
-/-- **A Mangasarian–Fromovitz condition with a set constraint**: there is no abnormal multiplier if
-some `v` in Clarke's tangent cone of `C` has `(g i)°(x; v) < 0` for the active inequalities and `h'
-j v = 0` for the strictly differentiable equalities, and no nontrivial combination of the `h' j` is
-normal to `C`, up to sign. -/
+/-- **A Mangasarian–Fromovitz condition for Lipschitz equalities and a set constraint**: there is no
+abnormal multiplier if some `v` in Clarke's tangent cone of `C` has `(g i)°(x; v) < 0` for the
+active inequalities and `ζ v = 0` for all `ζ ∈ ∂_C (h j) x`, and no nontrivial combination
+`∑ s j • ζ j` with `ζ j ∈ ∂_C (h j) x` is normal to `C`. Without active inequalities one can take
+`v = 0`. -/
+theorem noAbnormalMultiplierAt_of_clarkeDeriv_neg_of_forall_mem {v : E} (hk : 0 ≤ k) (hx : x ∈ C)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U) (hv : v ∈ clarkeTangentCone C x)
+    (hgv : ∀ i, g i x = 0 → clarkeDeriv (g i) x v < 0)
+    (hhv : ∀ j, ∀ ζ ∈ clarkeSubdifferentialDual (h j) x, ζ v = 0)
+    (hind : ∀ (s : κ → ℝ) (ζ : κ → StrongDual ℝ E), (∀ j, ζ j ∈ clarkeSubdifferentialDual (h j) x) →
+      ∑ j, s j • ζ j ∈ clarkeNormalConeDual C x → s = 0) :
+    NoAbnormalMultiplierAt g h C k x := by
+  refine noAbnormalMultiplierAt_of_forall hk hx hg hh fun r s η ζ hr hrg hη hζ hN ↦ ?_
+  have h0 := eq_zero_of_clarkeDeriv_neg hv hgv hr hrg hη (by simp [hhv _ _ (hζ _)]) hN
+  have e : ∑ j, (-s) j • ζ j = -∑ j, s j • ζ j := by
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun j _ ↦ neg_smul (s j) (ζ j)
+  exact ⟨h0, neg_eq_zero.1 (hind (-s) ζ hζ (by rw [e]; simpa [h0] using hN))⟩
+
+/-- **A Mangasarian–Fromovitz condition with a set constraint** and strictly differentiable
+equalities: there is no abnormal multiplier if some `v` in Clarke's tangent cone of `C` has
+`(g i)°(x; v) < 0` for the active inequalities and `h' j v = 0` for all `j`, and no nontrivial
+combination of the `h' j` is normal to `C`. -/
 theorem noAbnormalMultiplierAt_of_clarkeDeriv_neg {h' : κ → StrongDual ℝ E} {v : E} (hk : 0 ≤ k)
     (hx : x ∈ C) (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x) (hv : v ∈ clarkeTangentCone C x)
     (hgv : ∀ i, g i x = 0 → clarkeDeriv (g i) x v < 0) (hhv : ∀ j, h' j v = 0)
-    (hind : ∀ s : κ → ℝ, -∑ j, s j • h' j ∈ clarkeNormalConeDual C x → s = 0) :
+    (hind : ∀ s : κ → ℝ, ∑ j, s j • h' j ∈ clarkeNormalConeDual C x → s = 0) :
     NoAbnormalMultiplierAt g h C k x := by
-  refine noAbnormalMultiplierAt_of_forall hk hx hg (fun j ↦ (hh j).exists_lipschitzOnWith)
-    fun r s η ζ hr hrg hη hζ hN ↦ ?_
-  simp only [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hh _),
-    mem_singleton_iff] at hζ
-  simp only [hζ] at hN
-  have h0 := eq_zero_of_clarkeDeriv_neg hv hgv hr hrg hη (by simp [hhv]) hN
-  exact ⟨h0, hind s (by simpa [h0] using hN)⟩
+  refine noAbnormalMultiplierAt_of_clarkeDeriv_neg_of_forall_mem hk hx hg
+    (fun j ↦ (hh j).exists_lipschitzOnWith) hv hgv ?_ ?_ <;>
+    simp only [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hh _),
+      mem_singleton_iff]
+  · rintro j _ rfl
+    exact hhv j
+  · intro s ζ hζ hN
+    exact hind s (by simpa only [hζ] using hN)
+
+/-- **One Lipschitz equality constraint** and nothing else: there is no abnormal multiplier if
+`0 ∉ ∂_C h x`. -/
+theorem noAbnormalMultiplierAt_of_zero_notMem [IsEmpty ι] [Unique κ]
+    (hh : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h default) U)
+    (h0 : (0 : StrongDual ℝ E) ∉ clarkeSubdifferentialDual (h default) x) :
+    NoAbnormalMultiplierAt g h univ k x := by
+  have e : ∀ r s, clarkeLagrangian 0 g h univ k 0 r s = clarkeLagrangian 0 g h univ 0 0 r s :=
+    fun r s ↦ funext fun y ↦ by simp [clarkeLagrangian_apply, infDist_zero_of_mem (mem_univ y)]
+  have key : NoAbnormalMultiplierAt g h univ 0 x :=
+    noAbnormalMultiplierAt_of_clarkeDeriv_neg_of_forall_mem (v := 0) le_rfl (mem_univ x)
+      isEmptyElim (Unique.forall_iff.2 hh) (by simp) isEmptyElim (by simp) fun s ζ hζ hN ↦ by
+        rw [clarkeNormalConeDual_univ, mem_singleton_iff, Fintype.sum_unique, smul_eq_zero] at hN
+        exact funext (Unique.forall_iff.2 (hN.resolve_right fun h ↦ h0 (h ▸ hζ default)))
+  exact fun r s H ↦ key r s ⟨H.1, H.2, H.3, e r s ▸ H.4⟩
 
 /-- **Slater's condition excludes abnormal multipliers**, more general than [Clarke, Proposition
-6.3.1][Clarke]: for convex `C`, convex `g i` continuous at `x` and no equalities it suffices that
-some point of `C` satisfies the constraints active at `x` strictly. Clarke asks this of all
-constraints. -/
-theorem noAbnormalMultiplierAt_of_slater [IsEmpty κ] (hk : 0 ≤ k) (hx : x ∈ C)
-    (hC : Convex ℝ C) (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, ContinuousAt (g i) x)
+6.3.1][Clarke]: there are no equalities, `C` is convex, the constraints active at `x` are convex,
+and some point of `C` satisfies these strictly; the inactive constraints need only be Lipschitz near
+`x`. Clarke has a closed `C` in a Banach space and asks convexity and strictness of all
+constraints. If all `g i` are convex and `x` is feasible, then strictness of the active ones at a
+point of `C` is not weaker: near `x` on the segment to this point all constraints are strict.
+Convex functions continuous at `x` satisfy `hg` by
+`ConvexAnalysis.ConvexOn.exists_lipschitzOnWith`. -/
+theorem noAbnormalMultiplierAt_of_slater [IsEmpty κ] (hk : 0 ≤ k) (hx : x ∈ C) (hC : Convex ℝ C)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hconv : ∀ i, g i x = 0 → ConvexOn ℝ univ (g i))
     (hslater : ∃ z ∈ C, ∀ i, g i x = 0 → g i z < 0) :
     NoAbnormalMultiplierAt g h C k x := by
   obtain ⟨z, hz, hgz⟩ := hslater
-  refine noAbnormalMultiplierAt_of_clarkeDeriv_neg (h' := isEmptyElim) hk hx (fun i ↦ ?_)
-    isEmptyElim (Convex.sub_mem_clarkeTangentCone hC (subset_closure hx) hz) (fun i hi ↦ ?_)
+  exact noAbnormalMultiplierAt_of_clarkeDeriv_neg (h' := isEmptyElim) hk hx hg isEmptyElim
+    (Convex.sub_mem_clarkeTangentCone hC (subset_closure hx) hz)
+    (fun i hi ↦ clarkeDeriv_sub_neg_of_convexOn (hconv i hi) (hg i) hi (hgz i hi))
     isEmptyElim fun s _ ↦ Subsingleton.elim _ _
-  · exact exists_lipschitzOnWith_of_convexOn (hg i) (hgc i)
-  · refine (clarkeDeriv_le_sub_of_convexOn (hg i) (hgc i) _).trans_lt ?_
-    rw [add_sub_cancel, hi, sub_zero]
-    exact EReal.coe_neg'.2 (hgz i hi)
 
 /-- **The Mangasarian–Fromovitz condition excludes abnormal multipliers**, for strictly
 differentiable constraints and no set constraint: the derivatives `h' j` are linearly independent,
@@ -601,7 +732,7 @@ theorem noAbnormalMultiplierAt_of_mfcq {g' : ι → StrongDual ℝ E} {h' : κ �
     (fun i ↦ (hg i).exists_lipschitzOnWith) hh (v := v) (by simp) (fun i hi ↦ ?_) hhv fun s hs ↦ ?_
   · rw [clarkeDeriv_eq_of_hasStrictFDerivAt (hg i)]
     exact EReal.coe_neg'.2 (hgv i hi)
-  · rw [clarkeNormalConeDual_univ, mem_singleton_iff, neg_eq_zero] at hs
+  · rw [clarkeNormalConeDual_univ, mem_singleton_iff] at hs
     exact funext (Fintype.linearIndependent_iff.1 hind s hs)
 
 /-! ### Inequality constraints only -/
@@ -611,7 +742,7 @@ omit [Fintype κ] in
 maximum of finitely many functions `φ i` Lipschitz near `x` there are weights `μ i ≥ 0` with sum
 `1`, zero at the inactive indices, and `ξ i ∈ ∂_C (φ i) x` with `-∑ μ i • ξ i ∈ N_C x`. The set `C`
 is arbitrary. -/
-theorem IsLocalMinOn.exists_weights_of_iSup [Nonempty ι] {φ : ι → E → ℝ}
+theorem IsLocalMinOn.exists_weights_dual_of_iSup [Nonempty ι] {φ : ι → E → ℝ}
     (hmin : IsLocalMinOn (fun y ↦ ⨆ i, φ i y) C x) (hx : x ∈ C)
     (hφ : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (φ i) U) :
     ∃ (μ : ι → ℝ) (ξ : ι → StrongDual ℝ E), (∀ i, 0 ≤ μ i) ∧ ∑ i, μ i = 1 ∧
@@ -657,7 +788,7 @@ theorem exists_fritzJohn_dual_of_inequalities {o : Type*} [Fintype o] {F : o →
   have hφ : ∀ c, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (φ c) U := Sum.rec (fun a ↦
     let ⟨K, U, hU, hK⟩ := hF a
     ⟨K, U, hU, fun y hy z hz ↦ by simpa [φ] using hK hy hz⟩) hg
-  obtain ⟨μ, ξ, hμ, hμ1, hμ0, hξ, hN⟩ := IsLocalMinOn.exists_weights_of_iSup hmin' hx hφ
+  obtain ⟨μ, ξ, hμ, hμ1, hμ0, hξ, hN⟩ := IsLocalMinOn.exists_weights_dual_of_iSup hmin' hx hφ
   rw [Fintype.sum_sum_type] at hμ1 hN
   refine ⟨fun a ↦ μ (.inl a), fun i ↦ μ (.inr i), fun a ↦ ξ (.inl a), fun i ↦ ξ (.inr i),
     fun a ↦ hμ _, fun i ↦ hμ _, fun i ↦ ?_, hμ1, fun a ↦ ?_, fun i ↦ hξ (.inr i), hN⟩
@@ -694,25 +825,24 @@ theorem IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg {v : E}
     simpa [smul_add, Finset.smul_sum, smul_smul, hl0.ne'] using this
 
 omit [Fintype κ] in
-/-- **KKT conditions for a Lipschitz objective under Slater's condition**: `C` and the `g i` are
-convex, and some point of `C` satisfies the constraints active at `x` strictly. The objective need
-not be convex, and `C` need not be closed. -/
+/-- **KKT conditions for a Lipschitz objective under Slater's condition**: `C` and the constraints
+active at `x` are convex, and some point of `C` satisfies these constraints strictly. The objective
+and the inactive constraints need only be Lipschitz near `x`, and `C` need not be closed. Convex
+functions continuous at `x` satisfy `hg` by `ConvexAnalysis.ConvexOn.exists_lipschitzOnWith`. -/
 theorem IsLocalMinOn.exists_kkt_dual_of_slater
     (hmin : IsLocalMinOn f {y ∈ C | ∀ i, g i y ≤ 0} x) (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
     (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U) (hC : Convex ℝ C)
-    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, ContinuousAt (g i) x)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hconv : ∀ i, g i x = 0 → ConvexOn ℝ univ (g i))
     (hslater : ∃ z ∈ C, ∀ i, g i x = 0 → g i z < 0) :
     ∃ (r : ι → ℝ) (ξ : StrongDual ℝ E) (η : ι → StrongDual ℝ E),
       (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧ ξ ∈ clarkeSubdifferentialDual f x ∧
         (∀ i, η i ∈ clarkeSubdifferentialDual (g i) x) ∧
           -(ξ + ∑ i, r i • η i) ∈ clarkeNormalConeDual C x := by
   obtain ⟨z, hz, hgz⟩ := hslater
-  refine IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg hmin hx hgx hf
-    (fun i ↦ exists_lipschitzOnWith_of_convexOn (hg i) (hgc i))
-    (Convex.sub_mem_clarkeTangentCone hC (subset_closure hx) hz) fun i hi ↦ ?_
-  refine (clarkeDeriv_le_sub_of_convexOn (hg i) (hgc i) _).trans_lt ?_
-  rw [add_sub_cancel, hi, sub_zero]
-  exact EReal.coe_neg'.2 (hgz i hi)
+  exact IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg hmin hx hgx hf hg
+    (Convex.sub_mem_clarkeTangentCone hC (subset_closure hx) hz)
+    fun i hi ↦ clarkeDeriv_sub_neg_of_convexOn (hconv i hi) (hg i) hi (hgz i hi)
 
 end Dual
 
@@ -722,18 +852,6 @@ section Hilbert
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   {f : H → ℝ} {g : ι → H → ℝ} {h : κ → H → ℝ} {C : Set H} {x : H}
-
-omit [Fintype ι] [Fintype κ] in
-private theorem toDual_symm_mem_clarkeSubdifferential {ξ : StrongDual ℝ H}
-    (hξ : ξ ∈ clarkeSubdifferentialDual f x) :
-    (toDual ℝ H).symm ξ ∈ clarkeSubdifferential f x := by
-  rw [clarkeSubdifferential_eq_preimage_toDualMap, mem_preimage]
-  exact ((toDual ℝ H).apply_symm_apply ξ).symm ▸ hξ
-
-private theorem toDual_symm_mem_clarkeNormalCone {ξ : StrongDual ℝ H}
-    (hξ : ξ ∈ clarkeNormalConeDual C x) : (toDual ℝ H).symm ξ ∈ clarkeNormalCone C x := by
-  rw [← toDualMap_mem_clarkeNormalConeDual_iff]
-  exact ((toDual ℝ H).apply_symm_apply ξ).symm ▸ hξ
 
 /-- **Fritz John conditions for several objectives** in Hilbert spaces, at a local weak Pareto point
 `x`: no admissible `y` near `x` has `F a y < F a x` for all `a`. It is the separated form of
@@ -755,9 +873,10 @@ theorem exists_fritzJohn_of_eventually_exists_le {o : Type*} [Fintype o] {F : o 
   obtain ⟨l, r, s, ξ, η, ζ, hl, hr, hrg, hsum, hξ, hη, hζ, hN⟩ :=
     exists_fritzJohn_dual_of_eventually_exists_le hx hgx hhx hmin hC hF hg hh
   exact ⟨l, r, s, _, _, _, _, hl, hr, hrg, hsum,
-    fun a ↦ toDual_symm_mem_clarkeSubdifferential (hξ a),
-    fun i ↦ toDual_symm_mem_clarkeSubdifferential (hη i),
-    fun j ↦ toDual_symm_mem_clarkeSubdifferential (hζ j), toDual_symm_mem_clarkeNormalCone hN,
+    fun a ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hξ a),
+    fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i),
+    fun j ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hζ j),
+    toDual_symm_mem_clarkeNormalCone_iff.2 hN,
     by simp [map_sum]⟩
 
 /-- **Fritz John conditions for Lipschitz data** in Hilbert spaces: at a local minimizer `x` of `f`
@@ -786,9 +905,9 @@ theorem IsLocalMinOn.exists_fritzJohn
 
 /-- **KKT conditions for Lipschitz data** in Hilbert spaces: the Fritz John conditions
 `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn` with `l = 1`, if there is no abnormal multiplier for
-arbitrarily large `k`. The sufficient conditions `ConvexAnalysis.noAbnormalMultiplierAt_of_forall`,
-`..._of_clarkeDeriv_neg`, `..._of_slater` and `..._of_mfcq` hold for every `k ≥ 0`, so that `hcq` is
-`((eventually_ge_atTop 0).mono fun k hk ↦ noAbnormalMultiplierAt_of_mfcq hk …).frequently`. -/
+arbitrarily large `k`. The sufficient conditions give this for every `k ≥ 0`; with them use
+`ConvexAnalysis.IsLocalMinOn.exists_kkt_of_forall_nonneg`. If the qualification is known for one `k`
+only, use `ConvexAnalysis.IsLocalMinOn.exists_isClarkeMultiplier_one`. -/
 theorem IsLocalMinOn.exists_kkt
     (hmin : IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x)
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
@@ -804,10 +923,64 @@ theorem IsLocalMinOn.exists_kkt
             u₀ + ∑ i, r i • u i + ∑ j, s j • w j + n = 0 := by
   obtain ⟨r, s, ξ, η, ζ, hr, hrg, hξ, hη, hζ, hN⟩ :=
     IsLocalMinOn.exists_kkt_dual hmin hx hgx hhx hC hf hg hh hcq
-  exact ⟨r, s, _, _, _, _, hr, hrg, toDual_symm_mem_clarkeSubdifferential hξ,
-    fun i ↦ toDual_symm_mem_clarkeSubdifferential (hη i),
-    fun j ↦ toDual_symm_mem_clarkeSubdifferential (hζ j), toDual_symm_mem_clarkeNormalCone hN,
+  exact ⟨r, s, _, _, _, _, hr, hrg, toDual_symm_mem_clarkeSubdifferential_iff.2 hξ,
+    fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i),
+    fun j ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hζ j),
+    toDual_symm_mem_clarkeNormalCone_iff.2 hN,
     by simp [map_sum]⟩
+
+/-- **KKT conditions for Lipschitz data** in Hilbert spaces, with the constraint qualification for
+all `k ≥ 0`. This is the form for the sufficient conditions
+`ConvexAnalysis.noAbnormalMultiplierAt_of_forall`, `..._of_clarkeDeriv_neg`, `..._of_zero_notMem`,
+`..._of_slater` and `..._of_mfcq`: for example `hcq` is `fun k hk ↦ noAbnormalMultiplierAt_of_mfcq
+hk …`. -/
+theorem IsLocalMinOn.exists_kkt_of_forall_nonneg
+    (hmin : IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x)
+    (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
+    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hcq : ∀ k, 0 ≤ k → NoAbnormalMultiplierAt g h C k x) :
+    ∃ (r : ι → ℝ) (s : κ → ℝ) (u₀ : H) (u : ι → H) (w : κ → H) (n : H),
+      (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧ u₀ ∈ clarkeSubdifferential f x ∧
+        (∀ i, u i ∈ clarkeSubdifferential (g i) x) ∧
+          (∀ j, w j ∈ clarkeSubdifferential (h j) x) ∧ n ∈ clarkeNormalCone C x ∧
+            u₀ + ∑ i, r i • u i + ∑ j, s j • w j + n = 0 :=
+  IsLocalMinOn.exists_kkt hmin hx hgx hhx hC hf hg hh
+    ((eventually_ge_atTop 0).mono hcq).frequently
+
+/-- **The separated constraint qualification** in Hilbert spaces, for
+`ConvexAnalysis.noAbnormalMultiplierAt_of_forall`: there is no abnormal multiplier if
+`∑ r i • u i + ∑ s j • w j + n = 0` with `r ≥ 0`, `r i * g i x = 0`, generalized gradients `u i`,
+`w j` of the constraints and `n ∈ N_C x` implies `r = 0` and `s = 0`. -/
+theorem noAbnormalMultiplierAt_of_forall_add_eq_zero {k : ℝ} (hk : 0 ≤ k) (hx : x ∈ C)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hcq : ∀ (r : ι → ℝ) (s : κ → ℝ) (u : ι → H) (w : κ → H), ∀ n ∈ clarkeNormalCone C x,
+      (∀ i, 0 ≤ r i) → (∀ i, r i * g i x = 0) → (∀ i, u i ∈ clarkeSubdifferential (g i) x) →
+        (∀ j, w j ∈ clarkeSubdifferential (h j) x) →
+          ∑ i, r i • u i + ∑ j, s j • w j + n = 0 → r = 0 ∧ s = 0) :
+    NoAbnormalMultiplierAt g h C k x :=
+  noAbnormalMultiplierAt_of_forall hk hx hg hh fun r s _ _ hr hrg hη hζ hN ↦
+    hcq r s _ _ _ (toDual_symm_mem_clarkeNormalCone_iff.2 hN) hr hrg
+      (fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i))
+      (fun j ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hζ j)) (by simp [map_sum])
+
+omit [Fintype κ] in
+/-- **Stationarity for minimax problems over a set** in Hilbert spaces: at a local minimizer `x`
+over any set `C` of the maximum of finitely many functions `φ i` Lipschitz near `x` there are
+weights `μ i ≥ 0` with sum `1`, zero at the inactive indices, `u i ∈ ∂_C (φ i) x` and `n ∈ N_C x`
+with `∑ μ i • u i + n = 0`. -/
+theorem IsLocalMinOn.exists_weights_of_iSup [Nonempty ι] {φ : ι → H → ℝ}
+    (hmin : IsLocalMinOn (fun y ↦ ⨆ i, φ i y) C x) (hx : x ∈ C)
+    (hφ : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (φ i) U) :
+    ∃ (μ : ι → ℝ) (u : ι → H) (n : H), (∀ i, 0 ≤ μ i) ∧ ∑ i, μ i = 1 ∧
+      (∀ i, φ i x ≠ ⨆ j, φ j x → μ i = 0) ∧ (∀ i, u i ∈ clarkeSubdifferential (φ i) x) ∧
+        n ∈ clarkeNormalCone C x ∧ ∑ i, μ i • u i + n = 0 := by
+  obtain ⟨μ, ξ, hμ, hμ1, hμ0, hξ, hN⟩ := IsLocalMinOn.exists_weights_dual_of_iSup hmin hx hφ
+  exact ⟨μ, _, _, hμ, hμ1, hμ0, fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hξ i),
+    toDual_symm_mem_clarkeNormalCone_iff.2 hN, by simp [map_sum]⟩
 
 omit [Fintype κ] in
 /-- **Fritz John conditions without equality constraints** in Hilbert spaces, for any set `C`: the
@@ -823,27 +996,50 @@ theorem IsLocalMinOn.exists_fritzJohn_of_inequalities
   obtain ⟨l, r, ξ, η, hl, hr, hrg, hsum, hξ, hη, hN⟩ := exists_fritzJohn_dual_of_inequalities
     (F := fun _ : Unit ↦ f) hx hgx (Eventually.mono hmin fun _ hy ↦ ⟨(), hy⟩) (fun _ ↦ hf) hg
   simp only [Finset.univ_unique, Finset.sum_singleton, PUnit.default_eq_unit] at hsum hN
-  exact ⟨l (), r, _, _, _, hl _, hr, hrg, hsum, toDual_symm_mem_clarkeSubdifferential (hξ ()),
-    fun i ↦ toDual_symm_mem_clarkeSubdifferential (hη i), toDual_symm_mem_clarkeNormalCone hN,
+  exact ⟨l (), r, _, _, _, hl _, hr, hrg, hsum, toDual_symm_mem_clarkeSubdifferential_iff.2 (hξ ()),
+    fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i),
+    toDual_symm_mem_clarkeNormalCone_iff.2 hN,
     by simp [map_sum]⟩
 
 omit [Fintype κ] in
+/-- **KKT conditions without equality constraints under a descent direction** in Hilbert spaces, for
+any set `C`: some `v` in Clarke's tangent cone of `C` has `(g i)°(x; v) < 0` for all active `i`. -/
+theorem IsLocalMinOn.exists_kkt_of_clarkeDeriv_neg {v : H}
+    (hmin : IsLocalMinOn f {y ∈ C | ∀ i, g i y ≤ 0} x) (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hv : v ∈ clarkeTangentCone C x) (hgv : ∀ i, g i x = 0 → clarkeDeriv (g i) x v < 0) :
+    ∃ (r : ι → ℝ) (u₀ : H) (u : ι → H) (n : H),
+      (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧ u₀ ∈ clarkeSubdifferential f x ∧
+        (∀ i, u i ∈ clarkeSubdifferential (g i) x) ∧ n ∈ clarkeNormalCone C x ∧
+          u₀ + ∑ i, r i • u i + n = 0 := by
+  obtain ⟨r, ξ, η, hr, hrg, hξ, hη, hN⟩ :=
+    IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg hmin hx hgx hf hg hv hgv
+  exact ⟨r, _, _, _, hr, hrg, toDual_symm_mem_clarkeSubdifferential_iff.2 hξ,
+    fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i),
+    toDual_symm_mem_clarkeNormalCone_iff.2 hN, by simp [map_sum]⟩
+
+omit [Fintype κ] in
 /-- **KKT conditions for a Lipschitz objective under Slater's condition** in Hilbert spaces: `C` and
-the `g i` are convex, and some point of `C` satisfies the constraints active at `x` strictly. For a
-convex objective see `ConvexAnalysis.exists_kkt_of_isMinOn_of_convex`. -/
+the constraints active at `x` are convex, and some point of `C` satisfies these constraints
+strictly. The objective and the inactive constraints need only be Lipschitz near `x`; convex
+functions continuous at `x` are, by `ConvexAnalysis.ConvexOn.exists_lipschitzOnWith`. For a convex
+objective see `ConvexAnalysis.exists_kkt_of_isMinOn_of_convex`. -/
 theorem IsLocalMinOn.exists_kkt_of_slater
     (hmin : IsLocalMinOn f {y ∈ C | ∀ i, g i y ≤ 0} x) (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
     (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U) (hC : Convex ℝ C)
-    (hg : ∀ i, ConvexOn ℝ univ (g i)) (hgc : ∀ i, ContinuousAt (g i) x)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hconv : ∀ i, g i x = 0 → ConvexOn ℝ univ (g i))
     (hslater : ∃ z ∈ C, ∀ i, g i x = 0 → g i z < 0) :
     ∃ (r : ι → ℝ) (u₀ : H) (u : ι → H) (n : H),
       (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧ u₀ ∈ clarkeSubdifferential f x ∧
         (∀ i, u i ∈ clarkeSubdifferential (g i) x) ∧ n ∈ clarkeNormalCone C x ∧
           u₀ + ∑ i, r i • u i + n = 0 := by
   obtain ⟨r, ξ, η, hr, hrg, hξ, hη, hN⟩ :=
-    IsLocalMinOn.exists_kkt_dual_of_slater hmin hx hgx hf hC hg hgc hslater
-  exact ⟨r, _, _, _, hr, hrg, toDual_symm_mem_clarkeSubdifferential hξ,
-    fun i ↦ toDual_symm_mem_clarkeSubdifferential (hη i), toDual_symm_mem_clarkeNormalCone hN,
+    IsLocalMinOn.exists_kkt_dual_of_slater hmin hx hgx hf hC hg hconv hslater
+  exact ⟨r, _, _, _, hr, hrg, toDual_symm_mem_clarkeSubdifferential_iff.2 hξ,
+    fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i),
+    toDual_symm_mem_clarkeNormalCone_iff.2 hN,
     by simp [map_sum]⟩
 
 end Hilbert
@@ -915,7 +1111,7 @@ theorem MFCQAt.noAbnormalMultiplierAt (hM : MFCQAt E c x) (hk : 0 ≤ k)
 
 end Smooth
 
-/-! ### A problem without a multiplier `l = 1` -/
+/-! ### Counterexamples -/
 
 /-- **The multiplier of the objective can be forced to be `0`**: for the minimization of `y` subject
 to `y ^ 2 = 0` on the real line, `(l, r, s)` is a multiplier at the solution `0` if and only if `l =
@@ -939,5 +1135,92 @@ theorem isClarkeMultiplier_sq_iff {k l : ℝ} {r : Empty → ℝ} {s : Unit → 
   refine ⟨fun H ↦ h0.1 (e ▸ H.4), fun hl ↦ ⟨hl.ge, isEmptyElim, isEmptyElim, ?_⟩⟩
   rw [e]
   exact h0.2 hl
+
+/-- **Completeness cannot be dropped in the multiplier rule**: for `C = {0} ∪ {p | p.2 ≠ 0}` in the
+plane, `0` is the only point of `C` with `p.2 = 0`, so it minimizes `p.1` there. But `C` is dense,
+hence `N_C 0 = {0}`, and both forms of the Fritz John conditions hold only for the multiplier
+`0`. -/
+theorem eq_zero_of_fritzJohn_of_not_isComplete {C : Set (ℝ × ℝ)}
+    (hC : C = {p | p = 0 ∨ p.2 ≠ 0}) :
+    IsLocalMinOn Prod.fst {p ∈ C | (∀ _ : Empty, (0 : ℝ) ≤ 0) ∧ ∀ _ : Unit, p.2 = 0} 0 ∧
+      (∀ l s : ℝ, -(l • ContinuousLinearMap.fst ℝ ℝ ℝ + s • ContinuousLinearMap.snd ℝ ℝ ℝ) ∈
+        clarkeNormalConeDual C 0 → l = 0 ∧ s = 0) ∧
+      ∀ k l r s, IsClarkeMultiplier Prod.fst (fun _ : Empty ↦ 0) (fun _ : Unit ↦ Prod.snd) C k 0
+        l r s → l = 0 ∧ s = 0 := by
+  have h0 : (0 : ℝ × ℝ) ∈ C := by simp [hC]
+  have hd : Dense C := ((dense_compl_singleton (0 : ℝ)).preimage isOpenMap_snd).mono fun p hp ↦ by
+    rw [hC]
+    exact .inr hp
+  have key : ∀ l s : ℝ, l • ContinuousLinearMap.fst ℝ ℝ ℝ + s • ContinuousLinearMap.snd ℝ ℝ ℝ = 0 →
+      l = 0 ∧ s = 0 := fun l s h ↦
+    ⟨by simpa using congrArg (· (1, 0)) h, by simpa using congrArg (· (0, 1)) h⟩
+  refine ⟨eventually_nhdsWithin_of_forall fun p hp ↦ ?_, fun l s h ↦ ?_, fun k l r s H ↦ ?_⟩
+  · have h1 := hp.1
+    rw [hC] at h1
+    rw [h1.resolve_right (not_not.2 (hp.2.2 ()))]
+  · rw [← clarkeNormalConeDual_closure h0, hd.closure_eq, clarkeNormalConeDual_univ,
+      mem_singleton_iff, neg_eq_zero] at h
+    exact key l s h
+  · have e : clarkeLagrangian Prod.fst (fun _ : Empty ↦ 0) (fun _ : Unit ↦ Prod.snd) C k l r s =
+        ⇑(l • ContinuousLinearMap.fst ℝ ℝ ℝ + s () • ContinuousLinearMap.snd ℝ ℝ ℝ) := by
+      ext p
+      simp [clarkeLagrangian_apply, infDist_zero_of_mem_closure (hd p)]
+    have h4 := H.4
+    rw [e, clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt
+      (ContinuousLinearMap.hasStrictFDerivAt _), mem_singleton_iff] at h4
+    obtain ⟨h1, h2⟩ := key l (s ()) h4.symm
+    exact ⟨h1, funext fun _ ↦ h2⟩
+
+/-- **The constraint qualification is not monotone in `k`**: for `C = {0}` and the constraint
+`-|y| + y / 2 ≤ 0` on the real line there is no abnormal multiplier at `0` if and only if
+`1 / 2 < k < 3 / 2`. -/
+theorem noAbnormalMultiplierAt_neg_abs_iff {k : ℝ} :
+    NoAbnormalMultiplierAt (fun _ : Unit ↦ fun y : ℝ ↦ -|y| + y / 2) (fun _ : Empty ↦ 0) {0} k 0 ↔
+      1 / 2 < k ∧ k < 3 / 2 := by
+  have hL : LipschitzOnWith 1 (fun y : ℝ ↦ |y|) univ := lipschitzWith_one_norm.lipschitzOnWith
+  set ℓ : StrongDual ℝ ℝ := (1 / 2 : ℝ) • .id ℝ ℝ with hℓ
+  have hmem : (0 : StrongDual ℝ ℝ) ∈
+      clarkeSubdifferentialDual ((k - 1) • (fun y : ℝ ↦ |y|) + ⇑ℓ) 0 ↔ 1 / 2 ≤ |k - 1| := by
+    rw [clarkeSubdifferentialDual_add_eq_of_hasStrictFDerivAt ℓ.hasStrictFDerivAt,
+      clarkeSubdifferentialDual_const_smul univ_mem hL,
+      clarkeSubdifferentialDual_eq_of_convexOn (f := fun y : ℝ ↦ |y|)
+        (convexOn_norm (E := ℝ) convex_univ) continuous_abs.continuousAt]
+    constructor
+    · rintro ⟨_, ⟨ξ, hξ, rfl⟩, _, rfl, h⟩
+      have h1 : (k - 1) * ξ 1 + 1 / 2 = 0 := by simpa [hℓ] using congrArg (· (1 : ℝ)) h
+      have h2 : ξ 1 ≤ 1 := by simpa using hξ 1
+      have h3 : -ξ 1 ≤ 1 := by simpa using hξ (-1)
+      have h4 : |k - 1| * |ξ 1| = 1 / 2 := by
+        rw [← abs_mul, show (k - 1) * ξ 1 = -(1 / 2) by linarith, abs_neg, abs_of_pos one_half_pos]
+      nlinarith [abs_le.2 ⟨by linarith, h2⟩, abs_nonneg (k - 1)]
+    · intro h
+      have hk : k - 1 ≠ 0 := fun h0 ↦ by norm_num [h0] at h
+      refine ⟨_, ⟨(-(1 / 2) / (k - 1)) • .id ℝ ℝ, fun v ↦ ?_, rfl⟩, ℓ, rfl, ?_⟩
+      · have h1 : |-(1 / 2) / (k - 1)| ≤ 1 := by
+          rw [abs_div, abs_neg, abs_of_pos one_half_pos]
+          exact div_le_one_of_le₀ h (abs_nonneg _)
+        have h2 := (le_abs_self (-(1 / 2) / (k - 1) * v)).trans_eq (abs_mul _ _)
+        simpa using h2.trans (mul_le_of_le_one_left (abs_nonneg v) h1)
+      · ext
+        simp only [hℓ, add_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.id_apply, zero_apply]
+        field_simp
+        norm_num
+  have e : ∀ (r : Unit → ℝ) (s : Empty → ℝ), r () = 1 →
+      ∑ i, r i • (fun y : ℝ ↦ -|y| + y / 2) + ∑ j, s j • (0 : ℝ → ℝ) + k • (infDist · {0}) =
+        (k - 1) • (fun y : ℝ ↦ |y|) + ⇑ℓ := fun r s hr ↦ by
+    ext y
+    simp [hr, hℓ]
+    ring
+  have hk : 1 / 2 < k ∧ k < 3 / 2 ↔ ¬1 / 2 ≤ |k - 1| := by
+    rw [not_le, abs_lt]
+    constructor <;> rintro ⟨h1, h2⟩ <;> constructor <;> linarith
+  rw [noAbnormalMultiplierAt_iff_forall_unit, hk, ← hmem]
+  constructor
+  · intro H
+    have := H (fun _ ↦ 1) 0 (fun _ ↦ zero_le_one) (by simp) (by simp)
+    rwa [e _ _ rfl] at this
+  · intro H r s hr _ hrs
+    have h1 : r () = 1 := (pow_eq_one_iff_of_nonneg (hr ()) two_ne_zero).1 (by simpa using hrs)
+    rwa [e _ _ h1]
 
 end ConvexAnalysis

@@ -5519,9 +5519,9 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   normal multipliers under Slater and Mangasarian–Fromovitz. `ClarkeOuterChain.lean`: `N ∘ Φ + ψ` and `N' ∘ Φ + ψ` have the same generalized gradient at `u` for `Φ`
   Lipschitz into any normed space and `N` strictly differentiable at `Φ u`; for real functions this is [Clarke, Theorem 2.3.9 (ii)]. `ConstraintResidual.lean`, without an objective, for C:
   the Euclidean residual of `g i ≤ 0`, `h j = 0`; the approximate multiplier rule at a point that violates the constraints; near a point of `C` with a small residual there is a solution of the
-  (perturbed) constraints or an approximate unit multiplier; limits of approximate multipliers along any filter. `ClarkeMultiplierRule.lean`: the rule for several objectives and for one, for every `k` above
+  (perturbed) constraints or an approximate unit multiplier; limits of approximate multipliers along any filter. `ClarkeMultiplierRule.lean`: the rule for several objectives and for one, for every `k` at least
   a Lipschitz constant of `(f, g, h)`, with `C` complete near `x`; the separated forms with `N_C x` in the dual and in Hilbert spaces; strictly differentiable data; `IsClarkeMultiplier` and
-  `NoAbnormalMultiplierAt`, from which `l = 1`; this qualification under a separated condition, a descent direction in the tangent cone, Slater ([Clarke, Proposition 6.3.1], only active constraints) and
+  `NoAbnormalMultiplierAt`, from which `l = 1`; this qualification under a separated condition, a descent direction in the tangent cone, Slater ([Clarke, Proposition 6.3.1]; only the active constraints need be convex, `C` need not be closed) and
   Mangasarian–Fromovitz; without equalities the separated form for any set in any normed space, through minimax problems over a set; the translation to `IsKKTPoint`; `min y` s.t. `y² = 0` has only
   multipliers with `l = 0`. `ConvexAlternative.lean`: a theorem of the alternative for convex functions in any real vector space (variant of [R, Theorem 21.1]); `KKT.lean` takes its multipliers from it and has now Fritz John
   conditions ([Beck, Theorem 3.77], with a convex set) and [Beck, Lemma 3.76]; `ClarkeBanach.lean` has the max rule ([Clarke, Proposition 2.3.12]) in normed spaces, so that the one in Hilbert spaces no longer needs
@@ -5530,10 +5530,14 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   smooth or convex data ([Clarke, Remark 6.1.2 (iv)]); functions that are differentiable but not strictly.
   *Mathlib:* Lagrange multipliers for equalities with strict derivatives; no open pull request on Fritz John or KKT conditions or a theorem of the alternative. *Other projects* (statements read, nothing adapted):
   OptimizationDynamics has KKT conditions for Lipschitz inequalities over any set under a descent direction (`ClarkeConstraints`) and with strictly differentiable independent equalities without a set (`ClarkeEqIneq`);
-  PaperLib has smooth Fritz John conditions and the max rule in the dual (`BanachClarke`). No rule with equalities that are only Lipschitz was found in the files read. No error was found in these passages of the books.
+  PaperLib has smooth Fritz John conditions and the max rule in the dual (`BanachClarke`). ReasBook has [Beck, Lemma 3.76, Theorem 3.77] without a set and in finite dimension (the theorem), and
+  [R, Theorem 21.1] on `ℝⁿ`; LMLExplore has Fritz John multipliers for convex-like data. No rule with equalities that are only Lipschitz was found in the files read. No error was found in these passages of the books.
+  Reviews: Claude (`research/m26/review-B-claude.md`) and Gemini (`research/gemini-reviews/review-M26B.md`); what was done is in the section on reviews below.
 - [ ] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
   generalized gradients of value functions ([Clarke, Theorem 6.5.2, Corollaries 1, 2]), the Robinson–Ursescu theorem ([Clarke, Theorem
-  6.3.2]; to M25 if the package grows too large).
+  6.3.2]; to M25 if the package grows too large). *From the reviews of B:* the set of normal multipliers at `x` (`IsClarkeMultiplier` with `l = 1`) as an object, its closedness (from
+  `isClarkeMultiplier_of_tendsto`) and its boundedness if there is no abnormal multiplier belong here. Ready are `isComplete_inter_closedBall` for balls around moving points, the comparison of
+  `constraintResidual` with the maximum and the sum of the violations, and `infDist_prod_univ` for the problem in the variables `(y, p, q)`.
 - [ ] E. Generalized Jacobians: scalarization, independence of null sets, mean value theorem, chain rule ([Clarke, 2.6.1–2.6.6]); the
   inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]).
 - [ ] D. Geometry of sets: sublevel sets, level sets `{h = 0}`, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
@@ -5564,7 +5568,7 @@ other rows or with their earlier figures (Beck: 55% before M17, 62% after it).
 | Granas–Dugundji | about 30% (20%) | domain invariance and continuation (1.2, 1.3); Borsuk–Ulam and Lusternik–Schnirelmann–Borsuk (5.4–5.6); Ryll-Nardzewski (7.9); Sections 8–20 (degree theory, homotopy and homology methods) |
 | Ortega–Rheinboldt | about 30% (25%) | Hadamard's theorem (5.3); degree theory (Chapter 6); secant and continuation methods (7.2–7.5); monotone and global Newton methods (13.3) |
 | [RW] | about 20% (20%) | set convergence (Chapter 4); variational geometry (Chapter 6); epi-convergence (Chapter 7); horizon and regular subderivatives (Chapter 8); Aubin property and metric regularity (Chapter 9); calculus of limiting subdifferentials (Chapter 10); piecewise linear-quadratic functions (Chapter 11); graphical convergence (Chapter 12); second-order theory and prox-regularity (Chapter 13); measurability (Chapter 14) |
-| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | tangent and normal cones to sets (2.4); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule, calmness and value functions (6.2, 6.4–6.6); inverse functions (7.1) |
+| Clarke 1983 | about 20% (20%; Chapter 2 about 65%) | sublevel sets, epigraphs and hypertangents (2.4.7–2.4.9); generalized Jacobians (2.6); integral functionals (2.7); general pointwise maxima (2.8); dynamic optimization (Chapters 3–5); the alternate multiplier rule, calmness and value functions (6.2, 6.4–6.6); inverse functions (7.1) |
 
 ### Rockafellar, result by result
 
@@ -7069,3 +7073,12 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   **Left**: level sets `{h = 0}` and hypertangents (package D); the Hilbert version of the normal cone under linear isomorphisms (it needs the adjoint); translations for `ClarkeRegularSetAt`; the converse for the
   regularity of products; wrappers for `HasFDerivAt` and `HasGradientAt`.
   All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the seven changed modules (296 theorems, no hit).
+- 2026-12-28, M26-B as of commit `b3441f9`, by Claude (`research/m26/review-B-claude.md`) and Gemini (`research/gemini-reviews/review-M26B.md`). No false and no vacuous statement.
+  **New**: `eq_zero_of_fritzJohn_of_not_isComplete`, the multiplier rule fails for a set in the plane that is not complete; `noAbnormalMultiplierAt_neg_abs_iff`, the qualification is not monotone in `k`; a
+  Mangasarian–Fromovitz condition for Lipschitz equalities and the case of one equality, `0 ∉ ∂_C h x`; KKT conditions with the qualification for all `k ≥ 0`; limits of multipliers; the residual against the
+  maximum and the sum of the violations; `infDist_prod_univ`; public lemmas on convex functions Lipschitz near a point and on complete parts of `C` in balls; Hilbert versions of the minimax condition, of the
+  KKT conditions under a descent direction, of the separated qualification and of the outer chain rule. **Weaker hypotheses**: `k ≥ K` in place of `k > K`, by a factor `k + σ` in the approximate rule; in Slater's
+  condition only the active constraints are convex. Strictness of the active constraints alone, called a weakening before, is none if all constraints are convex and the point is feasible; `FINDINGS.md` and the docstrings say so now.
+  **Renamed**: the minimax condition in the dual is `IsLocalMinOn.exists_weights_dual_of_iSup`. **Texts**: comparison with ReasBook, optlib and LMLExplore (the version of [Beck, Lemma 3.76] in ReasBook is for functions on any type,
+  not only on normed spaces); tags at the citations; what the hypotheses of `IsClarkeMultiplier` leave out.
+  **Left**: Hilbert versions of the Fritz John conditions without equalities for several objectives; the set of normal multipliers (package C); the estimate for Clarke's book in the coverage table keeps its percentage until the docking.

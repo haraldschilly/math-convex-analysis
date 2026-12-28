@@ -108,19 +108,19 @@ theorem clarkeSubdifferentialDual_comp_add_eq_of_hasStrictFDerivAt_outer {N : Y 
   simp only [mem_clarkeSubdifferentialDual,
     clarkeDeriv_comp_add_of_hasStrictFDerivAt_outer hU hΦ hN]
 
-/-- **Chain rule with a strictly differentiable outer function**, more general than [Clarke, Theorem
-2.3.9 (ii)][Clarke]: `∂_C (N ∘ Φ) u = ∂_C (N' ∘ Φ) u` if `Φ` is Lipschitz near `u` and `N` is
-strictly differentiable at `Φ u` with derivative `N'`. In Clarke's case `Φ` is real-valued; see
-`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_smul_of_hasStrictDerivAt`. -/
+/-- **Chain rule with a strictly differentiable outer function**, variant of [Clarke, Theorem
+2.3.9][Clarke]: `∂_C (N ∘ Φ) u = ∂_C (N' ∘ Φ) u` if `Φ` is Lipschitz near `u` and `N` is strictly
+differentiable at `Φ u` with derivative `N'`. For real-valued `Φ` this is case (ii) of the cited
+theorem, see `ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_smul_of_hasStrictDerivAt`. -/
 theorem clarkeSubdifferentialDual_comp_eq_of_hasStrictFDerivAt_outer {N : Y → ℝ}
     {N' : Y →L[ℝ] ℝ} (hU : U ∈ 𝓝 u) (hΦ : LipschitzOnWith K Φ U)
     (hN : HasStrictFDerivAt N N' (Φ u)) :
     clarkeSubdifferentialDual (N ∘ Φ) u = clarkeSubdifferentialDual (N' ∘ Φ) u := by
   simpa using clarkeSubdifferentialDual_comp_add_eq_of_hasStrictFDerivAt_outer hU hΦ hN 0
 
-/-- **Chain rule for a function of one real function** [Clarke, Theorem 2.3.9 (ii)][Clarke]: `∂_C (φ
-∘ f) u = φ' • ∂_C f u` if `f` is Lipschitz near `u` and `φ` has the strict derivative `φ'` at `f u`.
-The sign of `φ'` is arbitrary. -/
+/-- **Chain rule for a function of one real function**, part of [Clarke, Theorem 2.3.9][Clarke],
+case (ii): `∂_C (φ ∘ f) u = φ' • ∂_C f u` if `f` is Lipschitz near `u` and `φ` has the strict
+derivative `φ'` at `f u`. The sign of `φ'` is arbitrary. -/
 theorem clarkeSubdifferentialDual_comp_eq_smul_of_hasStrictDerivAt {φ : ℝ → ℝ} {φ' : ℝ}
     {f : E → ℝ} (hU : U ∈ 𝓝 u) (hf : LipschitzOnWith K f U) (hφ : HasStrictDerivAt φ φ' (f u)) :
     clarkeSubdifferentialDual (φ ∘ f) u = φ' • clarkeSubdifferentialDual f u := by
@@ -143,9 +143,19 @@ theorem clarkeSubdifferential_comp_add_eq_of_hasStrictFDerivAt_outer {H Y : Type
   simp only [clarkeSubdifferential_eq_preimage_toDualMap,
     clarkeSubdifferentialDual_comp_add_eq_of_hasStrictFDerivAt_outer hU hΦ hN]
 
+/-- The Hilbert-space version of
+`ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_of_hasStrictFDerivAt_outer`: `∂_C (N ∘ Φ) u =
+∂_C (N' ∘ Φ) u`. -/
+theorem clarkeSubdifferential_comp_eq_of_hasStrictFDerivAt_outer {H Y : Type*}
+    [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {Φ : H → Y} {u : H} {U : Set H} {K : ℝ≥0} {N : Y → ℝ} {N' : Y →L[ℝ] ℝ} (hU : U ∈ 𝓝 u)
+    (hΦ : LipschitzOnWith K Φ U) (hN : HasStrictFDerivAt N N' (Φ u)) :
+    clarkeSubdifferential (N ∘ Φ) u = clarkeSubdifferential (N' ∘ Φ) u := by
+  simpa using clarkeSubdifferential_comp_add_eq_of_hasStrictFDerivAt_outer hU hΦ hN 0
+
 /-- **Chain rule for a function of one real function** in Hilbert spaces, special case of [Clarke,
-Theorem 2.3.9 (ii)][Clarke]: `∂_C (φ ∘ f) u = φ' • ∂_C f u` if `f` is Lipschitz near `u` and `φ` has
-the strict derivative `φ'` at `f u`. -/
+Theorem 2.3.9][Clarke], case (ii): `∂_C (φ ∘ f) u = φ' • ∂_C f u` if `f` is Lipschitz near `u` and
+`φ` has the strict derivative `φ'` at `f u`. -/
 theorem clarkeSubdifferential_comp_eq_smul_of_hasStrictDerivAt {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H] {φ : ℝ → ℝ} {φ' : ℝ}
     {f : H → ℝ} {u : H} {U : Set H} {K : ℝ≥0} (hU : U ∈ 𝓝 u) (hf : LipschitzOnWith K f U)

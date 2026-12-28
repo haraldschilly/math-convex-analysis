@@ -333,7 +333,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
   translates to the smooth programs with `c i ≥ 0`. Lipschitz constants of the whole system refer to `constraintMap g h`, with
   the Euclidean norm; an objective is one more inequality (`Sum.elim`). The rules assume `∃ V ∈ 𝓝 x, IsComplete (C ∩ V)`, which
   holds for closed sets in complete spaces (`IsClosed.exists_isComplete_inter`). The constraint qualification is
-  `NoAbnormalMultiplierAt g h C k x`; the classical conditions are theorems that imply it for every `k ≥ 0`.
+  `NoAbnormalMultiplierAt g h C k x`; the classical conditions are theorems that imply it for every
+  `k ≥ 0` (use them with `IsLocalMinOn.exists_kkt_of_forall_nonneg`). In general it is not monotone in `k`.
 - Verified computation: expressions are a data type with a real semantics (`ArithExpr`) and a computable form with
   rational constants (`RatArithExpr`); tests are `Bool`-valued functions with a theorem that `true` implies the
   claim, checked by the kernel with `decide +kernel`. Networks with rational weights are computed exactly over `ℚ`

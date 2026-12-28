@@ -644,9 +644,8 @@ theorem clarkeSubdifferentialDual_subset_clarkeSubdifferentialDual_iSup
   exact (hξ v).trans (le_iSup₂ (f := fun i (_ : F i x = ⨆ j, F j x) ↦ clarkeDeriv (F i) x v) i hi)
 
 /-- One half of the **max rule with equality**, part of [Clarke, Proposition 2.3.12][Clarke]: for
-finitely many `F i`
-continuous at `x` whose active members are regular, the convex hull of the `∂_C (F i) x` over the
-active indices lies in `∂_C (⨆ i, F i) x`. The other inclusion is
+finitely many `F i` continuous at `x` whose active members are regular, the convex hull of the
+`∂_C (F i) x` over the active indices lies in `∂_C (⨆ i, F i) x`. The other inclusion is
 `ConvexAnalysis.clarkeSubdifferentialDual_iSup_subset`. -/
 theorem convexHull_subset_clarkeSubdifferentialDual_iSup (hc : ∀ i, ContinuousAt (F i) x)
     (hr : ∀ i, F i x = ⨆ j, F j x → ClarkeRegularAt (F i) x) :
@@ -767,7 +766,7 @@ theorem exists_weights_of_mem_clarkeSubdifferentialDual_iSup [Fintype ι]
     exact (Fintype.sum_of_injective Subtype.val Subtype.val_injective _ _
       (fun i hi ↦ by simp only [hr i hi, zero_smul]) fun i ↦ by simp only [hm i]).symm
 
-/-- **Max rule** in normed spaces, the inclusion of [Clarke, Proposition 2.3.12][Clarke]: for
+/-- **Max rule** in normed spaces, part of [Clarke, Proposition 2.3.12][Clarke]: for
 finitely many `F i : E → ℝ` Lipschitz near `x`, `∂_C (⨆ i, F i) x` lies in the convex hull of the
 `∂_C (F i) x` over the active indices, those with `F i x = ⨆ j, F j x`. -/
 theorem clarkeSubdifferentialDual_iSup_subset
@@ -930,10 +929,7 @@ theorem clarkeSubdifferentialDual_comp_eq_of_convexOn (hG : HasStrictFDerivAt G 
     (hf : ConvexOn ℝ univ f) (hfc : ContinuousAt f (G x)) :
     clarkeSubdifferentialDual (f ∘ G) x =
       (fun η : StrongDual ℝ F ↦ η.comp G') '' {η | ∀ y, f (G x) + η (y - G x) ≤ f y} := by
-  have htfae := (hf.continuousOn_tfae isOpen_univ univ_nonempty).out 3 1
-  have hloc : LocallyLipschitzOn univ f := htfae.1 ⟨G x, mem_univ _, hfc⟩
-  obtain ⟨K, V, hV, hK⟩ := hloc (mem_univ (G x))
-  rw [nhdsWithin_univ] at hV
+  obtain ⟨K, V, hV, hK⟩ := ConvexOn.exists_lipschitzOnWith hf univ_mem hfc
   rw [clarkeSubdifferentialDual_comp_eq_of_clarkeRegularAt hG hV hK
     (clarkeRegularAt_of_convexOn hf hfc), clarkeSubdifferentialDual_eq_of_convexOn hf hfc]
 

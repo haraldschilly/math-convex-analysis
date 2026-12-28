@@ -259,6 +259,12 @@ theorem infDist_inter_eventuallyEq (hx : x ∈ closure C) (hU : U ∈ 𝓝 x) :
     linarith [dist_triangle_left c x y, hyc.trans_le (min_le_right _ _)]))
   exact (infDist_le_dist_of_mem (mem_inter hc hcU)).trans_lt (hyc.trans_le (min_le_left _ _))
 
+/-- The distance to the cylinder `C ×ˢ univ`, in the maximum metric of the product, is the distance
+of the first component to `C`. -/
+theorem infDist_prod_univ {Y : Type*} [PseudoMetricSpace Y] (p : X × Y) (C : Set X) :
+    infDist p (C ×ˢ (univ : Set Y)) = infDist p.1 C := by
+  simp [infDist, infEDist_prod, infEDist_zero_of_mem (mem_univ p.2)]
+
 /-- For `k ≥ 0` the penalty `k dist (·, C)` is Lipschitz with constant `k`. -/
 theorem lipschitzWith_const_smul_infDist (C : Set X) (hk : 0 ≤ k) :
     LipschitzWith k.toNNReal (k • (infDist · C)) := by

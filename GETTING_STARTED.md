@@ -105,7 +105,7 @@ In a problem "smooth plus nonsmooth", such as the proximal gradient method, `f :
 
 **Constraints** have two conventions. Nonlinear programs use `c i x ≥ 0`, and `c i x = 0` for the indices `i` in a set
 `E` (`IsKKTPoint`, SQP, penalty methods). The theorems on convex programs use `g i x ≤ 0` and `A x = b`
-(`isMinOn_of_kkt`), those on Lipschitz data `g i x ≤ 0`, `h j x = 0` and `x ∈ C` (`IsLocalMinOn.exists_kkt`).
+(`isMinOn_of_kkt`), those on Lipschitz data `g i x ≤ 0`, `h j x = 0` and `x ∈ C` (`IsLocalMinOn.exists_kkt_of_forall_nonneg`).
 
 **Solutions.** `IsMinOn f S x`, from Mathlib, says `f x ≤ f y` for all `y ∈ S`. It does not say `x ∈ S`; that `x` is
 feasible is a separate statement.
@@ -164,7 +164,7 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
 | a KKT point solves a convex quadratic program | `IsQPKKTPoint.isMinOn` | the matrix is symmetric and positive semidefinite |
 | multipliers exist at a solution of a convex program | `exists_kkt_of_isMinOn_of_hasGradientAt` | a Slater point |
 | … if all constraints are affine | `isMinOn_setOf_inner_le_iff_exists_multipliers`; for real-valued functions with further constraints `exists_kkt_of_isMinOn_of_affine` | a feasible point in the relative interior of the domain, no Slater point for the affine constraints |
-| … at a local solution with Lipschitz data and a set constraint | `IsLocalMinOn.exists_fritzJohn`; with the multiplier `1` of the objective `IsLocalMinOn.exists_kkt` | `C` closed near the point (`IsClosed.exists_isComplete_inter`); for the latter no abnormal multiplier, for example by `noAbnormalMultiplierAt_of_mfcq`; without equalities `IsLocalMinOn.exists_kkt_of_slater` for convex `g i` and `C` |
+| … at a local solution with Lipschitz data and a set constraint | `IsLocalMinOn.exists_fritzJohn`; with the multiplier `1` of the objective `IsLocalMinOn.exists_kkt_of_forall_nonneg` | `C` complete near the point, for example closed in a complete space (`IsClosed.exists_isComplete_inter`); for the latter no abnormal multiplier, for example by `noAbnormalMultiplierAt_of_mfcq`; for one Lipschitz equality by `noAbnormalMultiplierAt_of_zero_notMem`; without equalities `IsLocalMinOn.exists_kkt_of_slater` for convex `C` and convex active `g i`; `ConvexOn.exists_lipschitzOnWith` gives the Lipschitz hypothesis for convex functions |
 | the sum rule `∂(f + g) x = ∂f x + ∂g x` | `subdifferential_add_of_isPolyhedralFun`, `subdifferential_add_of_isPolyhedralFun_of_isPolyhedralFun`, `subdifferential_add_of_intrinsicInterior` | a common point of the domains, in the relative interior of the domain of each function that is not polyhedral; the last one needs finite dimension |
 | a KKT point is a strict local solution | `IsKKTPoint.eventually_lt_of_hasGradientAt` | the second-order condition on the critical cone |
 | an error bound for gradient descent | `gradientDescent_rate`, `acceleratedGradient_rate` | convex, the gradient is `L`-Lipschitz on the whole space, the step size is at most `1 / L` |

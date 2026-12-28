@@ -496,6 +496,16 @@ theorem clarkeDeriv_add_of_hasStrictFDerivAt {g' : E →L[ℝ] ℝ} (hg : HasStr
     _ = clarkeDeriv (f + g) x v := by
       rw [add_assoc, ← EReal.coe_add, neg_add_cancel, EReal.coe_zero, add_zero]
 
+/-- A function that is convex on a neighborhood of `x` and continuous at `x` is Lipschitz near `x`.
+In finite dimension Mathlib has `ConvexOn.locallyLipschitz`, without the continuity. -/
+theorem ConvexOn.exists_lipschitzOnWith {s : Set E} (hf : ConvexOn ℝ s f) (hs : s ∈ 𝓝 x)
+    (hfc : ContinuousAt f x) : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U := by
+  have hx : x ∈ interior s := mem_interior_iff_mem_nhds.2 hs
+  have htfae := ((hf.subset interior_subset hf.1.interior).continuousOn_tfae isOpen_interior
+    ⟨x, hx⟩).out 3 1
+  have hloc : LocallyLipschitzOn (interior s) f := htfae.1 ⟨x, hx, hfc⟩
+  simpa only [isOpen_interior.nhdsWithin_eq hx] using hloc hx
+
 /-- For a convex `f : E → ℝ` continuous at `x`, `f°(x; v) ≤ f (x + v) - f x`: by convexity the
 difference quotients `(f (y + t • v) - f y) / t` are at most `f (y + v) - f y` for `t ≤ 1`, and
 `f` is continuous. -/

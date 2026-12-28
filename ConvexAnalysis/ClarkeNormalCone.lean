@@ -685,6 +685,13 @@ theorem image_toDual_clarkeNormalCone (C : Set H) (x : H) :
   rw [clarkeNormalCone_eq_preimage_toDualMap]
   exact image_preimage_eq _ (toDual ℝ H).surjective
 
+/-- The vector that represents a functional `ξ` is normal to `C` at `x` if and only if `ξ` lies in
+the normal cone in the dual. -/
+theorem toDual_symm_mem_clarkeNormalCone_iff {ξ : StrongDual ℝ H} :
+    (toDual ℝ H).symm ξ ∈ clarkeNormalCone C x ↔ ξ ∈ clarkeNormalConeDual C x := by
+  rw [← toDualMap_mem_clarkeNormalConeDual_iff]
+  exact ((toDual ℝ H).apply_symm_apply ξ).symm ▸ Iff.rfl
+
 /-- **The tangent cone is the polar of the normal cone**, in Hilbert spaces. -/
 theorem mem_clarkeTangentCone_iff_forall_clarkeNormalCone (hx : x ∈ C) :
     v ∈ clarkeTangentCone C x ↔ ∀ u ∈ clarkeNormalCone C x, ⟪v, u⟫_ℝ ≤ 0 := by

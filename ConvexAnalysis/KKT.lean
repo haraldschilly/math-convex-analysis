@@ -72,6 +72,19 @@ Completeness of `H` is needed for the KKT conditions: on the finitely supported 
 form, which asks for subgradients also of inactive constraints. For equality constraints, some
 condition on `A` such as a finite-dimensional `K` is needed (`A = diag (1 / n)` on `ℓ²`).
 
+*Other libraries* (statements read, nothing adapted). ReasBook (`optpku/ReasBook`, branch `v4.30.0`
+at 27b1884) has the results of Beck for constraints `g i ≤ 0` without a set `C`, in the folder of
+[Beck][Beck], `Chap03`, under numbers other than those of the book: `Lemma_3_5.lean` has [Beck,
+Lemma 3.76][Beck] for functions on any type, if the infimum is attained; `Theorem_3_36.lean` has
+[Beck, Theorem 3.77][Beck] and `Theorem_3_37.lean` the KKT conditions under Slater's condition, both
+in finite-dimensional normed spaces with functionals. Here `C` is a convex set, the infimum in the
+lemma need not be attained, and the Fritz John and KKT conditions hold in any Hilbert space, for
+continuous functions. LMLExplore (`LeanMachineLearning/LMLExplore`, commit fcf5ddb,
+`LagrangeDuality.lean`) has Fritz John multipliers and duality under Slater's condition for jointly
+convex-like functions on any set, without a linear structure, which is more general than
+`ConvexAnalysis.exists_fritzJohnMultipliers_of_le` and
+`ConvexAnalysis.exists_lagrangeMultipliers_of_le`; it has no subgradients.
+
 ## References
 
 * [H. H. Bauschke, P. L. Combettes, *Convex Analysis and Monotone Operator Theory in Hilbert

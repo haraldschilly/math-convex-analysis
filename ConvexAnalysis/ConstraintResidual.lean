@@ -8,6 +8,7 @@ module
 public import ConvexAnalysis.ClarkeOuterChain
 public import ConvexAnalysis.Ekeland
 public import ConvexAnalysis.ExactPenalization
+public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -32,6 +33,10 @@ theorems for constraint systems, where there is no objective.
 * `ConvexAnalysis.lipschitzWith_constraintResidual`,
   `ConvexAnalysis.constraintResidual_constraintMap_eq_zero_iff`: the residual is Lipschitz with
   constant `1` and vanishes exactly where the constraints hold.
+* `ConvexAnalysis.max_zero_le_constraintResidual`, `ConvexAnalysis.abs_le_constraintResidual`,
+  `ConvexAnalysis.constraintResidual_le_sqrt_card_mul`, `ConvexAnalysis.constraintResidual_le_sum`,
+  `ConvexAnalysis.sum_le_sqrt_card_mul_constraintResidual`: comparison with the maximum and the sum
+  of the violations.
 * `ConvexAnalysis.exists_approx_multiplier_of_isLocalMinOn`: **the approximate multiplier rule** at
   a point that violates the constraints.
 * `ConvexAnalysis.exists_residual_eq_zero_or_approx_multiplier`: near a point with a small residual
@@ -112,6 +117,57 @@ theorem constraintResidual_eq_zero_iff {w : EuclideanSpace ℝ (ι ⊕ κ)} :
   · ext (i | j)
     · simpa [residualVec] using h.1 i
     · simpa [residualVec] using h.2 j
+
+/-! ### Comparison with the maximum and the sum of the violations -/
+
+/-- The violation of an inequality is at most the residual. -/
+theorem max_zero_le_constraintResidual (w : EuclideanSpace ℝ (ι ⊕ κ)) (i : ι) :
+    max (w (.inl i)) 0 ≤ constraintResidual w := by
+  rw [← norm_residualVec]
+  exact (le_abs_self _).trans (PiLp.norm_apply_le (residualVec w) (.inl i))
+
+/-- The violation of an equality is at most the residual. -/
+theorem abs_le_constraintResidual (w : EuclideanSpace ℝ (ι ⊕ κ)) (j : κ) :
+    |w (.inr j)| ≤ constraintResidual w := by
+  rw [← norm_residualVec]
+  exact PiLp.norm_apply_le (residualVec w) (.inr j)
+
+/-- If all violations are at most `M`, then the residual is at most `√n * M` for `n` constraints. -/
+theorem constraintResidual_le_sqrt_card_mul {w : EuclideanSpace ℝ (ι ⊕ κ)} {M : ℝ} (hM : 0 ≤ M)
+    (hι : ∀ i, w (.inl i) ≤ M) (hκ : ∀ j, |w (.inr j)| ≤ M) :
+    constraintResidual w ≤ √(Fintype.card ι + Fintype.card κ) * M := by
+  rw [constraintResidual, Real.sqrt_le_left (by positivity), mul_pow,
+    Real.sq_sqrt (by positivity), add_mul]
+  refine add_le_add ((Finset.sum_le_card_nsmul _ _ (M ^ 2) fun i _ ↦ ?_).trans_eq (by simp))
+    ((Finset.sum_le_card_nsmul _ _ (M ^ 2) fun j _ ↦ ?_).trans_eq (by simp))
+  · exact pow_le_pow_left₀ (le_max_right _ _) (max_le (hι i) hM) 2
+  · exact sq_le_sq.2 ((hκ j).trans (le_abs_self M))
+
+/-- The residual is at most the sum of the violations. -/
+theorem constraintResidual_le_sum (w : EuclideanSpace ℝ (ι ⊕ κ)) :
+    constraintResidual w ≤ ∑ i, max (w (.inl i)) 0 + ∑ j, |w (.inr j)| := by
+  have h1 : 0 ≤ ∑ i, max (w (.inl i)) 0 := Finset.sum_nonneg fun i _ ↦ le_max_right _ _
+  have h2 : 0 ≤ ∑ j, |w (.inr j)| := Finset.sum_nonneg fun j _ ↦ abs_nonneg _
+  have h3 := Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
+    (f := fun i ↦ max (w (.inl i)) 0) fun i _ ↦ le_max_right _ _
+  have h4 := Finset.sum_sq_le_sq_sum_of_nonneg (s := Finset.univ)
+    (f := fun j ↦ |w (.inr j)|) fun j _ ↦ abs_nonneg _
+  simp only [sq_abs] at h4
+  rw [constraintResidual, Real.sqrt_le_left (add_nonneg h1 h2)]
+  nlinarith [mul_nonneg h1 h2]
+
+/-- The sum of the violations of `n` constraints is at most `√n` times the residual. -/
+theorem sum_le_sqrt_card_mul_constraintResidual (w : EuclideanSpace ℝ (ι ⊕ κ)) :
+    ∑ i, max (w (.inl i)) 0 + ∑ j, |w (.inr j)| ≤
+      √(Fintype.card ι + Fintype.card κ) * constraintResidual w := by
+  have h := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
+    (f := Sum.elim (fun i ↦ max (w (.inl i)) 0) fun j ↦ |w (.inr j)|)
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr, sq_abs, Finset.card_univ,
+    Fintype.card_sum, Nat.cast_add] at h
+  rw [constraintResidual, ← Real.sqrt_mul (by positivity)]
+  exact Real.le_sqrt_of_sq_le h
+
+/-! ### Lipschitz continuity and the gradient of the residual -/
 
 /-- The residual is Lipschitz with constant `1` for the Euclidean norm. -/
 theorem lipschitzWith_constraintResidual :
@@ -377,11 +433,10 @@ theorem zero_mem_clarkeSubdifferentialDual_of_tendsto_multiplier {α : Type*} {l
     filter_upwards [happ v, hu.eventually (eventually_mem_nhds_iff.2 hU),
       hu.eventually (upperSemicontinuous_clarkeDeriv L₀ v x b hb)] with a h1 h2 h3
     have hd1 := lipschitzOnWith_sum_smul_add_sum_smul hL (fun i ↦ r a i - r₀ i) fun j ↦ s a j - s₀ j
-    have hd2 : LipschitzOnWith ‖k a - k₀‖₊ ((k a - k₀) • (infDist · C)) univ :=
-      LipschitzOnWith.of_dist_le_mul fun y _ z _ ↦ by
-        rw [Pi.smul_apply, Pi.smul_apply, dist_smul₀, coe_nnNorm]
-        gcongr
-        simpa using (lipschitz_infDist_pt C).dist_le_mul y z
+    have hd2 : LipschitzOnWith ‖k a - k₀‖₊ ((k a - k₀) • (infDist · C)) univ := by
+      have := ((lipschitzWith_smul (k a - k₀)).comp (lipschitz_infDist_pt C))
+        |>.lipschitzOnWith (s := univ)
+      rwa [mul_one] at this
     have e1 : ∑ i, r a i • g i + ∑ j, s a j • h j + k a • (infDist · C) =
         L₀ + (∑ i, (r a i - r₀ i) • g i + ∑ j, (s a j - s₀ j) • h j) +
           (k a - k₀) • (infDist · C) := by
@@ -396,20 +451,21 @@ theorem zero_mem_clarkeSubdifferentialDual_of_tendsto_multiplier {α : Type*} {l
     simpa only [e, add_assoc] using h5
 
 /-- **Multipliers from approximate multipliers**: if unit multipliers `(r a, s a)` with `r a ≥ 0`
-make `u a` critical up to `σ a`, with `u a → x` and `σ a → 0`, then some unit multiplier makes `x`
-critical. The components `r i` with `i ∈ I`, for example the constraints inactive at `x`, vanish in
-the limit if they vanish eventually. -/
+make `u a` critical up to `σ a` for the penalty factor `k a`, with `u a → x`, `σ a → 0` and `k a →
+k₀`, then some unit multiplier makes `x` critical for `k₀`. The components `r i` with `i ∈ I`, for
+example the constraints inactive at `x`, vanish in the limit if they vanish eventually. -/
 theorem exists_multiplier_of_tendsto {α : Type*} {l : Filter α} [l.NeBot] (hU : U ∈ 𝓝 x)
-    (hL : LipschitzOnWith K (constraintMap g h) U) {u : α → E} {σ : α → ℝ} {r : α → ι → ℝ}
-    {s : α → κ → ℝ} {I : Set ι} (hu : Tendsto u l (𝓝 x)) (hσ : Tendsto σ l (𝓝 0))
+    (hL : LipschitzOnWith K (constraintMap g h) U) {u : α → E} {σ k : α → ℝ} {k₀ : ℝ}
+    {r : α → ι → ℝ} {s : α → κ → ℝ} {I : Set ι} (hu : Tendsto u l (𝓝 x))
+    (hσ : Tendsto σ l (𝓝 0)) (hk : Tendsto k l (𝓝 k₀))
     (hr : ∀ i, ∀ᶠ a in l, 0 ≤ r a i) (hrI : ∀ i ∈ I, ∀ᶠ a in l, r a i = 0)
     (hrs : ∀ᶠ a in l, ∑ i, r a i ^ 2 + ∑ j, s a j ^ 2 = 1)
     (happ : ∀ v, ∀ᶠ a in l, 0 ≤
-      clarkeDeriv (∑ i, r a i • g i + ∑ j, s a j • h j + k • (infDist · C)) (u a) v +
+      clarkeDeriv (∑ i, r a i • g i + ∑ j, s a j • h j + k a • (infDist · C)) (u a) v +
         ((σ a * ‖v‖ : ℝ) : EReal)) :
     ∃ (r₀ : ι → ℝ) (s₀ : κ → ℝ), (∀ i, 0 ≤ r₀ i) ∧ (∀ i ∈ I, r₀ i = 0) ∧
       ∑ i, r₀ i ^ 2 + ∑ j, s₀ j ^ 2 = 1 ∧ (0 : StrongDual ℝ E) ∈
-        clarkeSubdifferentialDual (∑ i, r₀ i • g i + ∑ j, s₀ j • h j + k • (infDist · C)) x := by
+        clarkeSubdifferentialDual (∑ i, r₀ i • g i + ∑ j, s₀ j • h j + k₀ • (infDist · C)) x := by
   -- the unit multipliers cluster on the compact unit sphere
   have hn : ∀ t : EuclideanSpace ℝ (ι ⊕ κ), t ∈ sphere 0 1 ↔
       ∑ i, t (.inl i) ^ 2 + ∑ j, t (.inr j) ^ 2 = 1 := fun t ↦ by
@@ -428,7 +484,7 @@ theorem exists_multiplier_of_tendsto {α : Type*} {l : Filter α} [l.NeBot] (hU 
     fun i hi ↦ tendsto_nhds_unique_of_eventuallyEq (hc (.inl i)) tendsto_const_nhds
       (hl' (hrI i hi)), (hn t₀).1 ht₀, ?_⟩
   exact zero_mem_clarkeSubdifferentialDual_of_tendsto_multiplier hU hL (hu.mono_left hl')
-    (hσ.mono_left hl') tendsto_const_nhds (tendsto_pi_nhds.2 fun i ↦ hc (.inl i))
+    (hσ.mono_left hl') (hk.mono_left hl') (tendsto_pi_nhds.2 fun i ↦ hc (.inl i))
     (tendsto_pi_nhds.2 fun j ↦ hc (.inr j)) fun v ↦ hl' (happ v)
 
 /-- Adding constants `p i`, `q j` to the constraints does not change the generalized directional
@@ -445,6 +501,17 @@ theorem clarkeDeriv_sum_smul_add_const (r p : ι → ℝ) (s q : κ → ℝ) (ψ
   simp only [Pi.add_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul, mul_add,
     Finset.sum_add_distrib]
   ring
+
+omit [NormedSpace ℝ E] in
+/-- Completeness of `C` near a point gives completeness of the parts of `C` in all small closed
+balls, also around other centers. This is the hypothesis `hC` of
+`ConvexAnalysis.exists_residual_eq_zero_or_approx_multiplier`. -/
+theorem isComplete_inter_closedBall {V : Set E} {y : E} {ρ : ℝ} (hCV : IsComplete (C ∩ V))
+    (hV : closedBall y ρ ⊆ V) : IsComplete (C ∩ closedBall y ρ) := by
+  have h : C ∩ closedBall y ρ = (C ∩ V) ∩ closedBall y ρ := by
+    rw [inter_assoc, inter_eq_right.2 hV]
+  rw [h]
+  exact hCV.of_isClosed_subset (hCV.isClosed.inter isClosed_closedBall) inter_subset_left
 
 /-- **Solve the constraints or find an approximate multiplier**: for the perturbed constraints `g i
 + p i ≤ 0`, `h j + q j = 0` let the residual at `y ∈ C` be less than `σ ρ`. Then some `w ∈ C` with
