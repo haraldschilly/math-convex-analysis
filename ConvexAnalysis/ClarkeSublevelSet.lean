@@ -30,9 +30,13 @@ closed and the space need not be complete.
   `ConvexAnalysis.mem_clarkeNormalConeDual_inequalities_of_clarkeRegularAt`: the converse for
   regular data.
 * `ConvexAnalysis.clarkeNormalConeDual_inequalities_of_hasStrictFDerivAt`: strictly differentiable
-  `g i` with positively independent active derivatives.
+  `g i` with positively independent active derivatives, and
+  `ConvexAnalysis.ClarkeRegularSetAt.inequalities_of_hasStrictFDerivAt` for such `g i` on a regular
+  set `C`.
 
-*One function.*
+*One function*, on the whole space and for the first and the fourth on a set `C`
+(`ConvexAnalysis.inter_setOf_clarkeDeriv_le_subset_clarkeTangentCone`,
+`ConvexAnalysis.clarkeNormalConeDual_sep_le_subset`).
 * `ConvexAnalysis.setOf_clarkeDeriv_le_subset_clarkeTangentCone`,
   `ConvexAnalysis.ClarkeRegularAt.clarkeTangentCone_sublevelSet`,
   `ConvexAnalysis.ClarkeRegularAt.clarkeRegularSetAt_sublevelSet`.
@@ -70,6 +74,9 @@ implications that need only an upper bound hold for every `f`
 (`ConvexAnalysis.mem_clarkeTangentCone_of_clarkeDeriv_neg`,
 `ConvexAnalysis.epigraph_clarkeDeriv_subset`).
 
+*Inactive constraints.* All `g i` are assumed Lipschitz near `x`, also the inactive ones. An
+inactive constraint that is only continuous at `x` can be dropped first, since it holds near `x`.
+
 *Left out.* Extended-valued functions, whose generalized derivatives Clarke defines by the epigraph
 ([Clarke, Definition 2.4.10][Clarke], [Clarke, Theorem 2.9.1][Clarke]); infinitely many
 inequalities.
@@ -103,37 +110,27 @@ open scoped Pointwise NNReal
 
 namespace ConvexAnalysis
 
-/-- The points `y + t • w` tend to `x` as `y → x`, `t → 0⁺` and `w → v`. -/
-theorem tendsto_add_smul_prod {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
-    [ContinuousAdd E] [ContinuousSMul ℝ E] (x v : E) :
-    Tendsto (fun q : (E × ℝ) × E ↦ q.1.1 + q.1.2 • q.2) ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v) (𝓝 x) := by
-  have hc : Continuous fun q : (E × ℝ) × E ↦ q.1.1 + q.1.2 • q.2 := by fun_prop
-  refine (hc.tendsto' ((x, 0), v) x (by simp)).mono_left ?_
-  rw [nhds_prod_eq, nhds_prod_eq]
-  exact prod_mono (prod_mono le_rfl nhdsWithin_le_nhds) le_rfl
-
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : E → ℝ} {C U : Set E}
   {x v : E} {ξ : StrongDual ℝ E} {K : ℝ≥0}
 
-/-! ### Contingent vectors and difference quotients in directions near `v` -/
+/-! ### Difference quotients in directions near `v` -/
 
-/-- Contingent vectors in terms of points of the set: `v` is a contingent vector of `C` at `x` if
-and only if for each neighborhood `V` of `v` there are arbitrarily small `t > 0` and `w ∈ V` with
-`x + t w ∈ C`. -/
-theorem mem_posTangentConeAt_iff_frequently :
-    v ∈ posTangentConeAt C x ↔ ∀ V ∈ 𝓝 v, ∃ᶠ t : ℝ in 𝓝[>] 0, ∃ w ∈ V, x + t • w ∈ C := by
-  refine ⟨fun hv V hV ↦ frequently_exists_add_smul_mem_of_mem_posTangentConeAt hv hV, fun h ↦ ?_⟩
-  rw [posTangentConeAt, tangentConeAt_eq_biInter_closure, mem_iInter₂]
-  refine fun O hO ↦ mem_closure_iff_nhds.2 fun V hV ↦ ?_
-  have hc : Continuous fun q : ℝ × E ↦ q.1 • q.2 := by fun_prop
-  obtain ⟨T, hT, W, hW, hTW⟩ := mem_nhds_prod_iff.1
-    ((hc.tendsto' (0, v) 0 (by simp)) hO)
-  have hT' : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ T := mem_nhdsWithin_of_mem_nhds hT
-  obtain ⟨t, ⟨w, hw, hxw⟩, htT, ht : 0 < t⟩ :=
-    ((h _ (inter_mem hV hW)).and_eventually (hT'.and self_mem_nhdsWithin)).exists
-  refine ⟨w, hw.1, mem_smul.2 ⟨t.toNNReal⁻¹, mem_univ _, t • w, ⟨?_, hxw⟩, ?_⟩⟩
-  · exact hTW (mk_mem_prod htT hw.2)
-  rw [NNReal.smul_def, NNReal.coe_inv, Real.coe_toNNReal t ht.le, inv_smul_smul₀ ht.ne']
+/-- For `f` Lipschitz near `x`, small steps `t` in directions `w` near `v` lead to nearly the same
+values as steps in the direction `v`, up to `ε t` and uniformly in the base point. -/
+theorem eventually_abs_sub_le_mul (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E) {ε : ℝ}
+    (hε : 0 < ε) : ∀ᶠ q : (E × ℝ) × E in (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v,
+      |f (q.1.1 + q.1.2 • q.2) - f (q.1.1 + q.1.2 • v)| ≤ ε * q.1.2 := by
+  have h2 : ∀ᶠ q : (E × ℝ) × E in (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v, K * ‖q.2 - v‖ < ε := by
+    have hc : Continuous fun w : E ↦ K * ‖w - v‖ := by fun_prop
+    exact ((hc.tendsto v).comp tendsto_snd).eventually_lt_const (by simpa using hε)
+  filter_upwards [h2, (tendsto_add_smul_prod x v).eventually hU,
+    tendsto_fst.eventually ((tendsto_add_smul x v).eventually hU),
+    (tendsto_snd.comp tendsto_fst).eventually self_mem_nhdsWithin]
+    with q h2 h4 h3 (ht : 0 < q.1.2)
+  have h5 := hf.dist_le_mul _ h4 _ h3
+  rw [Real.dist_eq, dist_eq_norm, add_sub_add_left_eq_sub, ← smul_sub, norm_smul,
+    Real.norm_of_nonneg ht.le] at h5
+  nlinarith [mul_lt_mul_of_pos_left h2 ht]
 
 /-- For `f` Lipschitz near `x`, a strict upper bound for `f°(x; v)` bounds the difference quotients
 of `f` near `x` in all directions near `v`. -/
@@ -147,51 +144,28 @@ theorem eventually_div_lt_of_clarkeDeriv_lt (hU : U ∈ 𝓝 x) (hf : LipschitzO
       (f (q.1.1 + q.1.2 • v) - f q.1.1) / q.1.2 < b :=
     tendsto_fst.eventually ((eventually_lt_of_limsup_lt hb).mono fun p hp ↦
       EReal.coe_lt_coe_iff.1 hp)
-  have h2 : ∀ᶠ q : (E × ℝ) × E in (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v, K * ‖q.2 - v‖ < c - b := by
-    have hc : Continuous fun w : E ↦ K * ‖w - v‖ := by fun_prop
-    exact ((hc.tendsto v).comp tendsto_snd).eventually_lt_const (by simpa using hbc')
-  have h3 : ∀ᶠ q : (E × ℝ) × E in (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v, q.1.1 + q.1.2 • v ∈ U :=
-    tendsto_fst.eventually ((tendsto_add_smul x v).eventually hU)
-  filter_upwards [h1, h2, h3, (tendsto_add_smul_prod x v).eventually hU,
-    (tendsto_snd.comp tendsto_fst).eventually self_mem_nhdsWithin]
-    with q h1 h2 h3 h4 (ht : 0 < q.1.2)
-  have h5 := (le_abs_self _).trans (hf.dist_le_mul _ h4 _ h3)
-  rw [dist_eq_norm, add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg ht.le] at h5
+  filter_upwards [h1, eventually_abs_sub_le_mul hU hf v (sub_pos.2 hbc'),
+    (tendsto_snd.comp tendsto_fst).eventually self_mem_nhdsWithin] with q h1 h2 (ht : 0 < q.1.2)
   rw [div_lt_iff₀ ht] at h1 ⊢
-  nlinarith [mul_lt_mul_of_pos_left h2 ht]
+  linarith [(abs_le.1 h2).2]
 
 /-- For a function `f` Lipschitz near `x` that is regular at `x`, a vector `v` that is contingent to
 the sublevel set `{y | f y ≤ f x}` satisfies `f°(x; v) ≤ 0`. -/
-theorem ClarkeRegularAt.clarkeDeriv_le_zero (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
-    (hr : ClarkeRegularAt f x) (hv : v ∈ posTangentConeAt {y | f y ≤ f x} x) :
-    clarkeDeriv f x v ≤ 0 := by
-  by_contra! h
-  -- all quotients in directions near `v` are eventually positive
-  have h0 : clarkeDeriv f x v = ((clarkeDeriv f x v).toReal : EReal) :=
-    (coe_toReal_clarkeDeriv hU hf v).symm
-  set a := (clarkeDeriv f x v).toReal
-  have ha : 0 < a := by rw [h0] at h; exact_mod_cast h
-  have hlim := (clarkeRegularAt_iff_tendsto hU hf).1 hr v
-  have h1 : ∀ᶠ t : ℝ in 𝓝[>] 0, a / 2 < (f (x + t • v) - f x) / t :=
-    hlim.eventually_const_lt (half_lt_self ha)
+theorem ClarkeRegularAt.clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) (hr : ClarkeRegularAt f x)
+    (hv : v ∈ posTangentConeAt {y | f y ≤ f x} x) : clarkeDeriv f x v ≤ 0 := by
+  rw [← coe_toReal_clarkeDeriv hU hf v]
+  refine EReal.coe_nonpos.2 (le_of_forall_pos_le_add fun ε hε ↦ ?_)
+  refine le_of_tendsto_of_frequently ((clarkeRegularAt_iff_tendsto hU hf).1 hr v) ?_
   have hx : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] 0) :=
     tendsto_const_nhds.prodMk tendsto_id
-  obtain ⟨P, hP, V, hV, hPV⟩ := mem_prod_iff.1 (tendsto_add_smul_prod x v hU)
-  have hc : Continuous fun w : E ↦ K * ‖w - v‖ := by fun_prop
-  have hW : ∀ᶠ w in 𝓝 v, K * ‖w - v‖ < a / 2 :=
-    (hc.tendsto v).eventually_lt_const (by simpa using half_pos ha)
-  obtain ⟨t, ⟨w, ⟨hwV, hw⟩, hS⟩, ht1, ht2, ht : 0 < t⟩ :=
-    ((frequently_exists_add_smul_mem_of_mem_posTangentConeAt hv (inter_mem hV hW)).and_eventually
-      (h1.and ((hx.eventually hP).and self_mem_nhdsWithin))).exists
-  have h4 : x + t • w ∈ U := hPV (mk_mem_prod ht2 hwV)
-  have h3 : x + t • v ∈ U := hPV (mk_mem_prod ht2 (mem_of_mem_nhds hV))
-  have h5 := (le_abs_self _).trans (hf.dist_le_mul _ h3 _ h4)
-  rw [dist_eq_norm, add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg ht.le,
-    norm_sub_rev] at h5
-  rw [lt_div_iff₀ ht] at ht1
-  have hS' : f (x + t • w) ≤ f x := hS
-  have hw' : K * ‖w - v‖ < a / 2 := hw
-  nlinarith [mul_lt_mul_of_pos_left hw' ht]
+  obtain ⟨P, hP, V, hV, hPV⟩ := mem_prod_iff.1 (eventually_abs_sub_le_mul hU hf v hε)
+  refine ((mem_posTangentConeAt_iff_frequently.1 hv V hV).and_eventually
+    ((hx.eventually hP).and self_mem_nhdsWithin)).mono ?_
+  rintro t ⟨⟨w, hw, hS : f (x + t • w) ≤ f x⟩, htP, ht : 0 < t⟩
+  have h1 : |f (x + t • w) - f (x + t • v)| ≤ ε * t := hPV (mk_mem_prod htP hw)
+  rw [div_le_iff₀ ht]
+  linarith [(abs_le.1 h1).1]
 
 /-! ### Systems of inequalities on a set -/
 
@@ -267,21 +241,21 @@ theorem mem_clarkeTangentCone_of_forall_clarkeDeriv_le [Finite ι] (hx : x ∈ C
 
 /-- A vector contingent to `{y ∈ C | ∀ i, g i y ≤ 0}` is contingent to `C`, and
 `g i °(x; v) ≤ 0` for every active `i` for which `g i` is regular at `x`. -/
-theorem mem_posTangentConeAt_and_clarkeDeriv_le_of_mem
+theorem mem_posTangentConeAt_and_clarkeDeriv_le_of_mem_inequalities
     (hg : ∀ i, g i x = 0 → ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     (hr : ∀ i, g i x = 0 → ClarkeRegularAt (g i) x)
     (hv : v ∈ posTangentConeAt {y ∈ C | ∀ i, g i y ≤ 0} x) :
     v ∈ posTangentConeAt C x ∧ ∀ i, g i x = 0 → clarkeDeriv (g i) x v ≤ 0 := by
   refine ⟨tangentConeAt_mono (sep_subset _ _) hv, fun i hi ↦ ?_⟩
   obtain ⟨K, U, hU, hK⟩ := hg i hi
-  exact (hr i hi).clarkeDeriv_le_zero hU hK (tangentConeAt_mono (fun y h ↦ by
-    simpa [hi] using h.2 i) hv)
+  exact (hr i hi).clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet hU hK
+    (tangentConeAt_mono (fun y h ↦ by simpa [hi] using h.2 i) hv)
 
-/-- **The tangent cone of a regular system of inequalities:** if `C` and the active `g i` are
-regular at `x`, and some `v₀` tangent to `C` satisfies `g i °(x; v₀) < 0` for all active `i`, then
-the tangent cone of `{y ∈ C | ∀ i, g i y ≤ 0}` at `x` consists of the `v` tangent to `C` with
-`g i °(x; v) ≤ 0` for all active `i`. More general than the equality in
-[Clarke, Theorem 2.4.7][Clarke]. -/
+/-- **The tangent cone of a regular system of inequalities,** more general than the equality in
+[Clarke, Theorem 2.4.7][Clarke]: if `C` and the active `g i` are regular at `x`, and some `v₀`
+tangent to `C` satisfies `g i °(x; v₀) < 0` for all active `i`, then the tangent cone of
+`{y ∈ C | ∀ i, g i y ≤ 0}` at `x` consists of the `v` tangent to `C` with `g i °(x; v) ≤ 0` for all
+active `i`. -/
 theorem clarkeTangentCone_inequalities_eq [Finite ι] (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     {v₀ : E} (hv₀ : v₀ ∈ clarkeTangentCone C x)
@@ -292,7 +266,7 @@ theorem clarkeTangentCone_inequalities_eq [Finite ι] (hx : x ∈ C) (hgx : ∀ 
   refine Subset.antisymm (fun v hv ↦ ?_) fun v hv ↦
     mem_clarkeTangentCone_of_forall_clarkeDeriv_le hx hgx hg hv₀ hgv₀ hv.1 hv.2
   rw [hC.eq]
-  exact mem_posTangentConeAt_and_clarkeDeriv_le_of_mem (fun i _ ↦ hg i) hr
+  exact mem_posTangentConeAt_and_clarkeDeriv_le_of_mem_inequalities (fun i _ ↦ hg i) hr
     (clarkeTangentCone_subset_posTangentConeAt _ x hv)
 
 /-- Under the hypotheses of `clarkeTangentCone_inequalities_eq`, the set
@@ -305,8 +279,16 @@ theorem clarkeRegularSetAt_inequalities [Finite ι] (hx : x ∈ C) (hgx : ∀ i,
     ClarkeRegularSetAt {y ∈ C | ∀ i, g i y ≤ 0} x := by
   rw [clarkeRegularSetAt_iff_subset]
   intro v hv
-  obtain ⟨h1, h2⟩ := mem_posTangentConeAt_and_clarkeDeriv_le_of_mem (fun i _ ↦ hg i) hr hv
+  obtain ⟨h1, h2⟩ :=
+    mem_posTangentConeAt_and_clarkeDeriv_le_of_mem_inequalities (fun i _ ↦ hg i) hr hv
   exact mem_clarkeTangentCone_of_forall_clarkeDeriv_le hx hgx hg hv₀ hgv₀ (hC.eq ▸ h1) h2
+
+/-- The generalized directional derivative `f°(x; ·)` of a function Lipschitz near `x` is convex. -/
+private theorem convexOn_toReal_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
+    ConvexOn ℝ univ fun v ↦ (clarkeDeriv f x v).toReal := by
+  have h := convexFun_clarkeDeriv hU hf
+  rw [clarkeDeriv_eq_coe_toReal hU hf] at h
+  exact convexFun_coe_iff.1 h
 
 /-- The generalized gradient at `0` of the generalized directional derivative `f°(x; ·)` is the
 generalized gradient of `f` at `x`. -/
@@ -314,40 +296,41 @@ theorem clarkeSubdifferentialDual_toReal_clarkeDeriv (hU : U ∈ 𝓝 x) (hf : L
     clarkeSubdifferentialDual (fun v ↦ (clarkeDeriv f x v).toReal) 0 =
       clarkeSubdifferentialDual f x := by
   have hL := lipschitzWith_toReal_clarkeDeriv hU hf
-  have hc : ConvexOn ℝ univ fun v ↦ (clarkeDeriv f x v).toReal := by
-    have h := convexFun_clarkeDeriv hU hf
-    rw [clarkeDeriv_eq_coe_toReal hU hf] at h
-    exact convexFun_coe_iff.1 h
-  rw [clarkeSubdifferentialDual_eq_of_convexOn hc hL.continuous.continuousAt]
+  rw [clarkeSubdifferentialDual_eq_of_convexOn (convexOn_toReal_clarkeDeriv hU hf)
+    hL.continuous.continuousAt]
   ext ξ
   simp [mem_clarkeSubdifferentialDual_iff hU hf]
 
 /-- **The linearized system.** For functions `g i` Lipschitz near `x` with `g i x ≤ 0` there are
-functions `G i` with the same active indices at `0`, with the same generalized gradients at `0` as
-the active `g i` at `x`, and such that `G i v ≤ 0` means `g i °(x; v) ≤ 0` for the active `i`: take
-`g i °(x; ·)` for these, and `-1` for the others. -/
+convex functions `G i` with the same active indices at `0`, with the same generalized gradients at
+`0` as the active `g i` at `x`, and such that `G i v ≤ 0` means `g i °(x; v) ≤ 0` for the active
+`i`: take `g i °(x; ·)` for these, and `-1` for the others. -/
 theorem exists_linearized_inequalities (hgx : ∀ i, g i x ≤ 0)
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U) :
-    ∃ G : ι → E → ℝ, (∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : E), LipschitzOnWith K (G i) U) ∧
+    ∃ G : ι → E → ℝ, (∀ i, ConvexOn ℝ univ (G i)) ∧
+      (∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : E), LipschitzOnWith K (G i) U) ∧
       (∀ i, G i 0 ≤ 0) ∧ (∀ i, G i 0 = 0 ↔ g i x = 0) ∧
       (∀ i, g i x = 0 → clarkeSubdifferentialDual (G i) 0 = clarkeSubdifferentialDual (g i) x) ∧
       ∀ v, (∀ i, G i v ≤ 0) → ∀ i, g i x = 0 → clarkeDeriv (g i) x v ≤ 0 := by
   classical
-  have h : ∀ i, ∃ φ : E → ℝ, (∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : E), LipschitzOnWith K φ U) ∧
+  have h : ∀ i, ∃ φ : E → ℝ, ConvexOn ℝ univ φ ∧
+      (∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : E), LipschitzOnWith K φ U) ∧
       φ 0 ≤ 0 ∧ (φ 0 = 0 ↔ g i x = 0) ∧
       (g i x = 0 → clarkeSubdifferentialDual φ 0 = clarkeSubdifferentialDual (g i) x) ∧
       ∀ v, φ v ≤ 0 → g i x = 0 → clarkeDeriv (g i) x v ≤ 0 := fun i ↦ by
     rcases (hgx i).lt_or_eq with hi | hi
-    · exact ⟨fun _ ↦ -1, ⟨0, univ, univ_mem, (LipschitzWith.const _).lipschitzOnWith⟩, by simp,
-        by simp [hi.ne], fun h ↦ (hi.ne h).elim, fun _ _ h ↦ (hi.ne h).elim⟩
+    · exact ⟨fun _ ↦ -1, convexOn_const _ convex_univ,
+        ⟨0, univ, univ_mem, (LipschitzWith.const _).lipschitzOnWith⟩, by simp, by simp [hi.ne],
+        fun h ↦ (hi.ne h).elim, fun _ _ h ↦ (hi.ne h).elim⟩
     · obtain ⟨K, U, hU, hK⟩ := hg i
-      refine ⟨fun v ↦ (clarkeDeriv (g i) x v).toReal, ⟨K, univ, univ_mem,
-        (lipschitzWith_toReal_clarkeDeriv hU hK).lipschitzOnWith⟩, by simp, by simp [hi],
+      refine ⟨fun v ↦ (clarkeDeriv (g i) x v).toReal, convexOn_toReal_clarkeDeriv hU hK,
+        ⟨K, univ, univ_mem, (lipschitzWith_toReal_clarkeDeriv hU hK).lipschitzOnWith⟩, by simp,
+        by simp [hi],
         fun _ ↦ clarkeSubdifferentialDual_toReal_clarkeDeriv hU hK, fun v hv _ ↦ ?_⟩
       rw [← coe_toReal_clarkeDeriv hU hK v]
       exact_mod_cast hv
-  choose G h1 h2 h3 h4 h5 using h
-  exact ⟨G, h1, h2, h3, h4, fun v hv i hi ↦ h5 i v (hv i) hi⟩
+  choose G h0 h1 h2 h3 h4 h5 using h
+  exact ⟨G, h0, h1, h2, h3, h4, fun v hv i hi ↦ h5 i v (hv i) hi⟩
 
 /-- Multipliers of the linearized system of `exists_linearized_inequalities` are multipliers of the
 system: the generalized gradients of the inactive functions, which have the factor `0`, are
@@ -378,7 +361,7 @@ theorem clarkeTangentCone_subset_clarkeTangentCone_zero (C : Set E) (x : E) :
 [Clarke, Theorem 2.4.7][Clarke]: let some `v₀` tangent to `C` satisfy `g i °(x; v₀) < 0` for all
 active `i`. Then every normal vector of `{y ∈ C | ∀ i, g i y ≤ 0}` at `x` is the sum of a normal
 vector of `C` and nonnegative multiples of generalized gradients of the active `g i`. -/
-theorem exists_of_mem_clarkeNormalConeDual_inequalities [Fintype ι] (hgx : ∀ i, g i x ≤ 0)
+theorem exists_of_mem_clarkeNormalConeDual_inequalities [Fintype ι]
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     {v₀ : E} (hv₀ : v₀ ∈ clarkeTangentCone C x)
     (hgv₀ : ∀ i, g i x = 0 → clarkeDeriv (g i) x v₀ < 0)
@@ -386,10 +369,10 @@ theorem exists_of_mem_clarkeNormalConeDual_inequalities [Fintype ι] (hgx : ∀ 
     ∃ (r : ι → ℝ) (η : ι → StrongDual ℝ E), (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧
       (∀ i, η i ∈ clarkeSubdifferentialDual (g i) x) ∧
       ξ - ∑ i, r i • η i ∈ clarkeNormalConeDual C x := by
-  have hx : x ∈ C := hξ.1.1
+  obtain ⟨hx, hgx⟩ := hξ.1
   have h0 : (0 : E) ∈ clarkeTangentCone C x := zero_mem_clarkeTangentCone_iff.2 (subset_closure hx)
   -- the linearized problem: `-ξ` has a minimum over the tangent directions at `0`
-  obtain ⟨G, hGL, hG0, hGg, hGs, hGv⟩ := exists_linearized_inequalities hgx hg
+  obtain ⟨G, -, hGL, hG0, hGg, hGs, hGv⟩ := exists_linearized_inequalities hgx hg
   have hmin : IsLocalMinOn (fun v ↦ (-ξ) v) {v ∈ clarkeTangentCone C x | ∀ i, G i v ≤ 0} 0 := by
     refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
     simpa using hξ.2 v (mem_clarkeTangentCone_of_forall_clarkeDeriv_le hx hgx hg hv₀ hgv₀ hv.1
@@ -426,7 +409,7 @@ theorem mem_clarkeNormalConeDual_inequalities_of_clarkeRegularAt [Fintype ι] (h
     (hξ : ξ - ∑ i, r i • η i ∈ clarkeNormalConeDual C x) :
     ξ ∈ clarkeNormalConeDual {y ∈ C | ∀ i, g i y ≤ 0} x := by
   refine ⟨⟨hx, hgx⟩, fun v hv ↦ ?_⟩
-  obtain ⟨h1, h2⟩ := mem_posTangentConeAt_and_clarkeDeriv_le_of_mem hg hr
+  obtain ⟨h1, h2⟩ := mem_posTangentConeAt_and_clarkeDeriv_le_of_mem_inequalities hg hr
     (clarkeTangentCone_subset_posTangentConeAt _ x hv)
   have h3 : ξ v - ∑ i, r i * η i v ≤ 0 := by simpa using hξ.2 v (hC.eq ▸ h1)
   have h4 : ∑ i, r i * η i v ≤ 0 := Finset.sum_nonpos fun i _ ↦ by
@@ -469,6 +452,43 @@ theorem exists_forall_neg_of_forall_sum_smul_eq_zero [Fintype ι] {c : ι → �
     have h1 : ∀ i, μ i = 0 := fun i ↦ by simpa [hr, i.2] using congr_fun hzero i.1
     simp [h1] at hμ1
 
+/-- **Strictly differentiable inequalities on a regular set:** let `C` be regular at `x`, let the
+`g i` be strictly differentiable at `x`, and let some `v₀` tangent to `C` satisfy `g' i v₀ < 0` for
+all active `i`. Then `{y ∈ C | ∀ i, g i y ≤ 0}` is regular at `x`, its tangent cone consists of the
+`v` tangent to `C` with `g' i v ≤ 0` for all active `i`, and its normal vectors are the sums of a
+normal vector of `C` and of `∑ i, r i • g' i` with `r i ≥ 0` that vanish for the inactive `g i`. -/
+theorem ClarkeRegularSetAt.inequalities_of_hasStrictFDerivAt [Fintype ι]
+    (hC : ClarkeRegularSetAt C x) {g' : ι → StrongDual ℝ E} (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
+    (hg : ∀ i, HasStrictFDerivAt (g i) (g' i) x) {v₀ : E} (hv₀ : v₀ ∈ clarkeTangentCone C x)
+    (hgv₀ : ∀ i, g i x = 0 → g' i v₀ < 0) :
+    ClarkeRegularSetAt {y ∈ C | ∀ i, g i y ≤ 0} x ∧
+      clarkeTangentCone {y ∈ C | ∀ i, g i y ≤ 0} x =
+        {v ∈ clarkeTangentCone C x | ∀ i, g i x = 0 → g' i v ≤ 0} ∧
+      clarkeNormalConeDual {y ∈ C | ∀ i, g i y ≤ 0} x =
+        {ξ | ∃ r : ι → ℝ, (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧
+          ξ - ∑ i, r i • g' i ∈ clarkeNormalConeDual C x} := by
+  have hL := fun i ↦ (hg i).exists_lipschitzOnWith
+  have hd : ∀ i v, clarkeDeriv (g i) x v = g' i v := fun i ↦
+    clarkeDeriv_eq_of_hasStrictFDerivAt (hg i)
+  have hs : ∀ i, clarkeSubdifferentialDual (g i) x = {g' i} := fun i ↦
+    clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hg i)
+  have hr := fun i (_ : g i x = 0) ↦ clarkeRegularAt_of_hasStrictFDerivAt (hg i)
+  have hv₀' : ∀ i, g i x = 0 → clarkeDeriv (g i) x v₀ < 0 := fun i hi ↦ by
+    rw [hd]; exact EReal.coe_neg'.2 (hgv₀ i hi)
+  refine ⟨clarkeRegularSetAt_inequalities hx hgx hL hv₀ hv₀' hC hr, ?_, ?_⟩
+  · rw [clarkeTangentCone_inequalities_eq hx hgx hL hv₀ hv₀' hC hr]
+    simp [hd]
+  · ext ξ
+    constructor
+    · intro hξ
+      obtain ⟨r, η, h1, h2, h3, h4⟩ :=
+        exists_of_mem_clarkeNormalConeDual_inequalities hL hv₀ hv₀' hξ
+      have h5 : η = g' := funext fun i ↦ by simpa [hs] using h3 i
+      exact ⟨r, h1, h2, h5 ▸ h4⟩
+    · rintro ⟨r, h1, h2, h3⟩
+      exact mem_clarkeNormalConeDual_inequalities_of_clarkeRegularAt hx hgx (fun i _ ↦ hL i) hC hr
+        h1 h2 (fun i _ ↦ by simp [hs]) h3
+
 /-- **Smooth inequalities with positively independent derivatives,** Corollary 2 to
 [Clarke, Theorem 2.4.7][Clarke]: let the `g i` be strictly differentiable at `x` with `g i x ≤ 0`,
 and let `∑ i, r i • g' i = 0` with `r i ≥ 0` that vanish for the inactive `g i` be possible only for
@@ -483,35 +503,11 @@ theorem clarkeNormalConeDual_inequalities_of_hasStrictFDerivAt [Fintype ι]
       clarkeNormalConeDual {y | ∀ i, g i y ≤ 0} x =
         {ξ | ∃ r : ι → ℝ, (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧ ∑ i, r i • g' i = ξ} := by
   obtain ⟨v₀, hv₀⟩ := exists_forall_neg_of_forall_sum_smul_eq_zero hind
-  have hL := fun i ↦ (hg i).exists_lipschitzOnWith
-  have hd : ∀ i v, clarkeDeriv (g i) x v = g' i v := fun i ↦
-    clarkeDeriv_eq_of_hasStrictFDerivAt (hg i)
-  have hs : ∀ i, clarkeSubdifferentialDual (g i) x = {g' i} := fun i ↦
-    clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hg i)
-  have hr := fun i ↦ clarkeRegularAt_of_hasStrictFDerivAt (hg i)
-  have hset : {y | ∀ i, g i y ≤ 0} = {y ∈ univ | ∀ i, g i y ≤ 0} := by simp
-  have hv₀' : ∀ i, g i x = 0 → clarkeDeriv (g i) x v₀ < 0 := fun i hi ↦ by
-    rw [hd]; exact EReal.coe_neg'.2 (hv₀ i hi)
-  have hu : ClarkeRegularSetAt (univ : Set E) x := clarkeRegularSetAt_of_mem_nhds univ_mem
-  rw [hset]
-  refine ⟨clarkeRegularSetAt_inequalities (mem_univ x) hgx hL (v₀ := v₀) (by simp) hv₀' hu
-    fun i _ ↦ hr i, ?_, ?_⟩
-  · rw [clarkeTangentCone_inequalities_eq (mem_univ x) hgx hL (v₀ := v₀) (by simp) hv₀' hu
-      fun i _ ↦ hr i]
-    ext v
-    simp [hd]
-  · ext ξ
-    constructor
-    · intro hξ
-      obtain ⟨r, η, h1, h2, h3, h4⟩ := exists_of_mem_clarkeNormalConeDual_inequalities hgx hL
-        (v₀ := v₀) (by simp) hv₀' hξ
-      rw [clarkeNormalConeDual_univ, mem_singleton_iff, sub_eq_zero] at h4
-      refine ⟨r, h1, h2, ?_⟩
-      rw [h4]
-      exact Finset.sum_congr rfl fun i _ ↦ by rw [show η i = g' i by simpa [hs] using h3 i]
-    · rintro ⟨r, h1, h2, rfl⟩
-      exact mem_clarkeNormalConeDual_inequalities_of_clarkeRegularAt (mem_univ x) hgx
-        (fun i _ ↦ hL i) hu (fun i _ ↦ hr i) h1 h2 (η := g') (fun i _ ↦ by simp [hs]) (by simp)
+  have h := ClarkeRegularSetAt.inequalities_of_hasStrictFDerivAt
+    (clarkeRegularSetAt_of_mem_nhds univ_mem) (mem_univ x) hgx hg (v₀ := v₀) (by simp) hv₀
+  have e : ∀ (r : ι → ℝ) (ξ : StrongDual ℝ E), ∑ i, r i • g' i = ξ ↔ ξ - ∑ i, r i • g' i = 0 :=
+    fun _ _ ↦ eq_comm.trans sub_eq_zero.symm
+  simpa [e] using h
 
 end Inequalities
 
@@ -538,12 +534,6 @@ theorem mem_clarkeTangentCone_of_clarkeDeriv_neg (h : clarkeDeriv f x v < 0) :
   change f _ ≤ f x
   linarith
 
-omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
-/-- The sublevel set as a system with one inequality. -/
-private theorem sublevelSet_eq (f : E → ℝ) (x : E) :
-    {y | f y ≤ f x} = {y ∈ univ | ∀ _ : Unit, f y - f x ≤ 0} := by
-  ext y; simp
-
 private theorem clarkeDeriv_sub_const (f : E → ℝ) (c : ℝ) (x : E) :
     clarkeDeriv (fun y ↦ f y - c) x = clarkeDeriv f x := by
   ext v; simp [clarkeDeriv]
@@ -551,6 +541,20 @@ private theorem clarkeDeriv_sub_const (f : E → ℝ) (c : ℝ) (x : E) :
 omit [NormedSpace ℝ E] in
 private theorem lipschitzOnWith_sub_const (hf : LipschitzOnWith K f U) (c : ℝ) :
     LipschitzOnWith K (fun y ↦ f y - c) U := fun y hy z hz ↦ by simpa using hf hy hz
+
+/-- **Tangent vectors of one inequality on a set** `C`, more general than
+[Clarke, Theorem 2.4.7][Clarke]: if `f` is Lipschitz near `x ∈ C` and `f°(x; v₀) < 0` for some `v₀`
+tangent to `C`, then the `v` tangent to `C` with `f°(x; v) ≤ 0` are tangent to
+`{y ∈ C | f y ≤ f x}`. -/
+theorem inter_setOf_clarkeDeriv_le_subset_clarkeTangentCone (hx : x ∈ C) (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) {v₀ : E} (hv₀ : v₀ ∈ clarkeTangentCone C x)
+    (hfv₀ : clarkeDeriv f x v₀ < 0) :
+    clarkeTangentCone C x ∩ {v | clarkeDeriv f x v ≤ 0} ⊆
+      clarkeTangentCone {y ∈ C | f y ≤ f x} x := fun v hv ↦ by
+  simpa using mem_clarkeTangentCone_of_forall_clarkeDeriv_le (g := fun (_ : Unit) y ↦ f y - f x) hx
+    (fun _ ↦ by simp) (fun _ ↦ ⟨K, U, hU, lipschitzOnWith_sub_const hf _⟩) hv₀
+    (fun _ _ ↦ by rwa [clarkeDeriv_sub_const]) hv.1
+    (fun _ _ ↦ by rw [clarkeDeriv_sub_const]; exact hv.2)
 
 /-- **Tangent vectors of sublevel sets** [Clarke, Theorem 2.4.7][Clarke]: if `f` is Lipschitz near
 `x` and `0` is no generalized gradient of `f` at `x`, then every `v` with `f°(x; v) ≤ 0` is tangent
@@ -560,18 +564,15 @@ theorem setOf_clarkeDeriv_le_subset_clarkeTangentCone (hU : U ∈ 𝓝 x) (hf : 
     {v | clarkeDeriv f x v ≤ 0} ⊆ clarkeTangentCone {y | f y ≤ f x} x := by
   intro v hv
   obtain ⟨v₀, hv₀⟩ := zero_notMem_clarkeSubdifferentialDual_iff.1 h0
-  rw [sublevelSet_eq]
-  exact mem_clarkeTangentCone_of_forall_clarkeDeriv_le (mem_univ x) (fun _ ↦ by simp)
-    (fun _ ↦ ⟨K, U, hU, lipschitzOnWith_sub_const hf _⟩) (v₀ := v₀) (by simp)
-    (fun _ _ ↦ by rwa [clarkeDeriv_sub_const]) (by simp)
-    (fun _ _ ↦ by rw [clarkeDeriv_sub_const]; exact hv)
+  simpa using inter_setOf_clarkeDeriv_le_subset_clarkeTangentCone (mem_univ x) hU hf (v₀ := v₀)
+    (by simp) hv₀ ⟨by simp, hv⟩
 
-/-- **The tangent cone of the sublevel set of a regular function** is `{v | f°(x; v) ≤ 0}`, the
-equality in [Clarke, Theorem 2.4.7][Clarke]. -/
+/-- **The tangent cone of the sublevel set of a regular function** is `{v | f°(x; v) ≤ 0}`,
+part of [Clarke, Theorem 2.4.7][Clarke]. -/
 theorem ClarkeRegularAt.clarkeTangentCone_sublevelSet (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (h0 : (0 : StrongDual ℝ E) ∉ clarkeSubdifferentialDual f x) (hr : ClarkeRegularAt f x) :
     clarkeTangentCone {y | f y ≤ f x} x = {v | clarkeDeriv f x v ≤ 0} :=
-  Subset.antisymm (fun _ hv ↦ hr.clarkeDeriv_le_zero hU hf
+  Subset.antisymm (fun _ hv ↦ hr.clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet hU hf
     (clarkeTangentCone_subset_posTangentConeAt _ x hv))
     (setOf_clarkeDeriv_le_subset_clarkeTangentCone hU hf h0)
 
@@ -580,7 +581,24 @@ theorem ClarkeRegularAt.clarkeRegularSetAt_sublevelSet (hU : U ∈ 𝓝 x) (hf :
     (h0 : (0 : StrongDual ℝ E) ∉ clarkeSubdifferentialDual f x) (hr : ClarkeRegularAt f x) :
     ClarkeRegularSetAt {y | f y ≤ f x} x :=
   clarkeRegularSetAt_iff_subset.2 fun _ hv ↦
-    setOf_clarkeDeriv_le_subset_clarkeTangentCone hU hf h0 (hr.clarkeDeriv_le_zero hU hf hv)
+    setOf_clarkeDeriv_le_subset_clarkeTangentCone hU hf h0
+      (hr.clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet hU hf hv)
+
+/-- **Normal vectors of one inequality on a set** `C`, more general than Corollary 1 to
+[Clarke, Theorem 2.4.7][Clarke]: if `f` is Lipschitz near `x` and `f°(x; v₀) < 0` for some `v₀`
+tangent to `C`, then every normal vector of `{y ∈ C | f y ≤ f x}` at `x` is the sum of a normal
+vector of `C` and a nonnegative multiple of a generalized gradient of `f`. -/
+theorem clarkeNormalConeDual_sep_le_subset (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) {v₀ : E}
+    (hv₀ : v₀ ∈ clarkeTangentCone C x) (hfv₀ : clarkeDeriv f x v₀ < 0) :
+    clarkeNormalConeDual {y ∈ C | f y ≤ f x} x ⊆
+      clarkeNormalConeDual C x + ⋃ (c : ℝ) (_ : 0 ≤ c), c • clarkeSubdifferentialDual f x := by
+  intro ξ hξ
+  obtain ⟨r, η, hr, -, hη, hn⟩ := exists_of_mem_clarkeNormalConeDual_inequalities (C := C)
+    (g := fun (_ : Unit) y ↦ f y - f x) (fun _ ↦ ⟨K, U, hU, lipschitzOnWith_sub_const hf _⟩) hv₀
+    (fun _ _ ↦ by rwa [clarkeDeriv_sub_const]) (by simpa using hξ)
+  refine ⟨_, hn, r () • η (), mem_iUnion₂.2 ⟨r (), hr (), η (), fun v ↦ ?_, rfl⟩, by simp⟩
+  rw [← clarkeDeriv_sub_const f (f x)]
+  exact hη () v
 
 /-- **Normal vectors of sublevel sets,** Corollary 1 to [Clarke, Theorem 2.4.7][Clarke]: if `f` is
 Lipschitz near `x` and `0` is no generalized gradient of `f` at `x`, then every normal vector of
@@ -589,28 +607,21 @@ theorem clarkeNormalConeDual_sublevelSet_subset (hU : U ∈ 𝓝 x) (hf : Lipsch
     (h0 : (0 : StrongDual ℝ E) ∉ clarkeSubdifferentialDual f x) :
     clarkeNormalConeDual {y | f y ≤ f x} x ⊆
       ⋃ (c : ℝ) (_ : 0 ≤ c), c • clarkeSubdifferentialDual f x := by
-  intro ξ hξ
   obtain ⟨v₀, hv₀⟩ := zero_notMem_clarkeSubdifferentialDual_iff.1 h0
-  rw [sublevelSet_eq] at hξ
-  obtain ⟨r, η, hr, -, hη, hn⟩ := exists_of_mem_clarkeNormalConeDual_inequalities (v₀ := v₀)
-    (fun _ ↦ by simp) (fun _ ↦ ⟨K, U, hU, lipschitzOnWith_sub_const hf _⟩) (by simp)
-    (fun _ _ ↦ by rwa [clarkeDeriv_sub_const]) hξ
-  rw [clarkeNormalConeDual_univ, mem_singleton_iff, sub_eq_zero] at hn
-  refine mem_iUnion₂.2 ⟨r (), hr (), η (), ?_, by simpa using hn.symm⟩
-  intro v
-  rw [← clarkeDeriv_sub_const f (f x)]
-  exact hη () v
+  have h := clarkeNormalConeDual_sep_le_subset (C := univ) hU hf (v₀ := v₀) (by simp) hv₀
+  rwa [clarkeNormalConeDual_univ, singleton_zero, zero_add, sep_univ] at h
 
 /-- For a regular `f`, nonnegative multiples of generalized gradients are normal vectors of the
 sublevel set. This holds also if `0` is a generalized gradient. -/
-theorem ClarkeRegularAt.iUnion_smul_subset_clarkeNormalConeDual (hU : U ∈ 𝓝 x)
+theorem ClarkeRegularAt.iUnion_smul_subset_clarkeNormalConeDual_sublevelSet (hU : U ∈ 𝓝 x)
     (hf : LipschitzOnWith K f U) (hr : ClarkeRegularAt f x) :
     ⋃ (c : ℝ) (_ : 0 ≤ c), c • clarkeSubdifferentialDual f x ⊆
       clarkeNormalConeDual {y | f y ≤ f x} x := by
   refine iUnion₂_subset fun c hc ↦ ?_
   rintro _ ⟨η, hη, rfl⟩
   refine ⟨le_refl (f x), fun v hv ↦ ?_⟩
-  have h := hr.clarkeDeriv_le_zero hU hf (clarkeTangentCone_subset_posTangentConeAt _ x hv)
+  have h := hr.clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet hU hf
+    (clarkeTangentCone_subset_posTangentConeAt _ x hv)
   exact mul_nonpos_of_nonneg_of_nonpos hc (EReal.coe_nonpos.1 ((hη v).trans h))
 
 /-- **The normal cone of the sublevel set of a regular function** consists of the nonnegative
@@ -622,7 +633,7 @@ theorem ClarkeRegularAt.clarkeNormalConeDual_sublevelSet (hU : U ∈ 𝓝 x)
     clarkeNormalConeDual {y | f y ≤ f x} x =
       ⋃ (c : ℝ) (_ : 0 ≤ c), c • clarkeSubdifferentialDual f x :=
   (clarkeNormalConeDual_sublevelSet_subset hU hf h0).antisymm
-    (hr.iUnion_smul_subset_clarkeNormalConeDual hU hf)
+    (hr.iUnion_smul_subset_clarkeNormalConeDual_sublevelSet hU hf)
 
 /-! ### Epigraphs -/
 
@@ -662,6 +673,29 @@ theorem epigraph_clarkeDeriv_subset (f : E → ℝ) (x : E) :
     EReal.coe_le_coe_iff]
   linarith
 
+/-- The step common to both cones: if a direction `(w, s')` near `(v, s)` leads from a point
+`(y, f y)` of the graph into the epigraph, then the difference quotient of `f` at `y` in the
+direction `v` is at most `c`, for any fixed `c > s`. -/
+private theorem exists_nhds_div_le_of_epigraph (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (v : E)
+    {s c : ℝ} (hsc : s < c) :
+    ∃ P ∈ 𝓝 x ×ˢ 𝓝[>] (0 : ℝ), ∃ V ∈ 𝓝 ((v, s) : E × ℝ), ∀ p ∈ P, ∀ q ∈ V,
+      (p.1, f p.1) + p.2 • q ∈ (epigraph fun y ↦ (f y : EReal)) →
+        (f (p.1 + p.2 • v) - f p.1) / p.2 ≤ c := by
+  obtain ⟨P, hP, W, hW, hPW⟩ := mem_prod_iff.1
+    (eventually_abs_sub_le_mul hU hf v (half_pos (sub_pos.2 hsc)))
+  have hs : ∀ᶠ q : E × ℝ in 𝓝 (v, s), q.2 < (s + c) / 2 :=
+    (continuous_snd.tendsto (v, s)).eventually_lt_const (show s < _ by linarith)
+  refine ⟨P ∩ {p | 0 < p.2}, inter_mem hP (tendsto_snd.eventually self_mem_nhdsWithin), _,
+    inter_mem ((continuous_fst.tendsto (v, s)).eventually hW) hs, ?_⟩
+  rintro p ⟨hpP, ht : 0 < p.2⟩ q ⟨hqW, hqs : q.2 < (s + c) / 2⟩ hq
+  have h1 : |f (p.1 + p.2 • q.1) - f (p.1 + p.2 • v)| ≤ (c - s) / 2 * p.2 :=
+    hPW (mk_mem_prod hpP hqW)
+  have h2 : f (p.1 + p.2 • q.1) ≤ f p.1 + p.2 * q.2 := by
+    simpa only [mem_epigraph, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd,
+      smul_eq_mul, EReal.coe_le_coe_iff] using hq
+  rw [div_le_iff₀ ht]
+  nlinarith [(abs_le.1 h1).1, mul_lt_mul_of_pos_left hqs ht]
+
 /-- **The tangent cone of an epigraph** [Clarke, Theorem 2.4.9][Clarke]: if `f` is Lipschitz near
 `x`, then the tangent cone of the epigraph of `f` at `(x, f x)` is the epigraph of `f°(x; ·)`. -/
 theorem clarkeTangentCone_epigraph (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
@@ -670,31 +704,15 @@ theorem clarkeTangentCone_epigraph (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f
   rintro ⟨v, s⟩ hv
   refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
   have hc' : s < c := EReal.coe_lt_coe_iff.1 hc
-  -- the vectors `(w, s')` near `(v, s)` with `s' + K ‖w - v‖ < c`
-  have hcont : Continuous fun q : E × ℝ ↦ q.2 + K * ‖q.1 - v‖ := by fun_prop
-  have hV : ∀ᶠ q : E × ℝ in 𝓝 (v, s), q.2 + K * ‖q.1 - v‖ < c :=
-    (hcont.tendsto (v, s)).eventually_lt_const (by simpa using hc')
-  obtain ⟨P, hP, W, hW, hPW⟩ := mem_prod_iff.1 (tendsto_add_smul_prod x v hU)
-  have hW' : ∀ᶠ q : E × ℝ in 𝓝 (v, s), q.1 ∈ W := (continuous_fst.tendsto (v, s)).eventually hW
+  obtain ⟨P, hP, V, hV, hPV⟩ := exists_nhds_div_le_of_epigraph hU hf v hc'
   have hbase : Tendsto (fun p : E × ℝ ↦ ((p.1, f p.1), p.2)) (𝓝 x ×ˢ 𝓝[>] 0)
       (𝓝[epigraph fun y ↦ (f y : EReal)] (x, f x) ×ˢ 𝓝[>] 0) := by
     refine Tendsto.prodMk ?_ tendsto_snd
     refine tendsto_nhdsWithin_iff.2 ⟨?_, .of_forall fun p ↦ mk_mem_epigraph_coe f p.1⟩
     exact ((continuousAt_id.prodMk (hf.continuousOn.continuousAt hU)).tendsto).comp tendsto_fst
   refine limsup_le_of_le (by isBoundedDefault) ?_
-  filter_upwards [hbase.eventually (hv.2 _ (inter_mem hV hW')), hP,
-    tendsto_snd.eventually self_mem_nhdsWithin] with p ⟨⟨w, s'⟩, ⟨hw1, hw2⟩, hp⟩ hpP (ht : 0 < p.2)
-  have h4 : p.1 + p.2 • w ∈ U := hPW (mk_mem_prod hpP hw2)
-  have h3 : p.1 + p.2 • v ∈ U := hPW (mk_mem_prod hpP (mem_of_mem_nhds hW))
-  have h5 := (le_abs_self _).trans (hf.dist_le_mul _ h3 _ h4)
-  rw [dist_eq_norm, add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg ht.le,
-    norm_sub_rev] at h5
-  have h6 : f (p.1 + p.2 • w) ≤ f p.1 + p.2 * s' := by
-    simpa only [mem_epigraph, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd,
-      smul_eq_mul, EReal.coe_le_coe_iff] using hp
-  have hw1' : s' + K * ‖w - v‖ < c := hw1
-  rw [EReal.coe_le_coe_iff, div_le_iff₀ ht]
-  nlinarith [mul_lt_mul_of_pos_left hw1' ht]
+  filter_upwards [hbase.eventually (hv.2 V hV), hP] with p ⟨q, hq, hp⟩ hpP
+  exact EReal.coe_le_coe_iff.2 (hPV p hpP q hq hp)
 
 /-- **The contingent cone of an epigraph** is the epigraph of the lower Dini derivative
 `v ↦ liminf_{t → 0⁺} (f (x + t v) - f x) / t`, for `f` Lipschitz near `x`; the lemma in the proof of
@@ -702,39 +720,21 @@ theorem clarkeTangentCone_epigraph (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f
 theorem posTangentConeAt_epigraph (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
     posTangentConeAt (epigraph fun y ↦ (f y : EReal)) (x, f x) = epigraph fun v ↦
       liminf (fun t : ℝ ↦ (((f (x + t • v) - f x) / t : ℝ) : EReal)) (𝓝[>] 0) := by
-  have hclosed : IsClosed (posTangentConeAt (epigraph fun y ↦ (f y : EReal)) (x, f x)) := by
-    rw [posTangentConeAt, tangentConeAt_eq_biInter_closure]
-    exact isClosed_biInter fun _ _ ↦ isClosed_closure
   ext ⟨v, s⟩
   constructor
   · intro hv
     refine EReal.le_of_forall_lt_iff_le.1 fun c hc ↦ ?_
     have hc' : s < c := EReal.coe_lt_coe_iff.1 hc
-    have hcont : Continuous fun q : E × ℝ ↦ q.2 + K * ‖q.1 - v‖ := by fun_prop
-    have hV : ∀ᶠ q : E × ℝ in 𝓝 (v, s), q.2 + K * ‖q.1 - v‖ < c :=
-      (hcont.tendsto (v, s)).eventually_lt_const (by simpa using hc')
-    obtain ⟨P, hP, W, hW, hPW⟩ := mem_prod_iff.1 (tendsto_add_smul_prod x v hU)
-    have hW' : ∀ᶠ q : E × ℝ in 𝓝 (v, s), q.1 ∈ W := (continuous_fst.tendsto (v, s)).eventually hW
+    obtain ⟨P, hP, V, hV, hPV⟩ := exists_nhds_div_le_of_epigraph hU hf v hc'
     have hx : Tendsto (fun t : ℝ ↦ (x, t)) (𝓝[>] 0) (𝓝 x ×ˢ 𝓝[>] 0) :=
       tendsto_const_nhds.prodMk tendsto_id
-    refine liminf_le_of_frequently_le' ?_
-    refine ((frequently_exists_add_smul_mem_of_mem_posTangentConeAt hv
-      (inter_mem hV hW')).and_eventually ((hx.eventually hP).and self_mem_nhdsWithin)).mono ?_
-    rintro t ⟨⟨⟨w, s'⟩, ⟨hw1, hw2⟩, hp⟩, hpP, ht : 0 < t⟩
-    have h4 : x + t • w ∈ U := hPW (mk_mem_prod hpP hw2)
-    have h3 : x + t • v ∈ U := hPW (mk_mem_prod hpP (mem_of_mem_nhds hW))
-    have h5 := (le_abs_self _).trans (hf.dist_le_mul _ h3 _ h4)
-    rw [dist_eq_norm, add_sub_add_left_eq_sub, ← smul_sub, norm_smul, Real.norm_of_nonneg ht.le,
-      norm_sub_rev] at h5
-    have h6 : f (x + t • w) ≤ f x + t * s' := by
-      simpa only [mem_epigraph, Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd,
-        smul_eq_mul, EReal.coe_le_coe_iff] using hp
-    have hw1' : s' + K * ‖w - v‖ < c := hw1
-    rw [EReal.coe_le_coe_iff, div_le_iff₀ ht]
-    nlinarith [mul_lt_mul_of_pos_left hw1' ht]
+    refine liminf_le_of_frequently_le' ((mem_posTangentConeAt_iff_frequently.1 hv V
+      hV).and_eventually (hx.eventually hP) |>.mono ?_)
+    rintro t ⟨⟨q, hq, hp⟩, hpP⟩
+    exact EReal.coe_le_coe_iff.2 (hPV _ hpP q hq hp)
   · intro hv
     have hc : Continuous fun ε : ℝ ↦ (v, s + ε) := by fun_prop
-    refine hclosed.mem_of_tendsto ((hc.tendsto' 0 (v, s) (by simp)).mono_left
+    refine (isClosed_tangentConeAt _ _).mem_of_tendsto ((hc.tendsto' 0 (v, s) (by simp)).mono_left
       (nhdsWithin_le_nhds (s := Ioi 0))) ?_
     filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
     refine mem_posTangentConeAt_of_frequently_mem ?_
@@ -872,7 +872,8 @@ theorem ClarkeRegularAt.clarkeNormalCone_sublevelSet (hU : U ∈ 𝓝 x) (hf : L
       ⋃ (c : ℝ) (_ : 0 ≤ c), c • clarkeSubdifferential f x :=
   (clarkeNormalCone_sublevelSet_subset hU hf h0).antisymm fun _ hu ↦
     toDualMap_mem_clarkeNormalConeDual_iff.1
-      (hr.iUnion_smul_subset_clarkeNormalConeDual hU hf (toDual_mem_iUnion_smul_iff.2 hu))
+      (hr.iUnion_smul_subset_clarkeNormalConeDual_sublevelSet hU hf
+        (toDual_mem_iUnion_smul_iff.2 hu))
 
 end Hilbert
 

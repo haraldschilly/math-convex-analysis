@@ -331,7 +331,8 @@ The inequality is a consequence with real bounds in place of the values: if `f x
 - Limiting and Fréchet normals of a set have no definition of their own: they are the elements of
   `limitingSubdifferential (convexIndicator C) x` and `frechetSubdifferential (convexIndicator C) x`, with the descriptions of
   [RW, Definition 6.3] as theorems (`ClarkeConeGeometry.lean`). `hypertangentCone C x` contains `x ∈ closure C` as a condition, like
-  `clarkeTangentCone C x`. "`C` is closed near `x`" is `∃ V ∈ 𝓝 x, IsComplete (C ∩ V)`.
+  `clarkeTangentCone C x`. "`C` is closed near `x`" is `∃ V ∈ 𝓝 x, IsComplete (C ∩ V)` in finite dimension and in complete spaces;
+  in other spaces this asks for more, and the docstrings say "complete near `x`".
 - Problems with Lipschitz data have the constraints `y ∈ C`, `g i y ≤ 0` (`i : ι`), `h j y = 0` (`j : κ`) with two finite index
   types, and all multipliers `l`, `r i`, `s j` enter with a plus sign, as for convex programs; `isKKTPoint_iff_isClarkeMultiplier`
   translates to the smooth programs with `c i ≥ 0`. Lipschitz constants of the whole system refer to `constraintMap g h`, with

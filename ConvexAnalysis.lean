@@ -261,6 +261,7 @@ import ConvexAnalysis.ClarkeMultiplierRule
 import ConvexAnalysis.ConstraintRegularity
 import ConvexAnalysis.ClarkeJacobian
 import ConvexAnalysis.LipschitzInverse
+import ConvexAnalysis.LyusternikGraves
 import ConvexAnalysis.CalmProblem
 import ConvexAnalysis.PerturbedValue
 import ConvexAnalysis.ClarkeSublevelSet

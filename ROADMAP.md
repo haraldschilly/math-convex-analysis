@@ -3512,7 +3512,8 @@ Later milestones (each written out when it is next; for the order see the plan a
   the other gaps of the [BC] row (proximal average, Toland–Singer, Pasch–Hausdorff envelopes, subgradient
   projectors).
 - M24. Set-valued analysis I ([RW, Chapters 4–8]): set convergence, variational geometry, epi-convergence, horizon
-  and regular subderivatives.
+  and regular subderivatives. First names for Fréchet and limiting normals (now subgradients of the indicator) and their
+  product rule; what M26 leaves for it is listed at the end of the section M26.
 - M25. Set-valued analysis II ([RW, Chapters 9–13]): Aubin property and metric regularity, the Robinson–Ursescu theorem
   ([Clarke, Theorem 6.3.2], from M26-C; for the definitions compare TauCeti, `MetricallyRegularAt`, `HasAubinPropertyAt` and
   `LinearlyOpenAt` in `Topology/MetricSpace/MetricRegularity.lean`, commit 4deea3d), the calculus of limiting
@@ -5577,24 +5578,33 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   Reviews: Claude (`research/m26/review-E-claude.md`) and Gemini (`research/gemini-reviews/review-M26E.md`); what was done is in the section on reviews below.
 - [x] D. Geometry of sets: sublevel sets, level sets `{h = 0}`, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
   cones from limiting normals ([RW, Theorem 6.28, Exercise 6.38]). `ClarkeSublevelSet.lean`: tangent and normal vectors of `{y ∈ C | gᵢ y ≤ 0}` for finitely many Lipschitz `gᵢ` and any set `C`, with equality for regular data; 2.4.7 with both corollaries;
-  the tangent cone of an epigraph is the epigraph of `f°(x; ·)`, the contingent cone that of the lower Dini derivative, regularity, `ξ ∈ ∂_C f x` as normality of `(ξ, -1)`; `y²` at `0`, a function that is not Lipschitz. `ClarkeLevelSet.lean`: a uniform Lyusternik–Graves theorem, the
-  cones of `h ⁻¹' D` for any `D` and of level sets in Banach spaces, finitely many equations in normed spaces, constraint sets without abnormal multipliers, the sphere. `ClarkeHypertangent.lean`: `hypertangentCone` in topological vector spaces, 2.4.8 with its corollary, convex sets, sublevel sets and epigraphs,
-  Corollary 2 to 2.9.8, the qualification in terms of normals, counterexamples (rational numbers, two balls that touch). `ClarkeConeGeometry.lean`: Fréchet and limiting normals as subgradients of the indicator, [RW, Theorem 6.28, Exercise 6.38 (a)] also without the closure, (a) ⇔ (b) of [RW, Corollary 6.29], the first two formulas of [RW, Example 8.53];
+  the tangent cone of an epigraph is the epigraph of `f°(x; ·)`, the contingent cone that of the lower Dini derivative, regularity, `ξ ∈ ∂_C f x` as normality of `(ξ, -1)`; `y²` at `0`, a function that is not Lipschitz. `LyusternikGraves.lean`: a uniform Lyusternik–Graves theorem. `ClarkeLevelSet.lean`: the
+  cones of `h ⁻¹' D` for any `D` and of level sets in Banach spaces and for maps into finite dimension, constraint sets without abnormal multipliers, smooth constraints under the Mangasarian–Fromovitz condition in any normed space, the sphere. `ClarkeHypertangent.lean`: `hypertangentCone` in topological vector spaces, 2.4.8 with its corollary, convex sets, sublevel sets and epigraphs,
+  Corollary 2 to 2.9.8, the qualification in terms of normals, the two inclusions of Corollary 1 to 2.9.9 on preimages, counterexamples (rational numbers, two balls that touch). `ClarkeConeGeometry.lean`: Fréchet and limiting normals as subgradients of the indicator, [RW, Theorem 6.28, Exercise 6.38 (a)] also without the closure, (a) ⇔ (b) of [RW, Corollary 6.29], the first two formulas of [RW, Example 8.53] (the one for Fréchet subgradients for any set in any inner product space), [RW, Exercise 6.7] for Fréchet and limiting normals;
   2.5.6 with corollaries, 2.5.7, 2.5.8 for any set, with its corollaries, Corollary 3 to 2.9.8; the union of two axes.
-  *Changes to the brief:* systems of inequalities on a set come first, and one function is the special case; the normal vectors come from the multiplier rule for the linearized problem (package B), not from a new separation argument. Level sets are proved for preimages `h ⁻¹' D`. The rule for intersections is proved directly,
+  *Changes to the brief:* systems of inequalities on a set come first, and one function is the special case; the normal vectors come from multipliers of the linearized problem: from package B for inequalities, and for constraint sets from Fritz John conditions for convex data with affine equations (`exists_fritzJohn_dual_of_convexOn`), proved by separation in finite dimension, so that the space need not be complete. Level sets are proved for preimages `h ⁻¹' D`. The rule for intersections is proved directly,
   not from the sum rule for extended-valued functions, which is not formalized. In 2.5.8 the bound for the gradients gives `d°(z; w) ≤ 0` near `(x, v)`, and Lebourg's mean value theorem replaces the integral and Fubini's theorem. Nothing of the brief was dropped.
-  *Left out:* extended-valued functions ([Clarke, 2.4.10, 2.4.11 in the extended form, 2.9.1–2.9.8 without the corollaries on sets]), intersections of more than two sets; a normal cone inclusion for equations that are only Lipschitz; [RW, Exercise 6.38 (b)], the bound `n` for the number of summands in (a), the parts (c)–(g) of [RW, Corollary 6.29],
-  the subderivative in [RW, Example 8.53] and the points outside `C`, the formula for limiting normals in [RW, Exercise 6.7]; the calculus of limiting normals ([RW, Theorems 6.14, 6.31, 6.42, 6.43]; M24), where the qualification for intersections is weaker than in Clarke's rule. For M24: limiting normals are `limitingSubdifferential (convexIndicator C) x`; a separate
-  name can be added as an abbreviation.
+  *Left out:* see the list at the end of this section.
   *Mathlib:* only the contingent cone; no open pull request (2026-12-28: "clarke tangent cone", "hypertangent", "clarke", "sublevel", "tangent cone", "normal cone", "epigraph", "limiting normal"). *Other projects* (statements read, nothing adapted): PaperLib has the inclusions for the normal cones of sublevel sets and, for closed sets in finite dimension under a weaker
-  qualification, of intersections, hypertangents, and the polarity with limiting normals; formal-papers-2025 hypertangents in `ℝⁿ`; OptimizationDynamics the inclusions for level sets. ReasBook has convex sublevel sets and linear level sets, optlib only convex epigraphs. In the files read we found no tangent cone of an epigraph,
+  qualification, of intersections, hypertangents, and the polarity with limiting normals, and the subgradients of the distance function; formal-papers-2025 hypertangents in `ℝⁿ`; OptimizationDynamics the inclusions for level sets and KKT conditions for equations and Lipschitz inequalities. ReasBook has convex sublevel sets and linear level sets, optlib only convex epigraphs. In the files read we found no tangent cone of an epigraph,
   no equality for regular data, no closed convex hull of limiting normals, no perpendiculars and no existence of hypertangents for closed sets. Branches, commits and files are in the module docstrings. No false statement was found in the books; a slip in the proof of 2.5.8 is in `FINDINGS.md`.
+  Reviews: Claude (`research/m26/review-D-claude.md`) and Gemini (`research/gemini-reviews/review-M26D.md`); what was done is in the section on reviews below.
 - [ ] The docking pass and the update of the paper.
 
 **Left out:** integral functionals and general maxima ([Clarke, 2.7, 2.8]), the calculus of extended-valued functions beyond sets ([Clarke,
 2.9], M24), limiting normal cones and coderivatives as a theory (M24, M25), the alternate multiplier rule and the second-order bounds
 ([Clarke, 6.2, 6.6.2–6.6.4]), dynamic optimization ([Clarke, Chapters 3–5]). Possible later, outside this
 milestone: semismooth Newton methods, which can build on E.
+
+**What M26 leaves open** (collected from the packages and their reviews):
+- *For M24.* First names for the sets of Fréchet and limiting normals and the product rule for them (`mem_limitingSubdifferential_prod_iff` asks for lower semicontinuity). Then the calculus of limiting normals under conditions on normals
+  ([RW, Theorems 6.14, 6.31, 6.42, 6.43]), where the qualification for intersections is weaker than Clarke's; `mem_clarkeTangentCone_inter_preimage` takes the error bound that metric subregularity gives. [RW, Exercise 6.38 (b)] and the bound `n` for the number of summands
+  in (a); the parts (c)–(g) of [RW, Corollary 6.29]; the subderivative and the points outside `C` in [RW, Example 8.53]. Clarke's calculus of extended-valued and directionally Lipschitz functions: [Clarke, 2.4.10, 2.4.11] in the extended form, [Clarke, 2.9.1–2.9.10] without
+  the corollaries on sets, among them the equality for regular sets in Corollary 1 to 2.9.9, Corollary 2 to 2.9.9 and Theorem 2.9.10.
+- *For M25.* The Robinson–Ursescu theorem; coderivatives as normals to graphs, and scalarization with limiting subgradients; the forms of metric regularity for all `k ≥ 0`.
+- *Later, or on demand.* A normal cone inclusion for equations that are only Lipschitz; intersections of more than two sets; the converse of `noAbnormalMultiplierAt_of_forall_of_hasStrictFDerivAt`, whose explicit form asks for more; [Clarke, Theorem 6.5.2] with abnormal
+  multipliers and its Corollary 4; calm problems in incomplete spaces; one-sided directional derivatives through the generalized Jacobian, for semismooth Newton methods.
+- *For the docking pass.* `surjective_pi_of_linearIndependent` (`ClarkeLevelSet.lean`) belongs to a file on linear algebra; the Lyusternik–Graves theorem against Mathlib's `HasStrictFDerivAt` lemmas; the coverage of Clarke's Chapters 2 and 6.
 
 ## Coverage of the reference texts
 
@@ -7153,3 +7163,13 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   **Not changed**: `isClosed_jacobianLimits` and `mem_jacobianLimits_iff_forall_exists` keep their own proofs beside those for `gradientLimits`; the misprint in 2.6.6 stays under "Gaps and slips", as other harmless slips.
   **Left**: one-sided directional derivatives in the form `A h` with `A` in the Jacobian, for semismooth Newton methods; scalarization with limiting subgradients (M25); conditions for equality in the inclusion for the equilibrium.
   All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the five changed modules (216 theorems, no hit). The external checker con-leche was left to CI.
+- 2026-12-28, M26-D as of commit `16096df`, by Claude (`research/m26/review-D-claude.md`) and Gemini (`research/gemini-reviews/review-M26D.md`). No false and no vacuous statement.
+  **New**: smooth constraints under the Mangasarian–Fromovitz condition in any normed space, also for `MFCQAt`; Fritz John conditions for convex data with affine equations without completeness; a lemma from the explicit qualification to `NoAbnormalMultiplierAt`; tangent vectors of `C ∩ h ⁻¹' D` from an error
+  bound, from which the inclusion for preimages follows; preimages under a hypertangent condition; Fréchet and limiting normals of preimages; the equality for the Fréchet subgradients of the distance function; smooth inequalities on a regular set, one inequality on a set; the sphere in the dual; Hilbert versions for preimages, level
+  sets and constraint sets; maps into finite dimension; the cones at points outside the closure, translations of hypertangents. **Weaker hypotheses**: `N_C x = {0}` is characterized by `closure C ∈ 𝓝 x` without closedness; normal vectors of constraint sets without completeness of the space and without feasibility of `x`
+  as a separate hypothesis; the rules for intersections do not ask for `x ∈ closure (C₁ ∩ C₂)`; `m > 0` in the Lyusternik–Graves theorem. **Renamed**: eight theorems, so that the name says which sets or points it is about. **Moved**: the Lyusternik–Graves theorem to its own file, the lemma on polars of
+  intersections to `Polar.lean`, two lemmas on tangent vectors to `ClarkeTangentCone.lean`. Repeated Lipschitz estimates are shared lemmas now.
+  **Texts**: tags for the index of cited results; the comparison with PaperLib and OptimizationDynamics after reading the files named; `FINDINGS.md` on Corollary 2 to 2.4.7; "complete near `x`" where the space is not complete; where the generality of the solvability estimate lies.
+  **Not changed**: inactive constraints are Lipschitz as well (one that is only continuous can be dropped first); no names yet for limiting normals (M24).
+  **Left**: the list at the end of the section M26.
+  All local checks repeated and pass; the vacuity scan covers the eight changed modules (359 theorems, no hit). The full vacuity scan and the external checker con-leche were left to CI.

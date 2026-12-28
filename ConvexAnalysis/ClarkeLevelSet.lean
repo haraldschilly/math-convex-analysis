@@ -7,49 +7,56 @@ module
 
 public import ConvexAnalysis.ClarkeSublevelSet
 public import ConvexAnalysis.ConstraintRegularity
+public import ConvexAnalysis.LyusternikGraves
 
 /-!
 # Tangent and normal cones of level sets, preimages and constraint sets
 
 Let `h` be strictly differentiable at `x` with surjective derivative `h'`. Then Clarke's tangent
-cone of `{y | h y = h x}` at `x` is the kernel of `h'` and the normal cone is the range of the
-adjoint. The same proof gives the cones of a preimage `h ⁻¹' D`. Sets given by a closed set,
-Lipschitz inequalities and equations are treated with the metric regularity of
-`ConstraintRegularity.lean`.
+cone of `{y | h y = h x}` at `x` is the kernel of `h'` and the normal cone is the range of
+`η ↦ η ∘ h'` (the adjoint of `h'` in Hilbert spaces). The same proof gives the cones of a preimage
+`h ⁻¹' D`. Sets given by a closed set, Lipschitz inequalities and equations are treated with the
+metric regularity of `ConstraintRegularity.lean`.
 
 ## Main statements
-
-*Solvability.*
-* `ConvexAnalysis.exists_eq_and_norm_sub_le_of_hasStrictFDerivAt`: **the Lyusternik–Graves
-  theorem**, uniform in the starting point and the right-hand side;
-  `ConvexAnalysis.exists_eq_and_norm_sub_le_of_finiteDimensional`: with finitely many equations the
-  space need not be complete.
 
 *Preimages.*
 * `ConvexAnalysis.clarkeTangentCone_preimage_of_surjective`,
   `ConvexAnalysis.clarkeRegularSetAt_preimage_iff_of_surjective`,
-  `ConvexAnalysis.clarkeNormalConeDual_preimage_of_surjective`: **the cones of `h ⁻¹' D`** in Banach
-  spaces for any set `D`; the forms without `of_surjective` take the solvability estimate as a
-  hypothesis. `ConvexAnalysis.posTangentConeAt_preimage` is the formula for the contingent cone.
+  `ConvexAnalysis.clarkeNormalConeDual_preimage_of_surjective`,
+  `ConvexAnalysis.posTangentConeAt_preimage_of_surjective`: **the cones of `h ⁻¹' D`** in Banach
+  spaces for any set `D`; `ConvexAnalysis.clarkeNormalConeDual_preimage_of_finiteDimensional`: maps
+  into a finite-dimensional space, where the domain need not be complete;
+  `ConvexAnalysis.clarkeNormalCone_preimage_of_surjective`: Hilbert spaces.
+* `ConvexAnalysis.mem_clarkeTangentCone_inter_preimage`: **tangent vectors of `C ∩ h ⁻¹' D`** from
+  an error bound. For preimages `C` is the whole space; constraint sets have a lemma of their own,
+  because their data are only Lipschitz.
 
 *Level sets.*
 * `ConvexAnalysis.clarkeTangentCone_levelSet`, `ConvexAnalysis.clarkeRegularSetAt_levelSet`,
-  `ConvexAnalysis.clarkeNormalConeDual_levelSet`: **the cones of `{y | h y = h x}`**.
+  `ConvexAnalysis.clarkeNormalConeDual_levelSet`, `ConvexAnalysis.clarkeNormalCone_levelSet`: **the
+  cones of `{y | h y = h x}`**.
 * `ConvexAnalysis.clarkeNormalConeDual_equations`: finitely many equations with linearly independent
   derivatives, in any normed space.
 
 *Constraint sets* `{y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0}`.
 * `ConvexAnalysis.mem_clarkeTangentCone_constraintSet`: tangent vectors for Lipschitz data without
-  abnormal multipliers.
+  abnormal multipliers, if `C` is complete near `x`.
 * `ConvexAnalysis.exists_of_mem_clarkeNormalConeDual_constraintSet`: **normal vectors are given by
-  multipliers**, for Lipschitz inequalities and strictly differentiable equations.
+  multipliers**, for Lipschitz inequalities and strictly differentiable equations;
+  `ConvexAnalysis.exists_of_mem_clarkeNormalCone_constraintSet` in Hilbert spaces.
 * `ConvexAnalysis.clarkeTangentCone_constraintSet_eq`,
   `ConvexAnalysis.mem_clarkeNormalConeDual_constraintSet_of_clarkeRegularAt`: equality for regular
   data.
+* `ConvexAnalysis.clarkeNormalConeDual_constraintSet_of_mfcq`: **smooth constraints under the
+  Mangasarian–Fromovitz condition**, with regularity and both cones, in any normed space;
+  `ConvexAnalysis.MFCQAt.clarkeTangentCone_feasibleSet` for the smooth programs of
+  `NonlinearProgramming.lean`.
 
 *An example.*
-* `ConvexAnalysis.clarkeNormalCone_sphere`: a sphere is regular, with a hyperplane and a line as
-  cones, although it is not convex (`ConvexAnalysis.not_convex_sphere`).
+* `ConvexAnalysis.clarkeNormalConeDual_sphere`, `ConvexAnalysis.clarkeNormalCone_sphere`: a sphere
+  is regular, with a hyperplane and a line as cones, although it is not convex
+  (`ConvexAnalysis.not_convex_sphere`).
 
 ## Implementation notes
 
@@ -58,19 +65,34 @@ is a point of `D` near `h y + t h' v`, and the solvability estimate moves `y + t
 `h ⁻¹' D`. The estimate has to hold for all `y` near `x`, not only for `y = x`, because Clarke's
 cone asks for all base points. The normal cone follows by factorization through `h'`.
 
+*Solvability.* The statements on preimages without `of_surjective` or `of_finiteDimensional` in
+their names take the solvability estimate as a hypothesis, and those on normal vectors also a bound
+for preimages under `h'`. The estimate comes from the Lyusternik–Graves theorem
+(`LyusternikGraves.lean`) or, between finite-dimensional spaces, from surjective generalized
+Jacobians (`ConvexAnalysis.exists_eq_and_norm_sub_le_of_surjective` in `LipschitzInverse.lean`).
+Since `h` is strictly differentiable in all of them, the generality lies in the spaces: no
+completeness is needed where the estimate is known for another reason.
+
+*Normal vectors of constraint sets.* The linearized problem over the tangent cone of `C` is convex
+with affine equations, so that `ConvexAnalysis.exists_fritzJohn_dual_of_convexOn` gives the
+multipliers by separation in finite dimension. The space need not be complete, but `C` has to be
+complete near `x`, because the tangent vectors come from metric regularity.
+
 *Left out.* An inclusion for the normal vectors of constraint sets whose equations are only
 Lipschitz; for these only tangent vectors are given. Preimages `h ⁻¹' D` where the derivative is not
-surjective but a qualification in terms of the normals of `D` holds
-([RW, Theorems 6.14 and 6.31][RW]) belong to the calculus of limiting normals. The formula for
-limiting normals in [RW, Exercise 6.7][RW] is not stated.
+surjective: under a condition on hypertangents of `D` they are in `ClarkeHypertangent.lean`, under
+one on the limiting normals of `D` ([RW, Theorems 6.14 and 6.31][RW]) they belong to the calculus of
+limiting normals. The formulas for Fréchet and limiting normals of a preimage are in
+`ClarkeConeGeometry.lean`.
 
 *Other libraries* (statements read, nothing adapted; searched on 2026-12-28). Mathlib has
 Lyusternik's theorem on Lagrange multipliers and the implicit function theorem, but not the cones of
 a level set, and no open pull request on them. OptimizationDynamics
 (`phierhager/OptimizationDynamics`, commit 2cfec3a), `ClarkeEqIneq.lean`: the kernel lies in the
-tangent cone and the normal cone in the span of the derivatives, for finitely many equations.
-TauCeti (`TauCetiProject/TauCeti`, commit 4deea3d) has the Lyusternik–Graves theorem
-(`LyusternikGraves.lean`). For PaperLib (`google-deepmind/formal-papers`, commit a83cc06,
+tangent cone and the normal cone in the span of the derivatives, for finitely many equations in
+normed spaces, and from them KKT conditions for a Lipschitz objective with equations and Lipschitz
+inequalities under a Mangasarian–Fromovitz condition; we found no equality for the cones there. For
+PaperLib (`google-deepmind/formal-papers`, commit a83cc06,
 `PaperLib/Optimization/VariationalAnalysis`) a text search found no cones of level sets. ReasBook
 (`optpku/ReasBook`, branch `v4.30.0` at 27b1884) has the case of linear equations
 (`Proposition_3_22.lean`, after Nesterov).
@@ -91,117 +113,6 @@ open Set Filter Topology Metric
 open scoped Pointwise NNReal InnerProductSpace
 
 namespace ConvexAnalysis
-
-/-! ### Solvability of equations near a point -/
-
-section Solvability
-
-variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
-  [NormedSpace ℝ F] {h : E → F} {h' : E →L[ℝ] F} {x : E}
-
-omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
-private theorem eventually_norm_add_lt (hc : ContinuousAt h x) (M : ℝ) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ p : E × F in 𝓝 (x, h x), ‖p.1 - x‖ + M * ‖h p.1 - p.2‖ < ε := by
-  have h1 : Tendsto (fun p : E × F ↦ (p.1, h p.1, p.2)) (𝓝 (x, h x)) (𝓝 (x, h x, h x)) :=
-    (continuous_fst.tendsto _).prodMk_nhds
-      ((hc.tendsto.comp (continuous_fst.tendsto _)).prodMk_nhds (continuous_snd.tendsto _))
-  have h2 : Continuous fun q : E × F × F ↦ ‖q.1 - x‖ + M * ‖q.2.1 - q.2.2‖ := by fun_prop
-  exact ((h2.tendsto _).comp h1).eventually_lt_const (by simpa using hε)
-
-/-- **The Lyusternik–Graves theorem,** in Banach spaces: if `h` is strictly differentiable at `x`
-with surjective derivative, then for all `y` near `x` and `q` near `h x` the equation `h z = q` has
-a solution `z` with `‖z - y‖ ≤ m ‖h y - q‖`. -/
-theorem exists_eq_and_norm_sub_le_of_hasStrictFDerivAt [CompleteSpace E] [CompleteSpace F]
-    (hh : HasStrictFDerivAt h h' x) (hsurj : Function.Surjective h') :
-    ∃ m : ℝ, ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖ := by
-  have hr : h'.range = ⊤ := LinearMap.range_eq_top.2 hsurj
-  set S := h'.nonlinearRightInverseOfSurjective hr
-  have hN : 0 < S.nnNorm := h'.nonlinearRightInverseOfSurjective_nnNorm_pos hr
-  set N := S.nnNorm
-  have hc : (0 : ℝ≥0) < (2 * N)⁻¹ := by positivity
-  obtain ⟨s, hs, happ⟩ := hh.approximates_deriv_on_nhds (Or.inr hc)
-  obtain ⟨ε, hε, hεs⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hs
-  refine ⟨2 * N, ?_⟩
-  filter_upwards [eventually_norm_add_lt hh.continuousAt (2 * N) hε] with p hp
-  set R := 2 * N * ‖h p.1 - p.2‖ with hR
-  have hR0 : 0 ≤ R := by positivity
-  have hball : closedBall p.1 R ⊆ s := by
-    refine (closedBall_subset_closedBall' ?_).trans hεs
-    rw [dist_eq_norm]
-    linarith
-  have hsol := happ.surjOn_closedBall_of_nonlinearRightInverse S hR0 hball
-  have hmem : p.2 ∈ closedBall (h p.1) (((N : ℝ)⁻¹ - ((2 * N)⁻¹ : ℝ≥0)) * R) := by
-    rw [mem_closedBall', dist_eq_norm, hR]
-    refine le_of_eq ?_
-    have : (N : ℝ) ≠ 0 := by exact_mod_cast hN.ne'
-    push_cast
-    field_simp
-    ring
-  obtain ⟨z, hz, hzp⟩ := hsol hmem
-  exact ⟨z, hzp, by simpa [dist_eq_norm] using hz⟩
-
-/-- **The Lyusternik–Graves theorem with a linear right inverse:** if `h` is strictly differentiable
-at `x` and its derivative has a continuous linear right inverse, then the conclusion of
-`exists_eq_and_norm_sub_le_of_hasStrictFDerivAt` holds without completeness of the domain. -/
-theorem exists_eq_and_norm_sub_le_of_rightInverse [CompleteSpace F]
-    (hh : HasStrictFDerivAt h h' x) (R : F →L[ℝ] E) (hR : ∀ q, h' (R q) = q) :
-    ∃ m : ℝ, ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖ := by
-  set N : ℝ≥0 := ‖R‖₊ + 1
-  have hN : 0 < N := by positivity
-  have hRN : ∀ q, ‖R q‖ ≤ N * ‖q‖ := fun q ↦ (R.le_opNorm q).trans (by
-    gcongr; simp [N])
-  have hc : (0 : ℝ≥0) < (2 * N)⁻¹ := by positivity
-  obtain ⟨s, hs, happ⟩ := hh.approximates_deriv_on_nhds (Or.inr hc)
-  obtain ⟨ε, hε, hεs⟩ := Metric.nhds_basis_closedBall.mem_iff.1 hs
-  refine ⟨2 * N, ?_⟩
-  filter_upwards [eventually_norm_add_lt hh.continuousAt (2 * N) hε] with p hp
-  -- solve the equation on the affine subspace `p.1 + R q`
-  set φ : F → F := fun q ↦ h (p.1 + R q) with hφ
-  set ρ := 2 * ‖h p.1 - p.2‖ with hρ
-  have hρ0 : 0 ≤ ρ := by positivity
-  have hball : ∀ q ∈ closedBall (0 : F) ρ, p.1 + R q ∈ s := fun q hq ↦ hεs (by
-    rw [mem_closedBall, dist_eq_norm, add_sub_right_comm]
-    have h1 := (hRN q).trans (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hq) N.2)
-    calc ‖p.1 - x + R q‖ ≤ ‖p.1 - x‖ + ‖R q‖ := norm_add_le _ _
-      _ ≤ ‖p.1 - x‖ + 2 * N * ‖h p.1 - p.2‖ := by rw [hρ] at h1; linarith
-      _ ≤ ε := hp.le)
-  have happ' : ApproximatesLinearOn φ (ContinuousLinearMap.id ℝ F) (closedBall 0 ρ) 2⁻¹ := by
-    refine fun q hq q' hq' ↦ ?_
-    have h1 := happ _ (hball q hq) _ (hball q' hq')
-    rw [add_sub_add_left_eq_sub, ← map_sub, hR] at h1
-    refine h1.trans ?_
-    have h2 := hRN (q - q')
-    have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-    push_cast
-    calc (2 * (N : ℝ))⁻¹ * ‖R (q - q')‖ ≤ (2 * (N : ℝ))⁻¹ * (N * ‖q - q'‖) := by gcongr
-      _ = 2⁻¹ * ‖q - q'‖ := by field_simp
-  have hsol := happ'.surjOn_closedBall_of_nonlinearRightInverse
-    ⟨id, 1, by simp, fun _ ↦ rfl⟩ hρ0 Subset.rfl
-  have hmem : p.2 ∈ closedBall (φ 0) ((((1 : ℝ≥0) : ℝ)⁻¹ - ((2⁻¹ : ℝ≥0) : ℝ)) * ρ) := by
-    rw [mem_closedBall', dist_eq_norm, hφ, hρ]
-    refine le_of_eq ?_
-    simp only [map_zero, add_zero]
-    push_cast
-    ring
-  obtain ⟨q, hq, hqp⟩ := hsol hmem
-  refine ⟨p.1 + R q, hqp, ?_⟩
-  rw [add_sub_cancel_left]
-  have h1 := (hRN q).trans (mul_le_mul_of_nonneg_left (mem_closedBall_zero_iff.1 hq) N.2)
-  rw [hρ] at h1
-  linarith
-
-/-- Finitely many equations have a continuous linear right inverse of the derivative, so
-`exists_eq_and_norm_sub_le_of_rightInverse` applies in any normed space. -/
-theorem exists_eq_and_norm_sub_le_of_finiteDimensional [FiniteDimensional ℝ F]
-    (hh : HasStrictFDerivAt h h' x) (hsurj : Function.Surjective h') :
-    ∃ m : ℝ, ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖ := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  obtain ⟨R, hR⟩ := h'.toLinearMap.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.2 hsurj)
-  exact exists_eq_and_norm_sub_le_of_rightInverse hh R.toContinuousLinearMap
-    fun q ↦ LinearMap.congr_fun hR q
-
-end Solvability
 
 /-! ### Preimages -/
 
@@ -242,59 +153,101 @@ theorem HasStrictFDerivAt.tendsto_inv_smul_sub (hh : HasStrictFDerivAt h h' x) (
       (𝓝 (h' v)) := (h'.continuous.tendsto v).comp tendsto_snd
   simpa using h1.add h2
 
-/-- The step common to both cones: near `x`, a direction `w` near `h' v` that leads from `h y` into
-`D` comes from a direction near `v` that leads from `y` into the preimage. -/
-private theorem eventually_exists_mem_preimage (hh : HasStrictFDerivAt h h' x)
-    (hreg : ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖)
-    {V : Set E} (hV : V ∈ 𝓝 v) :
-    ∃ W ∈ 𝓝 (h' v), ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] 0, ∀ w ∈ W, h p.1 + p.2 • w ∈ D →
-      ∃ u ∈ V, p.1 + p.2 • u ∈ h ⁻¹' D := by
+omit [NormedSpace ℝ F] in
+/-- A point `z` that is `t ε / 2` close to `y + t w` lies in a direction from `y` that is `ε` close
+to `v`, if `w` is `ε / 2` close to `v`. -/
+private theorem inv_smul_sub_mem_ball {y z w : E} {t ε : ℝ} (ht : 0 < t) (hw : w ∈ ball v (ε / 2))
+    (hz : ‖z - (y + t • w)‖ ≤ t * (ε / 2)) : t⁻¹ • (z - y) ∈ ball v ε := by
+  have h1 : t⁻¹ • (z - y) - v = t⁻¹ • (z - (y + t • w)) + (w - v) := by
+    rw [← sub_sub, smul_sub _ _ (t • w), inv_smul_smul₀ ht.ne']
+    abel
+  rw [mem_ball_iff_norm] at hw ⊢
+  rw [h1]
+  refine (norm_add_le _ _).trans_lt ((add_lt_add_of_le_of_lt ?_ hw).trans_eq (add_halves ε))
+  rwa [norm_smul, norm_inv, Real.norm_of_nonneg ht.le, inv_mul_le_iff₀ ht]
+
+/-- The step common to both cones, for a set `C` and an estimate for `C ∩ h ⁻¹' D`: near `x`, a
+direction near `v` that leads from `y` into `C` and a direction near `h' v` that leads from `h y`
+into `D` give a direction near `v` that leads from `y` into `C ∩ h ⁻¹' D`. -/
+private theorem exists_nhds_mem_inter_preimage {C : Set E} (hh : HasStrictFDerivAt h h' x)
+    (herr : ∀ᶠ p : E × F in 𝓝 (x, h x), p.1 ∈ C → p.2 ∈ D →
+      ∃ z ∈ C ∩ h ⁻¹' D, ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖) {V : Set E} (hV : V ∈ 𝓝 v) :
+    ∃ O ∈ 𝓝 v, ∃ W ∈ 𝓝 (h' v), ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] 0, ∀ u ∈ O, ∀ w ∈ W,
+      p.1 + p.2 • u ∈ C → h p.1 + p.2 • w ∈ D → ∃ u' ∈ V, p.1 + p.2 • u' ∈ C ∩ h ⁻¹' D := by
   obtain ⟨ε, hε, hεV⟩ := Metric.mem_nhds_iff.1 hV
   set M := max m 1
   have hM : 0 < M := lt_max_of_lt_right one_pos
-  have hc : Continuous fun q : (E × ℝ) × F ↦ (q.1.1, q.1.2, q.2) := by fun_prop
-  -- `(y + t v, h y + t w) → (x, h x)`
-  have h1 : Tendsto (fun q : (E × ℝ) × F ↦ (q.1.1 + q.1.2 • v, h q.1.1 + q.1.2 • q.2))
-      ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 (h' v)) (𝓝 (x, h x)) := by
-    refine ((tendsto_add_smul x v).comp tendsto_fst).prodMk_nhds ?_
-    have h2 : Tendsto (fun q : (E × ℝ) × F ↦ (h q.1.1, q.1.2, q.2))
-        ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 (h' v)) (𝓝 (h x, 0, h' v)) :=
+  have hδ : 0 < ε / (4 * M) := by positivity
+  -- `y + t u → x` and `h y + t w → h x`, and the difference quotients of `h` tend to `h' v`
+  have t1 : Tendsto (fun q : (E × ℝ) × (E × F) ↦ (q.1, q.2.1))
+      ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ (𝓝 v ×ˢ 𝓝 (h' v))) ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v) :=
+    tendsto_fst.prodMk (tendsto_fst.comp tendsto_snd)
+  have t2 : Tendsto (fun q : (E × ℝ) × (E × F) ↦ h q.1.1 + q.1.2 • q.2.2)
+      ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ (𝓝 v ×ˢ 𝓝 (h' v))) (𝓝 (h x)) := by
+    have h2 : Tendsto (fun q : (E × ℝ) × (E × F) ↦ (h q.1.1, q.1.2, q.2.2))
+        ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ (𝓝 v ×ˢ 𝓝 (h' v))) (𝓝 (h x, 0, h' v)) :=
       (hh.continuousAt.tendsto.comp (tendsto_fst.comp tendsto_fst)).prodMk_nhds
-        (((tendsto_snd.mono_right nhdsWithin_le_nhds).comp tendsto_fst).prodMk_nhds tendsto_snd)
+        (((tendsto_snd.mono_right nhdsWithin_le_nhds).comp tendsto_fst).prodMk_nhds
+          (tendsto_snd.comp tendsto_snd))
     have hc : Continuous fun q : F × ℝ × F ↦ q.1 + q.2.1 • q.2.2 := by fun_prop
     exact (hc.tendsto' (h x, 0, h' v) (h x) (by simp)).comp h2
-  have h2 : ∀ᶠ p : E × ℝ in 𝓝 x ×ˢ 𝓝[>] 0,
-      ‖p.2⁻¹ • (h (p.1 + p.2 • v) - h p.1) - h' v‖ < ε / (2 * M) := by
-    have h3 : Tendsto (fun p : E × ℝ ↦ (p, v)) (𝓝 x ×ˢ 𝓝[>] 0) ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v) :=
-      tendsto_id.prodMk tendsto_const_nhds
-    have h4 := ((HasStrictFDerivAt.tendsto_inv_smul_sub hh v).comp h3).eventually
-      (Metric.ball_mem_nhds _ (show 0 < ε / (2 * M) by positivity))
-    simpa only [mem_ball, dist_eq_norm, Function.comp_def] using h4
-  obtain ⟨P, hP, W, hW, hPW⟩ := mem_prod_iff.1 (h1 hreg)
-  refine ⟨W ∩ ball (h' v) (ε / (2 * M)), inter_mem hW (ball_mem_nhds _ (by positivity)), ?_⟩
-  filter_upwards [hP, h2, tendsto_snd.eventually self_mem_nhdsWithin] with p hp hp2 (ht : 0 < p.2)
-    w hw hwD
-  obtain ⟨z, hz, hzn⟩ : ∃ z, h z = h p.1 + p.2 • w ∧
-      ‖z - (p.1 + p.2 • v)‖ ≤ m * ‖h (p.1 + p.2 • v) - (h p.1 + p.2 • w)‖ :=
-    hPW (mk_mem_prod hp hw.1)
-  refine ⟨p.2⁻¹ • (z - p.1), hεV ?_, by simpa [ht.ne', hz] using hwD⟩
-  have h5 : p.2⁻¹ • (z - p.1) - v = p.2⁻¹ • (z - (p.1 + p.2 • v)) := by
-    rw [← sub_sub, smul_sub _ _ (p.2 • v), inv_smul_smul₀ ht.ne']
-  have h6 : h (p.1 + p.2 • v) - (h p.1 + p.2 • w) =
-      p.2 • ((p.2⁻¹ • (h (p.1 + p.2 • v) - h p.1) - h' v) - (w - h' v)) := by
+  obtain ⟨P, hP, Q, hQ, hPQ⟩ := mem_prod_iff.1
+    (((((tendsto_add_smul_prod x v).comp t1).prodMk_nhds t2).eventually herr).and
+      (((HasStrictFDerivAt.tendsto_inv_smul_sub hh v).comp t1).eventually (ball_mem_nhds _ hδ)))
+  obtain ⟨O, hO, W, hW, hOW⟩ := mem_prod_iff.1 hQ
+  refine ⟨O ∩ ball v (ε / 2), inter_mem hO (ball_mem_nhds _ (half_pos hε)),
+    W ∩ ball (h' v) (ε / (4 * M)), inter_mem hW (ball_mem_nhds _ hδ), ?_⟩
+  filter_upwards [hP, tendsto_snd.eventually self_mem_nhdsWithin] with p hp (ht : 0 < p.2)
+    u hu w hw huC hwD
+  obtain ⟨h1, h2⟩ := hPQ (mk_mem_prod hp (hOW (mk_mem_prod hu.1 hw.1)))
+  obtain ⟨z, hz, hzn⟩ := h1 huC hwD
+  refine ⟨p.2⁻¹ • (z - p.1), hεV (inv_smul_sub_mem_ball ht hu.2 (hzn.trans ?_)), by
+    simpa [ht.ne'] using hz⟩
+  have h6 : h (p.1 + p.2 • u) - (h p.1 + p.2 • w) =
+      p.2 • ((p.2⁻¹ • (h (p.1 + p.2 • u) - h p.1) - h' v) - (w - h' v)) := by
     rw [sub_sub_sub_cancel_right, smul_sub, smul_inv_smul₀ ht.ne', sub_sub]
-  have h7 : ‖w - h' v‖ < ε / (2 * M) := by simpa [dist_eq_norm] using hw.2
-  have h8 := (norm_sub_le (p.2⁻¹ • (h (p.1 + p.2 • v) - h p.1) - h' v) (w - h' v)).trans_lt
-    (add_lt_add hp2 h7)
-  rw [mem_ball, dist_eq_norm, h5, norm_smul, norm_inv, Real.norm_of_nonneg ht.le,
-    inv_mul_lt_iff₀ ht]
-  rw [h6, norm_smul, Real.norm_of_nonneg ht.le] at hzn
-  refine hzn.trans_lt ?_
-  set A := ‖(p.2⁻¹ • (h (p.1 + p.2 • v) - h p.1) - h' v) - (w - h' v)‖
-  have hA : 0 ≤ A := norm_nonneg _
-  calc m * (p.2 * A) ≤ M * (p.2 * A) := by gcongr; exact le_max_left _ _
-    _ < M * (p.2 * (ε / (2 * M) + ε / (2 * M))) := by gcongr
-    _ = p.2 * ε := by field_simp; ring
+  have h7 : ‖(p.2⁻¹ • (h (p.1 + p.2 • u) - h p.1) - h' v) - (w - h' v)‖ ≤
+      ε / (4 * M) + ε / (4 * M) :=
+    (norm_sub_le _ _).trans (add_le_add (mem_ball_iff_norm.1 h2).le (mem_ball_iff_norm.1 hw.2).le)
+  calc m * ‖h (p.1 + p.2 • u) - (h p.1 + p.2 • w)‖
+      ≤ M * (p.2 * (ε / (4 * M) + ε / (4 * M))) := by
+        rw [h6, norm_smul, Real.norm_of_nonneg ht.le]
+        exact mul_le_mul (le_max_left _ _) (by gcongr) (by positivity) hM.le
+    _ = p.2 * (ε / 2) := by field_simp; ring
+
+/-- **Tangent vectors of `C ∩ h ⁻¹' D` under an error bound:** let `h` be strictly differentiable at
+`x`, and let every `y ∈ C` near `x` and every `q ∈ D` near `h x` have a point of `C ∩ h ⁻¹' D` at
+distance at most `m ‖h y - q‖` from `y`. Then every `v` tangent to `C` at `x` with `h' v` tangent to
+`D` at `h x` is tangent to `C ∩ h ⁻¹' D`. This is the common step for preimages (`C = univ`) and for
+qualifications in terms of normal vectors, compare [RW, Theorem 6.31][RW]. -/
+theorem mem_clarkeTangentCone_inter_preimage {C : Set E} (hh : HasStrictFDerivAt h h' x)
+    (herr : ∀ᶠ p : E × F in 𝓝 (x, h x), p.1 ∈ C → p.2 ∈ D →
+      ∃ z ∈ C ∩ h ⁻¹' D, ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖)
+    (hx : x ∈ closure (C ∩ h ⁻¹' D)) (hv : v ∈ clarkeTangentCone C x)
+    (hv' : h' v ∈ clarkeTangentCone D (h x)) : v ∈ clarkeTangentCone (C ∩ h ⁻¹' D) x := by
+  refine ⟨hx, fun V hV ↦ ?_⟩
+  obtain ⟨O, hO, W, hW, hWV⟩ := exists_nhds_mem_inter_preimage hh herr hV
+  have h1 : Tendsto (fun p : E × ℝ ↦ (h p.1, p.2)) (𝓝[C ∩ h ⁻¹' D] x ×ˢ 𝓝[>] 0)
+      (𝓝[D] (h x) ×ˢ 𝓝[>] 0) := by
+    refine ((tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩).comp tendsto_fst).prodMk tendsto_snd
+    · exact hh.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
+    · exact eventually_nhdsWithin_of_forall fun y hy ↦ hy.2
+  have h2 : 𝓝[C ∩ h ⁻¹' D] x ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝[C] x ×ˢ 𝓝[>] 0 :=
+    prod_mono (nhdsWithin_mono x inter_subset_left) le_rfl
+  have h3 : 𝓝[C ∩ h ⁻¹' D] x ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝 x ×ˢ 𝓝[>] 0 :=
+    prod_mono nhdsWithin_le_nhds le_rfl
+  filter_upwards [h2 (hv.2 O hO), h1.eventually (hv'.2 W hW), h3 hWV] with p ⟨u, hu, huC⟩
+    ⟨w, hw, hwD⟩ hp
+  exact hp u hu w hw huC hwD
+
+omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
+/-- Solvability with a linear estimate gives the error bound of
+`mem_clarkeTangentCone_inter_preimage` for `C = univ`. -/
+private theorem eventually_exists_mem_univ_inter_preimage
+    (hreg : ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖) :
+    ∀ᶠ p : E × F in 𝓝 (x, h x), p.1 ∈ univ → p.2 ∈ D →
+      ∃ z ∈ univ ∩ h ⁻¹' D, ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖ :=
+  hreg.mono fun _ ⟨z, hz, hzn⟩ _ hD ↦ ⟨z, ⟨mem_univ z, by simpa [hz] using hD⟩, hzn⟩
 
 omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
 /-- The point `h x` lies in the closure of `D` if and only if `x` lies in that of the preimage. -/
@@ -314,7 +267,8 @@ private theorem mem_closure_preimage_iff (hc : ContinuousAt h x)
 /-- **The tangent cone of a preimage,** more general than [RW, Exercise 6.32][RW]: let `h` be
 strictly differentiable at `x`, and let `h z = q` be solvable near `(x, h x)` with a linear
 estimate, as it is for a surjective derivative (`exists_eq_and_norm_sub_le_of_hasStrictFDerivAt`,
-`exists_eq_and_norm_sub_le_of_finiteDimensional`). Then the tangent cone of `h ⁻¹' D` at `x` is the
+`exists_eq_and_norm_sub_le_of_finiteDimensional`; for Lipschitz maps see
+`exists_eq_and_norm_sub_le_of_surjective`). Then the tangent cone of `h ⁻¹' D` at `x` is the
 preimage of the tangent cone of `D` at `h x` under the derivative. -/
 theorem clarkeTangentCone_preimage (hh : HasStrictFDerivAt h h' x)
     (hreg : ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖) :
@@ -346,20 +300,13 @@ theorem clarkeTangentCone_preimage (hh : HasStrictFDerivAt h h' x)
     refine ⟨_, hPV (mk_mem_prod (hAT' (mk_mem_prod hyO.2 hpT.2)) hw), ?_⟩
     simpa [ht.ne', ← hyp] using hwD
   · intro hv
-    refine ⟨(mem_closure_preimage_iff hh.continuousAt hreg).2 hv.1, fun V hV ↦ ?_⟩
-    obtain ⟨W, hW, hWV⟩ := eventually_exists_mem_preimage (D := D) hh hreg hV
-    have h1 : Tendsto (fun p : E × ℝ ↦ (h p.1, p.2)) (𝓝[h ⁻¹' D] x ×ˢ 𝓝[>] 0)
-        (𝓝[D] (h x) ×ˢ 𝓝[>] 0) := by
-      refine ((tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩).comp tendsto_fst).prodMk tendsto_snd
-      · exact hh.continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-      · exact self_mem_nhdsWithin
-    have hle : 𝓝[h ⁻¹' D] x ×ˢ 𝓝[>] (0 : ℝ) ≤ 𝓝 x ×ˢ 𝓝[>] 0 :=
-      prod_mono nhdsWithin_le_nhds le_rfl
-    filter_upwards [h1.eventually (hv.2 W hW), hle hWV] with p ⟨w, hw, hwD⟩ hp
-    exact hp w hw hwD
+    have h1 := mem_clarkeTangentCone_inter_preimage hh
+      (eventually_exists_mem_univ_inter_preimage hreg)
+      (by simpa using (mem_closure_preimage_iff hh.continuousAt hreg).2 hv.1) (by simp) hv
+    rwa [univ_inter] at h1
 
-/-- **The contingent cone of a preimage** under a map as in `clarkeTangentCone_preimage`, more
-general than the formula for tangent vectors in [RW, Exercise 6.7][RW]. -/
+/-- **The contingent cone of a preimage** under a map as in `clarkeTangentCone_preimage`; for
+tangent vectors, more general than [RW, Exercise 6.7][RW]. -/
 theorem posTangentConeAt_preimage (hh : HasStrictFDerivAt h h' x)
     (hreg : ∀ᶠ p : E × F in 𝓝 (x, h x), ∃ z, h z = p.2 ∧ ‖z - p.1‖ ≤ m * ‖h p.1 - p.2‖) :
     posTangentConeAt (h ⁻¹' D) x = h' ⁻¹' posTangentConeAt D (h x) := by
@@ -375,10 +322,11 @@ theorem posTangentConeAt_preimage (hh : HasStrictFDerivAt h h' x)
     rintro t ⟨⟨w, hw, hwD⟩, htP, ht : 0 < t⟩
     exact ⟨_, hPV (mk_mem_prod htP hw), by simpa [ht.ne'] using hwD⟩
   · intro hv V hV
-    obtain ⟨W, hW, hWV⟩ := eventually_exists_mem_preimage (D := D) hh hreg hV
+    obtain ⟨O, hO, W, hW, hWV⟩ := exists_nhds_mem_inter_preimage hh
+      (eventually_exists_mem_univ_inter_preimage hreg) hV
     refine ((hv W hW).and_eventually (hx.eventually hWV)).mono ?_
     rintro t ⟨⟨w, hw, hwD⟩, ht⟩
-    exact ht w hw hwD
+    simpa using ht v (mem_of_mem_nhds hO) w hw (mem_univ _) hwD
 
 /-- The preimage of a regular set under a map as in `clarkeTangentCone_preimage` is regular. -/
 theorem ClarkeRegularSetAt.preimage (hD : ClarkeRegularSetAt D (h x))
@@ -461,16 +409,25 @@ differentiable at `x` with surjective derivative; more general than [RW, Exercis
 theorem clarkeTangentCone_preimage_of_surjective (hh : HasStrictFDerivAt h h' x)
     (hsurj : Function.Surjective h') (D : Set F) :
     clarkeTangentCone (h ⁻¹' D) x = h' ⁻¹' clarkeTangentCone D (h x) :=
-  (exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj).elim fun _ ↦
-    clarkeTangentCone_preimage hh
+  let ⟨_, _, hreg⟩ := exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj
+  clarkeTangentCone_preimage hh hreg
+
+/-- The contingent cone of the preimage of a set under a map between Banach spaces that is strictly
+differentiable at `x` with surjective derivative; for tangent vectors, more general than
+[RW, Exercise 6.7][RW]. -/
+theorem posTangentConeAt_preimage_of_surjective (hh : HasStrictFDerivAt h h' x)
+    (hsurj : Function.Surjective h') (D : Set F) :
+    posTangentConeAt (h ⁻¹' D) x = h' ⁻¹' posTangentConeAt D (h x) :=
+  let ⟨_, _, hreg⟩ := exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj
+  posTangentConeAt_preimage hh hreg
 
 /-- Regularity of the preimage of a set under a map between Banach spaces that is strictly
 differentiable at `x` with surjective derivative. -/
 theorem clarkeRegularSetAt_preimage_iff_of_surjective (hh : HasStrictFDerivAt h h' x)
     (hsurj : Function.Surjective h') (D : Set F) :
     ClarkeRegularSetAt (h ⁻¹' D) x ↔ ClarkeRegularSetAt D (h x) :=
-  (exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj).elim fun _ ↦
-    clarkeRegularSetAt_preimage_iff hh hsurj
+  let ⟨_, _, hreg⟩ := exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj
+  clarkeRegularSetAt_preimage_iff hh hsurj hreg
 
 /-- The normal cone of the preimage of a set under a map between Banach spaces that is strictly
 differentiable at `x` with surjective derivative. -/
@@ -478,7 +435,7 @@ theorem clarkeNormalConeDual_preimage_of_surjective (hh : HasStrictFDerivAt h h'
     (hsurj : Function.Surjective h') (D : Set F) :
     clarkeNormalConeDual (h ⁻¹' D) x =
       (fun η : StrongDual ℝ F ↦ η.comp h') '' clarkeNormalConeDual D (h x) := by
-  obtain ⟨m, hreg⟩ := exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj
+  obtain ⟨m, -, hreg⟩ := exists_eq_and_norm_sub_le_of_hasStrictFDerivAt hh hsurj
   obtain ⟨c, -, hc⟩ := h'.exists_preimage_norm_le hsurj
   exact clarkeNormalConeDual_preimage hh hc hreg
 
@@ -509,7 +466,65 @@ theorem clarkeNormalConeDual_levelSet (hh : HasStrictFDerivAt h h' x)
 
 end Surjective
 
+/-- **The cones of a preimage under a map with finite-dimensional range:** if `h` is strictly
+differentiable at `x` with surjective derivative and `F` is finite-dimensional, the formulas for the
+tangent and the normal cone of `h ⁻¹' D` hold in every normed space `E`, and `h ⁻¹' D` is regular at
+`x` if and only if `D` is regular at `h x`. -/
+theorem clarkeNormalConeDual_preimage_of_finiteDimensional [FiniteDimensional ℝ F]
+    (hh : HasStrictFDerivAt h h' x) (hsurj : Function.Surjective h') (D : Set F) :
+    (ClarkeRegularSetAt (h ⁻¹' D) x ↔ ClarkeRegularSetAt D (h x)) ∧
+      clarkeTangentCone (h ⁻¹' D) x = h' ⁻¹' clarkeTangentCone D (h x) ∧
+      clarkeNormalConeDual (h ⁻¹' D) x =
+        (fun η : StrongDual ℝ F ↦ η.comp h') '' clarkeNormalConeDual D (h x) := by
+  obtain ⟨m, -, hreg⟩ := exists_eq_and_norm_sub_le_of_finiteDimensional hh hsurj
+  obtain ⟨R, hR⟩ := h'.toLinearMap.exists_rightInverse_of_surjective
+    (LinearMap.range_eq_top.2 hsurj)
+  exact ⟨clarkeRegularSetAt_preimage_iff hh hsurj hreg, clarkeTangentCone_preimage hh hreg,
+    clarkeNormalConeDual_preimage hh (c := ‖R.toContinuousLinearMap‖) (fun w ↦
+      ⟨R w, LinearMap.congr_fun hR w, R.toContinuousLinearMap.le_opNorm w⟩) hreg⟩
+
 end Preimage
+
+/-! ### Preimages in Hilbert spaces -/
+
+section PreimageHilbert
+
+variable {H G : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G] {h : H → G} {h' : H →L[ℝ] G}
+  {x : H}
+
+/-- **The normal cone of a preimage in Hilbert spaces:** for `h` strictly differentiable at `x` with
+surjective derivative `h'`, the normal cone of `h ⁻¹' D` at `x` is the image of the normal cone of
+`D` at `h x` under the adjoint of `h'`. The formulas for Fréchet and limiting normals
+[RW, Exercise 6.7][RW] are `frechetSubdifferential_convexIndicator_preimage` and
+`limitingSubdifferential_convexIndicator_preimage` in `ClarkeConeGeometry.lean`. -/
+theorem clarkeNormalCone_preimage_of_surjective (hh : HasStrictFDerivAt h h' x)
+    (hsurj : Function.Surjective h') (D : Set G) :
+    clarkeNormalCone (h ⁻¹' D) x =
+      (ContinuousLinearMap.adjoint h') '' clarkeNormalCone D (h x) := by
+  have e : ∀ w, InnerProductSpace.toDualMap ℝ H (ContinuousLinearMap.adjoint h' w) =
+      (InnerProductSpace.toDualMap ℝ G w).comp h' := fun w ↦
+    ContinuousLinearMap.ext fun v ↦ by simp [ContinuousLinearMap.adjoint_inner_left]
+  ext u
+  rw [← toDualMap_mem_clarkeNormalConeDual_iff,
+    clarkeNormalConeDual_preimage_of_surjective hh hsurj]
+  constructor
+  · rintro ⟨η, hη, he⟩
+    obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℝ G).surjective η
+    exact ⟨w, toDualMap_mem_clarkeNormalConeDual_iff.1 hη,
+      (InnerProductSpace.toDualMap ℝ H).injective ((e w).trans he)⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨_, toDualMap_mem_clarkeNormalConeDual_iff.2 hw, (e w).symm⟩
+
+/-- **The normal cone of a level set in Hilbert spaces** is the range of the adjoint of the
+derivative, for a surjective derivative. -/
+theorem clarkeNormalCone_levelSet (hh : HasStrictFDerivAt h h' x)
+    (hsurj : Function.Surjective h') :
+    clarkeNormalCone {y | h y = h x} x = range (ContinuousLinearMap.adjoint h') := by
+  have h1 := clarkeNormalCone_preimage_of_surjective hh hsurj {h x}
+  rwa [clarkeNormalCone_singleton, image_univ] at h1
+
+end PreimageHilbert
 
 /-! ### Finitely many equations -/
 
@@ -557,20 +572,15 @@ theorem clarkeNormalConeDual_equations (hh : ∀ j, HasStrictFDerivAt (h j) (h' 
   set Φ : E → κ → ℝ := fun y j ↦ h j y
   have hΦ : HasStrictFDerivAt Φ (ContinuousLinearMap.pi h') x := hasStrictFDerivAt_pi.2 hh
   have hsurj := surjective_pi_of_linearIndependent hind
-  obtain ⟨m, hreg⟩ := exists_eq_and_norm_sub_le_of_finiteDimensional hΦ hsurj
-  obtain ⟨R, hR⟩ := (ContinuousLinearMap.pi h').toLinearMap.exists_rightInverse_of_surjective
-    (LinearMap.range_eq_top.2 hsurj)
   have hset : {y | ∀ j, h j y = h j x} = Φ ⁻¹' {Φ x} := by
     ext y; simp [Φ, funext_iff]
+  obtain ⟨h1, h2, h3⟩ := clarkeNormalConeDual_preimage_of_finiteDimensional hΦ hsurj {Φ x}
   rw [hset]
-  refine ⟨ClarkeRegularSetAt.preimage (Convex.clarkeRegularSetAt (convex_singleton _) _) hΦ hreg,
-    ?_, ?_⟩
-  · rw [clarkeTangentCone_preimage hΦ hreg, clarkeTangentCone_singleton]
+  refine ⟨h1.2 (Convex.clarkeRegularSetAt (convex_singleton _) _), ?_, ?_⟩
+  · rw [h2, clarkeTangentCone_singleton]
     ext v
     simp [funext_iff]
-  · rw [clarkeNormalConeDual_preimage hΦ (c := ‖R.toContinuousLinearMap‖) (fun w ↦
-      ⟨R w, LinearMap.congr_fun hR w, R.toContinuousLinearMap.le_opNorm w⟩) hreg,
-      clarkeNormalConeDual_singleton, image_univ]
+  · rw [h3, clarkeNormalConeDual_singleton, image_univ]
     ext ξ
     constructor
     · rintro ⟨η, rfl⟩
@@ -649,7 +659,8 @@ theorem mem_clarkeTangentCone_constraintSet_of_error_bound (hx : x ∈ C) (hgx :
     with p ⟨w, hw, hpC⟩ hpP hpS (ht : 0 < p.2)
   obtain ⟨h1, h2, h3⟩ := hPW (mk_mem_prod hpP hw.1)
   obtain ⟨z, hzC, hzg, hzh, hz⟩ := h3 hpC
-  refine ⟨p.2⁻¹ • (z - p.1), hεV ?_, by simpa [ht.ne'] using ⟨hzC, hzg, hzh⟩⟩
+  refine ⟨p.2⁻¹ • (z - p.1), hεV (inv_smul_sub_mem_ball ht hw.2 ?_), by
+    simpa [ht.ne'] using ⟨hzC, hzg, hzh⟩⟩
   have hres : constraintResidual (constraintMap g h (p.1 + p.2 • w)) ≤ n * (δ * p.2) := by
     refine (constraintResidual_le_sum _).trans ?_
     have h4 : ∑ i, max (constraintMap g h (p.1 + p.2 • w) (.inl i)) 0 ≤ ∑ _ : ι, δ * p.2 :=
@@ -659,23 +670,12 @@ theorem mem_clarkeTangentCone_constraintSet_of_error_bound (hx : x ∈ C) (hgx :
     simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h4 h5
     calc _ ≤ _ := add_le_add h4 h5
       _ = n * (δ * p.2) := by simp only [n]; ring
-  have h6 : ‖z - (p.1 + p.2 • w)‖ ≤ p.2 * (ε / 2) := by
-    rw [← dist_eq_norm]
-    calc dist z (p.1 + p.2 • w) ≤ m * constraintResidual (constraintMap g h (p.1 + p.2 • w)) := hz
-      _ ≤ M * (n * (δ * p.2)) :=
-          mul_le_mul (le_max_left _ _) hres (constraintResidual_nonneg _) hM.le
-      _ ≤ M * ((n + 1) * (δ * p.2)) := by gcongr; linarith
-      _ = p.2 * (ε / 2) := by rw [hδ]; field_simp
-  have h7 : p.2⁻¹ • (z - p.1) - v = p.2⁻¹ • (z - (p.1 + p.2 • w)) + (w - v) := by
-    rw [← sub_sub, smul_sub _ _ (p.2 • w), inv_smul_smul₀ ht.ne']
-    abel
-  have h8 : ‖w - v‖ < ε / 2 := by simpa [dist_eq_norm] using hw.2
-  rw [mem_ball, dist_eq_norm, h7]
-  calc _ ≤ ‖p.2⁻¹ • (z - (p.1 + p.2 • w))‖ + ‖w - v‖ := norm_add_le _ _
-    _ < ε / 2 + ε / 2 := by
-        refine add_lt_add_of_le_of_lt ?_ h8
-        rwa [norm_smul, norm_inv, Real.norm_of_nonneg ht.le, inv_mul_le_iff₀ ht]
-    _ = ε := add_halves ε
+  rw [← dist_eq_norm]
+  calc dist z (p.1 + p.2 • w) ≤ m * constraintResidual (constraintMap g h (p.1 + p.2 • w)) := hz
+    _ ≤ M * (n * (δ * p.2)) :=
+        mul_le_mul (le_max_left _ _) hres (constraintResidual_nonneg _) hM.le
+    _ ≤ M * ((n + 1) * (δ * p.2)) := by gcongr; linarith
+    _ = p.2 * (ε / 2) := by rw [hδ]; field_simp
 
 /-- **Tangent vectors of a set with constraints:** the conclusion of
 `mem_clarkeTangentCone_constraintSet_of_error_bound` holds if `C` is complete near `x` and there is
@@ -691,13 +691,13 @@ theorem mem_clarkeTangentCone_constraintSet (hx : x ∈ C) (hgx : ∀ i, g i x �
   obtain ⟨m, -, herr⟩ := exists_dist_le_mul_constraintResidual_of_forall_nonneg hgx hhx hC hg hh hcq
   exact mem_clarkeTangentCone_constraintSet_of_error_bound hx hgx hhx hg hh herr hv hgv hhv hhv'
 
-/-- **Normal vectors of a set with constraints,** in Banach spaces: let `C` be complete near `x`,
+/-- **Normal vectors of a set with constraints,** in normed spaces: let `C` be complete near `x`,
 the `g i` Lipschitz near `x`, the `h j` strictly differentiable at `x`, and let
 `-(∑ i, r i • η i + ∑ j, s j • h' j)` be normal to `C` at `x`, with `r i ≥ 0` that vanish for the
 inactive `g i` and generalized gradients `η i` of the `g i`, only if `r = 0` and `s = 0`. Then every
 normal vector of `{y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0}` at `x` is the sum of a normal vector
 of `C` and of such a combination. -/
-theorem exists_of_mem_clarkeNormalConeDual_constraintSet [CompleteSpace E] (hgx : ∀ i, g i x ≤ 0)
+theorem exists_of_mem_clarkeNormalConeDual_constraintSet
     (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x)
@@ -708,51 +708,39 @@ theorem exists_of_mem_clarkeNormalConeDual_constraintSet [CompleteSpace E] (hgx 
     ∃ (r : ι → ℝ) (s : κ → ℝ) (η : ι → StrongDual ℝ E), (∀ i, 0 ≤ r i) ∧
       (∀ i, r i * g i x = 0) ∧ (∀ i, η i ∈ clarkeSubdifferentialDual (g i) x) ∧
       ξ - (∑ i, r i • η i + ∑ j, s j • h' j) ∈ clarkeNormalConeDual C x := by
-  obtain ⟨hx, -, hhx⟩ := hξ.1
+  obtain ⟨hx, hgx, hhx⟩ := hξ.1
   have hhL := fun j ↦ (hh j).exists_lipschitzOnWith
-  have hhs : ∀ j, clarkeSubdifferentialDual (h j) x = {h' j} := fun j ↦
-    clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hh j)
-  have hcq' : ∀ k, 0 ≤ k → NoAbnormalMultiplierAt g h C k x := fun k hk ↦
-    noAbnormalMultiplierAt_of_forall hk hx hg hhL fun r s η ζ hr hrg hη hζ hN ↦ by
-      have h1 : ζ = h' := funext fun j ↦ by simpa [hhs] using hζ j
-      exact hcq r s η hr hrg hη (h1 ▸ hN)
   -- the linearized problem at `0` over the tangent cone of `C`
-  obtain ⟨G, hGL, hG0, hGg, hGs, hGv⟩ := exists_linearized_inequalities hgx hg
-  have hmin : IsLocalMinOn (fun v ↦ (-ξ) v)
-      {v ∈ clarkeTangentCone C x | (∀ i, G i v ≤ 0) ∧ ∀ j, h' j v = 0} 0 := by
-    refine eventually_nhdsWithin_of_forall fun v hv ↦ ?_
-    simpa using hξ.2 v (mem_clarkeTangentCone_constraintSet hx hgx hhx hC hg hhL hcq' hv.1
-      (hGv v hv.2.1) (fun j ↦ by simp [clarkeDeriv_eq_of_hasStrictFDerivAt (hh j), hv.2.2 j])
-      fun j ↦ by simp [clarkeDeriv_eq_of_hasStrictFDerivAt (hh j), hv.2.2 j])
+  obtain ⟨G, hGc, hGL, hG0, hGg, hGs, hGv⟩ := exists_linearized_inequalities hgx hg
   have h0 : (0 : E) ∈ clarkeTangentCone C x := zero_mem_clarkeTangentCone_iff.2 (subset_closure hx)
-  have hsub := clarkeTangentCone_subset_clarkeTangentCone_zero C x
-  have hHL : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (0 : E), LipschitzOnWith K (h' j) U := fun j ↦
-    ⟨‖h' j‖₊, univ, univ_mem, (h' j).lipschitzWith.lipschitzOnWith⟩
-  have hHs : ∀ j, clarkeSubdifferentialDual (h' j) 0 = {h' j} := fun j ↦
-    clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (h' j).hasStrictFDerivAt
-  have hactive : ∀ {r : ι → ℝ}, (∀ i, r i * G i 0 = 0) → ∀ i, r i * g i x = 0 := fun hr i ↦ by
-    rcases mul_eq_zero.1 (hr i) with h | h
+  obtain ⟨l, r, s, ζ, η, hl, hr, hrG, hne, hζ, hη, hn⟩ := exists_fritzJohn_dual_of_convexOn
+    (f := fun v ↦ (-ξ) v) (h' := h') (convex_clarkeTangentCone C x) h0 hG0
+    ((-ξ).toLinearMap.convexOn convex_univ) hGc
+    ⟨‖-ξ‖₊, univ, univ_mem, (-ξ).lipschitzWith.lipschitzOnWith⟩ hGL fun v hv hGv0 hhv ↦ by
+      have hhv : ∀ j, h' j v = 0 := by simpa using hhv
+      simpa using hξ.2 v (mem_clarkeTangentCone_constraintSet hx hgx hhx hC hg hhL
+        (fun k hk ↦ noAbnormalMultiplierAt_of_forall_of_hasStrictFDerivAt hk hx hg hh hcq) hv
+        (hGv v hGv0) (fun j ↦ by simp [clarkeDeriv_eq_of_hasStrictFDerivAt (hh j), hhv j])
+        fun j ↦ by simp [clarkeDeriv_eq_of_hasStrictFDerivAt (hh j), hhv j])
+  obtain ⟨η', hη', hηη'⟩ := exists_congr_smul_of_active hg hGg hGs hrG hη
+  have hrg : ∀ i, r i * g i x = 0 := fun i ↦ by
+    rcases mul_eq_zero.1 (hrG i) with h | h
     · simp [h]
     · simp [(hGg i).1 h]
-  obtain ⟨r, s, ζ, η, θ, hr, hrG, hζ, hη, hθ, hn⟩ := IsLocalMinOn.exists_kkt_dual_of_forall_nonneg
-    hmin h0 hG0 (fun j ↦ map_zero (h' j))
-    (IsClosed.exists_isComplete_inter (isClosed_clarkeTangentCone C x) 0)
-    ⟨‖-ξ‖₊, univ, univ_mem, (-ξ).lipschitzWith.lipschitzOnWith⟩ hGL hHL fun k hk ↦
-      noAbnormalMultiplierAt_of_forall hk h0 hGL hHL fun r s η ζ hr hrG hη hζ hN ↦ by
-        obtain ⟨η', hη', hηη'⟩ := exists_congr_smul_of_active hg hGg hGs hrG hη
-        have h1 : ζ = h' := funext fun j ↦ by simpa [hHs] using hζ j
-        refine hcq r s η' hr (hactive hrG) hη' ⟨hx, fun v hv ↦ ?_⟩
-        have h2 := hN.2 v (hsub hv)
-        simpa only [hηη', h1] using h2
   rw [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (-ξ).hasStrictFDerivAt,
     mem_singleton_iff] at hζ
-  obtain ⟨η', hη', hηη'⟩ := exists_congr_smul_of_active hg hGg hGs hrG hη
-  have h1 : θ = h' := funext fun j ↦ by simpa [hHs] using hθ j
-  refine ⟨r, s, η', hr, hactive hrG, hη', hx, fun v hv ↦ ?_⟩
-  have h2 := hn.2 v (hsub hv)
-  simp only [hηη', hζ, h1] at h2
-  convert h2 using 2
-  abel
+  simp only [hηη', hζ] at hn
+  have hN : -(l • -ξ + ∑ i, r i • η' i + ∑ j, s j • h' j) ∈ clarkeNormalConeDual C x :=
+    ⟨hx, fun v hv ↦ hn.2 v (clarkeTangentCone_subset_clarkeTangentCone_zero C x hv)⟩
+  have hl0 : 0 < l := hl.lt_of_ne' fun h ↦
+    hne ⟨h, hcq r s η' hr hrg hη' (by simpa [h] using hN)⟩
+  refine ⟨l⁻¹ • r, l⁻¹ • s, η', fun i ↦ mul_nonneg (inv_nonneg.2 hl) (hr i), fun i ↦ ?_, hη', ?_⟩
+  · rw [Pi.smul_apply, smul_eq_mul, mul_assoc, hrg, mul_zero]
+  · convert smul_mem_clarkeNormalConeDual hN (inv_nonneg.2 hl) using 1
+    simp only [Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum]
+    rw [neg_add, neg_add, smul_neg, neg_neg, smul_add, smul_add, inv_smul_smul₀ hl0.ne', smul_neg,
+      smul_neg]
+    abel
 
 omit [Fintype ι] [Fintype κ] in
 /-- A vector contingent to a set with constraints is contingent to `C` and satisfies the linearized
@@ -763,7 +751,7 @@ theorem mem_posTangentConeAt_and_of_mem_constraintSet (hhx : ∀ j, h j x = 0)
     (hr : ∀ i, g i x = 0 → ClarkeRegularAt (g i) x) (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x)
     (hv : v ∈ posTangentConeAt {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x) :
     v ∈ posTangentConeAt C x ∧ (∀ i, g i x = 0 → clarkeDeriv (g i) x v ≤ 0) ∧ ∀ j, h' j v = 0 := by
-  obtain ⟨h1, h2⟩ := mem_posTangentConeAt_and_clarkeDeriv_le_of_mem (C := C) hg hr
+  obtain ⟨h1, h2⟩ := mem_posTangentConeAt_and_clarkeDeriv_le_of_mem_inequalities (C := C) hg hr
     (posTangentConeAt_mono (show {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} ⊆
       {y ∈ C | ∀ i, g i y ≤ 0} from fun y hy ↦ ⟨hy.1, hy.2.1⟩) hv)
   have hle : ∀ (φ : E → ℝ), (∀ y ∈ C, (∀ j, h j y = 0) → φ y ≤ φ x) →
@@ -772,14 +760,14 @@ theorem mem_posTangentConeAt_and_of_mem_constraintSet (hhx : ∀ j, h j x = 0)
       {y | φ y ≤ φ x} from fun y hy ↦ hφ y hy.1 hy.2.2) hv
   refine ⟨h1, h2, fun j ↦ le_antisymm ?_ ?_⟩
   · obtain ⟨K, U, hU, hK⟩ := (hh j).exists_lipschitzOnWith
-    have h3 := (clarkeRegularAt_of_hasStrictFDerivAt (hh j)).clarkeDeriv_le_zero hU hK
-      (hle _ fun y _ hy ↦ by simp [hy j, hhx j])
+    have h3 := ClarkeRegularAt.clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet
+      hU hK (clarkeRegularAt_of_hasStrictFDerivAt (hh j)) (hle _ fun y _ hy ↦ by simp [hy j, hhx j])
     rw [clarkeDeriv_eq_of_hasStrictFDerivAt (hh j)] at h3
     exact_mod_cast h3
   · have hn : HasStrictFDerivAt (-h j) (-h' j) x := (hh j).neg
     obtain ⟨K, U, hU, hK⟩ := hn.exists_lipschitzOnWith
-    have h3 := (clarkeRegularAt_of_hasStrictFDerivAt hn).clarkeDeriv_le_zero hU hK
-      (hle _ fun y _ hy ↦ by simp [hy j, hhx j])
+    have h3 := ClarkeRegularAt.clarkeDeriv_le_zero_of_mem_posTangentConeAt_sublevelSet
+      hU hK (clarkeRegularAt_of_hasStrictFDerivAt hn) (hle _ fun y _ hy ↦ by simp [hy j, hhx j])
     rw [clarkeDeriv_eq_of_hasStrictFDerivAt hn] at h3
     have h4 : (-h' j) v ≤ 0 := by exact_mod_cast h3
     simpa using h4
@@ -838,7 +826,108 @@ theorem mem_clarkeNormalConeDual_constraintSet_of_clarkeRegularAt (hx : x ∈ C)
   have h6 : ∑ j, s j * h' j v = 0 := Finset.sum_eq_zero fun j _ ↦ by simp [h3 j]
   linarith
 
+/-- **Smooth constraints under the Mangasarian–Fromovitz condition,** in any normed space: let the
+`g i` and `h j` be strictly differentiable at `x` with `g i x ≤ 0` and `h j x = 0`, let the `h' j`
+be linearly independent, and let some `v₀` satisfy `h' j v₀ = 0` for all `j` and `g' i v₀ < 0` for
+all active `i`, as in `noAbnormalMultiplierAt_of_mfcq`. Then
+`{y | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0}` is regular at `x`, its tangent cone is given by the
+linearized constraints, and its normal vectors are the sums `∑ i, r i • g' i + ∑ j, s j • h' j` with
+`r i ≥ 0` that vanish for the inactive `g i`. In `ℝⁿ` compare [RW, Example 6.40][RW]. -/
+theorem clarkeNormalConeDual_constraintSet_of_mfcq {g' : ι → StrongDual ℝ E}
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) (hg : ∀ i, HasStrictFDerivAt (g i) (g' i) x)
+    (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x) (hind : LinearIndependent ℝ h')
+    (hv : ∃ v, (∀ i, g i x = 0 → g' i v < 0) ∧ ∀ j, h' j v = 0) :
+    ClarkeRegularSetAt {y | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x ∧
+      clarkeTangentCone {y | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x =
+        {v | (∀ i, g i x = 0 → g' i v ≤ 0) ∧ ∀ j, h' j v = 0} ∧
+      clarkeNormalConeDual {y | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x =
+        {ξ | ∃ (r : ι → ℝ) (s : κ → ℝ), (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧
+          ∑ i, r i • g' i + ∑ j, s j • h' j = ξ} := by
+  obtain ⟨v₀, hgv₀, hhv₀⟩ := hv
+  obtain ⟨h1, h2, h3⟩ := clarkeNormalConeDual_equations hh hind
+  obtain ⟨h4, h5, h6⟩ := ClarkeRegularSetAt.inequalities_of_hasStrictFDerivAt h1 (fun _ ↦ rfl) hgx
+    hg (h2 ▸ hhv₀ : v₀ ∈ clarkeTangentCone {y | ∀ j, h j y = h j x} x) hgv₀
+  have hset : {y | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} =
+      {y ∈ {y | ∀ j, h j y = h j x} | ∀ i, g i y ≤ 0} := by
+    ext y; simp [hhx, and_comm]
+  rw [hset]
+  refine ⟨h4, ?_, ?_⟩
+  · rw [h5, h2]
+    ext v; exact and_comm
+  · rw [h6, h3]
+    ext ξ
+    refine exists_congr fun r ↦ ⟨fun ⟨hr, hrg, s, hs⟩ ↦ ⟨s, hr, hrg, ?_⟩,
+      fun ⟨s, hr, hrg, hs⟩ ↦ ⟨hr, hrg, s, ?_⟩⟩
+    · rw [show ∑ j, s j • h' j = ξ - ∑ i, r i • g' i from hs, add_sub_cancel]
+    · exact eq_sub_of_add_eq' hs
+
 end ConstraintSet
+
+/-! ### Constraint sets in Hilbert spaces -/
+
+section ConstraintSetHilbert
+
+variable {H ι κ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [Fintype ι] {C : Set H} {x u : H}
+
+/-- **Normal vectors of a set with constraints in a Hilbert space,** the form of
+`exists_of_mem_clarkeNormalConeDual_constraintSet` with generalized gradients and gradients in the
+space: `a j` is the gradient of `h j` at `x`. -/
+theorem exists_of_mem_clarkeNormalCone_constraintSet [Fintype κ] {g : ι → H → ℝ} {h : κ → H → ℝ}
+    {a : κ → H} (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, HasStrictFDerivAt (h j) (InnerProductSpace.toDual ℝ H (a j)) x)
+    (hcq : ∀ (r : ι → ℝ) (s : κ → ℝ) (w : ι → H), (∀ i, 0 ≤ r i) → (∀ i, r i * g i x = 0) →
+      (∀ i, w i ∈ clarkeSubdifferential (g i) x) →
+      -(∑ i, r i • w i + ∑ j, s j • a j) ∈ clarkeNormalCone C x → r = 0 ∧ s = 0)
+    (hu : u ∈ clarkeNormalCone {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x) :
+    ∃ (r : ι → ℝ) (s : κ → ℝ) (w : ι → H), (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧
+      (∀ i, w i ∈ clarkeSubdifferential (g i) x) ∧
+      u - (∑ i, r i • w i + ∑ j, s j • a j) ∈ clarkeNormalCone C x := by
+  have hN : ∀ {S : Set H} {ξ : StrongDual ℝ H}, ξ ∈ clarkeNormalConeDual S x →
+      (InnerProductSpace.toDual ℝ H).symm ξ ∈ clarkeNormalCone S x := fun {S ξ} hξ ↦ by
+    obtain ⟨w, rfl⟩ := (InnerProductSpace.toDual ℝ H).surjective ξ
+    simpa using toDualMap_mem_clarkeNormalConeDual_iff.1 hξ
+  obtain ⟨r, s, η, hr, hrg, hη, hn⟩ := exists_of_mem_clarkeNormalConeDual_constraintSet hC hg hh
+    (fun r s η hr hrg hη hn ↦ hcq r s (fun i ↦ (InnerProductSpace.toDual ℝ H).symm (η i)) hr hrg
+      (fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i)) (by simpa using hN hn))
+    (toDualMap_mem_clarkeNormalConeDual_iff.2 hu)
+  refine ⟨r, s, fun i ↦ (InnerProductSpace.toDual ℝ H).symm (η i), hr, hrg,
+    fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i), ?_⟩
+  have h1 : InnerProductSpace.toDualMap ℝ H u = InnerProductSpace.toDual ℝ H u := rfl
+  simpa [h1] using hN hn
+
+/-- **The feasible set of a smooth program under MFCQ:** for constraints `c i` strictly
+differentiable at the feasible point `x`, the Mangasarian–Fromovitz condition `MFCQAt` implies that
+the feasible set is regular at `x`, and its tangent cone is the linearized cone. This is stronger
+than the equality for the contingent cone in `MFCQAt.abadieCQAt`. -/
+theorem MFCQAt.clarkeTangentCone_feasibleSet {E : Set ι} {c : ι → H → ℝ} (hM : MFCQAt E c x)
+    (hx : x ∈ feasibleSet E c) (hc : ∀ i, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) :
+    ClarkeRegularSetAt (feasibleSet E c) x ∧
+      clarkeTangentCone (feasibleSet E c) x = linearizedCone E c x := by
+  classical
+  obtain ⟨hind, w, hwE, hwI⟩ := hM
+  have hin : ∀ i v, ⟪gradient (c i) x, v⟫_ℝ = fderiv ℝ (c i) x v := fun i v ↦ by
+    rw [gradient, InnerProductSpace.toDual_symm_apply]
+  have hind' : LinearIndependent ℝ fun j : {i // i ∈ E} ↦ fderiv ℝ (c j) x := by
+    rw [Fintype.linearIndependent_iff] at hind ⊢
+    refine fun s hs ↦ hind s ?_
+    have := congrArg (InnerProductSpace.toDual ℝ H).symm hs
+    simpa [map_sum, gradient] using this
+  have hset : feasibleSet E c = {y | (∀ i : {i // i ∉ E}, -c i y ≤ 0) ∧
+      ∀ j : {i // i ∈ E}, c j y = 0} := by
+    ext y; simp [feasibleSet, and_comm]
+  obtain ⟨h1, h2, -⟩ := clarkeNormalConeDual_constraintSet_of_mfcq
+    (g := fun (i : {i // i ∉ E}) y ↦ -c i y) (h := fun (j : {i // i ∈ E}) ↦ c j)
+    (fun i ↦ neg_nonpos.2 (hx.2 i i.2)) (fun j ↦ hx.1 j j.2) (fun i ↦ (hc i).neg) (fun j ↦ hc j)
+    hind' ⟨w, fun i hi ↦ by simpa [hin] using hwI i i.2 (by simpa using hi),
+      fun j ↦ by simpa [hin] using hwE j j.2⟩
+  rw [hset]
+  refine ⟨h1, h2.trans ?_⟩
+  ext v
+  simp [linearizedCone, hin, and_comm]
+
+end ConstraintSetHilbert
 
 /-! ### The sphere -/
 
@@ -846,13 +935,13 @@ section Sphere
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] {x : H}
 
-/-- **The sphere** through `x ≠ 0` in an inner product space: it is regular at `x`, its tangent cone
-is the orthogonal complement of `x`, its normal cone is the line through `x`. The space need not be
-complete. -/
-theorem clarkeNormalCone_sphere (hx : x ≠ 0) :
+/-- **The sphere** through `x ≠ 0` in an inner product space, with the normal cone in the dual: it
+is regular at `x`, its tangent cone is the orthogonal complement of `x`, and its normal vectors are
+the multiples of the functional `⟪x, ·⟫`. The space need not be complete. -/
+theorem clarkeNormalConeDual_sphere (hx : x ≠ 0) :
     ClarkeRegularSetAt (sphere (0 : H) ‖x‖) x ∧
       clarkeTangentCone (sphere (0 : H) ‖x‖) x = {v | ⟪x, v⟫_ℝ = 0} ∧
-      clarkeNormalCone (sphere (0 : H) ‖x‖) x = ℝ ∙ x := by
+      clarkeNormalConeDual (sphere (0 : H) ‖x‖) x = ℝ ∙ innerSL ℝ x := by
   have hd : HasStrictFDerivAt (fun y : H ↦ ‖y‖ ^ 2) (2 • innerSL ℝ x) x :=
     hasStrictFDerivAt_norm_sq x
   have hx0 : ⟪x, x⟫_ℝ ≠ 0 := inner_self_ne_zero.2 hx
@@ -866,24 +955,30 @@ theorem clarkeNormalCone_sphere (hx : x ≠ 0) :
   obtain ⟨h1, h2, h3⟩ := clarkeNormalConeDual_equations (h := fun (_ : Unit) (y : H) ↦ ‖y‖ ^ 2)
     (fun _ ↦ hd) hind
   rw [hset]
-  refine ⟨h1, h2.trans ?_, ?_⟩
+  refine ⟨h1, h2.trans ?_, h3.trans ?_⟩
   · ext v; simp
-  · ext u
-    rw [← toDualMap_mem_clarkeNormalConeDual_iff, h3, SetLike.mem_coe,
-      Submodule.mem_span_singleton]
+  · ext ξ
+    rw [SetLike.mem_coe, Submodule.mem_span_singleton]
     constructor
-    · rintro ⟨s, hs⟩
-      refine ⟨2 * s (), (InnerProductSpace.toDualMap ℝ H).injective
-        (ContinuousLinearMap.ext fun v ↦ ?_)⟩
-      have h4 := congr_arg (fun η : StrongDual ℝ H ↦ η v) hs
-      simp only [Finset.univ_unique, Finset.sum_singleton] at h4
-      rw [← h4]
-      simp
-      ring
+    · rintro ⟨s, rfl⟩
+      exact ⟨2 * s (), by ext v; simp; ring⟩
     · rintro ⟨a, rfl⟩
-      refine ⟨fun _ ↦ a / 2, ContinuousLinearMap.ext fun v ↦ ?_⟩
-      simp
-      ring
+      exact ⟨fun _ ↦ a / 2, by ext v; simp; ring⟩
+
+/-- **The normal cone of the sphere** through `x ≠ 0` in an inner product space is the line through
+`x`; compare `clarkeNormalConeDual_sphere`. -/
+theorem clarkeNormalCone_sphere (hx : x ≠ 0) :
+    ClarkeRegularSetAt (sphere (0 : H) ‖x‖) x ∧
+      clarkeTangentCone (sphere (0 : H) ‖x‖) x = {v | ⟪x, v⟫_ℝ = 0} ∧
+      clarkeNormalCone (sphere (0 : H) ‖x‖) x = ℝ ∙ x := by
+  obtain ⟨h1, h2, h3⟩ := clarkeNormalConeDual_sphere hx
+  refine ⟨h1, h2, ?_⟩
+  ext u
+  rw [← toDualMap_mem_clarkeNormalConeDual_iff, h3, SetLike.mem_coe, SetLike.mem_coe,
+    Submodule.mem_span_singleton, Submodule.mem_span_singleton]
+  refine exists_congr fun a ↦ ?_
+  rw [← (InnerProductSpace.toDualMap ℝ H).injective.eq_iff, map_smul]
+  rfl
 
 /-- The sphere through `x ≠ 0` is not convex, although it is regular at each point by
 `clarkeNormalCone_sphere`. -/

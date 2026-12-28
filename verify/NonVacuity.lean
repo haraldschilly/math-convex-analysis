@@ -23436,7 +23436,7 @@ example {ξ : StrongDual ℝ (ℝ × ℝ)} (hξ : ξ ∈ clarkeNormalConeDual
   have hfst : HasStrictFDerivAt (fun p : ℝ × ℝ ↦ p.1) (ContinuousLinearMap.fst ℝ ℝ ℝ) 0 :=
     (ContinuousLinearMap.fst ℝ ℝ ℝ).hasStrictFDerivAt
   refine exists_of_mem_clarkeNormalConeDual_constraintSet (g := fun _ p ↦ p.1)
-    (h := fun _ p ↦ p.2) (h' := fun _ ↦ ContinuousLinearMap.snd ℝ ℝ ℝ) (fun _ ↦ le_rfl)
+    (h := fun _ p ↦ p.2) (h' := fun _ ↦ ContinuousLinearMap.snd ℝ ℝ ℝ)
     (IsClosed.exists_isComplete_inter isClosed_univ _)
     (fun _ ↦ hfst.exists_lipschitzOnWith)
     (fun _ ↦ (ContinuousLinearMap.snd ℝ ℝ ℝ).hasStrictFDerivAt) (fun r s η _ _ hη hN ↦ ?_) hξ
@@ -23447,6 +23447,38 @@ example {ξ : StrongDual ℝ (ℝ × ℝ)} (hξ : ξ ∈ clarkeNormalConeDual
   have h2 := congrArg (fun A : ℝ × ℝ →L[ℝ] ℝ ↦ A (0, 1)) hN
   simp only [Finset.univ_unique, Finset.sum_singleton, PUnit.default_eq_unit, hη'] at h1 h2
   exact ⟨funext fun _ ↦ by simpa using h1, funext fun _ ↦ by simpa using h2⟩
+
+/-- **Smooth constraints under the Mangasarian–Fromovitz condition**
+(`clarkeNormalConeDual_constraintSet_of_mfcq`): `p₁ ≤ 0` and `p₂ = 0` in the plane, with the vector
+`(-1, 0)`. -/
+example : clarkeTangentCone
+      {p : ℝ × ℝ | (∀ _ : Unit, p.1 ≤ 0) ∧ ∀ _ : Unit, p.2 = 0} 0 =
+    {v | (∀ _ : Unit, (0 : ℝ × ℝ).1 = 0 → ContinuousLinearMap.fst ℝ ℝ ℝ v ≤ 0) ∧
+      ∀ _ : Unit, ContinuousLinearMap.snd ℝ ℝ ℝ v = 0} :=
+  (clarkeNormalConeDual_constraintSet_of_mfcq (g := fun _ p ↦ p.1) (h := fun _ p ↦ p.2)
+    (g' := fun _ ↦ ContinuousLinearMap.fst ℝ ℝ ℝ) (h' := fun _ ↦ ContinuousLinearMap.snd ℝ ℝ ℝ)
+    (fun _ ↦ le_rfl) (fun _ ↦ rfl) (fun _ ↦ (ContinuousLinearMap.fst ℝ ℝ ℝ).hasStrictFDerivAt)
+    (fun _ ↦ (ContinuousLinearMap.snd ℝ ℝ ℝ).hasStrictFDerivAt)
+    ((linearIndependent_subsingleton_index_iff _).2 fun _ h ↦ by
+      simpa using congrArg (fun A : ℝ × ℝ →L[ℝ] ℝ ↦ A (0, 1)) h)
+    ⟨(-1, 0), by simp, by simp⟩).2.1
+
+/-- **Tangent vectors of a preimage** (`preimage_clarkeTangentCone_subset`) where the derivative is
+not surjective: the diagonal map into the plane and the closed half-plane `{p | p.1 ≤ 0}`. -/
+example : (ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.id ℝ ℝ) ⁻¹'
+      clarkeTangentCone (Iic (0 : ℝ) ×ˢ (univ : Set ℝ))
+        ((ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.id ℝ ℝ) 0) ⊆
+    clarkeTangentCone ((ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.id ℝ ℝ) ⁻¹'
+      (Iic (0 : ℝ) ×ˢ (univ : Set ℝ))) 0 := by
+  refine preimage_clarkeTangentCone_subset
+    ((ContinuousLinearMap.id ℝ ℝ).prod (ContinuousLinearMap.id ℝ ℝ)).hasStrictFDerivAt
+    (subset_closure (by simp)) ⟨-1, ?_⟩
+  have h := Convex.sub_mem_hypertangentCone (C := Iic (0 : ℝ) ×ˢ (univ : Set ℝ)) (x := 0)
+    (y := (-1, -1)) ((convex_Iic 0).prod convex_univ) (subset_closure (by simp))
+    (by simp [interior_prod_eq])
+  have h' : ((-1, -1) : ℝ × ℝ) ∈ hypertangentCone (Iic (0 : ℝ) ×ˢ (univ : Set ℝ)) 0 := by
+    simpa using h
+  exact h'
 
 /-- The tangent cone of `(-∞, 0]` at `0` has the interior point `-1`. -/
 private theorem neg_one_mem_interior_clarkeTangentCone_Iic :
@@ -23467,20 +23499,21 @@ example : clarkeNormalCone (range ((↑) : ℚ → ℝ) ∩ Iic 0) 0 =
     (IsClosed.exists_isComplete_inter isClosed_Iic 0)
     ⟨-1, by rw [hT]; exact mem_univ _, neg_one_mem_interior_clarkeTangentCone_Iic⟩).2.2
 
-/-- **Clarke's normal cone without a closure** (`clarkeNormalCone_eq_convexHull`) for
-`(-∞, 0]`. -/
+/-- **Clarke's normal cone without a closure**
+(`clarkeNormalCone_eq_convexHull_limitingSubdifferential`) for `(-∞, 0]`. -/
 example : clarkeNormalCone (Iic (0 : ℝ)) 0 =
     convexHull ℝ (limitingSubdifferential (convexIndicator (Iic (0 : ℝ))) 0) :=
-  clarkeNormalCone_eq_convexHull (by simp) (IsClosed.exists_isComplete_inter isClosed_Iic 0)
+  clarkeNormalCone_eq_convexHull_limitingSubdifferential (by simp)
+    (IsClosed.exists_isComplete_inter isClosed_Iic 0)
     ⟨-1, neg_one_mem_interior_clarkeTangentCone_Iic⟩
 
-/-- **Clarke's normal cone from limiting normals** (`clarkeNormalCone_eq_closure_convexHull`) where
-the limiting normals are not convex: for the union of two axes their closed convex hull is the
-plane. -/
+/-- **Clarke's normal cone from limiting normals**
+(`clarkeNormalCone_eq_closure_convexHull_limitingSubdifferential`) where the limiting normals are
+not convex: for the union of two axes their closed convex hull is the plane. -/
 example : closure (convexHull ℝ {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0}) = univ := by
   have hcl : IsClosed {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0} :=
     (isClosed_eq (by fun_prop) continuous_const).union (isClosed_eq (by fun_prop) continuous_const)
-  have h := clarkeNormalCone_eq_closure_convexHull
+  have h := clarkeNormalCone_eq_closure_convexHull_limitingSubdifferential
     (C := {p : EuclideanSpace ℝ (Fin 2) | p 0 = 0 ∨ p 1 = 0}) (x := 0) (.inl rfl)
     (IsClosed.exists_isComplete_inter hcl 0)
   rwa [clarkeNormalCone_axes, limitingSubdifferential_axes.1, eq_comm] at h

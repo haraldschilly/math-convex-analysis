@@ -55,7 +55,8 @@ good normal cone (`ClarkeNormalCone.lean`).
   and the contingent cone is the union. So **the tangent cone is not monotone in the set**: that of
   one axis is the axis.
 * `ConvexAnalysis.frequently_exists_add_smul_mem_of_mem_posTangentConeAt`: contingent vectors with
-  arbitrarily small steps `t > 0`.
+  arbitrarily small steps `t > 0`; `ConvexAnalysis.mem_posTangentConeAt_iff_frequently`: the
+  equivalence.
 
 ## Implementation notes
 
@@ -113,6 +114,15 @@ open Set Filter Topology Metric
 open scoped Pointwise NNReal
 
 namespace ConvexAnalysis
+
+/-- The points `y + t • w` tend to `x` as `y → x`, `t → 0⁺` and `w → v`. -/
+theorem tendsto_add_smul_prod {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E]
+    [ContinuousAdd E] [ContinuousSMul ℝ E] (x v : E) :
+    Tendsto (fun q : (E × ℝ) × E ↦ q.1.1 + q.1.2 • q.2) ((𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v) (𝓝 x) := by
+  have hc : Continuous fun q : (E × ℝ) × E ↦ q.1.1 + q.1.2 • q.2 := by fun_prop
+  refine (hc.tendsto' ((x, 0), v) x (by simp)).mono_left ?_
+  rw [nhds_prod_eq, nhds_prod_eq]
+  exact prod_mono (prod_mono le_rfl nhdsWithin_le_nhds) le_rfl
 
 section TopologicalVectorSpace
 
@@ -765,6 +775,24 @@ theorem frequently_exists_add_smul_mem_of_mem_posTangentConeAt (hv : v ∈ posTa
     refine h1.frequently (Eventually.frequently ?_)
     filter_upwards [hcd.eventually hV, hc0, hdC] with n hn hn0 hnC
     exact ⟨c n • d n, hn, by rwa [NNReal.smul_def, inv_smul_smul₀ hn0.ne']⟩
+
+/-- Contingent vectors in terms of points of the set: `v` is a contingent vector of `C` at `x` if
+and only if for each neighborhood `V` of `v` there are arbitrarily small `t > 0` and `w ∈ V` with
+`x + t w ∈ C`. -/
+theorem mem_posTangentConeAt_iff_frequently :
+    v ∈ posTangentConeAt C x ↔ ∀ V ∈ 𝓝 v, ∃ᶠ t : ℝ in 𝓝[>] 0, ∃ w ∈ V, x + t • w ∈ C := by
+  refine ⟨fun hv V hV ↦ frequently_exists_add_smul_mem_of_mem_posTangentConeAt hv hV, fun h ↦ ?_⟩
+  rw [posTangentConeAt, tangentConeAt_eq_biInter_closure, mem_iInter₂]
+  refine fun O hO ↦ mem_closure_iff_nhds.2 fun V hV ↦ ?_
+  have hc : Continuous fun q : ℝ × E ↦ q.1 • q.2 := by fun_prop
+  obtain ⟨T, hT, W, hW, hTW⟩ := mem_nhds_prod_iff.1
+    ((hc.tendsto' (0, v) 0 (by simp)) hO)
+  have hT' : ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ T := mem_nhdsWithin_of_mem_nhds hT
+  obtain ⟨t, ⟨w, hw, hxw⟩, htT, ht : 0 < t⟩ :=
+    ((h _ (inter_mem hV hW)).and_eventually (hT'.and self_mem_nhdsWithin)).exists
+  refine ⟨w, hw.1, mem_smul.2 ⟨t.toNNReal⁻¹, mem_univ _, t • w, ⟨?_, hxw⟩, ?_⟩⟩
+  · exact hTW (mk_mem_prod htT hw.2)
+  rw [NNReal.smul_def, NNReal.coe_inv, Real.coe_toNNReal t ht.le, inv_smul_smul₀ ht.ne']
 
 /-- One direction of [Clarke, Theorem 2.4.5][Clarke], for every sequence `t n → 0` of positive
 numbers, decreasing or not: if `v` is tangent to `C` at `x`, then for all `y n → x` in `C` there are

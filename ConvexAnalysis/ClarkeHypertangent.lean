@@ -5,7 +5,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 -/
 module
 
-public import ConvexAnalysis.ClarkeSublevelSet
+public import ConvexAnalysis.ClarkeLevelSet
 public import Mathlib.Topology.Instances.Irrational
 
 /-!
@@ -43,7 +43,13 @@ cones of an intersection computable.
   `ConvexAnalysis.ClarkeRegularSetAt.clarkeNormalConeDual_inter`,
   `ConvexAnalysis.ClarkeRegularSetAt.clarkeNormalCone_inter`: equality and regularity for regular
   sets.
-* `ConvexAnalysis.inter_interior_nonempty_iff`: the qualification in terms of normal vectors.
+* `ConvexAnalysis.clarkeTangentCone_inter_interior_nonempty_iff`: the qualification in terms of
+  normal vectors.
+
+*Preimages* `h ⁻¹' D` under a strictly differentiable `h`, if some `h' u` is hypertangent to `D`.
+* `ConvexAnalysis.preimage_clarkeTangentCone_subset`,
+  `ConvexAnalysis.clarkeNormalConeDual_preimage_subset`: the tangent cone contains
+  `h' ⁻¹' T D`, and the normal vectors are functionals `η ∘ h'` with `η` normal to `D`.
 
 *Examples.*
 * `ConvexAnalysis.hypertangentCone_range_ratCast`: the rational numbers have the tangent cone `ℝ`
@@ -65,16 +71,19 @@ test the limit on hypertangents, and these are dense in the tangent cone.
 
 *Normal vectors of intersections.* A functional that is nonpositive on `K₁ ∩ K₂` for convex cones
 with a point of `K₁` in the interior of `K₂` is a sum of functionals nonpositive on `K₁` and `K₂`
-(`ConvexAnalysis.exists_add_eq_of_forall_inter_nonpos`, by separation in the product). In particular
+(`ConvexAnalysis.exists_add_eq_of_forall_inter_nonpos` in `Polar.lean`, by separation in the
+product). In particular
 the sum of the normal cones is the polar of `T C₁ ∩ T C₂` and so weak-* closed, as Clarke states. He
 derives the rule from a sum rule for extended-valued functions ([Clarke, Theorem 2.9.8][Clarke]),
 which is not formalized.
 
-*Left out.* The rest of [Clarke, Section 2.9][Clarke] on extended-valued functions, with
-directionally Lipschitz functions; intersections of more than two sets; [RW, Theorem 6.42][RW],
-where the qualification is on limiting normals (it is weaker, and needs their calculus). The
-finite-dimensional forms, in which a locally closed set replaces the hypertangent, are in
-`ClarkeConeGeometry.lean`.
+*Left out.* The rest of [Clarke, Section 2.9][Clarke] on extended-valued and directionally Lipschitz
+functions: the chain rule [Clarke, Theorem 2.9.9][Clarke] itself, of whose first corollary only the
+two inclusions are here and not the equality for regular `D`, its second corollary, and
+[Clarke, Theorem 2.9.10][Clarke] on sublevel sets of directionally Lipschitz functions;
+intersections of more than two sets; [RW, Theorem 6.42][RW], where the qualification is on limiting
+normals (it is weaker, and needs their calculus). The finite-dimensional forms, in which a locally
+closed set replaces the hypertangent, are in `ClarkeConeGeometry.lean`.
 
 *Other libraries* (statements read, nothing adapted; searched on 2026-12-28). Mathlib has nothing on
 hypertangents and no open pull request.
@@ -140,10 +149,14 @@ theorem exists_mem_nhds_of_mem_hypertangentCone (hv : v ∈ hypertangentCone C x
   obtain ⟨P, hP, V, hV, hPV⟩ := mem_prod_iff.1 hv.2
   exact ⟨V, hV, mem_of_superset hP fun p hp w hw ↦ hPV (mk_mem_prod hp hw)⟩
 
+/-- There are no hypertangents at points outside the closure. -/
+theorem hypertangentCone_of_notMem_closure (hx : x ∉ closure C) : hypertangentCone C x = ∅ :=
+  eq_empty_of_forall_notMem fun _ hv ↦ hx hv.1
+
 /-- The empty set has no hypertangents. -/
 @[simp]
 theorem hypertangentCone_empty (x : E) : hypertangentCone (∅ : Set E) x = ∅ :=
-  eq_empty_of_forall_notMem fun _ hv ↦ by simpa using hv.1
+  hypertangentCone_of_notMem_closure (by simp)
 
 /-- Every vector is a hypertangent of the whole space. -/
 @[simp]
@@ -389,6 +402,24 @@ theorem hypertangentCone_preimage_continuousLinearEquiv (e : E ≃L[ℝ] F) (D :
     filter_upwards [h3] with q hq using by simpa using hq
 
 omit [ContinuousSMul ℝ E] in
+/-- Hypertangents are invariant under **translations**. -/
+theorem hypertangentCone_preimage_add_right (C : Set E) (a x : E) :
+    hypertangentCone ((· + a) ⁻¹' C) x = hypertangentCone C (x + a) := by
+  have h (C : Set E) (a x : E) :
+      hypertangentCone ((· + a) ⁻¹' C) x ⊆ hypertangentCone C (x + a) := by
+    intro v hv
+    have hc (b : E) : Continuous fun y : E ↦ y + b := by fun_prop
+    refine ⟨map_mem_closure (f := (· + a)) (hc a) hv.1 fun y hy ↦ hy, ?_⟩
+    have h1 : Tendsto (· + -a) (𝓝[C] (x + a)) (𝓝[(· + a) ⁻¹' C] x) := by
+      simpa using (hc (-a)).continuousWithinAt (s := C) (x := x + a)
+        |>.tendsto_nhdsWithin (t := (· + a) ⁻¹' C) fun y hy ↦ by simpa using hy
+    filter_upwards [((h1.prodMap tendsto_id).prodMap tendsto_id).eventually hv.2] with q hq
+    have e : q.1.1 + -a + q.1.2 • q.2 + a = q.1.1 + q.1.2 • q.2 := by abel
+    exact e ▸ hq
+  refine (h C a x).antisymm ?_
+  simpa [preimage_preimage] using h ((· + a) ⁻¹' C) (-a) (x + a)
+
+omit [ContinuousSMul ℝ E] in
 /-- **Convex sets with interior points have hypertangents:** for a convex set `C`, the vectors
 `y - x` with `y` in the interior of `C` are hypertangents at `x ∈ closure C`. -/
 theorem Convex.sub_mem_hypertangentCone (hC : Convex ℝ C) (hx : x ∈ closure C) {y : E}
@@ -437,6 +468,36 @@ section Inter
 
 variable {C₁ C₂ : Set E} {ξ : StrongDual ℝ E}
 
+/-- If some tangent vector of `C₁` at `x` is a hypertangent of `C₂`, then `x` lies in the closure of
+`C₁ ∩ C₂`, not only in both closures. -/
+theorem mem_closure_inter_of_nonempty
+    (hq : (clarkeTangentCone C₁ x ∩ hypertangentCone C₂ x).Nonempty) : x ∈ closure (C₁ ∩ C₂) := by
+  obtain ⟨u, hu₁, hu₂⟩ := hq
+  refine mem_closure_iff_nhds.2 fun N hN ↦ ?_
+  obtain ⟨V, hV, h⟩ := exists_mem_nhds_of_mem_hypertangentCone hu₂
+  obtain ⟨A, hA, T, hT, hAT⟩ := mem_prod_iff.1 h
+  have hc : Continuous fun q : E × E ↦ q.1 + q.2 := by fun_prop
+  obtain ⟨W, hW, Z, hZ, hWZ⟩ := mem_prod_iff.1 (nhds_prod_eq (x := u) (y := (0 : E)) ▸
+    hc.continuousAt.preimage_mem_nhds (by simpa using hV))
+  obtain ⟨P, hP, W', hW', hPW'⟩ := mem_prod_iff.1 (eventually_add_smul_mem hN C₁ u)
+  obtain ⟨B, hB, T', hT', hBT⟩ := mem_prod_iff.1 (inter_mem (hu₁.2 _ (inter_mem hW hW')) hP)
+  obtain ⟨t, ⟨ht, ht'⟩, ht0 : 0 < t⟩ :=
+    ((show ∀ᶠ t in 𝓝[>] (0 : ℝ), t ∈ T ∩ T' from inter_mem hT hT').and self_mem_nhdsWithin).exists
+  -- for this `t`, take points `y ∈ C₁` and `y' ∈ C₂` near `x` with `(y - y') / t` small
+  have := mem_closure_iff_nhdsWithin_neBot.1 hu₁.1
+  have := mem_closure_iff_nhdsWithin_neBot.1 hu₂.1
+  have hc' : Continuous fun q : E × E ↦ t⁻¹ • (q.1 - q.2) := by fun_prop
+  have hlim : Tendsto (fun q : E × E ↦ t⁻¹ • (q.1 - q.2)) (𝓝[C₁] x ×ˢ 𝓝[C₂] x) (𝓝 0) :=
+    (hc'.tendsto' (x, x) 0 (by simp)).mono_left (nhds_prod_eq (x := x) (y := x) ▸
+      prod_mono nhdsWithin_le_nhds nhdsWithin_le_nhds)
+  obtain ⟨⟨y, y'⟩, hq, hy, hy'⟩ := ((hlim.eventually hZ).and (prod_mem_prod hB hA)).exists
+  obtain ⟨⟨w, hw, hyC⟩, hpP⟩ := hBT (mk_mem_prod hy ht')
+  have h1 := hAT (mk_mem_prod hy' ht) (w + t⁻¹ • (y - y')) (hWZ (mk_mem_prod hw.1 hq))
+  have e : y' + t • (w + t⁻¹ • (y - y')) = y + t • w := by
+    rw [smul_add, smul_inv_smul₀ ht0.ne']
+    abel
+  exact ⟨y + t • w, hPW' (mk_mem_prod hpP hw.2), hyC, e ▸ h1⟩
+
 omit [ContinuousSMul ℝ E] [IsTopologicalAddGroup E] in
 /-- A tangent vector of `C₁` that is a hypertangent of `C₂` is a tangent vector of `C₁ ∩ C₂`. -/
 theorem mem_clarkeTangentCone_inter (hx : x ∈ closure (C₁ ∩ C₂)) (h₁ : v ∈ clarkeTangentCone C₁ x)
@@ -460,13 +521,15 @@ theorem inter_hypertangentCone_subset (hx : x ∈ closure (C₁ ∩ C₂)) :
   exact ⟨h₁, h₂⟩
 
 /-- **The tangent cone of an intersection**, part of Corollary 2 to
-[Clarke, Theorem 2.9.8][Clarke]: if some
-tangent vector of `C₁` is a hypertangent of `C₂`, then the common tangent vectors of `C₁` and `C₂`
-are tangent to `C₁ ∩ C₂`. -/
-theorem inter_clarkeTangentCone_subset (hx : x ∈ closure (C₁ ∩ C₂))
+[Clarke, Theorem 2.9.8][Clarke]: if some tangent vector of `C₁` is a hypertangent of `C₂`, then the
+common tangent vectors of `C₁` and `C₂` are tangent to `C₁ ∩ C₂`. Clarke asks for `x ∈ C₁ ∩ C₂`, for
+a hypertangent of `C₂` and for a tangent vector of `C₁` in the interior of the tangent cone of `C₂`;
+by `hypertangentCone_eq_interior` this is the same qualification. -/
+theorem inter_clarkeTangentCone_subset
     (hq : (clarkeTangentCone C₁ x ∩ hypertangentCone C₂ x).Nonempty) :
     clarkeTangentCone C₁ x ∩ clarkeTangentCone C₂ x ⊆ clarkeTangentCone (C₁ ∩ C₂) x := by
   rintro v ⟨h₁, h₂⟩
+  have hx := mem_closure_inter_of_nonempty hq
   obtain ⟨u, hu₁, hu₂⟩ := hq
   have hc : Continuous fun ε : ℝ ↦ ε • u + v := by fun_prop
   refine (isClosed_clarkeTangentCone _ x).mem_of_tendsto ((hc.tendsto' 0 v (by simp)).mono_left
@@ -476,85 +539,10 @@ theorem inter_clarkeTangentCone_subset (hx : x ∈ closure (C₁ ∩ C₂))
     (add_mem_clarkeTangentCone (smul_mem_clarkeTangentCone hu₁ hε.le) h₁)
     (add_mem_hypertangentCone (smul_mem_hypertangentCone hu₂ hε) h₂)
 
-/-- **Polars of intersections of cones:** let `K₁` and `K₂` be convex cones such that `K₁` meets the
-interior of `K₂`. A functional that is nonpositive on `K₁ ∩ K₂` is a sum of a functional nonpositive
-on `K₁` and one nonpositive on `K₂`. -/
-theorem exists_add_eq_of_forall_inter_nonpos {K₁ K₂ : Set E} (h₁ : Convex ℝ K₁)
-    (hc₁ : ∀ v ∈ K₁, ∀ c : ℝ, 0 ≤ c → c • v ∈ K₁) (h₂ : Convex ℝ K₂)
-    (hc₂ : ∀ v ∈ K₂, ∀ c : ℝ, 0 ≤ c → c • v ∈ K₂) (hq : (K₁ ∩ interior K₂).Nonempty)
-    (hξ : ∀ v ∈ K₁ ∩ K₂, ξ v ≤ 0) :
-    ∃ ξ₁ ξ₂ : StrongDual ℝ E, (∀ v ∈ K₁, ξ₁ v ≤ 0) ∧ (∀ v ∈ K₂, ξ₂ v ≤ 0) ∧ ξ₁ + ξ₂ = ξ := by
-  obtain ⟨u, hu₁, hu₂⟩ := hq
-  -- separate `int K₂ × (0, ∞)` from the part of `K₁ × ℝ` below the graph of `ξ`
-  have hA : Convex ℝ (interior K₂ ×ˢ Ioi (0 : ℝ)) := h₂.interior.prod (convex_Ioi 0)
-  have hAo : IsOpen (interior K₂ ×ˢ Ioi (0 : ℝ)) := isOpen_interior.prod isOpen_Ioi
-  have hB : Convex ℝ {p : E × ℝ | p.1 ∈ K₁ ∧ p.2 ≤ ξ p.1} := by
-    refine fun p hp q hq a b ha hb hab ↦ ⟨h₁ hp.1 hq.1 ha hb hab, ?_⟩
-    simp only [Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_eq_mul, map_add,
-      map_smul]
-    exact add_le_add (mul_le_mul_of_nonneg_left hp.2 ha) (mul_le_mul_of_nonneg_left hq.2 hb)
-  have hAB : Disjoint (interior K₂ ×ˢ Ioi (0 : ℝ)) {p : E × ℝ | p.1 ∈ K₁ ∧ p.2 ≤ ξ p.1} := by
-    refine disjoint_left.2 fun p hp hq ↦ ?_
-    have h3 : (0 : ℝ) < p.2 := hp.2
-    exact absurd (h3.trans_le (hq.2.trans (hξ p.1 ⟨hq.1, interior_subset hp.1⟩))) (lt_irrefl _)
-  obtain ⟨φ, a, hφA, hφB⟩ := geometric_hahn_banach_open hA hAo hB hAB
-  set α : StrongDual ℝ E := φ.comp (.inl ℝ E ℝ)
-  set β : ℝ := φ (0, 1)
-  have hφ : ∀ v s, φ (v, s) = α v + s * β := fun v s ↦ by
-    have e : ((v, s) : E × ℝ) = (v, 0) + s • (0, 1) := by simp
-    rw [e, map_add, map_smul, smul_eq_mul]
-    rfl
-  have h0 : (0 : E) ∈ K₁ := by simpa using hc₁ u hu₁ 0 le_rfl
-  have ha : a ≤ 0 := by simpa [hφ] using hφB (0, 0) ⟨h0, by simp⟩
-  -- multiples of points of `K₁` and `K₂` show that both sides are separated by `0`
-  have hB' : ∀ v ∈ K₁, ∀ s ≤ ξ v, 0 ≤ α v + s * β := fun v hv s hs ↦ by
-    by_contra! hneg
-    set b := α v + s * β
-    have h3 := hφB (((a - 1) / b) • v, ((a - 1) / b) * s) ⟨hc₁ v hv _
-      (div_nonneg_of_nonpos (by linarith) hneg.le), by
-        rw [map_smul, smul_eq_mul]
-        exact mul_le_mul_of_nonneg_left hs (div_nonneg_of_nonpos (by linarith) hneg.le)⟩
-    rw [hφ, map_smul, smul_eq_mul, mul_assoc, ← mul_add, div_mul_cancel₀ _ hneg.ne] at h3
-    linarith
-  have hA' : ∀ v ∈ interior K₂, ∀ s > 0, α v + s * β < 0 := fun v hv s hs ↦ by
-    have h3 := hφA (v, s) ⟨hv, hs⟩
-    rw [hφ] at h3
-    linarith
-  have hβ : β < 0 := by
-    have h3 := hA' u hu₂ 1 one_pos
-    have h4 := hB' u hu₁ (min (ξ u) 0) (min_le_left _ _)
-    have h5 : min (ξ u) 0 ≤ 0 := min_le_right _ _
-    nlinarith
-  have hα₂ : ∀ v ∈ K₂, α v ≤ 0 := fun v hv ↦ by
-    have hlim : Tendsto (fun s : ℝ ↦ α (v + s • u) + s * β) (𝓝[>] 0) (𝓝 (α v)) := by
-      have hc : Continuous fun s : ℝ ↦ α (v + s • u) + s * β := by fun_prop
-      exact (hc.tendsto' 0 (α v) (by simp)).mono_left nhdsWithin_le_nhds
-    refine le_of_tendsto hlim ?_
-    filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
-    refine (hA' _ ?_ s hs).le
-    -- `v + s u` is an interior point of `K₂`
-    have h3 : (1 / 2 : ℝ) • (2 : ℝ) • v + (1 / 2 : ℝ) • (2 * s) • u ∈ interior K₂ := by
-      refine h₂.combo_self_interior_mem_interior (hc₂ v hv 2 (by norm_num)) ?_ (by norm_num)
-        (by norm_num) (by norm_num)
-      have h4 : (2 * s) • interior K₂ ⊆ K₂ := by
-        rintro _ ⟨z, hz, rfl⟩
-        exact hc₂ z (interior_subset hz) _ (by positivity)
-      exact interior_maximal h4 (isOpen_interior.smul₀ (by positivity)) ⟨u, hu₂, rfl⟩
-    simpa [smul_smul] using h3
-  refine ⟨ξ - (-β)⁻¹ • α, (-β)⁻¹ • α, fun v hv ↦ ?_, fun v hv ↦ ?_, sub_add_cancel _ _⟩
-  · have h3 := hB' v hv (ξ v) le_rfl
-    have h4 : 0 < -β := neg_pos.2 hβ
-    have h5 : ξ v ≤ (-β)⁻¹ * α v := by
-      rw [le_inv_mul_iff₀ h4]
-      linarith
-    exact sub_nonpos.2 h5
-  · have h4 : 0 < -β := neg_pos.2 hβ
-    simpa using mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 h4).le (hα₂ v hv)
-
 /-- The polar of the intersection of the tangent cones is the sum of the normal cones, if a tangent
 vector of `C₁` is an interior point of the tangent cone of `C₂`. In particular the sum is weak-*
 closed, as Corollary 2 to [Clarke, Theorem 2.9.8][Clarke] says. -/
-theorem setOf_forall_inter_nonpos_eq_add (hx₁ : x ∈ C₁) (hx₂ : x ∈ C₂)
+theorem setOf_forall_inter_clarkeTangentCone_nonpos_eq_add (hx₁ : x ∈ C₁) (hx₂ : x ∈ C₂)
     (hq : (clarkeTangentCone C₁ x ∩ interior (clarkeTangentCone C₂ x)).Nonempty) :
     {ξ : StrongDual ℝ E | ∀ v ∈ clarkeTangentCone C₁ x ∩ clarkeTangentCone C₂ x, ξ v ≤ 0} =
       clarkeNormalConeDual C₁ x + clarkeNormalConeDual C₂ x := by
@@ -569,29 +557,28 @@ theorem setOf_forall_inter_nonpos_eq_add (hx₁ : x ∈ C₁) (hx₂ : x ∈ C�
     exact add_nonpos (h₁.2 v hv.1) (h₂.2 v hv.2)
 
 /-- **Normal vectors of an intersection**, part of Corollary 2 to
-[Clarke, Theorem 2.9.8][Clarke]: if some
-tangent vector of `C₁` is a hypertangent of `C₂`, then every normal vector of `C₁ ∩ C₂` is the sum
-of a normal vector of `C₁` and one of `C₂`. -/
+[Clarke, Theorem 2.9.8][Clarke]: if some tangent vector of `C₁` is a hypertangent of `C₂`, then
+every normal vector of `C₁ ∩ C₂` is the sum of a normal vector of `C₁` and one of `C₂`. -/
 theorem clarkeNormalConeDual_inter_subset
     (hq : (clarkeTangentCone C₁ x ∩ hypertangentCone C₂ x).Nonempty) :
     clarkeNormalConeDual (C₁ ∩ C₂) x ⊆ clarkeNormalConeDual C₁ x + clarkeNormalConeDual C₂ x := by
   intro ξ hξ
-  rw [← setOf_forall_inter_nonpos_eq_add hξ.1.1 hξ.1.2
+  rw [← setOf_forall_inter_clarkeTangentCone_nonpos_eq_add hξ.1.1 hξ.1.2
     (hq.mono (inter_subset_inter_right _ (hypertangentCone_subset_interior C₂ x)))]
-  exact fun v hv ↦ hξ.2 v (inter_clarkeTangentCone_subset (subset_closure hξ.1) hq hv)
+  exact fun v hv ↦ hξ.2 v (inter_clarkeTangentCone_subset hq hv)
 
 /-- **The intersection of two regular sets is regular,** if some tangent vector of one is a
 hypertangent of the other, and its tangent cone is the intersection of the tangent cones; part of
 Corollary 2 to [Clarke, Theorem 2.9.8][Clarke]. -/
 theorem ClarkeRegularSetAt.inter (h₁ : ClarkeRegularSetAt C₁ x) (h₂ : ClarkeRegularSetAt C₂ x)
-    (hx : x ∈ closure (C₁ ∩ C₂)) (hq : (clarkeTangentCone C₁ x ∩ hypertangentCone C₂ x).Nonempty) :
+    (hq : (clarkeTangentCone C₁ x ∩ hypertangentCone C₂ x).Nonempty) :
     ClarkeRegularSetAt (C₁ ∩ C₂) x ∧
       clarkeTangentCone (C₁ ∩ C₂) x = clarkeTangentCone C₁ x ∩ clarkeTangentCone C₂ x := by
   have h3 : posTangentConeAt (C₁ ∩ C₂) x ⊆ clarkeTangentCone C₁ x ∩ clarkeTangentCone C₂ x := by
     rw [h₁.eq, h₂.eq]
     exact subset_inter (tangentConeAt_mono (inter_subset_left (s := C₁) (t := C₂)))
       (tangentConeAt_mono (inter_subset_right (s := C₁) (t := C₂)))
-  have h4 := inter_clarkeTangentCone_subset hx hq
+  have h4 := inter_clarkeTangentCone_subset hq
   exact ⟨clarkeRegularSetAt_iff_subset.2 (h3.trans h4),
     ((clarkeTangentCone_subset_posTangentConeAt _ x).trans h3).antisymm h4⟩
 
@@ -605,13 +592,13 @@ theorem ClarkeRegularSetAt.clarkeNormalConeDual_inter (h₁ : ClarkeRegularSetAt
   refine (clarkeNormalConeDual_inter_subset hq).antisymm ?_
   rintro _ ⟨ξ₁, hξ₁, ξ₂, hξ₂, rfl⟩
   refine ⟨⟨hx₁, hx₂⟩, fun v hv ↦ ?_⟩
-  rw [(h₁.inter h₂ (subset_closure ⟨hx₁, hx₂⟩) hq).2] at hv
+  rw [(h₁.inter h₂ hq).2] at hv
   exact add_nonpos (hξ₁.2 v hv.1) (hξ₂.2 v hv.2)
 
 /-- **The qualification in terms of normal vectors:** if the tangent cone of `C₂` has interior
 points, then it has one that is tangent to `C₁` if and only if `ξ = 0` is the only normal vector of
 `C₂` for which `-ξ` is normal to `C₁`. -/
-theorem inter_interior_nonempty_iff (hx₁ : x ∈ C₁) (hx₂ : x ∈ C₂)
+theorem clarkeTangentCone_inter_interior_nonempty_iff (hx₁ : x ∈ C₁) (hx₂ : x ∈ C₂)
     (hi : (interior (clarkeTangentCone C₂ x)).Nonempty) :
     (clarkeTangentCone C₁ x ∩ interior (clarkeTangentCone C₂ x)).Nonempty ↔
       ∀ ξ ∈ clarkeNormalConeDual C₂ x, -ξ ∈ clarkeNormalConeDual C₁ x → ξ = 0 := by
@@ -713,6 +700,91 @@ theorem mem_hypertangentCone_of_forall_clarkeDeriv_neg {ι : Type*} [Finite ι] 
       eventually_apply_add_smul_le (hgx i) (hg i) (hgv i)),
     (tendsto_fst.comp tendsto_fst).eventually self_mem_nhdsWithin] with q h1 h2 h3
   exact ⟨h1, fun i ↦ h2 i (h3.2 i)⟩
+
+section Preimage
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {h : E → F} {h' : E →L[ℝ] F}
+  {D : Set F}
+
+/-- **Hypertangents of a preimage:** if `h` is strictly differentiable at `x` and `h' v` is a
+hypertangent of `D` at `h x`, then `v` is a hypertangent of `h ⁻¹' D` at `x`. The derivative need
+not be surjective. -/
+theorem mem_hypertangentCone_preimage (hh : HasStrictFDerivAt h h' x)
+    (hx : x ∈ closure (h ⁻¹' D)) (hv : h' v ∈ hypertangentCone D (h x)) :
+    v ∈ hypertangentCone (h ⁻¹' D) x := by
+  refine ⟨hx, ?_⟩
+  have hle : (𝓝[h ⁻¹' D] x ×ˢ 𝓝[>] (0 : ℝ)) ×ˢ 𝓝 v ≤ (𝓝 x ×ˢ 𝓝[>] 0) ×ˢ 𝓝 v :=
+    prod_mono (prod_mono nhdsWithin_le_nhds le_rfl) le_rfl
+  have h1 : Tendsto (fun q : (E × ℝ) × E ↦ h q.1.1) ((𝓝[h ⁻¹' D] x ×ˢ 𝓝[>] 0) ×ˢ 𝓝 v)
+      (𝓝[D] (h x)) :=
+    (hh.continuousAt.continuousWithinAt.tendsto_nhdsWithin (mapsTo_preimage h D)).comp
+      (tendsto_fst.comp tendsto_fst)
+  filter_upwards [((h1.prodMk (tendsto_snd.comp tendsto_fst)).prodMk
+    ((HasStrictFDerivAt.tendsto_inv_smul_sub hh v).mono_left hle)).eventually hv.2,
+    (tendsto_snd.comp tendsto_fst).eventually self_mem_nhdsWithin] with q hq (ht : 0 < q.1.2)
+  simpa [ht.ne'] using hq
+
+/-- **Tangent vectors of a preimage under a hypertangent condition,** part of Corollary 1 to
+[Clarke, Theorem 2.9.9][Clarke]: let `h` be strictly differentiable at `x`, and let `h' u` be a
+hypertangent of `D` at `h x` for some `u`. Then every `v` with `h' v` tangent to `D` at `h x` is
+tangent to `h ⁻¹' D` at `x`. -/
+theorem preimage_clarkeTangentCone_subset (hh : HasStrictFDerivAt h h' x)
+    (hx : x ∈ closure (h ⁻¹' D)) (hu : ∃ u, h' u ∈ hypertangentCone D (h x)) :
+    h' ⁻¹' clarkeTangentCone D (h x) ⊆ clarkeTangentCone (h ⁻¹' D) x := by
+  intro v hv
+  obtain ⟨u, hu⟩ := hu
+  have hc : Continuous fun ε : ℝ ↦ ε • u + v := by fun_prop
+  refine (isClosed_clarkeTangentCone _ x).mem_of_tendsto ((hc.tendsto' 0 v (by simp)).mono_left
+    (nhdsWithin_le_nhds (s := Ioi 0))) ?_
+  filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+  refine hypertangentCone_subset_clarkeTangentCone _ x (mem_hypertangentCone_preimage hh hx ?_)
+  rw [map_add, map_smul]
+  exact add_mem_hypertangentCone (smul_mem_hypertangentCone hu hε) hv
+
+/-- **Normal vectors of a preimage under a hypertangent condition,** part of Corollary 1 to
+[Clarke, Theorem 2.9.9][Clarke]: under the hypotheses of `preimage_clarkeTangentCone_subset`, every
+normal vector of `h ⁻¹' D` at `x` is the composition of a normal vector of `D` at `h x` with the
+derivative of `h`. -/
+theorem clarkeNormalConeDual_preimage_subset (hh : HasStrictFDerivAt h h' x)
+    (hu : ∃ u, h' u ∈ hypertangentCone D (h x)) :
+    clarkeNormalConeDual (h ⁻¹' D) x ⊆
+      (fun η : StrongDual ℝ F ↦ η.comp h') '' clarkeNormalConeDual D (h x) := by
+  intro ξ hξ
+  have hT := preimage_clarkeTangentCone_subset hh (subset_closure hξ.1) hu
+  obtain ⟨u, hu⟩ := hu
+  -- split `(v, w) ↦ ξ v` on the graph of `h'` and the cone `univ ×ˢ T`
+  obtain ⟨ξ₁, ξ₂, h₁, h₂, h₃⟩ := exists_add_eq_of_forall_inter_nonpos
+    (ξ := ξ.comp (.fst ℝ E F)) (K₁ := (h' : E →ₗ[ℝ] F).graph)
+    (K₂ := univ ×ˢ clarkeTangentCone D (h x)) (Submodule.convex _)
+    (fun v hv c _ ↦ Submodule.smul_mem _ c hv) (convex_univ.prod (convex_clarkeTangentCone D _))
+    (fun v hv c hc ↦ ⟨mem_univ _, smul_mem_clarkeTangentCone hv.2 hc⟩)
+    ⟨(u, h' u), by simp [LinearMap.mem_graph_iff], by
+      rw [interior_prod_eq, interior_univ]
+      exact ⟨mem_univ _, hypertangentCone_subset_interior _ _ hu⟩⟩
+    fun p ⟨hp, hp'⟩ ↦ hξ.2 p.1 (hT (by
+      have h4 : p.2 = h' p.1 := by simpa [LinearMap.mem_graph_iff] using hp
+      rw [mem_preimage, ← h4]
+      exact hp'.2))
+  have h0 : (0 : F) ∈ clarkeTangentCone D (h x) :=
+    zero_mem_clarkeTangentCone_iff.2 (subset_closure hξ.1)
+  have h5 : ∀ v, ξ₁ (v, h' v) = 0 := fun v ↦ by
+    have h6 := h₁ (v, h' v) (by simp [LinearMap.mem_graph_iff])
+    have h7 := h₁ (-(v, h' v)) (by simp [LinearMap.mem_graph_iff])
+    rw [map_neg] at h7
+    linarith
+  have h8 : ∀ v, ξ₂ (v, 0) = 0 := fun v ↦ by
+    have h6 := h₂ (v, 0) ⟨mem_univ _, h0⟩
+    have h7 := h₂ (-(v, 0)) ⟨mem_univ _, by simpa using h0⟩
+    rw [map_neg] at h7
+    linarith
+  refine ⟨ξ₂.comp (.inr ℝ E F), ⟨hξ.1, fun w hw ↦ h₂ (0, w) ⟨mem_univ _, hw⟩⟩,
+    ContinuousLinearMap.ext fun v ↦ ?_⟩
+  have h9 := congr_arg (fun η : StrongDual ℝ (E × F) ↦ η (v, h' v)) h₃
+  have h10 : ξ₂ (v, h' v) = ξ₂ (v, 0) + ξ₂ (0, h' v) := by rw [← map_add]; simp
+  simp only [add_apply, h5, h10, h8, zero_add] at h9
+  exact h9
+
+end Preimage
 
 /-- **Hypertangents of sublevel sets:** for `f` Lipschitz near `x`, the directions `v` with
 `f°(x; v) < 0` are hypertangents of `{y | f y ≤ f x}` at `x`. -/

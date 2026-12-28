@@ -59,7 +59,9 @@ In normed spaces, with functionals:
 * `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_dual`,
   `ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_of_hasStrictFDerivAt`,
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual`,
-  `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_forall_nonneg`: the separated forms.
+  `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_forall_nonneg`: the separated forms;
+  `ConvexAnalysis.exists_fritzJohn_dual_of_convexOn`: for convex data with affine equations, where
+  `C` need not be complete.
 * `ConvexAnalysis.isClarkeMultiplier_of_tendsto`: limits of multipliers are multipliers;
   `ConvexAnalysis.zero_mem_clarkeSubdifferentialDual_clarkeLagrangian_of_tendsto`: limits of
   critical points of the Lagrangian are critical points.
@@ -74,7 +76,8 @@ In normed spaces, with functionals:
 
 Sufficient conditions for `ConvexAnalysis.NoAbnormalMultiplierAt`:
 `ConvexAnalysis.noAbnormalMultiplierAt_of_forall` (in terms of `N_C x`; in Hilbert spaces
-`ConvexAnalysis.noAbnormalMultiplierAt_of_forall_add_eq_zero`),
+`ConvexAnalysis.noAbnormalMultiplierAt_of_forall_add_eq_zero`; for strictly differentiable
+equations `ConvexAnalysis.noAbnormalMultiplierAt_of_forall_of_hasStrictFDerivAt`),
 `ConvexAnalysis.noAbnormalMultiplierAt_of_clarkeDeriv_neg_of_forall_mem` (a direction, with
 Lipschitz equalities), `ConvexAnalysis.noAbnormalMultiplierAt_of_clarkeDeriv_neg` (with strictly
 differentiable ones), `ConvexAnalysis.noAbnormalMultiplierAt_of_zero_notMem` (one Lipschitz
@@ -103,7 +106,8 @@ inequalities need only be differentiable at `x`. With equalities `C` must be
 complete near `x`, also in finite dimension:
 `ConvexAnalysis.eq_zero_of_fritzJohn_of_not_isComplete` has a dense set `C` in the plane and linear
 data. The proof uses completeness for Ekeland's principle. It is not needed without equalities,
-where the max rule gives the Fritz John conditions directly, but only in the separated form.
+where the max rule gives the Fritz John conditions directly, but only in the separated form, nor
+for convex data with affine equations (`ConvexAnalysis.exists_fritzJohn_dual_of_convexOn`).
 
 *The two forms.* `∂_C` of the Lagrangian is contained in the sum of the separate terms, in general
 strictly. The separated form is easier to use, and the constraint qualification in terms of the
@@ -621,6 +625,130 @@ theorem IsLocalMinOn.exists_fritzJohn_of_hasStrictFDerivAt {f' : StrongDual ℝ 
     clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hh _)] at hξ hη hζ
   exact ⟨l, r, s, hl, hr, hrg, hsum, by simpa only [hξ, hη, hζ] using hN⟩
 
+/-- **Fritz John conditions for convex programs with affine equations** in normed spaces: let `x`
+minimize the convex function `f` over the points `y` of a convex set `C` with `g i y ≤ 0`, for
+convex functions `g i`, and `h' j y = h' j x`, for continuous linear functionals `h' j`. Then there
+are multipliers `l ≥ 0`, `r ≥ 0` and `s`, not all zero, as in
+`ConvexAnalysis.IsLocalMinOn.exists_fritzJohn_dual`. In contrast to that theorem `C` need not be
+complete near `x`: instead of Ekeland's principle the proof uses separation in the
+finite-dimensional space of the values of the data. -/
+theorem exists_fritzJohn_dual_of_convexOn {h' : κ → StrongDual ℝ E} (hC : Convex ℝ C) (hx : x ∈ C)
+    (hgx : ∀ i, g i x ≤ 0) (hf : ConvexOn ℝ univ f) (hg : ∀ i, ConvexOn ℝ univ (g i))
+    (hfL : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hgL : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hmin : ∀ y ∈ C, (∀ i, g i y ≤ 0) → (∀ j, h' j y = h' j x) → f x ≤ f y) :
+    ∃ (l : ℝ) (r : ι → ℝ) (s : κ → ℝ) (ξ : StrongDual ℝ E) (η : ι → StrongDual ℝ E),
+      0 ≤ l ∧ (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧ ¬(l = 0 ∧ r = 0 ∧ s = 0) ∧
+        ξ ∈ clarkeSubdifferentialDual f x ∧ (∀ i, η i ∈ clarkeSubdifferentialDual (g i) x) ∧
+          -(l • ξ + ∑ i, r i • η i + ∑ j, s j • h' j) ∈ clarkeNormalConeDual C x := by
+  classical
+  -- separate `0` from the strict upper bounds of the values of the data
+  set A : Set (ℝ × (ι → ℝ) × (κ → ℝ)) := {q | ∃ y ∈ C, f y - f x < q.1 ∧ (∀ i, g i y < q.2.1 i) ∧
+    ∀ j, h' j y - h' j x = q.2.2 j}
+  have hA : Convex ℝ A := by
+    rintro p ⟨y, hy, h1, h2, h3⟩ q ⟨z, hz, h4, h5, h6⟩ a b ha hb hab
+    have hlt : ∀ {u v u' v' : ℝ}, u < u' → v < v' → a * u + b * v < a * u' + b * v' := by
+      intro u v u' v' hu hv
+      rcases ha.eq_or_lt with rfl | ha
+      · have : b = 1 := by linarith
+        simpa [this] using hv
+      · nlinarith [mul_lt_mul_of_pos_left hu ha, mul_le_mul_of_nonneg_left hv.le hb]
+    refine ⟨a • y + b • z, hC hy hz ha hb hab, ?_, fun i ↦ ?_, fun j ↦ ?_⟩
+    · have h7 := hf.2 (mem_univ y) (mem_univ z) ha hb hab
+      have h8 := hlt h1 h4
+      simp only [smul_eq_mul, Prod.fst_add, Prod.smul_fst] at h7 ⊢
+      linear_combination h7 + h8 + f x * hab
+    · have h7 := (hg i).2 (mem_univ y) (mem_univ z) ha hb hab
+      exact h7.trans_lt (by simpa using hlt (h2 i) (h5 i))
+    · simp only [map_add, map_smul, smul_eq_mul, Prod.snd_add, Prod.smul_snd, Pi.add_apply,
+        Pi.smul_apply, ← h3, ← h6]
+      linear_combination (h' j x) * hab
+  have h0 : (0 : ℝ × (ι → ℝ) × (κ → ℝ)) ∉ A := by
+    rintro ⟨y, hy, h1, h2, h3⟩
+    have := hmin y hy (fun i ↦ (h2 i).le) fun j ↦ sub_eq_zero.1 (h3 j)
+    exact absurd h1 (by simpa using this)
+  have hmem : ∀ y ∈ C, ∀ ε > 0, ((f y - f x + ε, fun i ↦ g i y + ε, fun j ↦ h' j y - h' j x) :
+      ℝ × (ι → ℝ) × (κ → ℝ)) ∈ A := fun y hy ε hε ↦
+    ⟨y, hy, lt_add_of_pos_right _ hε, fun i ↦ lt_add_of_pos_right _ hε, fun j ↦ rfl⟩
+  obtain ⟨w, hw, q₀, hq₀, hpos⟩ := Convex.exists_nonneg_of_zero_notMem_intrinsicInterior hA
+    ⟨_, hmem x hx 1 one_pos⟩ fun h ↦ h0 (intrinsicInterior_subset h)
+  set l := w (1, 0, 0) with hl
+  set r : ι → ℝ := fun i ↦ w (0, Pi.single i 1, 0) with hr
+  set s : κ → ℝ := fun j ↦ w (0, 0, Pi.single j 1) with hs
+  have hwe : ∀ (a : ℝ) (b : ι → ℝ) (c : κ → ℝ),
+      w (a, b, c) = l * a + ∑ i, r i * b i + ∑ j, s j * c j := fun a b c ↦ by
+    have e : ((a, b, c) : ℝ × (ι → ℝ) × (κ → ℝ)) = a • (1, 0, 0) +
+        ∑ i, b i • (0, Pi.single i 1, 0) + ∑ j, c j • (0, 0, Pi.single j 1) := by
+      refine Prod.ext ?_ (Prod.ext (funext fun i ↦ ?_) (funext fun j ↦ ?_)) <;>
+        simp [Prod.fst_sum, Prod.snd_sum, Finset.sum_apply, Pi.single_apply]
+    rw [e]
+    simp only [map_add, map_sum, map_smul, smul_eq_mul, hl, hr, hs, mul_comm]
+  -- the coefficients of the inequalities are nonnegative, since the bounds may be enlarged
+  have hray : ∀ a b : ℝ, (∀ t ≥ 0, 0 ≤ a + t * b) → 0 ≤ b := fun a b h ↦ by
+    by_contra! hb
+    have h1 := h ((|a| + 1) / -b) (div_nonneg (by positivity) (by linarith))
+    have h2 : (|a| + 1) / -b * b = -(|a| + 1) := by
+      rw [div_neg, neg_mul, div_mul_cancel₀ _ hb.ne]
+    linarith [le_abs_self a]
+  have hl0 : 0 ≤ l := hray (l + ∑ i, r i) _ fun t ht ↦ by
+    have h1 := hw (1 + t, fun _ ↦ 1, 0) ⟨x, hx, by simp; linarith,
+      fun i ↦ (hgx i).trans_lt one_pos, by simp⟩
+    rw [hwe] at h1
+    simp only [mul_one, Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero] at h1
+    linarith
+  have hr0 : ∀ i, 0 ≤ r i := fun i ↦ hray (l + ∑ i, r i) _ fun t ht ↦ by
+    have h1 := hw (1, fun k ↦ 1 + (Pi.single i t : ι → ℝ) k, 0) ⟨x, hx, by simp, fun k ↦
+      (hgx k).trans_lt (add_pos_of_pos_of_nonneg one_pos (by
+        rw [Pi.single_apply]; split_ifs <;> [exact ht; exact le_rfl])), by simp⟩
+    rw [hwe] at h1
+    simp only [mul_one, Pi.zero_apply, mul_zero, Finset.sum_const_zero, add_zero, mul_add,
+      Finset.sum_add_distrib, Pi.single_apply, mul_ite, Finset.sum_ite_eq', Finset.mem_univ,
+      ite_true] at h1
+    linarith
+  have key : ∀ y ∈ C, 0 ≤ l * (f y - f x) + ∑ i, r i * g i y + ∑ j, s j * (h' j y - h' j x) := by
+    intro y hy
+    have hc : Continuous fun ε : ℝ ↦ l * (f y - f x + ε) + ∑ i, r i * (g i y + ε) +
+      ∑ j, s j * (h' j y - h' j x) := by fun_prop
+    refine ge_of_tendsto ((hc.tendsto' 0 _ (by simp)).mono_left
+      (nhdsWithin_le_nhds (s := Ioi 0))) ?_
+    filter_upwards [self_mem_nhdsWithin] with ε hε
+    exact hwe _ _ _ ▸ hw _ (hmem y hy ε hε)
+  have hrg : ∀ i, r i * g i x = 0 := fun i ↦ by
+    have h1 : ∀ i ∈ Finset.univ, r i * g i x ≤ 0 := fun i _ ↦
+      mul_nonpos_of_nonneg_of_nonpos (hr0 i) (hgx i)
+    exact (Finset.sum_eq_zero_iff_of_nonpos h1).1
+      ((Finset.sum_nonpos h1).antisymm (by simpa using key x hx)) i (Finset.mem_univ i)
+  have hne : ¬(l = 0 ∧ r = 0 ∧ s = 0) := by
+    rintro ⟨h1, h2, h3⟩
+    rw [show q₀ = (q₀.1, q₀.2.1, q₀.2.2) from rfl, hwe, h1, h2, h3] at hpos
+    simp at hpos
+  -- `x` minimizes the weighted sum over `C`
+  let G : (Unit ⊕ ι) ⊕ κ → E → ℝ := Sum.elim (Sum.elim (fun _ ↦ f) g) fun j ↦ h' j
+  let t : (Unit ⊕ ι) ⊕ κ → ℝ := Sum.elim (Sum.elim (fun _ ↦ l) r) s
+  have hG : ∀ a, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (G a) U :=
+    Sum.rec (Sum.rec (fun _ ↦ hfL) hgL) fun j ↦
+      ⟨‖h' j‖₊, univ, univ_mem, (h' j).lipschitzWith.lipschitzOnWith⟩
+  obtain ⟨K, U, hU, hK⟩ := exists_lipschitzOnWith_sum (s := Finset.univ) (F := fun a ↦ t a • G a)
+    (x := x) fun a _ ↦ let ⟨K, U, hU, hK⟩ := hG a
+      ⟨_, U, hU, (lipschitzWith_smul (t a)).comp_lipschitzOnWith hK⟩
+  have hF : IsLocalMinOn (∑ a, t a • G a) C x := by
+    refine eventually_nhdsWithin_of_forall fun y hy ↦ ?_
+    have h1 := key y hy
+    simp only [mul_sub, Finset.sum_sub_distrib] at h1
+    simp only [t, G, Fintype.sum_sum_type, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, hrg,
+      Finset.sum_const_zero]
+    linarith
+  obtain ⟨ξ, hξ, hN⟩ := exists_of_zero_mem_clarkeSubdifferentialDual_sum_add hG t K.2 hx
+    (zero_mem_clarkeSubdifferentialDual_of_isLocalMin
+      ((isLocalMin_add_mul_infDist_iff hU hK hx le_rfl).2 hF))
+  exact ⟨l, r, s, ξ (.inl (.inl ())), fun i ↦ ξ (.inl (.inr i)), hl0, hr0, hrg, hne,
+    hξ (.inl (.inl ())), fun i ↦ hξ (.inl (.inr i)), by
+      have h1 : ∀ j, ξ (.inr j) = h' j := fun j ↦ by
+        simpa [G, clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt
+          (h' j).hasStrictFDerivAt] using hξ (.inr j)
+      simpa [t, Fintype.sum_sum_type, h1] using hN⟩
+
 /-- **KKT conditions for Lipschitz data** in normed spaces: the Fritz John conditions with `l = 1`,
 if there is no abnormal multiplier for arbitrarily large `k`. In Hilbert spaces use
 `ConvexAnalysis.IsLocalMinOn.exists_kkt`, which also says how to verify `hcq`. -/
@@ -681,6 +809,22 @@ theorem noAbnormalMultiplierAt_of_forall (hk : 0 ≤ k) (hx : x ∈ C)
   obtain ⟨ξ, η, ζ, -, hη, hζ, hN⟩ := H.exists_neg_mem_clarkeNormalConeDual hk hx
     ⟨0, univ, univ_mem, (LipschitzWith.const 0).lipschitzOnWith⟩ hg hh
   exact hcq r s η ζ H.2 H.3 hη hζ (by simpa using hN)
+
+/-- **The separated constraint qualification for strictly differentiable equations:** as
+`ConvexAnalysis.noAbnormalMultiplierAt_of_forall`, with the derivatives `h' j` in place of the
+generalized gradients of the `h j`. -/
+theorem noAbnormalMultiplierAt_of_forall_of_hasStrictFDerivAt {h' : κ → StrongDual ℝ E}
+    (hk : 0 ≤ k) (hx : x ∈ C) (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x)
+    (hcq : ∀ (r : ι → ℝ) (s : κ → ℝ) (η : ι → StrongDual ℝ E), (∀ i, 0 ≤ r i) →
+      (∀ i, r i * g i x = 0) → (∀ i, η i ∈ clarkeSubdifferentialDual (g i) x) →
+        -(∑ i, r i • η i + ∑ j, s j • h' j) ∈ clarkeNormalConeDual C x → r = 0 ∧ s = 0) :
+    NoAbnormalMultiplierAt g h C k x :=
+  noAbnormalMultiplierAt_of_forall hk hx hg (fun j ↦ (hh j).exists_lipschitzOnWith)
+    fun r s η ζ hr hrg hη hζ hN ↦ by
+      have h1 : ζ = h' := funext fun j ↦ by
+        simpa [clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt (hh j)] using hζ j
+      exact hcq r s η hr hrg hη (h1 ▸ hN)
 
 omit [Fintype ι] [Fintype κ] in
 /-- A convex active constraint decreases in the direction of a point where it is negative. -/

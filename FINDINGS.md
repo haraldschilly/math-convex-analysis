@@ -1550,12 +1550,13 @@ counterexample to the first reading and the statement under the contextual one.
   [`HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq),
   [`HasCompactSolutions.hasStrictFDerivAt_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue).
 - **Clarke, Theorems 2.4.7, 2.4.8 and 2.5.8** (sublevel sets, hypertangents; with their corollaries). The results are correct as printed, for Banach spaces and, in Section 2.5, for closed sets in `ℝⁿ`.
-  *Theorem 2.4.7* and its two corollaries need no completeness, and hold for finitely many inequalities on an arbitrary set `C`, if some vector of the tangent cone of `C` is a strict descent direction of all active
-  constraints. *Theorem 2.4.8* holds in every topological vector space, and in its corollary the normal vectors may converge pointwise along any filter, without a bound. *Theorem 2.5.8* holds for every set in finite dimension:
+  *Theorem 2.4.7* and its two corollaries need no completeness. The theorem and Corollary 1 hold for finitely many inequalities on an arbitrary set `C`, if some vector of the tangent cone of `C` is a strict descent direction of all active
+  constraints. Corollary 2, on differentiable functions with positively independent derivatives, is proved for the whole space, where such a direction exists by a theorem of the alternative; inactive constraints are allowed. *Theorem 2.4.8* holds in every topological vector space, and in its corollary the normal vectors may converge pointwise along any filter, without a bound. *Theorem 2.5.8* holds for every set in finite dimension:
   the distance function sees only the closure. Its first corollary, hypertangents are the interior of the tangent cone, needs the set to be closed near the point (the rational numbers have no hypertangents); for other sets it describes
   the hypertangents of the closure. These are small extensions by the same arguments; PaperLib has the inclusion for normal vectors with one inequality on an arbitrary set. We do not claim that they are new.
   Lean: [`mem_clarkeTangentCone_of_forall_clarkeDeriv_le`](ConvexAnalysis/ClarkeSublevelSet.lean#ConvexAnalysis.mem_clarkeTangentCone_of_forall_clarkeDeriv_le),
   [`exists_of_mem_clarkeNormalConeDual_inequalities`](ConvexAnalysis/ClarkeSublevelSet.lean#ConvexAnalysis.exists_of_mem_clarkeNormalConeDual_inequalities),
+  [`clarkeNormalConeDual_inequalities_of_hasStrictFDerivAt`](ConvexAnalysis/ClarkeSublevelSet.lean#ConvexAnalysis.clarkeNormalConeDual_inequalities_of_hasStrictFDerivAt),
   [`hypertangentCone_eq_interior`](ConvexAnalysis/ClarkeHypertangent.lean#ConvexAnalysis.hypertangentCone_eq_interior),
   [`mem_clarkeNormalConeDual_of_tendsto`](ConvexAnalysis/ClarkeHypertangent.lean#ConvexAnalysis.mem_clarkeNormalConeDual_of_tendsto),
   [`mem_interior_clarkeTangentCone_iff`](ConvexAnalysis/ClarkeConeGeometry.lean#ConvexAnalysis.mem_interior_clarkeTangentCone_iff),

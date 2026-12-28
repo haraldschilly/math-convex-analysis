@@ -7,6 +7,7 @@ module
 
 public import ConvexAnalysis.Prox
 public import Mathlib.Analysis.Convex.Cone.InnerDual
+public import Mathlib.Analysis.LocallyConvex.Separation
 
 /-!
 # Polar cones, polar sets and Moreau's decomposition
@@ -45,6 +46,9 @@ space.
 * Examples: subspaces (`ConvexAnalysis.coe_polarCone_submodule`, `V⊖ = Vᗮ`, and Mathlib's orthogonal
   projections) and the nonnegative orthant of `EuclideanSpace ℝ ι`
   (`ConvexAnalysis.prox_convexIndicator_nonnegOrthant`, `P_K x = max x 0` coordinatewise).
+* `ConvexAnalysis.exists_add_eq_of_forall_inter_nonpos`: in topological vector spaces, a functional
+  nonpositive on `K₁ ∩ K₂` is a sum of functionals nonpositive on the cones `K₁` and `K₂`, if `K₁`
+  meets the interior of `K₂`.
 
 ## Notation
 
@@ -610,5 +614,91 @@ theorem prox_convexIndicator_nonnegOrthant (x : EuclideanSpace ℝ ι) :
     exact mul_nonpos_of_nonpos_of_nonneg h (hy i)
 
 end Examples
+
+/-! ### Polars of intersections in topological vector spaces -/
+
+section TopologicalVectorSpace
+
+open Filter Topology
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E] [TopologicalSpace E] [ContinuousSMul ℝ E]
+  [IsTopologicalAddGroup E] {ξ : StrongDual ℝ E}
+
+/-- **Polars of intersections of cones:** let `K₁` and `K₂` be convex cones such that `K₁` meets the
+interior of `K₂`. A functional that is nonpositive on `K₁ ∩ K₂` is a sum of a functional nonpositive
+on `K₁` and one nonpositive on `K₂`. -/
+theorem exists_add_eq_of_forall_inter_nonpos {K₁ K₂ : Set E} (h₁ : Convex ℝ K₁)
+    (hc₁ : ∀ v ∈ K₁, ∀ c : ℝ, 0 ≤ c → c • v ∈ K₁) (h₂ : Convex ℝ K₂)
+    (hc₂ : ∀ v ∈ K₂, ∀ c : ℝ, 0 ≤ c → c • v ∈ K₂) (hq : (K₁ ∩ interior K₂).Nonempty)
+    (hξ : ∀ v ∈ K₁ ∩ K₂, ξ v ≤ 0) :
+    ∃ ξ₁ ξ₂ : StrongDual ℝ E, (∀ v ∈ K₁, ξ₁ v ≤ 0) ∧ (∀ v ∈ K₂, ξ₂ v ≤ 0) ∧ ξ₁ + ξ₂ = ξ := by
+  obtain ⟨u, hu₁, hu₂⟩ := hq
+  -- separate `int K₂ × (0, ∞)` from the part of `K₁ × ℝ` below the graph of `ξ`
+  have hA : Convex ℝ (interior K₂ ×ˢ Ioi (0 : ℝ)) := h₂.interior.prod (convex_Ioi 0)
+  have hAo : IsOpen (interior K₂ ×ˢ Ioi (0 : ℝ)) := isOpen_interior.prod isOpen_Ioi
+  have hB : Convex ℝ {p : E × ℝ | p.1 ∈ K₁ ∧ p.2 ≤ ξ p.1} := by
+    refine fun p hp q hq a b ha hb hab ↦ ⟨h₁ hp.1 hq.1 ha hb hab, ?_⟩
+    simp only [Prod.fst_add, Prod.smul_fst, Prod.snd_add, Prod.smul_snd, smul_eq_mul, map_add,
+      map_smul]
+    exact add_le_add (mul_le_mul_of_nonneg_left hp.2 ha) (mul_le_mul_of_nonneg_left hq.2 hb)
+  have hAB : Disjoint (interior K₂ ×ˢ Ioi (0 : ℝ)) {p : E × ℝ | p.1 ∈ K₁ ∧ p.2 ≤ ξ p.1} := by
+    refine disjoint_left.2 fun p hp hq ↦ ?_
+    have h3 : (0 : ℝ) < p.2 := hp.2
+    exact absurd (h3.trans_le (hq.2.trans (hξ p.1 ⟨hq.1, interior_subset hp.1⟩))) (lt_irrefl _)
+  obtain ⟨φ, a, hφA, hφB⟩ := geometric_hahn_banach_open hA hAo hB hAB
+  set α : StrongDual ℝ E := φ.comp (.inl ℝ E ℝ)
+  set β : ℝ := φ (0, 1)
+  have hφ : ∀ v s, φ (v, s) = α v + s * β := fun v s ↦ by
+    have e : ((v, s) : E × ℝ) = (v, 0) + s • (0, 1) := by simp
+    rw [e, map_add, map_smul, smul_eq_mul]
+    rfl
+  have h0 : (0 : E) ∈ K₁ := by simpa using hc₁ u hu₁ 0 le_rfl
+  have ha : a ≤ 0 := by simpa [hφ] using hφB (0, 0) ⟨h0, by simp⟩
+  -- multiples of points of `K₁` and `K₂` show that both sides are separated by `0`
+  have hB' : ∀ v ∈ K₁, ∀ s ≤ ξ v, 0 ≤ α v + s * β := fun v hv s hs ↦ by
+    by_contra! hneg
+    set b := α v + s * β
+    have h3 := hφB (((a - 1) / b) • v, ((a - 1) / b) * s) ⟨hc₁ v hv _
+      (div_nonneg_of_nonpos (by linarith) hneg.le), by
+        rw [map_smul, smul_eq_mul]
+        exact mul_le_mul_of_nonneg_left hs (div_nonneg_of_nonpos (by linarith) hneg.le)⟩
+    rw [hφ, map_smul, smul_eq_mul, mul_assoc, ← mul_add, div_mul_cancel₀ _ hneg.ne] at h3
+    linarith
+  have hA' : ∀ v ∈ interior K₂, ∀ s > 0, α v + s * β < 0 := fun v hv s hs ↦ by
+    have h3 := hφA (v, s) ⟨hv, hs⟩
+    rw [hφ] at h3
+    linarith
+  have hβ : β < 0 := by
+    have h3 := hA' u hu₂ 1 one_pos
+    have h4 := hB' u hu₁ (min (ξ u) 0) (min_le_left _ _)
+    have h5 : min (ξ u) 0 ≤ 0 := min_le_right _ _
+    nlinarith
+  have hα₂ : ∀ v ∈ K₂, α v ≤ 0 := fun v hv ↦ by
+    have hlim : Tendsto (fun s : ℝ ↦ α (v + s • u) + s * β) (𝓝[>] 0) (𝓝 (α v)) := by
+      have hc : Continuous fun s : ℝ ↦ α (v + s • u) + s * β := by fun_prop
+      exact (hc.tendsto' 0 (α v) (by simp)).mono_left nhdsWithin_le_nhds
+    refine le_of_tendsto hlim ?_
+    filter_upwards [self_mem_nhdsWithin] with s (hs : 0 < s)
+    refine (hA' _ ?_ s hs).le
+    -- `v + s u` is an interior point of `K₂`
+    have h3 : (1 / 2 : ℝ) • (2 : ℝ) • v + (1 / 2 : ℝ) • (2 * s) • u ∈ interior K₂ := by
+      refine h₂.combo_self_interior_mem_interior (hc₂ v hv 2 (by norm_num)) ?_ (by norm_num)
+        (by norm_num) (by norm_num)
+      have h4 : (2 * s) • interior K₂ ⊆ K₂ := by
+        rintro _ ⟨z, hz, rfl⟩
+        exact hc₂ z (interior_subset hz) _ (by positivity)
+      exact interior_maximal h4 (isOpen_interior.smul₀ (by positivity)) ⟨u, hu₂, rfl⟩
+    simpa [smul_smul] using h3
+  refine ⟨ξ - (-β)⁻¹ • α, (-β)⁻¹ • α, fun v hv ↦ ?_, fun v hv ↦ ?_, sub_add_cancel _ _⟩
+  · have h3 := hB' v hv (ξ v) le_rfl
+    have h4 : 0 < -β := neg_pos.2 hβ
+    have h5 : ξ v ≤ (-β)⁻¹ * α v := by
+      rw [le_inv_mul_iff₀ h4]
+      linarith
+    exact sub_nonpos.2 h5
+  · have h4 : 0 < -β := neg_pos.2 hβ
+    simpa using mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 h4).le (hα₂ v hv)
+
+end TopologicalVectorSpace
 
 end ConvexAnalysis

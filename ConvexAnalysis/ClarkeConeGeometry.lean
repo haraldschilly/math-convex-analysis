@@ -6,7 +6,7 @@ Authors: Harald Schilly, Claude Opus 5.6
 module
 
 public import ConvexAnalysis.ClarkeHypertangent
-public import ConvexAnalysis.LimitingSubdifferential
+public import ConvexAnalysis.LimitingCalculus
 public import ConvexAnalysis.ClarkeGradientLimits
 
 /-!
@@ -36,20 +36,27 @@ Rockafellar and Wets) those of `frechetSubdifferential (convexIndicator C) x`.
   normals are polar to the contingent cone (finite dimension).
 * `ConvexAnalysis.limitingSubdifferential_convexIndicator_subset_clarkeNormalCone`: limiting normals
   are Clarke normals, in every inner product space.
-* `ConvexAnalysis.clarkeNormalCone_eq_closure_convexHull`: **Clarke's normal cone is the closed
-  convex hull of the limiting normals**; `ConvexAnalysis.clarkeNormalCone_eq_convexHull`: without
-  the closure if the tangent cone has an interior point.
+* `ConvexAnalysis.clarkeNormalCone_eq_closure_convexHull_limitingSubdifferential`: **Clarke's normal
+  cone is the closed convex hull of the limiting normals**;
+  `ConvexAnalysis.clarkeNormalCone_eq_convexHull_limitingSubdifferential`: without the closure if
+  the tangent cone has an interior point.
 * `ConvexAnalysis.mem_clarkeTangentCone_iff_forall_limitingSubdifferential`: **Clarke's tangent cone
   is the polar of the limiting normals**.
 * `ConvexAnalysis.clarkeRegularSetAt_iff_limitingSubdifferential_subset`: regularity.
+* `ConvexAnalysis.frechetSubdifferential_convexIndicator_preimage`,
+  `ConvexAnalysis.limitingSubdifferential_convexIndicator_preimage`: the normals of `h ⁻¹' D` for a
+  smooth `h` with surjective derivative.
 
 *The distance function.*
-* `ConvexAnalysis.limitingSubdifferential_infDist`: its limiting subgradients at points of `C` are
-  the limiting normals of norm at most `1`.
-* `ConvexAnalysis.clarkeSubdifferential_infDist_eq_convexHull`,
+* `ConvexAnalysis.frechetSubdifferential_infDist`, `ConvexAnalysis.limitingSubdifferential_infDist`:
+  its Fréchet and limiting subgradients at points of `C` are the Fréchet and limiting normals of
+  norm at most `1`.
+* `ConvexAnalysis.clarkeSubdifferential_infDist_eq_convexHull_perpendicularLimits`,
   `ConvexAnalysis.clarkeNormalCone_eq_closure_convexHull_perpendicularLimits`: **the generalized
   gradient and the normal cone from perpendiculars**.
-* `ConvexAnalysis.clarkeNormalCone_eq_zero_iff`: the normal cone is `{0}` only at interior points.
+* `ConvexAnalysis.clarkeNormalCone_eq_zero_iff`: the normal cone is `{0}` only at interior points of
+  `closure C`; `ConvexAnalysis.clarkeNormalCone_eq_zero_iff_of_isComplete`: of `C` itself, if `C` is
+  closed near the point.
 
 *The interior of the tangent cone.*
 * `ConvexAnalysis.mem_interior_clarkeTangentCone_iff`: **the distance to `C` does not increase in
@@ -83,8 +90,9 @@ others (see `FINDINGS.md`).
 
 *Hypotheses.* "`C` is closed near `x`" is `∃ V ∈ 𝓝 x, IsComplete (C ∩ V)`, as in the multiplier
 rule; for a closed set it is `ConvexAnalysis.IsClosed.exists_isComplete_inter`. It cannot be dropped
-for hypertangents and for `ConvexAnalysis.clarkeNormalCone_eq_zero_iff`: the rational numbers have
-the tangent cone `ℝ` at `0` and no hypertangents (`ConvexAnalysis.hypertangentCone_range_ratCast`).
+for hypertangents and in `ConvexAnalysis.clarkeNormalCone_eq_zero_iff_of_isComplete`: the rational
+numbers have the tangent cone `ℝ` at `0` and no hypertangents
+(`ConvexAnalysis.hypertangentCone_range_ratCast`).
 
 *Left out.* [RW, Exercise 6.38 (b)][RW] on the convex hull of the contingent cone, and the bound `n`
 for the number of summands in part (a); the parts (c)–(g) of [RW, Corollary 6.29][RW], of which (d)
@@ -96,10 +104,12 @@ normals ([RW, Theorems 6.14, 6.42 and 6.43][RW]).
 limiting normals and no open pull request on them.
 * PaperLib (`google-deepmind/formal-papers`, commit a83cc06),
   `PaperLib/Optimization/VariationalAnalysis`: the polarity with the limiting normals for closed
-  sets (`polarCone_innerLimitingNormalCone_eq_clarkeTangentCone` in `ProximalNormalExt.lean`) and
-  limiting subgradients of the distance function (`DistanceSubdiff.lean`). A text search found no
-  statement that Clarke's normal cone is the closed convex hull of the limiting normals, and nothing
-  on perpendiculars in the sense of [Clarke, Theorem 2.5.6][Clarke].
+  sets (`polarCone_innerLimitingNormalCone_eq_clarkeTangentCone`) and the polarity of Fréchet
+  normals with the contingent cone (`innerFrechetNormalCone_eq_polarCone_posTangentConeAt`), both in
+  `ProximalNormalExt.lean`, and the Fréchet and limiting subgradients of the distance function at
+  points of a closed set and the limiting ones outside it (`DistanceSubdiff.lean`). A text search
+  found no statement that Clarke's normal cone is the closed convex hull of the limiting normals,
+  and nothing on perpendiculars in the sense of [Clarke, Theorem 2.5.6][Clarke].
 * formal-papers-2025 (commit 2b76ada, arXiv 2504.02986, `Optimality.lean`): the interior of the
   tangent cone if hypertangents exist, not that they exist for closed sets.
 * ReasBook (`optpku/ReasBook`): a search of the text of the branches `v4.26.0` (1ca46da), `v4.29.0`
@@ -177,6 +187,18 @@ theorem mem_limitingSubdifferential_convexIndicator_of_tendsto {ι : Type*} {l :
   refine tendsto_const_nhds.congr' (hmem.mono fun i hi ↦ ?_)
   exact (convexIndicator_of_mem (mem_frechetSubdifferential_convexIndicator_iff.1 hi).1).symm
 
+/-- There are no Fréchet normals at points outside the set. -/
+theorem frechetSubdifferential_convexIndicator_of_notMem (hx : x ∉ C) :
+    frechetSubdifferential (convexIndicator C) x = ∅ :=
+  eq_empty_of_forall_notMem fun _ hu ↦
+    hx (mem_frechetSubdifferential_convexIndicator_iff.1 hu).1
+
+/-- There are no limiting normals at points outside the set. -/
+theorem limitingSubdifferential_convexIndicator_of_notMem (hx : x ∉ C) :
+    limitingSubdifferential (convexIndicator C) x = ∅ :=
+  eq_empty_of_forall_notMem fun _ hu ↦
+    hx (mem_limitingSubdifferential_convexIndicator_iff.1 hu).1
+
 /-- Nonnegative multiples of Fréchet normals are Fréchet normals. -/
 theorem smul_mem_frechetSubdifferential_convexIndicator
     (hu : u ∈ frechetSubdifferential (convexIndicator C) x) {c : ℝ} (hc : 0 ≤ c) :
@@ -200,36 +222,73 @@ theorem smul_mem_limitingSubdifferential_convexIndicator
   exact mem_limitingSubdifferential_convexIndicator_iff.2 ⟨hx, xs, fun k ↦ c • us k, h1,
     fun k ↦ smul_mem_frechetSubdifferential_convexIndicator (h2 k) hc, h3.const_smul c⟩
 
-/-- `0` is a limiting normal exactly at the points of `C`. -/
-theorem zero_mem_limitingSubdifferential_convexIndicator_iff :
-    0 ∈ limitingSubdifferential (convexIndicator C) x ↔ x ∈ C := by
-  refine ⟨fun h ↦ (mem_limitingSubdifferential_convexIndicator_iff.1 h).1, fun hx ↦ ?_⟩
-  refine frechetSubdifferential_subset_limitingSubdifferential _ _
-    (mem_frechetSubdifferential_convexIndicator_iff.2 ⟨hx, fun ε hε ↦ .of_forall fun y ↦ ?_⟩)
+/-- `0` is a Fréchet normal exactly at the points of `C`. -/
+theorem zero_mem_frechetSubdifferential_convexIndicator_iff :
+    0 ∈ frechetSubdifferential (convexIndicator C) x ↔ x ∈ C := by
+  refine ⟨fun h ↦ (mem_frechetSubdifferential_convexIndicator_iff.1 h).1, fun hx ↦
+    mem_frechetSubdifferential_convexIndicator_iff.2 ⟨hx, fun ε hε ↦ .of_forall fun y ↦ ?_⟩⟩
   rw [inner_zero_right]
   positivity
+
+/-- `0` is a limiting normal exactly at the points of `C`. -/
+theorem zero_mem_limitingSubdifferential_convexIndicator_iff :
+    0 ∈ limitingSubdifferential (convexIndicator C) x ↔ x ∈ C :=
+  ⟨fun h ↦ (mem_limitingSubdifferential_convexIndicator_iff.1 h).1, fun hx ↦
+    frechetSubdifferential_subset_limitingSubdifferential _ _
+      (zero_mem_frechetSubdifferential_convexIndicator_iff.2 hx)⟩
+
+/-- The Fréchet normals at `x` depend only on the part of `C` near `x`. -/
+theorem frechetSubdifferential_convexIndicator_inter_nhds (hU : U ∈ 𝓝 x) :
+    frechetSubdifferential (convexIndicator (C ∩ U)) x =
+      frechetSubdifferential (convexIndicator C) x := by
+  ext u
+  simp only [mem_frechetSubdifferential_convexIndicator_iff, mem_inter_iff, mem_of_mem_nhds hU,
+    and_true, ← nhdsWithin_restrict' C hU]
 
 /-- The limiting normals at `x` depend only on the part of `C` near `x`. -/
 theorem limitingSubdifferential_convexIndicator_inter_nhds (hU : U ∈ 𝓝 x) :
     limitingSubdifferential (convexIndicator (C ∩ U)) x =
       limitingSubdifferential (convexIndicator C) x := by
-  have hxU : x ∈ U := mem_of_mem_nhds hU
-  have key {z w : H} (hz : U ∈ 𝓝 z) : w ∈ frechetSubdifferential (convexIndicator (C ∩ U)) z ↔
-      w ∈ frechetSubdifferential (convexIndicator C) z := by
-    simp only [mem_frechetSubdifferential_convexIndicator_iff, mem_inter_iff, mem_of_mem_nhds hz,
-      and_true, ← nhdsWithin_restrict' C hz]
   ext u
   constructor
   · intro hu
     obtain ⟨hx, xs, us, h1, h2, h3⟩ := mem_limitingSubdifferential_convexIndicator_iff.1 hu
     refine mem_limitingSubdifferential_convexIndicator_of_tendsto hx.1 h1 h3 ?_
     filter_upwards [h1.eventually (eventually_mem_nhds_iff.2 hU)] with k hk
-    exact (key hk).1 (h2 k)
+    exact frechetSubdifferential_convexIndicator_inter_nhds hk ▸ h2 k
   · intro hu
     obtain ⟨hx, xs, us, h1, h2, h3⟩ := mem_limitingSubdifferential_convexIndicator_iff.1 hu
-    refine mem_limitingSubdifferential_convexIndicator_of_tendsto ⟨hx, hxU⟩ h1 h3 ?_
+    refine mem_limitingSubdifferential_convexIndicator_of_tendsto ⟨hx, mem_of_mem_nhds hU⟩ h1 h3 ?_
     filter_upwards [h1.eventually (eventually_mem_nhds_iff.2 hU)] with k hk
-    exact (key hk).2 (h2 k)
+    exact (frechetSubdifferential_convexIndicator_inter_nhds hk).symm ▸ h2 k
+
+section Preimage
+
+variable {G : Type*} [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace H]
+  [CompleteSpace G] {h : H → G}
+
+/-- **Fréchet normals of a preimage,** part of [RW, Exercise 6.7][RW], between Hilbert spaces: if
+`h` is strictly differentiable at `x` with surjective derivative `h'`, the Fréchet normals of
+`h ⁻¹' D` at `x` are the images of those of `D` at `h x` under the adjoint of `h'`. This is the
+chain rule `frechetSubdifferential_comp_of_surjective` for the indicator of `D`. -/
+theorem frechetSubdifferential_convexIndicator_preimage {h' : H →L[ℝ] G}
+    (hh : HasStrictFDerivAt h h' x) (hsurj : Function.Surjective h') (D : Set G) :
+    frechetSubdifferential (convexIndicator (h ⁻¹' D)) x =
+      ContinuousLinearMap.adjoint h' '' frechetSubdifferential (convexIndicator D) (h x) :=
+  frechetSubdifferential_comp_of_surjective (g := convexIndicator D) hh hsurj
+
+/-- **Limiting normals of a preimage,** part of [RW, Exercise 6.7][RW], between Hilbert spaces: if
+`h` is `C¹` near `x` with surjective derivative at `x`, the limiting normals of `h ⁻¹' D` at `x` are
+the images of those of `D` at `h x` under the adjoint of the derivative. This is the chain rule
+`limitingSubdifferential_comp_of_surjective` for the indicator of `D`. -/
+theorem limitingSubdifferential_convexIndicator_preimage (hh : ContDiffAt ℝ 1 h x)
+    (hsurj : Function.Surjective (fderiv ℝ h x)) (D : Set G) :
+    limitingSubdifferential (convexIndicator (h ⁻¹' D)) x =
+      ContinuousLinearMap.adjoint (fderiv ℝ h x) ''
+        limitingSubdifferential (convexIndicator D) (h x) :=
+  limitingSubdifferential_comp_of_surjective (g := convexIndicator D) hh hsurj
+
+end Preimage
 
 /-- Part of [RW, Theorem 6.28 (a)][RW], in every inner product space: a Fréchet normal is
 nonpositive on the contingent cone. -/
@@ -460,6 +519,19 @@ theorems on Clarke's calculus ask for. -/
 private theorem lipschitzOnWith_infDist (C : Set H) : LipschitzOnWith 1 (infDist · C) univ :=
   (lipschitz_infDist_pt C).lipschitzOnWith
 
+/-- **The Fréchet subgradients of the distance function,** part of [RW, Example 8.53][RW], in every
+inner product space and for every set: at `x ∈ C` they are the Fréchet normals of norm at most
+`1`. -/
+theorem frechetSubdifferential_infDist (hx : x ∈ C) :
+    frechetSubdifferential (fun y ↦ (infDist y C : EReal)) x =
+      frechetSubdifferential (convexIndicator C) x ∩ closedBall 0 1 := by
+  refine Subset.antisymm (fun u hu ↦ ⟨mem_frechetSubdifferential_convexIndicator_of_infDist hx
+    (by rw [infDist_zero_of_mem hx, dist_self]) hu, ?_⟩)
+    fun u hu ↦ hasFrechetSubgradientAt_infDist hu.1 (mem_closedBall_zero_iff.1 hu.2)
+  rw [mem_closedBall_zero_iff]
+  simpa using norm_le_of_mem_clarkeSubdifferential univ_mem (lipschitzOnWith_infDist C)
+    (HasFrechetSubgradientAt.mem_clarkeSubdifferential hu)
+
 /-- Part of [Clarke, Proposition 2.5.4][Clarke], in every inner product space and with a Fréchet
 subgradient in place of the gradient: if `p ≠ y` is a point of `closure C` nearest to `y`, then the
 only possible Fréchet subgradient of the distance to `C` at `y` is the unit vector of `y - p`. -/
@@ -505,9 +577,10 @@ theorem exists_mem_clarkeSubdifferential_infDist [CompleteSpace H] (hp : p ∈ c
   rwa [← eq_inv_norm_smul_of_norm_le_inner (sub_ne_zero.2 hne) hn1 ?_]
   rw [← he, hp0, hyp, dist_eq_norm, sub_zero]
 
-/-- **Limits of unit perpendiculars**, the vectors in [Clarke, Theorem 2.5.6][Clarke]: limits of
+/-- **Limits of unit perpendiculars**, in the sense of [Clarke, Theorem 2.5.6][Clarke]: limits of
 `(y k - p k) / ‖y k - p k‖`, where `y k → x` are points outside `closure C` and `p k` is the only
-point of `closure C` nearest to `y k`. -/
+point of `closure C` nearest to `y k`. The set is empty if `x` is interior to `closure C`. The
+definition does not ask for `x ∈ closure C`, which the theorems assume. -/
 def perpendicularLimits (C : Set H) (x : H) : Set H :=
   {u | ∃ y p : ℕ → H, Tendsto y atTop (𝓝 x) ∧
     (∀ k, y k ∉ closure C ∧ p k ∈ closure C ∧
@@ -592,8 +665,7 @@ section FiniteDimensional
 variable [FiniteDimensional ℝ H]
 
 omit [InnerProductSpace ℝ H] [FiniteDimensional ℝ H] in
-/-- A point `x` near which `C` is complete has a closed set `D` that agrees
-with `C` near `x`. -/
+/-- If `C` is complete near `x`, then `C ∩ W` is closed for some neighborhood `W` of `x`. -/
 private theorem exists_isClosed_inter (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) :
     ∃ W ∈ 𝓝 x, IsClosed (C ∩ W) := by
   obtain ⟨V, hV, hCV⟩ := hC
@@ -670,7 +742,7 @@ private theorem iUnion_smul_subset_convexHull (hx : x ∈ C)
 /-- **Clarke's normal cone and the limiting normals**, [RW, Exercise 6.38 (a)][RW]: in finite
 dimension, at `x ∈ C` near which `C` is closed, Clarke's normal cone is the closed convex hull of
 the set of limiting normals. -/
-theorem clarkeNormalCone_eq_closure_convexHull (hx : x ∈ C)
+theorem clarkeNormalCone_eq_closure_convexHull_limitingSubdifferential (hx : x ∈ C)
     (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) :
     clarkeNormalCone C x =
       closure (convexHull ℝ (limitingSubdifferential (convexIndicator C) x)) := by
@@ -688,7 +760,7 @@ theorem mem_clarkeTangentCone_iff_forall_limitingSubdifferential (hx : x ∈ C)
       ∀ u ∈ limitingSubdifferential (convexIndicator C) x, ⟪v, u⟫_ℝ ≤ 0 := by
   refine ⟨fun hv u hu ↦ inner_nonpos_of_mem_limitingSubdifferential_convexIndicator hu hv,
     fun h ↦ (mem_clarkeTangentCone_iff_forall_clarkeNormalCone hx).2 fun u hu ↦ ?_⟩
-  rw [clarkeNormalCone_eq_closure_convexHull hx hC] at hu
+  rw [clarkeNormalCone_eq_closure_convexHull_limitingSubdifferential hx hC] at hu
   have hcl : IsClosed {w : H | ⟪v, w⟫_ℝ ≤ 0} := isClosed_le (by fun_prop) continuous_const
   have hcv : Convex ℝ {w : H | ⟪v, w⟫_ℝ ≤ 0} :=
     convex_halfSpace_le (innerSL ℝ v).isLinear 0
@@ -697,7 +769,8 @@ theorem mem_clarkeTangentCone_iff_forall_limitingSubdifferential (hx : x ∈ C)
 /-- **Clarke's normal cone without a closure**, part of [RW, Exercise 6.38 (a)][RW]: if in addition
 Clarke's tangent cone has an interior point, then the convex hull of the limiting normals is already
 closed, so that every Clarke normal is a finite sum of limiting normals. -/
-theorem clarkeNormalCone_eq_convexHull (hx : x ∈ C) (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
+theorem clarkeNormalCone_eq_convexHull_limitingSubdifferential (hx : x ∈ C)
+    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hi : (interior (clarkeTangentCone C x)).Nonempty) :
     clarkeNormalCone C x = convexHull ℝ (limitingSubdifferential (convexIndicator C) x) := by
   refine Subset.antisymm (fun u hu ↦ ?_) (convexHull_min
@@ -814,7 +887,7 @@ private theorem gradient_infDist_eq (hne : C.Nonempty) (hd : DifferentiableAt �
 /-- **The generalized gradient of the distance function**, [Clarke, Theorem 2.5.6][Clarke]: in
 finite dimension, at `x ∈ closure C`, it is the convex hull of `0` and the limits of unit
 perpendiculars to `closure C` at points tending to `x`. -/
-theorem clarkeSubdifferential_infDist_eq_convexHull (hx : x ∈ closure C) :
+theorem clarkeSubdifferential_infDist_eq_convexHull_perpendicularLimits (hx : x ∈ closure C) :
     clarkeSubdifferential (infDist · C) x =
       convexHull ℝ (insert 0 (perpendicularLimits C x)) := by
   borelize H
@@ -850,7 +923,8 @@ theorem clarkeSubdifferential_infDist_eq_convexHull (hx : x ∈ closure C) :
 
 /-- **Clarke's normal cone from perpendiculars**, [Clarke, Proposition 2.5.7][Clarke]: in finite
 dimension, at `x ∈ C`, it is the closed convex cone generated by `0` and the limits of unit
-perpendiculars to `closure C` at points tending to `x`. -/
+perpendiculars to `closure C` at points tending to `x`. Clarke has `x ∈ closure C`; here normal
+cones are empty outside `C`. -/
 theorem clarkeNormalCone_eq_closure_convexHull_perpendicularLimits (hx : x ∈ C) :
     clarkeNormalCone C x = closure (convexHull ℝ
       (⋃ (c : ℝ) (_ : 0 ≤ c), c • insert 0 (perpendicularLimits C x))) := by
@@ -859,16 +933,17 @@ theorem clarkeNormalCone_eq_closure_convexHull_perpendicularLimits (hx : x ∈ C
     (convex_clarkeNormalCone C x)) (isClosed_clarkeNormalCone C x))
   · rw [clarkeNormalCone_eq_closure hx]
     refine closure_mono (iUnion₂_subset fun c hc ↦ ?_)
-    rw [clarkeSubdifferential_infDist_eq_convexHull (subset_closure hx), ← convexHull_smul]
+    rw [clarkeSubdifferential_infDist_eq_convexHull_perpendicularLimits (subset_closure hx),
+      ← convexHull_smul]
     exact convexHull_mono (subset_iUnion₂_of_subset c hc subset_rfl)
   · exact (smul_set_mono (insert_subset (zero_mem_clarkeSubdifferential_infDist
       (subset_closure hx)) hsub)).trans (smul_clarkeSubdifferential_infDist_subset hx hc)
 
 /-! ### The interior of Clarke's tangent cone -/
 
-/-- The key step for [Clarke, Theorem 2.5.8][Clarke]: if `v` is interior to the tangent cone at
-`x ∈ closure C`, then the distance to `C` has nonpositive Clarke derivatives in the directions near
-`v`, at all points near `x`. -/
+/-- The key step in the proof of [Clarke, Theorem 2.5.8][Clarke]: if `v` is interior to the tangent
+cone at `x ∈ closure C`, then the distance to `C` has nonpositive Clarke derivatives in the
+directions near `v`, at all points near `x`. -/
 theorem eventually_clarkeDeriv_infDist_nonpos (hv : v ∈ interior (clarkeTangentCone C x)) :
     ∀ᶠ q : H × H in 𝓝 x ×ˢ 𝓝 v, clarkeDeriv (infDist · C) q.1 q.2 ≤ 0 := by
   have hx : x ∈ closure C := mem_closure_of_mem_clarkeTangentCone (interior_subset hv)
@@ -1018,29 +1093,36 @@ theorem mem_clarkeNormalCone_of_tendsto_of_isComplete {ι : Type*} {l : Filter �
   mem_clarkeNormalCone_of_tendsto hx (by rwa [hypertangentCone_eq_interior_of_isComplete hC])
     hxs (fun _ ↦ hus.inner tendsto_const_nhds) hmem
 
-/-- Variant of Corollary 2 to [Clarke, Theorem 2.5.6][Clarke]: in finite dimension, where `C` is
-closed near `x ∈ C`, the normal cone is trivial only at interior points of `C`. -/
-theorem clarkeNormalCone_eq_zero_iff (hx : x ∈ C) (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) :
-    clarkeNormalCone C x = {0} ↔ C ∈ 𝓝 x := by
-  refine ⟨fun h ↦ ?_, clarkeNormalCone_of_mem_nhds⟩
+/-- **Points with a trivial normal cone,** Corollary 2 to [Clarke, Theorem 2.5.6][Clarke]: in finite
+dimension, the normal cone at `x ∈ C` is `{0}` if and only if `x` is an interior point of
+`closure C`. The set `C` need not be closed near `x`. -/
+theorem clarkeNormalCone_eq_zero_iff (hx : x ∈ C) :
+    clarkeNormalCone C x = {0} ↔ closure C ∈ 𝓝 x := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [← clarkeNormalCone_closure hx, clarkeNormalCone_of_mem_nhds h]⟩
   have hT : clarkeTangentCone C x = univ := eq_univ_of_forall fun v ↦
     (mem_clarkeTangentCone_iff_forall_clarkeNormalCone hx).2 fun u hu ↦ by
       rw [h, mem_singleton_iff] at hu
       simp [hu]
-  rw [← zero_mem_hypertangentCone_iff, hypertangentCone_eq_interior_of_isComplete hC, hT,
-    interior_univ]
+  rw [← zero_mem_hypertangentCone_iff, hypertangentCone_closure, hT, interior_univ]
   exact mem_univ _
 
-/-- Variant of Corollary 1 to [Clarke, Theorem 2.5.6][Clarke]: in finite dimension, at
-`x ∈ closure C`, the generalized gradient of the distance to `C` is `{0}` only at interior points
-of `closure C`. -/
+/-- Where `C` is closed near `x ∈ C`, the normal cone is trivial only at interior points of `C`
+itself, a consequence of `clarkeNormalCone_eq_zero_iff`. -/
+theorem clarkeNormalCone_eq_zero_iff_of_isComplete (hx : x ∈ C)
+    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) : clarkeNormalCone C x = {0} ↔ C ∈ 𝓝 x := by
+  rw [clarkeNormalCone_eq_zero_iff hx, ← zero_mem_hypertangentCone_iff,
+    ← zero_mem_hypertangentCone_iff, hypertangentCone_closure,
+    hypertangentCone_eq_interior_of_isComplete hC]
+
+/-- Corollary 1 to [Clarke, Theorem 2.5.6][Clarke]: in finite dimension, at `x ∈ closure C`, the
+generalized gradient of the distance to `C` is `{0}` only at interior points of `closure C`. -/
 theorem clarkeSubdifferential_infDist_eq_zero_iff (hx : x ∈ closure C) :
     clarkeSubdifferential (infDist · C) x = {0} ↔ closure C ∈ 𝓝 x := by
   have hd : (infDist · (closure C)) = (infDist · C) := funext fun y ↦ infDist_closure
   constructor
   · intro h
-    refine (clarkeNormalCone_eq_zero_iff hx (IsClosed.exists_isComplete_inter
-      isClosed_closure x)).1 ?_
+    rw [← closure_closure (s := C)]
+    refine (clarkeNormalCone_eq_zero_iff hx).1 ?_
     rw [clarkeNormalCone_eq_closure hx, hd, h]
     refine Subset.antisymm (closure_minimal ?_ isClosed_singleton)
       (singleton_subset_iff.2 (subset_closure (mem_iUnion₂.2 ⟨0, le_rfl, by simp⟩)))
@@ -1055,11 +1137,11 @@ theorem clarkeSubdifferential_infDist_eq_zero_iff (hx : x ∈ closure C) :
 /-- **The tangent cone of an intersection in finite dimension**, part of Corollary 3 to
 [Clarke, Theorem 2.9.8][Clarke]: `C₂` closed near `x` replaces the hypertangent in
 `ConvexAnalysis.inter_clarkeTangentCone_subset`. -/
-theorem inter_clarkeTangentCone_subset_of_isComplete (hx : x ∈ closure (C₁ ∩ C₂))
+theorem inter_clarkeTangentCone_subset_of_isComplete
     (hC : ∃ V ∈ 𝓝 x, IsComplete (C₂ ∩ V))
     (hq : (clarkeTangentCone C₁ x ∩ interior (clarkeTangentCone C₂ x)).Nonempty) :
     clarkeTangentCone C₁ x ∩ clarkeTangentCone C₂ x ⊆ clarkeTangentCone (C₁ ∩ C₂) x :=
-  inter_clarkeTangentCone_subset hx (by rwa [hypertangentCone_eq_interior_of_isComplete hC])
+  inter_clarkeTangentCone_subset (by rwa [hypertangentCone_eq_interior_of_isComplete hC])
 
 /-- **The normal cone of an intersection in finite dimension**, part of Corollary 3 to
 [Clarke, Theorem 2.9.8][Clarke]: `C₂` closed near `x` replaces the hypertangent in
@@ -1080,7 +1162,7 @@ theorem ClarkeRegularSetAt.inter_of_isComplete (h₁ : ClarkeRegularSetAt C₁ x
       clarkeTangentCone (C₁ ∩ C₂) x = clarkeTangentCone C₁ x ∩ clarkeTangentCone C₂ x ∧
       clarkeNormalCone (C₁ ∩ C₂) x = clarkeNormalCone C₁ x + clarkeNormalCone C₂ x := by
   rw [← hypertangentCone_eq_interior_of_isComplete hC] at hq
-  obtain ⟨h1, h2⟩ := ClarkeRegularSetAt.inter h₁ h₂ (subset_closure ⟨hx₁, hx₂⟩) hq
+  obtain ⟨h1, h2⟩ := ClarkeRegularSetAt.inter h₁ h₂ hq
   exact ⟨h1, h2, ClarkeRegularSetAt.clarkeNormalCone_inter h₁ h₂ hx₁ hx₂ hq⟩
 
 end FiniteDimensional
