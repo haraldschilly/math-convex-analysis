@@ -15,8 +15,9 @@ public import ConvexAnalysis.LipschitzInverse
 Clarke's generalized Jacobian `clarkeJacobian F x` (`ClarkeJacobian.lean`) lies in the convex hull
 of the values of every conservative Jacobian of `F` (`ConservativeField.lean`). For a layered
 network this relates it to the output of backpropagation. For an equilibrium network
-`z = R (W z + c)` the implicit function theorem for Lipschitz maps gives the generalized Jacobian of
-the equilibrium also where the activation `R` has kinks.
+`z = R (W z + c)` the estimate for the generalized Jacobian of an implicit function
+(`ConvexAnalysis.clarkeJacobian_subset_convexHull_implicit`) gives the generalized Jacobian of the
+equilibrium also where the activation `R` has kinks.
 
 ## Main statements
 
@@ -25,14 +26,21 @@ the equilibrium also where the activation `R` has kinks.
   `ConvexAnalysis.IsConservativeMap.isConservativeMap_clarkeJacobian`: it is itself conservative, if
   `F` has a conservative Jacobian.
 * `ConvexAnalysis.clarkeJacobian_layeredNetwork_subset_convexHull`: for a network whose activations
-  have conservative fields, it lies in the convex hull of the backpropagation Jacobians.
-* `ConvexAnalysis.clarkeJacobian_separableActivation_subset`: the elements of the Jacobian of a
-  separable activation are diagonal.
+  have conservative fields, it lies in the convex hull of the backpropagation Jacobians;
+  `ConvexAnalysis.clarkeJacobian_layeredNetwork_param_subset_convexHull`: the same for training, in
+  the weights and biases.
+* `ConvexAnalysis.clarkeJacobian_separableActivation`: the Jacobian of a separable activation is the
+  set of diagonal maps with generalized derivatives as entries.
 * `ConvexAnalysis.exists_lipschitzOnWith_of_eventually_isFixedPt_layer`: the equilibrium depends on
   the parameters in a Lipschitz way.
 * `ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`: **the generalized
   Jacobian of the equilibrium** lies in the convex hull of `(I - D W)⁻¹ D (W' (·) z + c')`, where
-  `D` runs through the generalized Jacobian of `R`.
+  `D` runs through the generalized Jacobian of `R`;
+  `ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer_separable`: for
+  separable `R`, with diagonal `D` and entries in `[0, 1]`.
+* `ConvexAnalysis.isFixedPt_layer_relu_and_not_differentiableAt`: the equilibrium need not be
+  differentiable; `ConvexAnalysis.EquilibriumKink.clarkeJacobian_equilibrium_ssubset`: the inclusion
+  for its generalized Jacobian can be strict.
 
 ## Implementation notes
 
@@ -42,17 +50,23 @@ output of backpropagation need not lie in the generalized Jacobian: for `x ↦ r
 which is the identity, it is `2 s • id` with `s` the value chosen for `relu' 0`
 (`ConvexAnalysis.ReluSubReluNeg.two_mul_smul_id_mem_backpropJacobians`). In the same way
 `(I - D W)⁻¹ D (W' (·) z + c')` for one `D` in the Jacobian of `R` need not lie in the generalized
-Jacobian of the equilibrium.
+Jacobian of the equilibrium: in `ConvexAnalysis.EquilibriumKink.clarkeJacobian_equilibrium_ssubset`
+two coordinates with independent choices of `relu' 0` are subtracted.
 
 *Proofs.* The first inclusion takes for the null set in
 `ConvexAnalysis.clarkeJacobian_eq_convexHull_jacobianLimits` the points at which the conservative
 Jacobian is not `{F'}`. The equilibrium is an implicit function of `z - R (W θ z + c θ)`; that it is
 Lipschitz follows from the strong monotonicity of `I - W θ` and not from the inverse function
-theorem. [WinstonKolter2020, Theorem 2][WinstonKolter2020] writes the derivative with a generalized
-Jacobian of the activation; `ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer` is the case
-in which `R` is differentiable at the point.
+theorem.
 
-*Left out.* Equality or strictness of the last inclusion; the backward pass for a chosen `D` at a
+*The source.* [WinstonKolter2020, Theorem 2][WinstonKolter2020] writes the derivative of the
+equilibrium with a generalized Jacobian of the activation and adds that this derivative always
+exists; the proof shows that `I - D W` is invertible. Where `R` is differentiable at the point, the
+formula is the derivative (`ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer`). At a kink it
+holds as the inclusion proved here; the examples show that the derivative may fail to exist and that
+a single `D` may give a map outside the generalized Jacobian.
+
+*Left out.* Conditions for equality in the last inclusion; the backward pass for a chosen `D` at a
 kink as a conservative field of the loss.
 
 ## References
@@ -100,26 +114,6 @@ theorem IsConservativeMap.clarkeJacobian_subset_convexHull (h : IsConservativeMa
   rw [hk]
   exact rfl
 
-/-- The generalized Jacobian of a locally Lipschitz map has nonempty values, a closed graph and is
-locally bounded. -/
-theorem isLocallyBoundedClosedGraph_clarkeJacobian (hF : LocallyLipschitz F) :
-    IsLocallyBoundedClosedGraph (clarkeJacobian F) where
-  nonempty x := by
-    obtain ⟨K, U, hU, hK⟩ := hF x
-    exact nonempty_clarkeJacobian hU hK
-  isClosed_graph := by
-    refine isClosed_of_closure_subset fun p hp ↦ ?_
-    obtain ⟨K, U, hU, hK⟩ := hF p.1
-    obtain ⟨q, hq, hqp⟩ := mem_closure_iff_seq_limit.1 hp
-    exact mem_clarkeJacobian_of_tendsto hU hK (continuous_fst.continuousAt.tendsto.comp hqp)
-      (continuous_snd.continuousAt.tendsto.comp hqp) (Eventually.of_forall hq)
-  locallyBounded x := by
-    obtain ⟨K, U, hU, hK⟩ := hF x
-    refine ⟨interior U, interior_mem_nhds.2 hU, (Metric.isBounded_closedBall (x := 0)
-      (r := (K : ℝ))).subset (iUnion₂_subset fun y hy A hA ↦ ?_)⟩
-    exact mem_closedBall_zero_iff.2
-      (norm_le_of_mem_clarkeJacobian (mem_interior_iff_mem_nhds.1 hy) hK hA)
-
 /-- **The generalized Jacobian is conservative** for every map that has a conservative Jacobian, a
 variant of [BoltePauwels2021, Corollary 1][BoltePauwels2021] for maps. -/
 theorem IsConservativeMap.isConservativeMap_clarkeJacobian (h : IsConservativeMap F J) :
@@ -161,41 +155,90 @@ theorem clarkeJacobian_layeredNetwork_subset_convexHull {n : ℕ}
       convexHull ℝ (backpropJacobians W b σ D n x) :=
   (isConservativeMap_backpropJacobians hD).clarkeJacobian_subset_convexHull x
 
-/-- The elements of the generalized Jacobian of a separable activation at `y` are diagonal, and
-the `i`-th diagonal entry is a generalized derivative of `φ i` at `y i`. -/
-theorem clarkeJacobian_separableActivation_subset {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {φ : ι → ℝ → ℝ} (hφ : ∀ i, LocallyLipschitz (φ i)) (y : EuclideanSpace ℝ ι) :
-    clarkeJacobian (separableActivation φ) y ⊆
+/-- **The generalized Jacobian of a network in a parameter** `p`, for `C¹` input and pre-activation
+maps, lies in the convex hull of the backpropagation Jacobians in `p`. -/
+theorem clarkeJacobian_paramNetwork_subset_convexHull {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P] {x : P → EuclideanSpace ℝ (ι 0)}
+    {A : ∀ k, P → EuclideanSpace ℝ (ι k) → EuclideanSpace ℝ (ι (k + 1))} {n : ℕ}
+    (hx : ContDiff ℝ 1 x) (hA : ∀ k < n, ContDiff ℝ 1 (Function.uncurry (A k)))
+    (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) (p : P) :
+    clarkeJacobian (paramNetwork x A σ n) p ⊆ convexHull ℝ (paramBackpropJacobians x A σ D n p) :=
+  (isConservativeMap_paramBackpropJacobians hx hA hD).clarkeJacobian_subset_convexHull p
+
+/-- **Training**: `ConvexAnalysis.clarkeJacobian_paramNetwork_subset_convexHull` for weights
+`W k p`, biases `b k p` and inputs `x p` that are `C¹` in a parameter `p`, for example the vector of
+all weights and biases. -/
+theorem clarkeJacobian_layeredNetwork_param_subset_convexHull {P : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [FiniteDimensional ℝ P] {x : P → EuclideanSpace ℝ (ι 0)} {n : ℕ}
+    {W : ∀ k, P → EuclideanSpace ℝ (ι k) →L[ℝ] EuclideanSpace ℝ (ι (k + 1))}
+    {b : ∀ k, P → EuclideanSpace ℝ (ι (k + 1))}
+    (hW : ∀ k < n, ContDiff ℝ 1 (W k)) (hb : ∀ k < n, ContDiff ℝ 1 (b k))
+    (hx : ContDiff ℝ 1 x) (hD : ∀ k < n, ∀ i, IsConservativeField (σ k i) (D k i)) (p : P) :
+    clarkeJacobian (fun p ↦ layeredNetwork (fun k ↦ W k p) (fun k ↦ b k p)
+        (fun k ↦ separableActivation (σ k)) n (x p)) p ⊆
+      convexHull ℝ (paramBackpropJacobians x (fun k p v ↦ W k p v + b k p) σ D n p) := by
+  borelize P
+  exact (isConservativeMap_layeredNetwork_param Measure.addHaar hW hb hx
+    hD).1.clarkeJacobian_subset_convexHull p
+
+/-- **The generalized Jacobian of a separable activation** at `y` consists of the diagonal maps
+whose `i`-th entry is a generalized derivative of `φ i` at `y i`. All combinations of entries occur,
+since the coordinates can be approached independently. -/
+theorem clarkeJacobian_separableActivation {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {φ : ι → ℝ → ℝ} {y : EuclideanSpace ℝ ι}
+    (hφ : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (y i), LipschitzOnWith K (φ i) U) :
+    clarkeJacobian (separableActivation φ) y =
       (fun d : ι → ℝ ↦ Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)) ''
         {d | ∀ i, d i • ContinuousLinearMap.id ℝ ℝ ∈ clarkeJacobian (φ i) (y i)} := by
-  intro A hA
-  obtain ⟨K, U, hU, hK⟩ := locallyLipschitz_separableActivation hφ y
-  have hrow : ∀ i, ∃ B ∈ clarkeJacobian (φ i) (y i),
-      B.comp (EuclideanSpace.proj i : StrongDual ℝ (EuclideanSpace ℝ ι)) =
-        (EuclideanSpace.proj i).comp A := fun i ↦ by
-    obtain ⟨L, V, hV, hL⟩ := hφ i (y i)
-    let P : StrongDual ℝ (EuclideanSpace ℝ ι) := EuclideanSpace.proj i
-    have h1 := proj_comp_mem_clarkeSubdifferentialDual hU hK hA i
-    have hPc : P ⁻¹' V ∈ 𝓝 y := P.continuous.continuousAt.preimage_mem_nhds hV
-    have h2 : LipschitzOnWith (L * ‖P‖₊) (φ i ∘ P) (P ⁻¹' V) :=
-      hL.comp P.lipschitzWith.lipschitzOnWith fun _ h ↦ h
-    have h3 : (EuclideanSpace.proj i).comp A ∈ clarkeJacobian (φ i ∘ P) y := by
-      rw [← clarkeSubdifferentialDual_eq_clarkeJacobian hPc h2]
-      exact h1
-    exact clarkeJacobian_comp_subset_of_hasStrictFDerivAt_inner P.hasStrictFDerivAt hV hL h3
-  choose B hB hBA using hrow
-  have hB1 : ∀ i t, B i t = B i 1 * t := fun i t ↦ by
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  refine ⟨fun i ↦ B i 1, fun i ↦ ?_, ?_⟩
-  · have : B i 1 • ContinuousLinearMap.id ℝ ℝ = B i := by
-      ext
-      simp
-    rw [this]
-    exact hB i
-  · ext v i
+  have hsmul : ∀ B : ℝ →L[ℝ] ℝ, B 1 • ContinuousLinearMap.id ℝ ℝ = B := fun B ↦ by
+    ext
+    simp
+  refine Subset.antisymm (fun A hA ↦ ?_) ?_
+  · obtain ⟨K, U, hU, hK⟩ := exists_lipschitzOnWith_separableActivation hφ
+    have hrow : ∀ i, ∃ B ∈ clarkeJacobian (φ i) (y i),
+        B.comp (EuclideanSpace.proj i : StrongDual ℝ (EuclideanSpace ℝ ι)) =
+          (EuclideanSpace.proj i).comp A := fun i ↦ by
+      obtain ⟨L, V, hV, hL⟩ := hφ i
+      let P : StrongDual ℝ (EuclideanSpace ℝ ι) := EuclideanSpace.proj i
+      have h : (EuclideanSpace.proj i).comp A ∈ clarkeJacobian (φ i ∘ P) y :=
+        (clarkeJacobian_comp_eq_of_hasStrictFDerivAt_outer hU hK P.hasStrictFDerivAt).superset
+          ⟨A, hA, rfl⟩
+      exact clarkeJacobian_comp_subset_of_hasStrictFDerivAt_inner P.hasStrictFDerivAt hV hL h
+    choose B hB hBA using hrow
+    refine ⟨fun i ↦ B i 1, fun i ↦ by rw [hsmul]; exact hB i, ?_⟩
+    ext v i
     rw [Matrix.toEuclideanCLM_diagonal_apply]
-    exact (hB1 i (v i)).symm.trans
-      (congrArg (fun T : StrongDual ℝ (EuclideanSpace ℝ ι) ↦ T v) (hBA i))
+    refine Eq.trans ?_ (congrArg (fun T : StrongDual ℝ (EuclideanSpace ℝ ι) ↦ T v) (hBA i))
+    exact congrArg (fun T : ℝ →L[ℝ] ℝ ↦ T (v i)) (hsmul (B i))
+  · let ev : (ℝ →L[ℝ] ℝ) →ₗ[ℝ] ℝ := (ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).toLinearMap
+    let T : (ι → ℝ) →ₗ[ℝ] EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι :=
+      { toFun d := Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d)
+        map_add' d e := by ext v i; simp [add_mul]
+        map_smul' c d := by ext v i; simp }
+    have hset : {d : ι → ℝ | ∀ i, d i • ContinuousLinearMap.id ℝ ℝ ∈ clarkeJacobian (φ i) (y i)} ⊆
+        convexHull ℝ (univ.pi fun i ↦ ev '' jacobianLimits (φ i) (y i) ∅) := by
+      intro d hd
+      rw [convexHull_pi]
+      intro i _
+      change d i ∈ convexHull ℝ (ev '' _)
+      rw [← LinearMap.image_convexHull]
+      exact ⟨_, hd i, by simp [ev]⟩
+    refine (image_mono hset).trans ((T.image_convexHull _).subset.trans
+      (convexHull_min ?_ (convex_clarkeJacobian _ _)))
+    rintro _ ⟨d, hd, rfl⟩
+    choose B hB hBd using fun i ↦ hd i trivial
+    choose xs hx hxd hxB using hB
+    refine jacobianLimits_subset_clarkeJacobian _ _ ∅
+      ⟨fun k ↦ WithLp.toLp 2 fun i ↦ xs i k, ?_, fun k ↦ ⟨notMem_empty _, ?_⟩, ?_⟩
+    · exact ((PiLp.continuous_toLp 2 _).tendsto _).comp (tendsto_pi_nhds.2 hx)
+    · exact (hasFDerivAt_euclideanSpace_apply fun i ↦
+        (hxd i k).2.hasDerivAt).differentiableAt
+    · have hlim : Tendsto (fun k i ↦ deriv (φ i) (xs i k)) atTop (𝓝 d) :=
+        tendsto_pi_nhds.2 fun i ↦ by
+          rw [← hBd i]
+          exact ((ContinuousLinearMap.apply ℝ ℝ (1 : ℝ)).continuous.tendsto (B i)).comp (hxB i)
+      refine ((continuous_toEuclideanCLM_diagonal.tendsto d).comp hlim).congr fun k ↦ ?_
+      exact (hasFDerivAt_euclideanSpace_apply fun i ↦ (hxd i k).2.hasDerivAt).fderiv.symm
 
 end Network
 
@@ -206,14 +249,17 @@ section Equilibrium
 variable {H Θ : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [NormedAddCommGroup Θ]
   {R : H → H} {m : ℝ} {z : Θ → H} {θ₀ : Θ} {W : Θ → H →L[ℝ] H} {c : Θ → H}
 
-/-- **The equilibrium is Lipschitz in the parameters**: let `R` be firmly nonexpansive, `I - W θ`
-`m`-strongly monotone with `m > 0` and `z θ = R (W θ z θ + c θ)` for `θ` near `θ₀`. If `W` and `c`
-are Lipschitz near `θ₀`, then so is `z`. -/
+/-- **The equilibrium is Lipschitz in the parameters**: let `R` be firmly nonexpansive, `I - W θ₀`
+strongly monotone and `z θ = R (W θ z θ + c θ)` for `θ` near `θ₀`. If `W` and `c` are Lipschitz near
+`θ₀`, then so is `z`. -/
 theorem exists_lipschitzOnWith_of_eventually_isFixedPt_layer (hR : IsFirmlyNonexpansive R)
-    (hm : 0 < m) (hW : ∀ᶠ θ in 𝓝 θ₀, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ)
+    (hm : 0 < m) (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ₀ v, v⟫_ℝ)
     (hz : ∀ᶠ θ in 𝓝 θ₀, IsFixedPt (layer (W θ) (c θ) R) (z θ))
     {K L : ℝ≥0} {U V : Set Θ} (hU : U ∈ 𝓝 θ₀) (hWL : LipschitzOnWith K W U) (hV : V ∈ 𝓝 θ₀)
     (hcL : LipschitzOnWith L c V) : ∃ M : ℝ≥0, ∃ U' ∈ 𝓝 θ₀, LipschitzOnWith M z U' := by
+  obtain ⟨m, hm, hW⟩ : ∃ m' > 0, ∀ᶠ θ in 𝓝 θ₀, ∀ v, m' * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ :=
+    ⟨m / 2, half_pos hm, eventually_forall_mul_norm_sq_le_inner_sub hW
+      (hWL.continuousOn.continuousAt hU) (half_lt_self hm)⟩
   let S := {θ | (∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ) ∧ IsFixedPt (layer (W θ) (c θ) R) (z θ)} ∩
     (U ∩ V) ∩ Metric.ball θ₀ 1
   have hS : S ∈ 𝓝 θ₀ :=
@@ -265,16 +311,16 @@ theorem isFirmlyNonexpansive_of_mem_clarkeJacobian (hR : IsFirmlyNonexpansive R)
     HasFDerivAt.isFirmlyNonexpansive (hd k).2.hasFDerivAt hR)
 
 /-- **The generalized Jacobian of the equilibrium**, a variant of
-[WinstonKolter2020, Theorem 2][WinstonKolter2020]: let `R` be firmly nonexpansive, `I - W θ`
-`m`-strongly monotone with `m > 0` and `z θ = R (W θ z θ + c θ)` for `θ` near `θ₀`, and let `W`
-and `c` be strictly differentiable at `θ₀`. Then the generalized Jacobian of `z` at `θ₀` lies in
+[WinstonKolter2020, Theorem 2][WinstonKolter2020]: let `R` be firmly nonexpansive, `I - W θ₀`
+strongly monotone and `z θ = R (W θ z θ + c θ)` for `θ` near `θ₀`, and let `W` and `c` be strictly
+differentiable at `θ₀`. Then the generalized Jacobian of `z` at `θ₀` lies in
 the convex hull of the maps `(I - D W θ₀)⁻¹ D (W' (·) z θ₀ + c')` with `D` in the generalized
 Jacobian of `R` at `W θ₀ z θ₀ + c θ₀`. The inverses exist
 (`ConvexAnalysis.IsFirmlyNonexpansive.isUnit_id_sub_comp`). -/
 theorem clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer
     [FiniteDimensional ℝ H] [NormedSpace ℝ Θ] [FiniteDimensional ℝ Θ] {W' : Θ →L[ℝ] H →L[ℝ] H}
     {c' : Θ →L[ℝ] H} (hR : IsFirmlyNonexpansive R) (hm : 0 < m)
-    (hW : ∀ᶠ θ in 𝓝 θ₀, ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ₀ v, v⟫_ℝ)
     (hz : ∀ᶠ θ in 𝓝 θ₀, IsFixedPt (layer (W θ) (c θ) R) (z θ)) (hWd : HasStrictFDerivAt W W' θ₀)
     (hcd : HasStrictFDerivAt c c' θ₀) :
     clarkeJacobian z θ₀ ⊆ convexHull ℝ
@@ -313,8 +359,7 @@ theorem clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer
   obtain ⟨_, ⟨C, hC, rfl⟩, rfl⟩ := hA'
   obtain ⟨D, hD, rfl⟩ := clarkeJacobian_comp_subset_of_hasStrictFDerivAt_inner (g := R) hQ
     univ_mem hRL.lipschitzOnWith hC
-  have hE := (isFirmlyNonexpansive_of_mem_clarkeJacobian hR hD).isUnit_id_sub_comp hm
-    hW.self_of_nhds
+  have hE := (isFirmlyNonexpansive_of_mem_clarkeJacobian hR hD).isUnit_id_sub_comp hm hW
   refine ⟨D, hD, ?_⟩
   ext v
   have hv : (-1 : ℝ) • D (W θ₀ (B v) + W' v (z θ₀) + c' v) + B v = 0 :=
@@ -328,6 +373,220 @@ theorem clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer
   rw [← hv']
   exact hinv
 
+/-- A generalized derivative of a monotone nonexpansive function lies in `[0, 1]`. -/
+theorem mem_Icc_of_smul_id_mem_clarkeJacobian {φ : ℝ → ℝ} (hφ : Monotone φ)
+    (hφL : LipschitzWith 1 φ) {t d : ℝ}
+    (hd : d • ContinuousLinearMap.id ℝ ℝ ∈ clarkeJacobian φ t) : d ∈ Icc 0 1 := by
+  have h := isFirmlyNonexpansive_coe_iff.1 (isFirmlyNonexpansive_of_mem_clarkeJacobian
+    (isProx_iff_real.2 ⟨hφ, hφL⟩).isFirmlyNonexpansive hd) 1
+  have h' : d ^ 2 ≤ d := by simpa using h
+  constructor <;> nlinarith
+
+/-- **The generalized Jacobian of the equilibrium for a separable activation**, the case of
+[WinstonKolter2020, Theorem 2][WinstonKolter2020]: for monotone nonexpansive functions `φ i`, for
+example ReLU, the maps `D` in
+`ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer` are diagonal, with
+entries `d i ∈ [0, 1]` that are generalized derivatives of `φ i` at the `i`-th coordinate of
+`W θ₀ z θ₀ + c θ₀`. -/
+theorem clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer_separable
+    [NormedSpace ℝ Θ] [FiniteDimensional ℝ Θ] {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {φ : ι → ℝ → ℝ} {z : Θ → EuclideanSpace ℝ ι}
+    {W : Θ → EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} {c : Θ → EuclideanSpace ℝ ι}
+    {W' : Θ →L[ℝ] EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι} {c' : Θ →L[ℝ] EuclideanSpace ℝ ι}
+    (hφ : ∀ i, Monotone (φ i)) (hφL : ∀ i, LipschitzWith 1 (φ i)) (hm : 0 < m)
+    (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ₀ v, v⟫_ℝ)
+    (hz : ∀ᶠ θ in 𝓝 θ₀, IsFixedPt (layer (W θ) (c θ) (separableActivation φ)) (z θ))
+    (hWd : HasStrictFDerivAt W W' θ₀) (hcd : HasStrictFDerivAt c c' θ₀) :
+    clarkeJacobian z θ₀ ⊆ convexHull ℝ
+      ((fun d : ι → ℝ ↦ Ring.inverse (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι) -
+          Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) ∘L W θ₀) ∘L
+          Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) ∘L
+          ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ ι) (z θ₀)).comp W' + c')) ''
+        {d | ∀ i, d i ∈ Icc 0 1 ∧ d i • ContinuousLinearMap.id ℝ ℝ ∈
+          clarkeJacobian (φ i) ((W θ₀ (z θ₀) + c θ₀) i)}) := by
+  have hR : IsFirmlyNonexpansive (separableActivation φ) :=
+    (IsProx.euclideanSpace fun i ↦ isProx_iff_real.2 ⟨hφ i, hφL i⟩).isFirmlyNonexpansive
+  refine (clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer hR hm hW hz hWd
+    hcd).trans (convexHull_mono ?_)
+  rw [clarkeJacobian_separableActivation fun i ↦ ⟨1, univ, univ_mem, (hφL i).lipschitzOnWith⟩,
+    image_image]
+  exact image_mono fun d hd i ↦ ⟨mem_Icc_of_smul_id_mem_clarkeJacobian (hφ i) (hφL i) (hd i), hd i⟩
+
 end Equilibrium
+
+/-! ### Two equilibria at a kink -/
+
+/-- **The equilibrium need not be differentiable at a kink of the activation**, compare
+[WinstonKolter2020, Theorem 2][WinstonKolter2020]: for `H = ℝ`, `W = 0`, the bias `θ` and ReLU the
+equilibrium is `max θ 0`. Here `I - W = I` is strongly monotone and `I - D W = I` is invertible for
+every `D`, but there is no derivative at `θ = 0`. -/
+theorem isFixedPt_layer_relu_and_not_differentiableAt :
+    (∀ v : ℝ, 1 * ‖v‖ ^ 2 ≤ ⟪v - (0 : ℝ →L[ℝ] ℝ) v, v⟫_ℝ) ∧
+      (∀ θ : ℝ, IsFixedPt (layer (0 : ℝ →L[ℝ] ℝ) θ fun t ↦ max t 0) (max θ 0)) ∧
+      ¬DifferentiableAt ℝ (fun θ : ℝ ↦ max θ 0) 0 := by
+  refine ⟨fun v ↦ ?_, fun θ ↦ ?_, fun h ↦ ?_⟩
+  · rw [zero_apply, sub_zero, real_inner_self_eq_norm_sq, one_mul]
+  · change max ((0 : ℝ →L[ℝ] ℝ) (max θ 0) + θ) 0 = max θ 0
+    rw [zero_apply, zero_add]
+  · refine not_differentiableAt_abs_zero (((h.const_mul 2).sub
+      differentiableAt_id).congr_of_eventuallyEq (Eventually.of_forall fun t ↦ ?_))
+    change |t| = 2 * max t 0 - t
+    rcases le_total t 0 with ht | ht
+    · rw [abs_of_nonpos ht, max_eq_right ht]
+      ring
+    · rw [abs_of_nonneg ht, max_eq_left ht]
+      ring
+
+namespace EquilibriumKink
+
+/-! An equilibrium network on `ℝ³` with ReLU for which the inclusion of
+`ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer` is strict. The first
+two coordinates are `max θ 0` and `max (-θ) 0`, the third subtracts them. The kinks cancel in the
+difference `max θ 0 - max (-θ) 0 = θ`, but the choices of `relu' 0` in the two coordinates are
+independent. The same difference is used for layered networks in
+`ConvexAnalysis.ReluSubReluNeg.two_mul_smul_id_mem_backpropJacobians`. -/
+
+/-- The weight `v ↦ (0, 0, v₀ - v₁)`. -/
+noncomputable def weight : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
+  ContinuousLinearMap.smulRight (EuclideanSpace.proj 0 - EuclideanSpace.proj 1)
+    (EuclideanSpace.single 2 1)
+
+/-- The derivative `θ ↦ (θ, -θ, 0)` of the bias. -/
+noncomputable def biasDeriv : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 3) :=
+  ContinuousLinearMap.toSpanSingleton ℝ !₂[1, -1, 0]
+
+/-- The bias `θ ↦ (θ, -θ, 1)`. -/
+noncomputable def bias (θ : ℝ) : EuclideanSpace ℝ (Fin 3) := biasDeriv θ + EuclideanSpace.single 2 1
+
+/-- The activation, ReLU in each coordinate. -/
+noncomputable def activation : EuclideanSpace ℝ (Fin 3) → EuclideanSpace ℝ (Fin 3) :=
+  separableActivation fun _ t ↦ max t 0
+
+/-- The equilibrium `(max θ 0, max (-θ) 0, max (1 + θ) 0)`. -/
+noncomputable def equilibrium (θ : ℝ) : EuclideanSpace ℝ (Fin 3) :=
+  !₂[max θ 0, max (-θ) 0, max (1 + θ) 0]
+
+/-- The activation is firmly nonexpansive. -/
+theorem isFirmlyNonexpansive_activation : IsFirmlyNonexpansive activation :=
+  (IsProx.euclideanSpace fun _ ↦ isProxActivation_relu.isProx).isFirmlyNonexpansive
+
+/-- The coordinates of `weight v`. -/
+theorem weight_apply (v : EuclideanSpace ℝ (Fin 3)) : weight v = !₂[0, 0, v 0 - v 1] := by
+  ext i
+  fin_cases i <;> simp [weight]
+
+/-- `I - weight` is strongly monotone, with the constant `1 / 4`. -/
+theorem mul_norm_sq_le_inner_sub_weight (v : EuclideanSpace ℝ (Fin 3)) :
+    1 / 4 * ‖v‖ ^ 2 ≤ ⟪v - weight v, v⟫_ℝ := by
+  rw [inner_sub_left, real_inner_self_eq_norm_sq, weight_apply, EuclideanSpace.norm_sq_eq,
+    PiLp.inner_apply]
+  simp only [Fin.sum_univ_three, Real.norm_eq_abs, sq_abs]
+  simp
+  nlinarith [sq_nonneg (3 * v 2 - 2 * (v 0 - v 1)), sq_nonneg (v 0 + v 1)]
+
+/-- `equilibrium θ` is the equilibrium for the bias `bias θ`, for every `θ`. -/
+theorem isFixedPt_layer_equilibrium (θ : ℝ) :
+    IsFixedPt (layer weight (bias θ) activation) (equilibrium θ) := by
+  change activation (weight (equilibrium θ) + bias θ) = equilibrium θ
+  rw [weight_apply]
+  ext i
+  fin_cases i
+  · simp [activation, equilibrium, bias, biasDeriv]
+  · simp [activation, equilibrium, bias, biasDeriv]
+  · have h : max θ 0 - max (-θ) 0 = θ := max_zero_sub_max_neg_zero_eq_self θ
+    simp [activation, equilibrium, bias, biasDeriv, h, add_comm]
+
+/-- The third coordinate of every generalized derivative of the equilibrium at `0` is `1`. -/
+theorem apply_two_of_mem_clarkeJacobian {A : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 3)}
+    (hA : A ∈ clarkeJacobian equilibrium 0) : A 1 2 = 1 := by
+  obtain ⟨K, U, hU, hK⟩ := exists_lipschitzOnWith_of_eventually_isFixedPt_layer
+    (W := fun _ : ℝ ↦ weight) (c := bias) (θ₀ := (0 : ℝ)) isFirmlyNonexpansive_activation
+    (by norm_num : (0 : ℝ) < 1 / 4)
+    mul_norm_sq_le_inner_sub_weight (Eventually.of_forall isFixedPt_layer_equilibrium) univ_mem
+    (LipschitzWith.const weight).lipschitzOnWith univ_mem
+    (biasDeriv.lipschitzWith.add (LipschitzWith.const _)).lipschitzOnWith
+  let P : StrongDual ℝ (EuclideanSpace ℝ (Fin 3)) := EuclideanSpace.proj 2
+  have h : P.comp A ∈ clarkeJacobian (P ∘ equilibrium) 0 :=
+    (clarkeJacobian_comp_eq_of_hasStrictFDerivAt_outer hU hK P.hasStrictFDerivAt).superset
+      ⟨A, hA, rfl⟩
+  have he : P ∘ equilibrium =ᶠ[𝓝 0] fun θ ↦ 1 + id θ := by
+    filter_upwards [lt_mem_nhds (neg_one_lt_zero : (-1 : ℝ) < 0)] with θ hθ
+    exact max_eq_left (by change 0 ≤ 1 + θ; linarith)
+  rw [clarkeJacobian_congr he, clarkeJacobian_eq_singleton_of_hasStrictFDerivAt
+    ((hasStrictFDerivAt_id (0 : ℝ)).const_add 1)] at h
+  exact congrArg (fun T : ℝ →L[ℝ] ℝ ↦ T 1) h
+
+/-- The identity lies in the generalized Jacobian of the activation at the equilibrium for
+`θ = 0`. -/
+theorem id_mem_clarkeJacobian_activation : ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)) ∈
+    clarkeJacobian activation (weight (equilibrium 0) + bias 0) := by
+  have hL : LipschitzWith 1 fun t : ℝ ↦ max t 0 :=
+    (isProx_iff_real.1 isProxActivation_relu.isProx).2
+  have key : ∀ t : ℝ, 0 ≤ t →
+      ContinuousLinearMap.id ℝ ℝ ∈ clarkeJacobian (fun t : ℝ ↦ max t 0) t := fun t ht ↦ by
+    refine jacobianLimits_subset_clarkeJacobian _ _ ∅
+      (mem_jacobianLimits_iff_forall_exists.2 fun ε hε ↦ ⟨t + ε / 2, notMem_empty _, ?_⟩)
+    have h : HasFDerivAt (fun t : ℝ ↦ max t 0) (ContinuousLinearMap.id ℝ ℝ) (t + ε / 2) :=
+      (hasFDerivAt_id _).congr_of_eventuallyEq ((lt_mem_nhds (by linarith : 0 < t + ε / 2)).mono
+        fun s hs ↦ max_eq_left hs.le)
+    refine ⟨h.differentiableAt, ?_, by rwa [h.fderiv, dist_self]⟩
+    rw [dist_eq_norm, add_sub_cancel_left, Real.norm_of_nonneg (half_pos hε).le]
+    exact half_lt_self hε
+  rw [activation, clarkeJacobian_separableActivation fun i ↦
+    ⟨1, univ, univ_mem, hL.lipschitzOnWith⟩]
+  refine ⟨fun _ ↦ 1, fun i ↦ ?_, by ext; simp⟩
+  rw [one_smul]
+  refine key _ ?_
+  rw [weight_apply]
+  fin_cases i <;> simp [equilibrium, bias, biasDeriv]
+
+/-- For `D = I` the formula for the derivative of the equilibrium gives a linear map with third
+coordinate `2`. -/
+theorem inverse_comp_apply_two :
+    (Ring.inverse (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)) -
+      ContinuousLinearMap.id ℝ _ ∘L weight) ∘L
+      ContinuousLinearMap.id ℝ _ ∘L biasDeriv) 1 2 = 2 := by
+  have hR : IsFirmlyNonexpansive (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3))) :=
+    isFirmlyNonexpansive_coe_iff.2 fun h ↦ (real_inner_self_eq_norm_sq h).ge
+  have hE := hR.isUnit_id_sub_comp (by norm_num : (0 : ℝ) < 1 / 4) mul_norm_sq_le_inner_sub_weight
+  have h1 : (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)) -
+      ContinuousLinearMap.id ℝ _ ∘L weight) !₂[1, -1, 2] = biasDeriv 1 := by
+    change !₂[1, -1, 2] - weight !₂[1, -1, 2] = biasDeriv 1
+    rw [weight_apply]
+    ext i
+    fin_cases i
+    · simp [biasDeriv]
+    · simp [biasDeriv]
+    · simp [biasDeriv]
+      norm_num
+  have h2 := congrArg (fun T : EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3) ↦
+    T !₂[1, -1, 2]) (Ring.inverse_mul_cancel _ hE)
+  change (Ring.inverse (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)) -
+    ContinuousLinearMap.id ℝ _ ∘L weight)) (biasDeriv 1) 2 = 2
+  rw [← h1]
+  exact congrArg (fun v : EuclideanSpace ℝ (Fin 3) ↦ v 2) h2
+
+/-- **The inclusion for the equilibrium can be strict**: `D = I` lies in the generalized Jacobian of
+ReLU at the equilibrium for `θ = 0`, but `(I - D W)⁻¹ D c' = (1, -1, 2)` is not a generalized
+derivative of the equilibrium, whose third coordinate would be `1`. So the formula of
+[WinstonKolter2020, Theorem 2][WinstonKolter2020] for one element `D` of the generalized Jacobian
+need not give an element of the generalized Jacobian of the equilibrium. -/
+theorem clarkeJacobian_equilibrium_ssubset : clarkeJacobian equilibrium 0 ⊂ convexHull ℝ
+    ((fun D ↦ Ring.inverse (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)) - D ∘L weight) ∘L
+      D ∘L biasDeriv) '' clarkeJacobian activation (weight (equilibrium 0) + bias 0)) := by
+  refine ⟨?_, fun h ↦ ?_⟩
+  · have h := clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer
+      (W := fun _ : ℝ ↦ weight) (c := bias) (θ₀ := (0 : ℝ)) (W' := 0) (c' := biasDeriv)
+      isFirmlyNonexpansive_activation (by norm_num : (0 : ℝ) < 1 / 4)
+      mul_norm_sq_le_inner_sub_weight
+      (Eventually.of_forall isFixedPt_layer_equilibrium) (hasStrictFDerivAt_const _ _)
+      (biasDeriv.hasStrictFDerivAt.add_const _)
+    simpa only [ContinuousLinearMap.comp_zero, zero_add] using h
+  · have h1 := apply_two_of_mem_clarkeJacobian (h (subset_convexHull ℝ _
+      ⟨_, id_mem_clarkeJacobian_activation, rfl⟩))
+    rw [inverse_comp_apply_two] at h1
+    norm_num at h1
+
+end EquilibriumKink
 
 end ConvexAnalysis

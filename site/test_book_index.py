@@ -185,6 +185,8 @@ MARKS = [
     ("GonzagaKarasVanti2004", "Theorem", "4.5", "weaker hypotheses here"),
     ("LiuNocedal1989", "Theorem", "6.1", "weaker hypotheses here"),
     ("LiPong2018", "Theorem", "3.1", "weaker hypotheses here"),
+    ("Clarke", "Proposition", "2.6.4", "weaker hypotheses here"),
+    ("WinstonKolter2020", "Theorem", "2", "needs its context"),
 ]
 
 # a much smaller index means that docstrings or citations are not read any more; raise these with the library

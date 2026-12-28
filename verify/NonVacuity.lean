@@ -146,9 +146,10 @@ library, `not_clarkeRegularSetAt_axes`), `ClarkeOuterChain`, `ConstraintResidual
 (`HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset` with two solutions,
 `HasCompactSolutions.hasStrictFDerivAt_perturbedValue_of_forall_nonneg` and
 `hasDerivAt_perturbedValue_single` for `min y` s.t. `y = 0`),
-`ClarkeJacobian`, `LipschitzInverse` (the maps `t ↦ (t, |t|)`, `(x, y) ↦ |x| + y` and
-`(x, y) ↦ (|x| + y, 2 x + |y|)`), `ConservativeJacobian`
-(`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer` for the equilibrium `max θ 0`),
+`ClarkeJacobian`, `LipschitzInverse` (the maps `t ↦ (t, |t|)`, `(x, y) ↦ |x| + y`,
+`(x, y) ↦ (|x| + y, 2 x + |y|)` and `t ↦ |t| + 2 t`), `ConservativeJacobian`
+(`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer` for the equilibrium `max θ 0`, its
+separable form for the network `EquilibriumKink`),
 `ConvexAlternative` and `KKT`
 (`exists_fritzJohn_of_isMinOn_of_convex` for `min y` s.t. `y² ≤ 0`,
 `isMinOn_iff_isMinOn_iSup_option` for `min y²` s.t. `y ≥ 1`), `ClusterPoints`
@@ -23321,6 +23322,32 @@ example : ∃ ζ : ℝ → ℝ × ℝ, ζ 0 = 0 ∧ (∃ L : ℝ≥0, ∃ W ∈ 
   rw [h0, ← Prod.zero_eq_mk, map_zero, add_zero, add_neg_eq_zero] at ht'
   exact ht'
 
+/-- **A Lipschitz constant of the inverse** (`exists_openPartialHomeomorph_of_forall_mul_norm_le`):
+the generalized Jacobian of `t ↦ |t| + 2 t` at `0` consists of the multiplications by the numbers of
+`[1, 3]`, so every `L > 1` is a Lipschitz constant of the inverse near `0`. -/
+example {L : ℝ≥0} (hL : 1 < L) : ∃ Φ : OpenPartialHomeomorph ℝ ℝ, 0 ∈ Φ.source ∧
+    (∀ t, Φ t = |t| + 2 * t) ∧ LipschitzOnWith L Φ.symm Φ.target := by
+  let T : ℝ →L[ℝ] ℝ := (2 : ℝ) • ContinuousLinearMap.id ℝ ℝ
+  have hF := lipschitzWith_abs.add T.lipschitzWith
+  have hJ : ∀ A ∈ clarkeJacobian ((fun t : ℝ ↦ |t|) + ⇑T) 0, ∀ v, 1 * ‖v‖ ≤ ‖A v‖ := by
+    rw [clarkeJacobian_add_eq_of_hasStrictFDerivAt univ_mem lipschitzWith_abs.lipschitzOnWith
+      T.hasStrictFDerivAt, clarkeJacobian_abs]
+    rintro _ ⟨B, hB, rfl⟩ v
+    have hBv : B v = v * B 1 := by rw [← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
+    have hB' : |B 1| ≤ 1 := hB
+    change 1 * ‖v‖ ≤ ‖B v + 2 * v‖
+    have h1 : 1 ≤ B 1 + 2 := by linarith [(abs_le.1 hB').1]
+    rw [hBv, one_mul, show v * B 1 + 2 * v = v * (B 1 + 2) by ring, norm_mul]
+    exact le_mul_of_one_le_right (norm_nonneg v) (h1.trans (Real.le_norm_self _))
+  obtain ⟨Φ, h0, -, hΦ, hLΦ⟩ := exists_openPartialHomeomorph_of_forall_mul_norm_le (L := L)
+    univ_mem hF.lipschitzOnWith (fun A hA ↦ by
+      have hinj : Function.Injective A.toLinearMap := (injective_iff_map_eq_zero _).2 fun v hv ↦ by
+        have h := hJ A hA v
+        rw [show A v = 0 from hv, norm_zero, one_mul] at h
+        exact norm_le_zero_iff.1 h
+      exact ⟨hinj, LinearMap.injective_iff_surjective.1 hinj⟩) one_pos hJ (by simpa using hL)
+  exact ⟨Φ, h0, fun t ↦ by rw [hΦ]; rfl, hLΦ⟩
+
 /-- **The generalized Jacobian of an equilibrium at a kink**
 (`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`): for `W = 0`, `c θ = θ` and the
 projection `R` onto `[0, ∞)` the equilibrium is `max θ 0`. -/
@@ -23331,7 +23358,7 @@ example : clarkeJacobian (fun θ : ℝ ↦ max θ 0) 0 ⊆ convexHull ℝ
       clarkeJacobian (fun θ : ℝ ↦ max θ 0) ((0 : ℝ →L[ℝ] ℝ) (max 0 0) + 0)) := by
   refine clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer (W := fun _ : ℝ ↦ 0)
     (c := fun θ : ℝ ↦ θ) (R := fun θ : ℝ ↦ max θ 0) (m := 1) (fun x y ↦ ?_) one_pos
-    (.of_forall fun θ v ↦ ?_) (.of_forall fun θ ↦ ?_) (hasStrictFDerivAt_const _ _)
+    (fun v ↦ ?_) (.of_forall fun θ ↦ ?_) (hasStrictFDerivAt_const _ _)
     (hasStrictFDerivAt_id _)
   · rw [Real.norm_eq_abs, sq_abs]
     change _ ≤ (x - y) * (max x 0 - max y 0)
@@ -23340,6 +23367,28 @@ example : clarkeJacobian (fun θ : ℝ ↦ max θ 0) 0 ⊆ convexHull ℝ
   · simp
   · change max ((0 : ℝ →L[ℝ] ℝ) (max θ 0) + θ) 0 = max θ 0
     rw [zero_apply, zero_add]
+
+/-- **Diagonal generalized derivatives** for a separable activation
+(`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer_separable`): the network on `ℝ³`
+of `EquilibriumKink` at its kink. -/
+example : clarkeJacobian EquilibriumKink.equilibrium 0 ⊆ convexHull ℝ
+    ((fun d : Fin 3 → ℝ ↦ Ring.inverse (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ (Fin 3)) -
+        Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) ∘L EquilibriumKink.weight) ∘L
+        Matrix.toEuclideanCLM (𝕜 := ℝ) (Matrix.diagonal d) ∘L
+        ((ContinuousLinearMap.apply ℝ (EuclideanSpace ℝ (Fin 3))
+          (EquilibriumKink.equilibrium 0)).comp
+          (0 : ℝ →L[ℝ] EuclideanSpace ℝ (Fin 3) →L[ℝ] EuclideanSpace ℝ (Fin 3)) +
+          EquilibriumKink.biasDeriv)) ''
+      {d | ∀ i, d i ∈ Set.Icc 0 1 ∧ d i • ContinuousLinearMap.id ℝ ℝ ∈
+        clarkeJacobian (fun t : ℝ ↦ max t 0) ((EquilibriumKink.weight
+          (EquilibriumKink.equilibrium 0) + EquilibriumKink.bias 0) i)}) :=
+  clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer_separable
+    (W := fun _ : ℝ ↦ EquilibriumKink.weight) (c := EquilibriumKink.bias) (φ := fun _ t ↦ max t 0)
+    (fun _ ↦ (isProx_iff_real.1 isProxActivation_relu.isProx).1)
+    (fun _ ↦ (isProx_iff_real.1 isProxActivation_relu.isProx).2) (by norm_num : (0 : ℝ) < 1 / 4)
+    EquilibriumKink.mul_norm_sq_le_inner_sub_weight
+    (.of_forall EquilibriumKink.isFixedPt_layer_equilibrium) (hasStrictFDerivAt_const _ _)
+    (EquilibriumKink.biasDeriv.hasStrictFDerivAt.add_const _)
 
 end GeneralizedJacobian
 

@@ -447,10 +447,11 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
 ## Statements that need their context
 
-Five statements are false under one reading of their text but true when read with their context: an ambiguous
+Six statements are false under one reading of their text but true when read with their context: an ambiguous
 hypothesis, an assumption stated only on the preceding page, a line search rule printed without a bound that the
-book requires elsewhere, an estimate that uses a property of the step it does not mention, and a constant "chosen as
-in" another theorem whose proof, not its statement, gives the property that is needed. Lean has the
+book requires elsewhere, an estimate that uses a property of the step it does not mention, a constant "chosen as
+in" another theorem whose proof, not its statement, gives the property that is needed, and the existence of a
+derivative of which the proof shows that its formula makes sense. Lean has the
 counterexample to the first reading and the statement under the contextual one.
 
 - **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
@@ -525,6 +526,16 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian),
   [`inner_augmentedLagrangianHessian_pos_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.inner_augmentedLagrangianHessian_pos_of_isLocalMin),
   [`IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin).
+- **Winston–Kolter 2020, Theorem 2** (*Monotone operator equilibrium networks*, arXiv:2006.08591, Section 3.5; the derivative of the equilibrium `z = σ(W z + U x + b)` is
+  `(I - J W)⁻¹ J ∂(W z + U x + b)`, with `J` "the Clarke generalized Jacobian" of the activation): the theorem adds that for strongly monotone `I - W` "this derivative always exists". The proof
+  shows that `I - J W` is invertible, so that the formula makes sense, and with this reading the statement is right. Read as a statement about the equilibrium, it
+  holds where the activation is differentiable at the point; there the formula is the derivative. At a kink the equilibrium is still Lipschitz, but it need not be differentiable: for `W = 0` and ReLU in dimension one it is `max b 0`.
+  The generalized Jacobian of the equilibrium then lies in the convex hull of the matrices of the formula, over all elements `J`. For a single `J` the matrix need not belong to it: in an example in `ℝ³` the formula with `J = I` gives a
+  third component `2`, where every generalized derivative has `1`. The paper is informal at this point; its use of the formula for training is not affected.
+  Lean: [`hasFDerivAt_of_eventually_isFixedPt_layer`](ConvexAnalysis/EquilibriumNetwork.lean#ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer),
+  [`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer),
+  [`isFixedPt_layer_relu_and_not_differentiableAt`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.isFixedPt_layer_relu_and_not_differentiableAt),
+  [`EquilibriumKink.clarkeJacobian_equilibrium_ssubset`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.EquilibriumKink.clarkeJacobian_equilibrium_ssubset).
 
 ## Gaps and slips in proofs
 
@@ -936,9 +947,9 @@ counterexample to the first reading and the statement under the contextual one.
 - **Clarke, Theorem 2.6.6** (*Optimization and Nonsmooth Analysis*, pp. 72–73; chain rule for `g ∘ F`): equality is stated for `g`
   "strictly differentiable at x". It has to be at `F(x)`, where the proof uses it; `g` need not even be defined on the space of `x`. A misprint without consequences.
   Lean: [`clarkeSubdifferentialDual_comp_eq_image_clarkeJacobian`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeSubdifferentialDual_comp_eq_image_clarkeJacobian).
-- **Clarke, Theorem 7.1.1** (same book, p. 253; the inverse function theorem for Lipschitz maps): the statement is correct. At the end of the proof (p. 255) the domain of the inverse is
-  an arbitrary neighborhood `U` of `x₀` whose image lies in `V`. It must also lie in the ball on which the lower bound for `F` was shown; otherwise `F` need not be injective on `U`. With this
-  condition the proof is complete.
+- **Clarke, Theorem 7.1.1** (same book, p. 253; the inverse function theorem for Lipschitz maps): the statement is correct. The inverse `G` is defined at the end of the proof (p. 255) on a ball `V` around `F(x₀)` and takes its
+  values in the ball `x₀ + r B` on which the lower bound for `F` was shown. The neighborhood `U` on which `G(F(u)) = u` is claimed is there any neighborhood of `x₀` with `F(U) ⊆ V`. It must also lie in
+  `x₀ + r B`: for a point `u ∈ U` outside this ball `G(F(u)) = u` is impossible. With this condition, which a smaller `U` satisfies, the proof is complete.
   Lean: [`exists_openPartialHomeomorph_of_bijective`](ConvexAnalysis/LipschitzInverse.lean#ConvexAnalysis.exists_openPartialHomeomorph_of_bijective).
 
 ## Weaker hypotheses than in the source
@@ -1533,12 +1544,12 @@ counterexample to the first reading and the statement under the contextual one.
   [`HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue),
   [`HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq),
   [`HasCompactSolutions.hasStrictFDerivAt_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue).
-- **Clarke, Section 2.6 and Theorem 7.1.1** (generalized Jacobians and the inverse function theorem). *Null sets:* on p. 71 Clarke leaves open whether the generalized
+- **Clarke, Proposition 2.6.4, Theorems 2.6.6 and 6.6.1** (generalized Jacobians; solvability of equations, with a step in the proof of Theorem 7.1.1). *Null sets:* on p. 71 Clarke leaves open whether the generalized
   Jacobian changes if the points of a null set are left out in its definition, and phrases his results so that it does not matter. It does not change. This is known: Fabian and Preiss (1987) prove it,
-  and Nazarov et al. (arXiv:2509.15368, Lemma 31) credit it to Warga (1981, Theorem 4; not read by us). *Chain rule:* the corollary to Theorem 2.6.6 is about the images `A v` of vectors. The inclusion holds for the
+  and Nazarov et al. (arXiv:2509.15368, Lemma 31) credit an earlier proof to Warga (1981; not read by us). *Chain rule:* the corollary to Theorem 2.6.6 is about the images `A v` of vectors. The inclusion holds for the
   matrices themselves, with the convex hull of the products, and with equality for a strictly differentiable outer map. PaperLib has both too. *Inverse functions:* injective elements of the Jacobian are enough
   for the lower bound `m ‖y - z‖ ≤ ‖F y - F z‖`, surjective ones for solvability with a linear estimate from every point near `x`, also between spaces of different dimension
-  (Clarke's corollary to Theorem 6.6.1 has nonsingular matrices and the point `x` only). We do not claim that this is new.
+  (Clarke's corollary to Theorem 6.6.1 has nonsingular matrices and the point `x` only). The hypothesis of Theorem 7.1.1 itself is not weakened. We do not claim that this is new.
   Lean: [`clarkeJacobian_eq_convexHull_jacobianLimits`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeJacobian_eq_convexHull_jacobianLimits),
   [`clarkeJacobian_comp_subset`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeJacobian_comp_subset),
   [`clarkeJacobian_comp_eq_of_hasStrictFDerivAt_outer`](ConvexAnalysis/ClarkeJacobian.lean#ConvexAnalysis.clarkeJacobian_comp_eq_of_hasStrictFDerivAt_outer),

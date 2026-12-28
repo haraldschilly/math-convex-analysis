@@ -248,7 +248,7 @@ AUTHORS = {"Bolte–Pauwels 2021": "BoltePauwels2021", "Bolte–Pauwels": "Bolte
            "Gonzaga–Karas–Vanti": "GonzagaKarasVanti2004",
            "Granas–Dugundji": "GranasDugundji2003", "Liu–Nocedal": "LiuNocedal1989", "Rockafellar": "R",
            "Bolte–Nguyen–Peypouquet–Suter 2017": "BolteNguyenPeypouquetSuter2017",
-           "Li–Pong 2018": "LiPong2018", "Rockafellar–Wets": "RW",
+           "Li–Pong 2018": "LiPong2018", "Winston–Kolter 2020": "WinstonKolter2020", "Rockafellar–Wets": "RW",
            "Bolte–Sabach–Teboulle 2014": "BolteSabachTeboulle2014",
            "Attouch–Bolte–Svaiter 2013": "AttouchBolteSvaiter2013"}
 SECTIONS = {"Statements that are false as stated": "false as stated",

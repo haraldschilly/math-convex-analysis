@@ -150,7 +150,8 @@ only a Fréchet derivative of `R` at the one point: the equilibrium is calm,
 `m ‖z θ - z θ₀‖ ≤ ‖c θ - c θ₀ + (W θ - W θ₀) z θ₀‖`, so the remainder of `R` composed with it is
 `o(‖θ - θ₀‖)`, and no implicit function theorem is needed.
 [WinstonKolter2020, Theorem 2][WinstonKolter2020] also allows Clarke generalized Jacobians at
-points where `R` is not differentiable; this is not formalized, but the vector–Jacobian identity
+points where `R` is not differentiable; what holds there is in `ConservativeJacobian.lean`
+(`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`). The vector–Jacobian identity
 `ConvexAnalysis.inner_inverse_id_sub_comp_apply` holds for every firmly nonexpansive `D`. The
 backward equilibrium `v = D† (W† v + g)` is our form of
 [WinstonKolter2020, Theorem 3][WinstonKolter2020], which writes `D = (I + D')⁻¹` for diagonal `D`
@@ -271,6 +272,28 @@ theorem isStronglyMonotone_sub_apply_sub (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v -
     rw [show x - W x - c - (y - W y - c) = (x - y) - W (x - y) by rw [map_sub]; abel,
       real_inner_comm]
     exact hW (x - y)
+
+/-- Strong monotonicity of `I - W θ` passes from `θ₀` to the points near `θ₀`, with every smaller
+constant, if `W` is continuous at `θ₀`. -/
+theorem eventually_forall_mul_norm_sq_le_inner_sub {Θ : Type*} [TopologicalSpace Θ]
+    {W : Θ → H →L[ℝ] H} {θ₀ : Θ} {m m' : ℝ} (hW : ∀ v, m * ‖v‖ ^ 2 ≤ ⟪v - W θ₀ v, v⟫_ℝ)
+    (hWc : ContinuousAt W θ₀) (hm' : m' < m) :
+    ∀ᶠ θ in 𝓝 θ₀, ∀ v, m' * ‖v‖ ^ 2 ≤ ⟪v - W θ v, v⟫_ℝ := by
+  filter_upwards [hWc.preimage_mem_nhds (Metric.ball_mem_nhds _ (sub_pos.2 hm'))] with θ hθ v
+  have hθ' : ‖W θ - W θ₀‖ ≤ m - m' := by
+    rw [← dist_eq_norm]
+    exact (Metric.mem_ball.1 hθ).le
+  have h1 := hW v
+  have h2 : ⟪(W θ - W θ₀) v, v⟫_ℝ ≤ (m - m') * ‖v‖ ^ 2 := by
+    calc ⟪(W θ - W θ₀) v, v⟫_ℝ ≤ ‖(W θ - W θ₀) v‖ * ‖v‖ := real_inner_le_norm _ _
+      _ ≤ (m - m') * ‖v‖ * ‖v‖ := by gcongr; exact (W θ - W θ₀).le_of_opNorm_le hθ' v
+      _ = (m - m') * ‖v‖ ^ 2 := by ring
+  have e : ⟪v - W θ v, v⟫_ℝ = ⟪v - W θ₀ v, v⟫_ℝ - ⟪(W θ - W θ₀) v, v⟫_ℝ := by
+    rw [sub_apply, ← inner_sub_left]
+    congr 1
+    abel
+  rw [e]
+  linarith
 
 /-- **Stability of the equilibrium**: if `R` is firmly nonexpansive and
 `m ‖v‖² ≤ ⟪(I - W) v, v⟫` for all `v`, then the equilibria `z = R (W z + c)` and
@@ -1318,20 +1341,8 @@ theorem hasFDerivAt_comp_of_eventually_isFixedPt_layer_weight {c : H} {z : (H �
     (hℓ : HasGradientAt ℓ g (z W₀))
     (hv : IsFixedPt (layer (ContinuousLinearMap.adjoint W₀) g (ContinuousLinearMap.adjoint D)) v) :
     HasFDerivAt (ℓ ∘ z) ((innerSL ℝ v).comp (ContinuousLinearMap.apply ℝ H (z W₀))) W₀ := by
-  have hW' : ∀ᶠ W in 𝓝 W₀, ∀ v, m / 2 * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ := by
-    filter_upwards [Metric.ball_mem_nhds W₀ (half_pos hm)] with W hWb v
-    rw [Metric.mem_ball, dist_eq_norm] at hWb
-    have h1 := hW v
-    have h2 : ⟪(W - W₀) v, v⟫_ℝ ≤ ‖W - W₀‖ * ‖v‖ ^ 2 := by
-      calc ⟪(W - W₀) v, v⟫_ℝ ≤ ‖(W - W₀) v‖ * ‖v‖ := real_inner_le_norm _ _
-        _ ≤ ‖W - W₀‖ * ‖v‖ * ‖v‖ := by gcongr; exact (W - W₀).le_opNorm v
-        _ = ‖W - W₀‖ * ‖v‖ ^ 2 := by ring
-    have e : ⟪v - W v, v⟫_ℝ = ⟪v - W₀ v, v⟫_ℝ - ⟪(W - W₀) v, v⟫_ℝ := by
-      rw [sub_apply, ← inner_sub_left]
-      congr 1
-      abel
-    rw [e]
-    nlinarith [sq_nonneg ‖v‖]
+  have hW' : ∀ᶠ W in 𝓝 W₀, ∀ v, m / 2 * ‖v‖ ^ 2 ≤ ⟪v - W v, v⟫_ℝ :=
+    eventually_forall_mul_norm_sq_le_inner_sub (W := id) hW continuousAt_id (half_lt_self hm)
   have h := hasFDerivAt_comp_of_eventually_isFixedPt_layer (W := id) (c := fun _ ↦ c)
     (W' := ContinuousLinearMap.id ℝ (H →L[ℝ] H)) (c' := 0) hR (half_pos hm) hW' hz
     (hasFDerivAt_id W₀) (hasFDerivAt_const c W₀) hD hℓ hv

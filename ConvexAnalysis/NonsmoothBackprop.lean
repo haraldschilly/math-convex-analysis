@@ -333,13 +333,12 @@ section LocallyLipschitz
 
 variable {ι : Type*} [Fintype ι]
 
-/-- A separable activation of locally Lipschitz functions is locally Lipschitz. -/
-theorem locallyLipschitz_separableActivation {φ : ι → ℝ → ℝ}
-    (hφ : ∀ i, LocallyLipschitz (φ i)) : LocallyLipschitz (separableActivation φ) := by
-  have hF : LocallyLipschitz fun (v : ι → ℝ) i ↦ φ i (v i) := by
-    intro v
-    choose K U hU hL using fun i ↦ hφ i (v i)
-    refine ⟨∑ i, K i, Set.pi univ U, set_pi_mem_nhds finite_univ fun i _ ↦ hU i, ?_⟩
+/-- A separable activation is Lipschitz near `y`, if each `φ i` is Lipschitz near `y i`. -/
+theorem exists_lipschitzOnWith_separableActivation {φ : ι → ℝ → ℝ} {y : EuclideanSpace ℝ ι}
+    (hφ : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 (y i), LipschitzOnWith K (φ i) U) :
+    ∃ K : ℝ≥0, ∃ U ∈ 𝓝 y, LipschitzOnWith K (separableActivation φ) U := by
+  choose K U hU hL using hφ
+  have hF : LipschitzOnWith (∑ i, K i) (fun (v : ι → ℝ) i ↦ φ i (v i)) (Set.pi univ U) := by
     refine LipschitzOnWith.of_dist_le_mul fun w hw w' hw' ↦ ?_
     refine (dist_pi_le_iff (by positivity)).2 fun i ↦ ?_
     calc dist (φ i (w i)) (φ i (w' i)) ≤ K i * dist (w i) (w' i) :=
@@ -348,11 +347,16 @@ theorem locallyLipschitz_separableActivation {φ : ι → ℝ → ℝ}
           gcongr
           · exact Finset.single_le_sum (fun j _ ↦ bot_le) (Finset.mem_univ i)
           · exact dist_le_pi_dist w w' i
-  have e : separableActivation φ =
-      WithLp.toLp 2 ∘ (fun (v : ι → ℝ) i ↦ φ i (v i)) ∘ WithLp.ofLp := rfl
-  rw [e]
-  exact (PiLp.lipschitzWith_toLp 2 fun _ : ι ↦ ℝ).locallyLipschitz.comp
-    (hF.comp (PiLp.lipschitzWith_ofLp 2 fun _ : ι ↦ ℝ).locallyLipschitz)
+  have h := PiLp.lipschitzWith_ofLp 2 fun _ : ι ↦ ℝ
+  exact ⟨_, _, h.continuous.continuousAt.preimage_mem_nhds
+      (set_pi_mem_nhds finite_univ fun i _ ↦ hU i),
+    (PiLp.lipschitzWith_toLp 2 fun _ : ι ↦ ℝ).comp_lipschitzOnWith
+      (hF.comp h.lipschitzOnWith fun _ hv ↦ hv)⟩
+
+/-- A separable activation of locally Lipschitz functions is locally Lipschitz. -/
+theorem locallyLipschitz_separableActivation {φ : ι → ℝ → ℝ}
+    (hφ : ∀ i, LocallyLipschitz (φ i)) : LocallyLipschitz (separableActivation φ) :=
+  fun y ↦ exists_lipschitzOnWith_separableActivation fun i ↦ hφ i (y i)
 
 end LocallyLipschitz
 
