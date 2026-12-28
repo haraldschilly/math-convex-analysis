@@ -5879,6 +5879,13 @@ seven module docstrings (faces, duality and the sum rule for two polyhedral func
 polyhedral functions is sharper than [R, Theorem 23.10], not the same; nine books instead of seven; definitions and conventions in the
 section on polyhedral convexity. Cuts, from 60 to 58 pages: repetitions between that section and the one on the literature, one listing,
 repeated accounts of false statements, one place per project in the related work, history of the repository.
+Version 1.9 (2026-12-28, tag `paper-v1.9`) describes it at commit `220d343` (M0–M21, M26 and M27 with the ninth docking run and its review): a section on
+Clarke's calculus for sets and maps (M26), networks at kinks, the count of Clarke's Chapters 2, 6 and 7 (macros `\cc…`), OptimizationDynamics in the related work; older passages shortened.
+Reviewed by Claude (`research/m26/review-paper19-claude.md`, 1–11) and Gemini (`research/gemini-reviews/review-paper19.md`, 1–14).
+Neither found a false Lean statement. Changed after them: the parameter `k` in the theorem on perturbed constraints (part (iv) was false as quantified in the text, not in Lean); the
+credit of Bolte–Le–Pauwels–Silveti-Falls 2021 for the formula of equilibrium networks at kinks, also in `FINDINGS.md` and `ConservativeJacobian.lean`; the comparison with Clarke's proof
+of the multiplier rule; what PaperLib, OptimizationDynamics and TauCeti have; three statements that shortening had changed (the union of the boxes, Tseng's Theorem 4.1, the ellipsoid method).
+Not done: a table in place of the list of false statements, and dropping the paragraph on changes since the last version (G14).
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
