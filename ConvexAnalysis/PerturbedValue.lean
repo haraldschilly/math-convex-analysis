@@ -16,7 +16,8 @@ Let `V w` be the infimum of `f` over the points `y ∈ C` with `g i y + p i ≤ 
 `h j y + q j = 0`, for the perturbation `w = (p, q)`. Multipliers are the rates of
 change of `V`: if no solution of the problem for `w = 0` has an abnormal multiplier, then `V` is
 Lipschitz near `0`, and its generalized gradient at `0` lies in the convex hull of the normal
-multipliers of all solutions.
+multipliers of all solutions. This is proved in Banach spaces, for any set `C`, if the perturbed
+problems have solutions in a compact part of `C`.
 
 ## Main definitions
 
@@ -39,10 +40,18 @@ multipliers of all solutions.
   function are normal multipliers** of every solution.
 * `ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`: **the value function
   is finite and Lipschitz near `0`**.
-* `ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset`: **its
-  generalized gradient at `0`**.
+* `ConvexAnalysis.HasCompactSolutions.gradientLimits_perturbedValue_subset`: limits of its gradients
+  at `0` are normal multipliers.
+* `ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset`,
+  `ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq`: **its generalized
+  gradient at `0`**, an inclusion and a formula; it contains a normal multiplier of some solution
+  (`ConvexAnalysis.HasCompactSolutions.exists_mem_normalMultipliers_mem_clarkeSubdifferential`).
 * `ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue`: strict differentiability if
-  all solutions have the same single multiplier.
+  all solutions have the same single multiplier; `ConvexAnalysis.hasDerivAt_perturbedValue_single`:
+  the derivative if one constraint is perturbed.
+* `ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue_of_forall_nonneg`,
+  `ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue_of_forall_nonneg`: the forms
+  for the sufficient conditions of `ClarkeMultiplierRule.lean`.
 * `ConvexAnalysis.exists_forall_lipschitzOnWith_constraintMap`: one Lipschitz constant for
   `(f, g, h)` near all points of a compact set, as the theorems assume it.
 * `ConvexAnalysis.perturbedValue_eq_neg_abs`: an example with two solutions, smooth data and the
@@ -60,8 +69,10 @@ for `w`: every `z ∈ C` is feasible for the perturbation that adds to `w` the d
 constraint values at `y` and `z`, so `f z + ⟪b, (g z, h z)⟫` is minimal over `C` at `z = y`, up to a
 small multiple of the distance. Finally, limits of multipliers are multipliers.
 
-*Hypotheses.* `E` is any normed space, but the solutions lie in a compact set, as in
-[Clarke, Hypothesis 6.5.1][Clarke], where the space has finite dimension. The constraint
+*Hypotheses.* The solutions lie in a compact set, as in [Clarke, Hypothesis 6.5.1][Clarke], where
+the space has finite dimension. Where a constraint qualification is used, `E` is a Banach space, and
+`C` is any set: metric regularity gives points in the closure of `C`, and by compactness of `Ω` a
+solution in `Ω` is at least as good. The other results need no completeness. The constraint
 qualification is needed at the solutions only. The constant `K` is one Lipschitz constant for
 `(f, g, h)` near the points of `Ω`.
 
@@ -72,19 +83,27 @@ smaller, and multipliers are gradients of `V` with the sign `+`. In
 `ConvexAnalysis.IsKKTPoint.exists_hasFDerivAt_nlpLocalValue` (`Sensitivity.lean`) is about smooth
 data, one solution with second-order conditions and the value on a small ball.
 
-*Not covered:* the exact formula of [Clarke, Theorem 6.5.2][Clarke] with asymptotic generalized
-gradients, which also holds with abnormal multipliers.
+*Not covered:* the parts of [Clarke, Theorem 6.5.2][Clarke] and of its corollaries in which there
+may be abnormal multipliers, with asymptotic generalized gradients; and Corollary 4, the bounds for
+the directional derivatives of `V` at `0`.
 
 *Other libraries.* Mathlib has no value functions of constrained problems and no open pull request
 on them (searched on 2026-12-28 for "value function"). Other projects were compared by reading
-statements; nothing is taken from them.
+module docstrings and statements; nothing is taken from them.
 * PaperLib (`google-deepmind/formal-papers`, commit a83cc06).
   `VariationalAnalysis/ParametricValueSubdiff.lean`: the subdifferential of the value function of
   convex problems. `VariationalStability/ExactPenalization.lean`: the value function for perturbed
   constraints and its calmness, without generalized gradients.
+  `NonlinearProgramming/LagrangeNewton/KKTEnvelope.lean`: the value of a strongly convex problem as
+  a differentiable function of the right side of linear equations.
 * OptimizationDynamics (`phierhager/OptimizationDynamics`, commit 2cfec3a).
   `Prox/ParametricSensitivity.lean`: continuity of optimal values under Mosco convergence, and
   directional derivatives of `min f (x, p)` over a fixed compact set (Danskin).
+* ReasBook (`optpku/ReasBook`) has convex problems: after Beck, the value function of a perturbed
+  problem is convex, and the dual solutions are its negated subgradients at `0`
+  (`Chap03/Theorem_3_24.lean`, branch `v4.30.0` at 27b1884); after Rockafellar, perturbation
+  functions of convex programs and Kuhn–Tucker vectors (`Chap06`, Sections 28 to 31, branch
+  `v4.26.0` at 1ca46da).
 
 ## References
 
@@ -150,9 +169,17 @@ theorem mem_solutionsWithin_iff : x ∈ solutionsWithin f g h C Ω ↔
     ⟨fun he y hy ↦ EReal.coe_le_coe_iff.1 (he.trans_le (perturbedValue_le hy)),
       fun h ↦ (perturbedValue_eq_of_isMinOn hx h).symm⟩
 
+/-- The value decreases if the perturbations of the inequalities decrease. -/
+theorem perturbedValue_le_of_le {w' : EuclideanSpace ℝ (ι ⊕ κ)} (hι : ∀ i, w' (.inl i) ≤ w (.inl i))
+    (hκ : ∀ j, w' (.inr j) = w (.inr j)) : perturbedValue f g h C w' ≤ perturbedValue f g h C w :=
+  biInf_mono (perturbedFeasibleSet_subset hι hκ)
+
 variable [Fintype ι] [Fintype κ]
 
-/-- **A lower Lipschitz bound of the value function implies calmness** -/
+/-- **A lower Lipschitz bound of the value function implies calmness**,
+[Clarke, Proposition 6.4.2][Clarke]: if `f x - M * ‖w‖` is at most the value for all small `w`, then
+the problem is calm at `x`. Clarke assumes that the value is finite and `x` a solution, for which
+`f x` is the value at `0`. -/
 theorem isCalmProblemAt_of_le_perturbedValue [TopologicalSpace E] {M : ℝ}
     (hV : ∀ᶠ w in 𝓝 0, ((f x - M * ‖w‖ : ℝ) : EReal) ≤ perturbedValue f g h C w) :
     IsCalmProblemAt f g h C x := by
@@ -182,14 +209,45 @@ structure HasCompactSolutions (f : E → ℝ) (g : ι → E → ℝ) (h : κ →
     perturbedValue f g h C w < perturbedValue f g h C 0 + ε →
       ∃ y ∈ Ω, y ∈ perturbedFeasibleSet g h C w ∧ (f y : EReal) ≤ perturbedValue f g h C w
 
+/-- The sublevel sets of a lower semicontinuous function on a closed set are closed. -/
+private theorem isClosed_inter_preimage_Iic [TopologicalSpace E] {φ : E → ℝ} (hΩ : IsClosed Ω)
+    (hφ : LowerSemicontinuousOn φ Ω) (b : ℝ) : IsClosed (Ω ∩ φ ⁻¹' Iic b) := by
+  obtain ⟨v, hv, e⟩ := lowerSemicontinuousOn_iff_preimage_Iic.1 hφ b
+  rw [e]
+  exact hΩ.inter hv
+
+omit [Fintype ι] [Fintype κ] in
+/-- The feasible points in a closed part of `C` form a closed set. -/
+private theorem isClosed_inter_perturbedFeasibleSet [TopologicalSpace E] (hΩ : IsClosed Ω)
+    (hΩC : Ω ⊆ C) (hg : ∀ i, LowerSemicontinuousOn (g i) Ω) (hh : ∀ j, ContinuousOn (h j) Ω)
+    (w : EuclideanSpace ℝ (ι ⊕ κ)) : IsClosed (Ω ∩ perturbedFeasibleSet g h C w) := by
+  have e : Ω ∩ perturbedFeasibleSet g h C w =
+      (Ω ∩ ⋂ i, (Ω ∩ g i ⁻¹' Iic (-w (.inl i)))) ∩ ⋂ j, (Ω ∩ h j ⁻¹' {-w (.inr j)}) := by
+    ext y
+    simp only [mem_inter_iff, mem_perturbedFeasibleSet, mem_iInter, mem_preimage, mem_Iic,
+      mem_singleton_iff, ← add_eq_zero_iff_eq_neg, le_neg_iff_add_nonpos_right]
+    exact ⟨fun ⟨h1, _, h3, h4⟩ ↦ ⟨⟨h1, fun i ↦ ⟨h1, h3 i⟩⟩, fun j ↦ ⟨h1, h4 j⟩⟩,
+      fun ⟨⟨h1, h2⟩, h3⟩ ↦ ⟨h1, hΩC h1, fun i ↦ (h2 i).2, fun j ↦ (h3 j).2⟩⟩
+  rw [e]
+  exact (hΩ.inter (isClosed_iInter fun i ↦ isClosed_inter_preimage_Iic hΩ (hg i) _)).inter
+    (isClosed_iInter fun j ↦ (hh j).preimage_isClosed_of_isClosed hΩ isClosed_singleton)
+
+omit [Fintype ι] [Fintype κ] in
+/-- The compact set in `ConvexAnalysis.HasCompactSolutions` may be enlarged within `C`. -/
+theorem HasCompactSolutions.mono [TopologicalSpace E] {Ω' : Set E}
+    (hΩ : HasCompactSolutions f g h C Ω) (hΩ' : IsCompact Ω') (hsub : Ω ⊆ Ω') (hC : Ω' ⊆ C) :
+    HasCompactSolutions f g h C Ω' :=
+  ⟨hΩ', hC, hΩ.ne_top, hΩ.ne_bot, let ⟨ε, hε, H⟩ := hΩ.exists_solution
+    ⟨ε, hε, H.mono fun _ hw hV ↦ let ⟨y, hy, hyF⟩ := hw hV; ⟨y, hsub hy, hyF⟩⟩⟩
+
 omit [Fintype ι] [Fintype κ] in
 /-- **A growth condition**, variant of the remark after [Clarke, Hypothesis 6.5.1][Clarke]: if some
-sublevel set `{y ∈ C | f y ≤ r}` is compact, the data are continuous on it (`f` lower
-semicontinuous) and there is a feasible point with `f x < r`, then the perturbed problems have their
-solutions in this set. -/
+sublevel set `{y ∈ C | f y ≤ r}` is compact, `f` and the `g i` are lower semicontinuous on it and
+the `h j` continuous, and there is a feasible point with `f x < r`, then the perturbed problems have
+their solutions in this set. -/
 theorem hasCompactSolutions_of_isCompact [TopologicalSpace E] [T2Space E] {r : ℝ}
     (hr : IsCompact {y ∈ C | f y ≤ r}) (hf : LowerSemicontinuousOn f {y ∈ C | f y ≤ r})
-    (hg : ∀ i, ContinuousOn (g i) {y ∈ C | f y ≤ r})
+    (hg : ∀ i, LowerSemicontinuousOn (g i) {y ∈ C | f y ≤ r})
     (hh : ∀ j, ContinuousOn (h j) {y ∈ C | f y ≤ r})
     (hx : ∃ x ∈ C, (∀ i, g i x ≤ 0) ∧ (∀ j, h j x = 0) ∧ f x < r) :
     HasCompactSolutions f g h C {y ∈ C | f y ≤ r} := by
@@ -201,19 +259,7 @@ theorem hasCompactSolutions_of_isCompact [TopologicalSpace E] [T2Space E] {r : �
     obtain ⟨z, hz, hzr⟩ : ∃ z ∈ perturbedFeasibleSet g h C w, (f z : EReal) < r := by
       simpa [perturbedValue, iInf_lt_iff] using hw
     have hzΩ : z ∈ Ω := ⟨hz.1, (EReal.coe_lt_coe_iff.1 hzr).le⟩
-    have hcl : IsClosed (Ω ∩ perturbedFeasibleSet g h C w) := by
-      have e : Ω ∩ perturbedFeasibleSet g h C w =
-          (Ω ∩ ⋂ i, (Ω ∩ g i ⁻¹' Iic (-w (.inl i)))) ∩ ⋂ j, (Ω ∩ h j ⁻¹' {-w (.inr j)}) := by
-        ext y
-        simp only [mem_inter_iff, mem_perturbedFeasibleSet, mem_iInter, mem_preimage, mem_Iic,
-          mem_singleton_iff, ← add_eq_zero_iff_eq_neg, le_neg_iff_add_nonpos_right]
-        exact ⟨fun ⟨h1, _, h3, h4⟩ ↦ ⟨⟨h1, fun i ↦ ⟨h1, h3 i⟩⟩, fun j ↦ ⟨h1, h4 j⟩⟩,
-          fun ⟨⟨h1, h2⟩, h3⟩ ↦ ⟨h1, h1.1, fun i ↦ (h2 i).2, fun j ↦ (h3 j).2⟩⟩
-      rw [e]
-      exact (hr.isClosed.inter (isClosed_iInter fun i ↦
-        (hg i).preimage_isClosed_of_isClosed hr.isClosed isClosed_Iic)).inter
-          (isClosed_iInter fun j ↦
-            (hh j).preimage_isClosed_of_isClosed hr.isClosed isClosed_singleton)
+    have hcl := isClosed_inter_perturbedFeasibleSet hr.isClosed (sep_subset _ _) hg hh w
     obtain ⟨y, hy, hmin⟩ := LowerSemicontinuousOn.exists_isMinOn
       (s := Ω ∩ perturbedFeasibleSet g h C w) ⟨z, hzΩ, hz⟩
       (hr.of_isClosed_subset hcl inter_subset_left) (hf.mono inter_subset_left)
@@ -235,21 +281,38 @@ theorem hasCompactSolutions_of_isCompact [TopologicalSpace E] [T2Space E] {r : �
   · rw [hVy, ← EReal.coe_add, add_sub_cancel]
 
 omit [Fintype ι] [Fintype κ] in
-/-- If `C` is compact, all data are continuous on `C` and the problem has a feasible point, then the
-perturbed problems have their solutions in a compact set. -/
+/-- If `C` is compact, `f` and the `g i` are lower semicontinuous on `C`, the `h j` are continuous
+on `C` and the problem has a feasible point, then the perturbed problems have their solutions in a
+compact set. -/
 theorem hasCompactSolutions_self_of_isCompact [TopologicalSpace E] [T2Space E]
-    (hC : IsCompact C) (hf : ContinuousOn f C) (hg : ∀ i, ContinuousOn (g i) C)
+    (hC : IsCompact C) (hf : LowerSemicontinuousOn f C) (hg : ∀ i, LowerSemicontinuousOn (g i) C)
     (hh : ∀ j, ContinuousOn (h j) C) (hx : ∃ x ∈ C, (∀ i, g i x ≤ 0) ∧ ∀ j, h j x = 0) :
     HasCompactSolutions f g h C C := by
-  obtain ⟨r, hr⟩ := hC.bddAbove_image hf
-  have e : {y ∈ C | f y ≤ r + 1} = C := by
-    ext y
-    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, (hr (mem_image_of_mem f h)).trans (lt_add_one r).le⟩⟩
   obtain ⟨x, hxC, hgx, hhx⟩ := hx
-  have := hasCompactSolutions_of_isCompact (f := f) (g := g) (h := h) (C := C) (r := r + 1)
-    (by rwa [e]) (by rw [e]; exact hf.lowerSemicontinuousOn) (by rwa [e]) (by rwa [e])
-    ⟨x, hxC, hgx, hhx, (hr (mem_image_of_mem f hxC)).trans_lt (lt_add_one r)⟩
-  rwa [e] at this
+  have hsub : {y ∈ C | f y ≤ f x + 1} ⊆ C := sep_subset _ _
+  exact (hasCompactSolutions_of_isCompact
+    (hC.of_isClosed_subset (isClosed_inter_preimage_Iic hC.isClosed hf _) hsub) (hf.mono hsub)
+    (fun i ↦ (hg i).mono hsub) (fun j ↦ (hh j).mono hsub)
+    ⟨x, hxC, hgx, hhx, lt_add_one _⟩).mono hC hsub le_rfl
+
+omit [Fintype ι] [Fintype κ] in
+/-- The solutions in `Ω` form a compact set. -/
+theorem HasCompactSolutions.isCompact_solutionsWithin [TopologicalSpace E] [T2Space E]
+    (hΩ : HasCompactSolutions f g h C Ω) (hf : LowerSemicontinuousOn f Ω)
+    (hg : ∀ i, LowerSemicontinuousOn (g i) Ω) (hh : ∀ j, ContinuousOn (h j) Ω) :
+    IsCompact (solutionsWithin f g h C Ω) := by
+  have hcl := hΩ.isCompact.isClosed
+  have e : solutionsWithin f g h C Ω = (Ω ∩ perturbedFeasibleSet g h C 0) ∩
+      (Ω ∩ f ⁻¹' Iic (perturbedValue f g h C 0).toReal) := by
+    ext y
+    simp only [mem_solutionsWithin, mem_inter_iff, mem_preimage, mem_Iic,
+      ← EReal.coe_le_coe_iff, EReal.coe_toReal hΩ.ne_top hΩ.ne_bot]
+    exact ⟨fun ⟨h1, h2, h3⟩ ↦ ⟨⟨h1, h2⟩, h1, h3.le⟩, fun ⟨⟨h1, h2⟩, _, h3⟩ ↦
+      ⟨h1, h2, h3.antisymm (perturbedValue_le h2)⟩⟩
+  rw [e]
+  exact hΩ.isCompact.of_isClosed_subset
+    ((isClosed_inter_perturbedFeasibleSet hcl hΩ.subset hg hh 0).inter
+      (isClosed_inter_preimage_Iic hcl hf _)) (inter_subset_left.trans inter_subset_left)
 
 end Basic
 
@@ -269,27 +332,24 @@ private theorem HasCompactSolutions.zero_lt (hΩ : HasCompactSolutions f g h C �
 omit [Fintype ι] [Fintype κ] in
 /-- Solutions of perturbed problems cluster at feasible points. -/
 private theorem exists_tendsto_of_eventually_mem {α : Type*} {l : Ultrafilter α}
-    {w : α → EuclideanSpace ℝ (ι ⊕ κ)} {y : α → E} (hΩ : IsCompact Ω) (hΩC : Ω ⊆ C)
-    (hg : ∀ i, LowerSemicontinuousOn (g i) Ω) (hh : ∀ j, ContinuousOn (h j) Ω)
-    (hw : Tendsto w l (𝓝 0)) (hyΩ : ∀ᶠ a in l, y a ∈ Ω)
+    {w : α → EuclideanSpace ℝ (ι ⊕ κ)} {w₀ : EuclideanSpace ℝ (ι ⊕ κ)} {y : α → E}
+    (hΩ : IsCompact Ω) (hΩC : Ω ⊆ C) (hg : ∀ i, LowerSemicontinuousOn (g i) Ω)
+    (hh : ∀ j, ContinuousOn (h j) Ω) (hw : Tendsto w l (𝓝 w₀)) (hyΩ : ∀ᶠ a in l, y a ∈ Ω)
     (hy : ∀ᶠ a in l, y a ∈ perturbedFeasibleSet g h C (w a)) :
-    ∃ x ∈ Ω, x ∈ perturbedFeasibleSet g h C 0 ∧ Tendsto y l (𝓝[Ω] x) := by
+    ∃ x ∈ Ω, x ∈ perturbedFeasibleSet g h C w₀ ∧ Tendsto y l (𝓝[Ω] x) := by
   obtain ⟨x, hx, hlim⟩ := hΩ.ultrafilter_le_nhds' (l.map y) hyΩ
   have hlim : Tendsto y l (𝓝[Ω] x) := tendsto_nhdsWithin_iff.2 ⟨hlim, hyΩ⟩
-  have hc : ∀ c, Tendsto (fun a ↦ w a c) l (𝓝 0) := fun c ↦
-    ((EuclideanSpace.proj c : EuclideanSpace ℝ (ι ⊕ κ) →L[ℝ] ℝ).continuous.tendsto 0).comp hw
+  have hc : ∀ c, Tendsto (fun a ↦ w a c) l (𝓝 (w₀ c)) := fun c ↦
+    ((EuclideanSpace.proj c : EuclideanSpace ℝ (ι ⊕ κ) →L[ℝ] ℝ).continuous.tendsto w₀).comp hw
   refine ⟨x, hx, ?_, hlim⟩
-  rw [perturbedFeasibleSet_zero]
   refine ⟨hΩC hx, fun i ↦ ?_, fun j ↦ ?_⟩
-  · refine le_of_forall_lt fun b hb ↦ ?_
-    refine lt_of_not_ge fun h0 ↦ ?_
-    obtain ⟨b', hb', hbg⟩ := exists_between (h0.trans_lt hb)
-    obtain ⟨a, h1, h2, h3⟩ := ((hlim.eventually (hg i x hx b' hbg)).and
-      (hy.and ((hc (.inl i)).eventually (lt_mem_nhds (neg_lt_zero.2 hb'))))).exists
+  · by_contra! h0
+    obtain ⟨b, hb, hbg⟩ := exists_between (neg_lt_iff_pos_add.2 h0)
+    obtain ⟨a, h1, h2, h3⟩ := ((hlim.eventually (hg i x hx b hbg)).and
+      (hy.and ((hc (.inl i)).eventually (lt_mem_nhds (neg_lt.1 hb))))).exists
     linarith [h2.2.1 i]
-  · have h1 : Tendsto (fun a ↦ h j (y a) + w a (.inr j)) l (𝓝 (h j x + 0)) :=
+  · have h1 : Tendsto (fun a ↦ h j (y a) + w a (.inr j)) l (𝓝 (h j x + w₀ (.inr j))) :=
       ((hh j x hx).tendsto.comp hlim).add (hc (.inr j))
-    rw [add_zero] at h1
     exact tendsto_nhds_unique_of_eventuallyEq h1 tendsto_const_nhds (hy.mono fun a ha ↦ ha.2.2 j)
 
 omit [Fintype ι] [Fintype κ] in
@@ -366,10 +426,11 @@ private theorem inner_nonpos_of_eventually_mem (hy : (f y : EReal) = perturbedVa
   exact EReal.toReal_le_toReal (perturbedValue_le ht) htb (EReal.coe_ne_top _)
 
 /-- **Gradients of the value function are normal multipliers**: let `y` solve the problem for the
-perturbation `w`, and let the value function, finite near `w`, have the gradient `b` at `w`. Then
+perturbation `w`, and let the value function have the gradient `b` at `w`. Then
 `b` is a normal multiplier at `y` of the problem with the constraints `g i + p i` and `h j + q j`.
 It is the same for every solution `y`. The set `C` is arbitrary and no constraint qualification is
-needed. -/
+needed. Of the value near `w` only `≠ ⊥` is assumed; where it is `⊤`, the real function in `hd` has
+the value `0`. -/
 theorem mem_normalMultipliers_of_hasGradientAt_perturbedValue
     (hyw : y ∈ perturbedFeasibleSet g h C w) (hy : (f y : EReal) ≤ perturbedValue f g h C w)
     (hbot : ∀ᶠ w' in 𝓝 w, perturbedValue f g h C w' ≠ ⊥)
@@ -421,12 +482,7 @@ theorem mem_normalMultipliers_of_hasGradientAt_perturbedValue
     have hΛL : LipschitzOnWith (N * K) Λ U := lipschitzOnWith_sum_smul_add_sum_smul hL r s
     have hΛe : ∀ z, Λ z = f z + ⟪b, G z⟫_ℝ := fun z ↦ by
       simp [hΛ, r, s, G, PiLp.inner_apply, Fintype.sum_sum_type, constraintMap, mul_comm, add_assoc]
-    have hGL : LipschitzOnWith K G U := by
-      refine lipschitzOnWith_constraintMap_iff.2 fun z hz z' hz' ↦ le_trans ?_
-        (lipschitzOnWith_constraintMap_iff.1 hL z hz z' hz')
-      simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-      gcongr
-      exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+    have hGL : LipschitzOnWith K G U := LipschitzOnWith.of_constraintMap_sumElim hL
     have hmin : ∀ σ : ℝ≥0, 0 < σ → IsLocalMinOn (fun z ↦ Λ z + σ * ‖z - y‖) C y := by
       intro σ hσ
       have hδ : (0 : ℝ) < σ / (K + 1) := div_pos hσ (by positivity)
@@ -532,16 +588,69 @@ theorem HasCompactSolutions.nonempty_solutionsWithin (hΩ : HasCompactSolutions 
   obtain ⟨x, hx, hxF, hxV⟩ := hsol.self_of_nhds (hΩ.zero_lt hε)
   exact ⟨x, hx, hxF, hxV.antisymm (perturbedValue_le hxF)⟩
 
+omit [NormedSpace ℝ E] in
+/-- Near a solution in `Ω`, a point of the closure of `C` that is feasible for a small perturbation
+is no better than some point of `Ω` feasible for the same perturbation. The compactness of `Ω`
+replaces the completeness of `C`. -/
+private theorem HasCompactSolutions.eventually_exists_le_of_mem_closure
+    (hΩ : HasCompactSolutions f g h C Ω)
+    (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
+      LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) {x : E}
+    (hx : x ∈ solutionsWithin f g h C Ω) :
+    ∀ᶠ p : E × EuclideanSpace ℝ (ι ⊕ κ) in 𝓝 (x, 0),
+      p.1 ∈ perturbedFeasibleSet g h (closure C) p.2 →
+        ∃ z ∈ perturbedFeasibleSet g h C p.2, f z ≤ f p.1 := by
+  have hfc : ∀ {y U}, U ∈ 𝓝 y →
+      LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U → ContinuousAt f y :=
+    fun hU h ↦ (LipschitzOnWith.of_constraintMap_inl h (.inl ())).continuousOn.continuousAt hU
+  obtain ⟨U, hU, hLU⟩ := hL x hx.1
+  obtain ⟨ε, hε, hsol⟩ := hΩ.exists_solution
+  have h1 := continuous_fst.tendsto (x, (0 : EuclideanSpace ℝ (ι ⊕ κ)))
+  have h2 := continuous_snd.tendsto (x, (0 : EuclideanSpace ℝ (ι ⊕ κ)))
+  filter_upwards [h1.eventually (eventually_mem_nhds_iff.2 hU), h2.eventually hsol.eventually_nhds,
+    h1.eventually ((hfc hU hLU).eventually_lt_const (lt_add_of_pos_right (f x) hε))]
+    with p hpU hpS hpf hpF
+  have : (𝓝[C] p.1).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hpF.1
+  have hfp : Tendsto f (𝓝[C] p.1) (𝓝 (f p.1)) :=
+    (hfc hpU hLU).tendsto.mono_left nhdsWithin_le_nhds
+  obtain ⟨d, hd, hdF⟩ := exists_tendsto_zero_of_mem_perturbedFeasibleSet_closure hpF
+    ((LipschitzOnWith.of_constraintMap_sumElim hLU).continuousOn.continuousAt
+      hpU).continuousWithinAt
+  have hlim : Tendsto (fun z ↦ p.2 + d z) (𝓝[C] p.1) (𝓝 p.2) := by
+    simpa using hd.const_add p.2
+  -- the points `z ∈ C` near `p.1` are no better than solutions in `Ω`
+  have hev : ∀ᶠ z in 𝓝[C] p.1, ∃ y ∈ Ω, y ∈ perturbedFeasibleSet g h C (p.2 + d z) ∧
+      f y ≤ f z := by
+    filter_upwards [hlim.eventually hpS, hfp.eventually_lt_const hpf, self_mem_nhdsWithin]
+      with z hz hzf hzC
+    have hV := perturbedValue_le (f := f) (hdF z hzC)
+    obtain ⟨y, hy, hyF, hyV⟩ := hz (hV.trans_lt (by
+      rw [← hx.2.2, ← EReal.coe_add]
+      exact EReal.coe_lt_coe_iff.2 hzf))
+    exact ⟨y, hy, hyF, EReal.coe_le_coe_iff.1 (hyV.trans hV)⟩
+  obtain ⟨y, hy⟩ := hev.choice
+  let l := Ultrafilter.of (𝓝[C] p.1)
+  have hl : (l : Filter E) ≤ 𝓝[C] p.1 := Ultrafilter.of_le _
+  obtain ⟨z, hz, hzF, hzl⟩ := exists_tendsto_of_eventually_mem (l := l) hΩ.isCompact hΩ.subset
+    (fun i x hx ↦ let ⟨_, hU, h⟩ := hL x hx
+      ((LipschitzOnWith.of_constraintMap_inl h (.inr i)).continuousOn.continuousAt
+        hU).continuousWithinAt.lowerSemicontinuousWithinAt)
+    (fun j x hx ↦ let ⟨_, hU, h⟩ := hL x hx
+      ((LipschitzOnWith.of_constraintMap_inr h j).continuousOn.continuousAt hU).continuousWithinAt)
+    (hlim.mono_left hl) (hl (hy.mono fun _ h ↦ h.1)) (hl (hy.mono fun _ h ↦ h.2.1))
+  obtain ⟨Uz, hUz, hLz⟩ := hL z hz
+  exact ⟨z, hzF, le_of_tendsto_of_tendsto ((hfc hUz hLz).tendsto.comp
+    (hzl.mono_right nhdsWithin_le_nhds)) (hfp.mono_left hl) (hl (hy.mono fun _ h ↦ h.2.2))⟩
+
 /-- **The value function is finite and Lipschitz near `0`**, part of Corollary 1 to
 [Clarke, Theorem 6.5.2][Clarke], if the perturbed problems have solutions in a compact set `Ω` and
 no solution in `Ω` for `w = 0` has an abnormal multiplier for some `k ≥ K`, where `K` is a Lipschitz
-constant of `(f, g, h)` near each point of `Ω`. Clarke has finite dimension and `k > K`; here `C` is
-complete near the solutions, in a normed space. -/
-theorem HasCompactSolutions.exists_lipschitzOnWith_perturbedValue
+constant of `(f, g, h)` near each point of `Ω`. Clarke has a closed set `C` in finite dimension and
+`k > K`; here the space is complete and `C` is any set. -/
+theorem HasCompactSolutions.exists_lipschitzOnWith_perturbedValue [CompleteSpace E]
     (hΩ : HasCompactSolutions f g h C Ω)
     (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
       LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
-    (hC : ∀ x ∈ solutionsWithin f g h C Ω, ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hcq : ∀ x ∈ solutionsWithin f g h C Ω, NoAbnormalMultiplierAt g h C k x) :
     ∃ L : ℝ≥0, ∃ W ∈ 𝓝 (0 : EuclideanSpace ℝ (ι ⊕ κ)),
       (∀ w ∈ W, perturbedValue f g h C w ≠ ⊤ ∧ perturbedValue f g h C w ≠ ⊥) ∧
@@ -554,23 +663,24 @@ theorem HasCompactSolutions.exists_lipschitzOnWith_perturbedValue
     intro x hx
     obtain ⟨U, hU, hLU⟩ := hL x hx.1
     have hf := LipschitzOnWith.of_constraintMap_inl hLU (.inl ())
-    have hG : LipschitzOnWith K (constraintMap g h) U := by
-      refine lipschitzOnWith_constraintMap_iff.2 fun z hz z' hz' ↦ le_trans ?_
-        (lipschitzOnWith_constraintMap_iff.1 hLU z hz z' hz')
-      simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-      gcongr
-      exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
     have hxF := hx.2.1
     rw [perturbedFeasibleSet_zero] at hxF
     obtain ⟨m, hm, N, hN, W, hW, H⟩ :=
-      (hcq x hx).exists_dist_le_mul_norm_sub hxF.2.1 hxF.2.2 (hC x hx) hU hG hk
+      (noAbnormalMultiplierAt_closure_iff.2 (hcq x hx)).exists_dist_le_mul_norm_sub hxF.2.1 hxF.2.2
+        (IsClosed.exists_isComplete_inter isClosed_closure x) hU
+        (LipschitzOnWith.of_constraintMap_sumElim hLU) hk
     lift m to ℝ≥0 using hm.le
-    obtain ⟨ε, hε, hb⟩ := Metric.mem_nhds_iff.1 hU
+    -- the solution found in the closure of `C` is replaced by one in `C`
+    obtain ⟨N', hN', W', hW', hNW'⟩ := mem_nhds_prod_iff.1
+      (hΩ.eventually_exists_le_of_mem_closure hL hx)
+    obtain ⟨ε, hε, hb⟩ := Metric.mem_nhds_iff.1 (inter_mem hU hN')
     have hδ : 0 < ε / 2 / (2 * (m + 1)) := by positivity
     refine ⟨K * m, N ∩ ball x (ε / 2), inter_mem hN (ball_mem_nhds x (half_pos hε)),
-      W ∩ ball 0 (ε / 2 / (2 * (m + 1))), inter_mem hW (ball_mem_nhds 0 hδ),
+      W ∩ W' ∩ ball 0 (ε / 2 / (2 * (m + 1))),
+      inter_mem (inter_mem hW hW') (ball_mem_nhds 0 hδ),
       fun w hw w' hw' y hy ↦ ?_⟩
-    obtain ⟨z, hz, hd⟩ := H w w' hw'.1 y ⟨hy.1.1, hy.2⟩
+    obtain ⟨z, hz, hd⟩ := H w w' hw'.1.1 y
+      ⟨hy.1.1, subset_closure hy.2.1, hy.2.2⟩
     have h1 : ‖w' - w‖ < ε / 2 / (m + 1) := by
       have h2 := norm_sub_le w' w
       have h3 := mem_ball_zero_iff.1 hw.2
@@ -585,12 +695,13 @@ theorem HasCompactSolutions.exists_lipschitzOnWith_perturbedValue
         _ < (m + 1) * (ε / 2 / (m + 1)) := by gcongr
         _ = ε / 2 := by field_simp
     have hyb := mem_ball.1 hy.1.2
-    have h3 := hf.dist_le_mul z (hb (by rw [mem_ball]; linarith [dist_triangle z y x])) y
-      (hb (by rw [mem_ball]; linarith))
+    have hzb : z ∈ U ∩ N' := hb (by rw [mem_ball]; linarith [dist_triangle z y x])
+    have h3 := hf.dist_le_mul z hzb.1 y (hb (by rw [mem_ball]; linarith)).1
+    obtain ⟨z', hz', hle⟩ := hNW' (mk_mem_prod hzb.2 hw'.1.2) hz
     have h4 := (le_abs_self _).trans ((Real.dist_eq _ _).symm.trans_le h3)
     simp only [Sum.elim_inl] at h4
     have h5 : (K : ℝ) * dist z y ≤ K * (m * ‖w' - w‖) := by gcongr
-    exact ⟨z, hz, by push_cast; linarith⟩
+    exact ⟨z', hz', by push_cast; linarith⟩
   -- the value is at most slightly larger than at `0`
   have husc : ∀ c : ℝ, perturbedValue f g h C 0 < c →
       ∀ᶠ w in 𝓝 0, perturbedValue f g h C w < c := by
@@ -695,24 +806,19 @@ theorem HasCompactSolutions.exists_lipschitzOnWith_perturbedValue
   rw [norm_sub_rev] at h1
   constructor <;> linarith
 
-/-- **The generalized gradient of the value function**, part of Corollary 1 to
-[Clarke, Theorem 6.5.2][Clarke]: under the hypotheses of
-`ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`, `∂_C V 0` lies in the
-convex hull of the normal multipliers of all solutions in `Ω`. The solutions cannot be replaced by a
-single one (`ConvexAnalysis.perturbedValue_eq_neg_abs`). Clarke has finite dimension. -/
-theorem HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset
+/-- **Limits of gradients of the value function are normal multipliers**, the key step behind
+`ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset`, without a convex
+hull: under the same hypotheses, every limit of gradients `∇V (w n)` with `w n → 0` is a normal
+multiplier of some solution in `Ω`. -/
+theorem HasCompactSolutions.gradientLimits_perturbedValue_subset [CompleteSpace E]
     (hΩ : HasCompactSolutions f g h C Ω)
     (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
       LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
-    (hC : ∀ x ∈ solutionsWithin f g h C Ω, ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hcq : ∀ x ∈ solutionsWithin f g h C Ω, NoAbnormalMultiplierAt g h C k x) :
-    clarkeSubdifferential (fun w ↦ (perturbedValue f g h C w).toReal) 0 ⊆
-      convexHull ℝ (⋃ x ∈ solutionsWithin f g h C Ω, normalMultipliers f g h C k x) := by
-  obtain ⟨L, W, hW, hfin, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hC hcq
-  borelize (EuclideanSpace ℝ (ι ⊕ κ))
-  rw [clarkeSubdifferential_eq_convexHull_gradientLimits (μ := MeasureTheory.Measure.addHaar)
-    (S := ∅) hW hLip MeasureTheory.measure_empty]
-  refine convexHull_mono fun b hb ↦ ?_
+    gradientLimits (fun w ↦ (perturbedValue f g h C w).toReal) 0 ∅ ⊆
+      ⋃ x ∈ solutionsWithin f g h C Ω, normalMultipliers f g h C k x := by
+  obtain ⟨L, W, hW, hfin, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hcq
+  intro b hb
   obtain ⟨w, hw, hd, hb⟩ := hb
   have hf : ∀ x ∈ Ω, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U := fun x hx ↦
     let ⟨U, hU, h⟩ := hL x hx
@@ -779,24 +885,133 @@ theorem HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset
     have h1 := h.zero_mem v
     rwa [clarkeDeriv_clarkeLagrangian_add_const] at h1
 
+/-- **The generalized gradient of the value function**, part of Corollary 1 to
+[Clarke, Theorem 6.5.2][Clarke]: under the hypotheses of
+`ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`, `∂_C V 0` lies in the
+convex hull of the normal multipliers of all solutions in `Ω`. The solutions cannot be replaced by a
+single one (`ConvexAnalysis.perturbedValue_eq_neg_abs`). Clarke has finite dimension. -/
+theorem HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset [CompleteSpace E]
+    (hΩ : HasCompactSolutions f g h C Ω)
+    (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
+      LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
+    (hcq : ∀ x ∈ solutionsWithin f g h C Ω, NoAbnormalMultiplierAt g h C k x) :
+    clarkeSubdifferential (fun w ↦ (perturbedValue f g h C w).toReal) 0 ⊆
+      convexHull ℝ (⋃ x ∈ solutionsWithin f g h C Ω, normalMultipliers f g h C k x) := by
+  obtain ⟨L, W, hW, -, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hcq
+  borelize (EuclideanSpace ℝ (ι ⊕ κ))
+  rw [clarkeSubdifferential_eq_convexHull_gradientLimits (μ := MeasureTheory.Measure.addHaar)
+    (S := ∅) hW hLip MeasureTheory.measure_empty]
+  exact convexHull_mono (hΩ.gradientLimits_perturbedValue_subset hL hk hcq)
+
+/-- **A formula for the generalized gradient of the value function**, special case of
+[Clarke, Theorem 6.5.2][Clarke]: if no solution in `Ω` has an abnormal multiplier, then `∂_C V 0` is
+the convex hull of those normal multipliers of the solutions that it contains. Clarke's formula also
+allows abnormal multipliers; these enter with the asymptotic generalized gradient, and the convex
+hull is closed. He has finite dimension. -/
+theorem HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq [CompleteSpace E]
+    (hΩ : HasCompactSolutions f g h C Ω)
+    (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
+      LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
+    (hcq : ∀ x ∈ solutionsWithin f g h C Ω, NoAbnormalMultiplierAt g h C k x) :
+    clarkeSubdifferential (fun w ↦ (perturbedValue f g h C w).toReal) 0 =
+      convexHull ℝ ((⋃ x ∈ solutionsWithin f g h C Ω, normalMultipliers f g h C k x) ∩
+        clarkeSubdifferential (fun w ↦ (perturbedValue f g h C w).toReal) 0) := by
+  refine subset_antisymm ?_ (convexHull_min inter_subset_right (convex_clarkeSubdifferential _ _))
+  obtain ⟨L, W, hW, -, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hcq
+  borelize (EuclideanSpace ℝ (ι ⊕ κ))
+  have e := clarkeSubdifferential_eq_convexHull_gradientLimits
+    (μ := MeasureTheory.Measure.addHaar) (S := ∅) hW hLip MeasureTheory.measure_empty
+  refine e.le.trans (convexHull_mono (subset_inter
+    (hΩ.gradientLimits_perturbedValue_subset hL hk hcq) ?_))
+  exact (subset_convexHull ℝ _).trans e.ge
+
+/-- **Some normal multiplier is a generalized gradient of the value function**, special case of
+Corollary 3 to [Clarke, Theorem 6.5.2][Clarke]: if no solution in `Ω` has an abnormal multiplier,
+then some solution has a normal multiplier in `∂_C V 0`. Clarke allows abnormal multipliers and
+assumes instead that `∂_C V 0` is not empty, for example that the problem is calm. -/
+theorem HasCompactSolutions.exists_mem_normalMultipliers_mem_clarkeSubdifferential [CompleteSpace E]
+    (hΩ : HasCompactSolutions f g h C Ω)
+    (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
+      LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
+    (hcq : ∀ x ∈ solutionsWithin f g h C Ω, NoAbnormalMultiplierAt g h C k x) :
+    ∃ x ∈ solutionsWithin f g h C Ω, ∃ b ∈ normalMultipliers f g h C k x,
+      b ∈ clarkeSubdifferential (fun w ↦ (perturbedValue f g h C w).toReal) 0 := by
+  obtain ⟨L, W, hW, -, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hcq
+  have h1 := nonempty_clarkeSubdifferential hW hLip
+  rw [hΩ.clarkeSubdifferential_perturbedValue_eq hL hk hcq, convexHull_nonempty_iff] at h1
+  obtain ⟨b, hb, hbV⟩ := h1
+  obtain ⟨x, hx, hbx⟩ := mem_iUnion₂.1 hb
+  exact ⟨x, hx, b, hbx, hbV⟩
+
 /-- **The value function is strictly differentiable**, more general than Corollary 2 to
 [Clarke, Theorem 6.5.2][Clarke]: if, in addition to the hypotheses of
 `ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`, no solution in `Ω` has a
 normal multiplier other than `b`, then `V` is strictly differentiable at `0` with gradient `b`.
 Clarke has a single solution, in finite dimension. -/
-theorem HasCompactSolutions.hasStrictFDerivAt_perturbedValue
+theorem HasCompactSolutions.hasStrictFDerivAt_perturbedValue [CompleteSpace E]
     (hΩ : HasCompactSolutions f g h C Ω)
     (hL : ∀ x ∈ Ω, ∃ U ∈ 𝓝 x,
       LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k)
-    (hC : ∀ x ∈ solutionsWithin f g h C Ω, ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hcq : ∀ x ∈ solutionsWithin f g h C Ω, NoAbnormalMultiplierAt g h C k x)
     {b : EuclideanSpace ℝ (ι ⊕ κ)}
     (hb : ∀ x ∈ solutionsWithin f g h C Ω, normalMultipliers f g h C k x ⊆ {b}) :
     HasStrictFDerivAt (fun w ↦ (perturbedValue f g h C w).toReal) (innerSL ℝ b) 0 := by
-  obtain ⟨L, W, hW, -, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hC hcq
+  obtain ⟨L, W, hW, -, hLip⟩ := hΩ.exists_lipschitzOnWith_perturbedValue hL hk hcq
   refine hasStrictFDerivAt_of_clarkeSubdifferential_subset_singleton hW hLip
-    ((hΩ.clarkeSubdifferential_perturbedValue_subset hL hk hC hcq).trans ?_)
+    ((hΩ.clarkeSubdifferential_perturbedValue_subset hL hk hcq).trans ?_)
   exact convexHull_min (iUnion₂_subset hb) (convex_singleton b)
+
+/-- **The value function is finite and Lipschitz near `0`**, with one Lipschitz constant for each
+function at each point of `Ω` and the constraint qualification for all `k ≥ 0`, as the sufficient
+conditions of `ClarkeMultiplierRule.lean` give it. -/
+theorem HasCompactSolutions.exists_lipschitzOnWith_perturbedValue_of_forall_nonneg [CompleteSpace E]
+    (hΩ : HasCompactSolutions f g h C Ω)
+    (hf : ∀ x ∈ Ω, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ x ∈ Ω, ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ x ∈ Ω, ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hcq : ∀ x ∈ solutionsWithin f g h C Ω, ∀ k, 0 ≤ k → NoAbnormalMultiplierAt g h C k x) :
+    ∃ L : ℝ≥0, ∃ W ∈ 𝓝 (0 : EuclideanSpace ℝ (ι ⊕ κ)),
+      (∀ w ∈ W, perturbedValue f g h C w ≠ ⊤ ∧ perturbedValue f g h C w ≠ ⊥) ∧
+        LipschitzOnWith L (fun w ↦ (perturbedValue f g h C w).toReal) W :=
+  let ⟨K, hL⟩ := exists_forall_lipschitzOnWith_constraintMap hΩ.isCompact hf hg hh
+  hΩ.exists_lipschitzOnWith_perturbedValue hL le_rfl fun x hx ↦ hcq x hx K K.2
+
+/-- **The value function is strictly differentiable**, with the hypotheses of
+`ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue_of_forall_nonneg`, if no
+solution in `Ω` has a normal multiplier other than `b` for any `k ≥ 0`. For smooth data with
+`C = univ` the normal multipliers are given by
+`ConvexAnalysis.mem_normalMultipliers_univ_iff_of_hasStrictFDerivAt`. -/
+theorem HasCompactSolutions.hasStrictFDerivAt_perturbedValue_of_forall_nonneg [CompleteSpace E]
+    (hΩ : HasCompactSolutions f g h C Ω)
+    (hf : ∀ x ∈ Ω, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ x ∈ Ω, ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ x ∈ Ω, ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hcq : ∀ x ∈ solutionsWithin f g h C Ω, ∀ k, 0 ≤ k → NoAbnormalMultiplierAt g h C k x)
+    {b : EuclideanSpace ℝ (ι ⊕ κ)}
+    (hb : ∀ x ∈ solutionsWithin f g h C Ω, ∀ k, 0 ≤ k → normalMultipliers f g h C k x ⊆ {b}) :
+    HasStrictFDerivAt (fun w ↦ (perturbedValue f g h C w).toReal) (innerSL ℝ b) 0 :=
+  let ⟨K, hL⟩ := exists_forall_lipschitzOnWith_constraintMap hΩ.isCompact hf hg hh
+  hΩ.hasStrictFDerivAt_perturbedValue hL le_rfl (fun x hx ↦ hcq x hx K K.2)
+    fun x hx ↦ hb x hx K K.2
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- **One constraint perturbed**: if the value function has the gradient `b` at `0`, then its
+derivative with respect to the right side of the constraint `c` alone is the multiplier `b c`. -/
+theorem hasDerivAt_perturbedValue_single [DecidableEq (ι ⊕ κ)] {b : EuclideanSpace ℝ (ι ⊕ κ)}
+    (hV : HasFDerivAt (fun w ↦ (perturbedValue f g h C w).toReal) (innerSL ℝ b) 0) (c : ι ⊕ κ) :
+    HasDerivAt (fun t : ℝ ↦ (perturbedValue f g h C (EuclideanSpace.single c t)).toReal) (b c)
+      0 := by
+  have h1 : HasDerivAt (fun t : ℝ ↦ t • EuclideanSpace.single c (1 : ℝ))
+      (EuclideanSpace.single c 1) 0 := by
+    simpa using (hasDerivAt_id (0 : ℝ)).smul_const (EuclideanSpace.single c (1 : ℝ))
+  have e : ∀ t : ℝ, EuclideanSpace.single c t = t • EuclideanSpace.single c (1 : ℝ) := fun t ↦ by
+    ext i
+    simp [PiLp.single_apply]
+  have h2 := HasFDerivAt.comp_hasDerivAt (0 : ℝ)
+    (l := fun w ↦ (perturbedValue f g h C w).toReal) (by simpa using hV) h1
+  refine HasDerivAt.congr_of_eventuallyEq
+    (by simpa [Function.comp_def, EuclideanSpace.inner_single_right] using h2)
+    (.of_forall fun t ↦ congrArg (fun w ↦ (perturbedValue f g h C w).toReal) (e t))
 
 end Lipschitz
 

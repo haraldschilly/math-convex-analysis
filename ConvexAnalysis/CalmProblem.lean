@@ -27,26 +27,37 @@ the multiplier `1` of the objective.
 
 * `ConvexAnalysis.isCalmProblemAt_iff_exists_isLocalMinOn`: **calmness is exactness of a penalty**,
   for the residual `ConvexAnalysis.constraintResidual`;
-  `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_constraintResidual` for all large
-  weights; `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_sum` for the sum and
-  `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_max` for the maximum of the
-  violations.
+  `ConvexAnalysis.isCalmProblemAt_iff_exists_isLocalMinOn_sum` for the sum and
+  `ConvexAnalysis.isCalmProblemAt_iff_exists_isLocalMinOn_max` for the maximum of the violations.
+  All large weights are exact:
+  `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_constraintResidual`,
+  `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_sum`,
+  `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_max`.
 * `ConvexAnalysis.IsLocalMinOn.isCalmProblemAt`: **a local solution without abnormal multipliers is
-  calm**.
+  calm**; `ConvexAnalysis.IsLocalMinOn.isCalmProblemAt_of_forall_nonneg` is the form for the
+  sufficient conditions of `ClarkeMultiplierRule.lean`.
+* `ConvexAnalysis.isCalmProblemAt_closure_iff`: calmness does not change if `C` is replaced by its
+  closure.
 * `ConvexAnalysis.IsCalmProblemAt.exists_isClarkeMultiplier_one`: **calm problems have normal
-  multipliers**; `ConvexAnalysis.exists_mem_normalMultipliers_norm_le` with a bound for their norm;
+  multipliers**, in Banach spaces for any set `C`;
+  `ConvexAnalysis.exists_mem_normalMultipliers_norm_le` with a bound for their norm;
   `ConvexAnalysis.IsCalmProblemAt.exists_kkt_dual` and `ConvexAnalysis.IsCalmProblemAt.exists_kkt`
   with separate generalized gradients, in the dual and in Hilbert spaces.
+* `ConvexAnalysis.mem_normalMultipliers_univ_iff_of_hasStrictFDerivAt`: the normal multipliers of
+  smooth data without a set constraint, as an equation in the derivatives.
 * `ConvexAnalysis.isClosed_normalMultipliers`,
   `ConvexAnalysis.NoAbnormalMultiplierAt.isCompact_normalMultipliers`: the set of normal multipliers
   is closed, and compact if there is no abnormal multiplier.
 * `ConvexAnalysis.IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt`: the `ℓ¹` penalty function of
-  `PenaltyMethods.lean` is exact under the Mangasarian–Fromovitz condition.
+  `PenaltyMethods.lean` is exact under the Mangasarian–Fromovitz condition;
+  `ConvexAnalysis.IsLocalMinOn.exists_isLocalMinOn_add_mul_sum_of_slater`: the sum of the violations
+  under Slater's condition.
 
 Examples: `min y` subject to `y² = 0` is not calm, and no penalty weight is exact
 (`ConvexAnalysis.not_isCalmProblemAt_sq`); a linear constraint written twice gives a calm problem
 with abnormal multipliers (`ConvexAnalysis.isCalmProblemAt_and_not_noAbnormalMultiplierAt`), so
-calmness is weaker than the qualification.
+calmness is weaker than the qualification; a calm problem without an exact penalty weight
+(`ConvexAnalysis.isCalmProblemAt_and_not_isLocalMin`).
 
 ## Implementation notes
 
@@ -54,8 +65,15 @@ calmness is weaker than the qualification.
 problem.
 
 *Penalties.* The residual of a point of `C` is the norm of the smallest perturbation for which the
-point is feasible, so the two notions differ only where the residual is not small. There a large
-weight helps, if `f` is lower semicontinuous at `x` within `C`. Nothing is assumed of `g` and `h`.
+point is feasible, so the two notions differ only where the residual is not small. If the
+constraints are continuous at `x` within `C`, there are no such points near `x`, and nothing is
+needed of `f`. Otherwise a large weight helps, if `f` is bounded below near `x` on `C`. The theorems
+assume that one of the two holds.
+
+*The set `C`.* A solution over `C` need not be one over the closure of `C`, so completeness of `C`
+near `x` is needed for calmness of solutions. Once a problem is calm, only the closure matters, and
+the results on normal multipliers hold for any `C` in a Banach space. In an incomplete space they
+would need a set that is complete near `x`, or the completion of the space; this case is left out.
 
 *Normal multipliers.* The multiplier rule is applied to `min f y + t M ‖w‖` subject to
 `g y + t p ≤ 0`, `h y + t q = 0` in the variables `y` and `w = (p, q)`. The small factor `t` keeps
@@ -65,17 +83,25 @@ proof needs neither finite dimension nor a value function, unlike Clarke's.
 
 *Other libraries.* Mathlib has no exact penalties or calm problems, and no open pull request on them
 (searched on 2026-12-28 for "exact penalty", "calmness"). Other projects were compared by reading
-statements; nothing is taken from them.
+module docstrings and statements; nothing is taken from them.
 * PaperLib (`google-deepmind/formal-papers`, commit a83cc06).
   `VariationalStability/ExactPenalization.lean`: calmness of the optimal value of `min g (x, y)`
   subject to `H (x, y) ∈ D` for perturbations of `D`, equivalent to equality of the penalized and
   the original optimal value, and calmness from an error bound; also the example `y² = 0`. This is
   the global notion; multipliers do not occur. `NonlinearProgramming/ExactPenalty.lean`: smooth
-  data, the weighted `ℓ¹` penalty under LICQ in Banach spaces.
+  data, the weighted `ℓ¹` penalty under LICQ in Banach spaces. `ExactPenalty/Duality.lean`: exact
+  penalty parameters and the dual function of a penalty for equality constraints.
 * OptimizationDynamics (`phierhager/OptimizationDynamics`, commit 2cfec3a).
   `Prox/CalmnessAndErrorBounds.lean`: calmness of set-valued maps, not of problems.
-* ReasBook (branches `v4.26.0` at 1ca46da and `v4.30.0` at 27b1884) and optlib (commit af1328b) have
-  no file named after calm problems; only their file names were searched.
+* ReasBook (`optpku/ReasBook`), after Sun and Yuan, for smooth data in finite dimension and
+  penalties bounded below by a multiple of the `ℓ¹` norm: a local solution with a multiplier
+  under LICQ minimizes the penalty function locally (`Theorem_10_6_7.lean`; the proof is open on the
+  branches `v4.30.0` at 27b1884 and `book/sun-yuan-optimization-theory-methods-v4.30.0` at d40086e,
+  and given on `book/optimization-lean432` at 315dc94), and strictly under second-order conditions
+  (`Theorem_10_6_1.lean`, with proof on all three). A text search for calmness of problems found
+  nothing on these branches and on `v4.26.0`, `v4.29.0`, `v4.32.0` and `v4.32.2`.
+* In optlib (`optsuite/optlib`, commit af1328b) the same search found neither calmness nor exact
+  penalties.
 
 ## References
 
@@ -113,7 +139,9 @@ def IsCalmProblemAt (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ
   ∃ M : ℝ, ∀ᶠ p : E × EuclideanSpace ℝ (ι ⊕ κ) in 𝓝 (x, 0),
     p.1 ∈ perturbedFeasibleSet g h C p.2 → f x ≤ f p.1 + M * ‖p.2‖
 
-/-- The point at which a problem is calm is a local solution, provided that it is feasible. -/
+/-- At a point `x` at which the problem is calm, `f x` is at most the objective at all feasible
+points near `x`. So `x` is a local solution if it is feasible; the statement does not assume this.
+-/
 theorem IsCalmProblemAt.isLocalMinOn (hc : IsCalmProblemAt f g h C x) :
     IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x := by
   obtain ⟨M, hM⟩ := hc
@@ -139,21 +167,32 @@ theorem IsLocalMinOn.eventually_le_add_mul_norm {M : ℝ} (hM : 0 ≤ M)
 
 /-- **Exact penalty for calm problems**: if the problem is calm at the feasible point `x`, then for
 all large weights `M` the point `x` is a local minimizer over `C` of `f` plus `M` times the residual
-of the constraints. Only lower semicontinuity of `f` at `x` within `C` is assumed. For the maximum
-of the violations, as in Clarke's book, see
+of the constraints. It is enough that `f` is bounded below near `x` on `C`, for example lower
+semicontinuous at `x` within `C`, or that the constraints are continuous at `x` within `C`. One of
+the two is needed (`ConvexAnalysis.isCalmProblemAt_and_not_isLocalMin`). For the maximum of the
+violations, as in Clarke's book, see
 `ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_max`. -/
 theorem IsCalmProblemAt.exists_isLocalMinOn_add_mul_constraintResidual
-    (hc : IsCalmProblemAt f g h C x) (hf : LowerSemicontinuousWithinAt f C x)
+    (hc : IsCalmProblemAt f g h C x)
+    (hf : (∃ c, ∀ᶠ y in 𝓝[C] x, c ≤ f y) ∨ ContinuousWithinAt (constraintMap g h) C x)
     (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
     ∃ M₀, 0 ≤ M₀ ∧ ∀ M ≥ M₀,
       IsLocalMinOn (fun y ↦ f y + M * constraintResidual (constraintMap g h y)) C x := by
   obtain ⟨M, hM⟩ := hc
   obtain ⟨N, hN, W, hW, hNW⟩ := mem_nhds_prod_iff.1 hM
   obtain ⟨ε, hε, hW⟩ := Metric.mem_nhds_iff.1 hW
-  refine ⟨max M ε⁻¹, (inv_pos.2 hε).le.trans (le_max_right _ _), fun M' hM' ↦ ?_⟩
-  filter_upwards [mem_nhdsWithin_of_mem_nhds hN, hf (f x - 1) (sub_one_lt _),
-    self_mem_nhdsWithin] with y hyN hyf hyC
-  simp only [constraintResidual_constraintMap_eq_zero_iff.2 ⟨hgx, hhx⟩, mul_zero, add_zero]
+  have hx0 := constraintResidual_constraintMap_eq_zero_iff.2 ⟨hgx, hhx⟩
+  -- where the residual is not small, `f` is bounded below
+  obtain ⟨c, hc⟩ : ∃ c, ∀ᶠ y in 𝓝[C] x,
+      ε ≤ constraintResidual (constraintMap g h y) → c ≤ f y := by
+    rcases hf with ⟨c, hc⟩ | hG
+    · exact ⟨c, hc.mono fun y hy _ ↦ hy⟩
+    · have h1 := (lipschitzWith_constraintResidual.continuous.tendsto _).comp hG
+      rw [hx0] at h1
+      exact ⟨0, (h1.eventually_lt_const hε).mono fun y hy h2 ↦ absurd hy h2.not_gt⟩
+  refine ⟨max M (|f x - c| * ε⁻¹), le_max_of_le_right (by positivity), fun M' hM' ↦ ?_⟩
+  filter_upwards [mem_nhdsWithin_of_mem_nhds hN, hc, self_mem_nhdsWithin] with y hyN hyf hyC
+  simp only [hx0, mul_zero, add_zero]
   have h0 := constraintResidual_nonneg (constraintMap g h y)
   rcases lt_or_ge (constraintResidual (constraintMap g h y)) ε with hr | hr
   · -- `y` solves a small perturbation
@@ -162,37 +201,47 @@ theorem IsCalmProblemAt.exists_isLocalMinOn_add_mul_constraintResidual
     simp only [hw] at h1
     exact h1.trans (by gcongr; exact (le_max_left _ _).trans hM')
   · -- far from feasible the penalty is large
-    have h1 : 1 ≤ M' * constraintResidual (constraintMap g h y) := by
-      calc 1 = ε⁻¹ * ε := (inv_mul_cancel₀ hε.ne').symm
-        _ ≤ M' * constraintResidual (constraintMap g h y) :=
-          mul_le_mul ((le_max_right _ _).trans hM') hr hε.le
-            ((inv_pos.2 hε).le.trans ((le_max_right _ _).trans hM'))
-    linarith
+    have h1 : |f x - c| * ε⁻¹ * ε ≤ M' * constraintResidual (constraintMap g h y) :=
+      mul_le_mul ((le_max_right _ _).trans hM') hr hε.le
+        ((le_max_of_le_right (by positivity)).trans hM')
+    rw [inv_mul_cancel_right₀ hε.ne'] at h1
+    linarith [hyf hr, le_abs_self (f x - c)]
 
-/-- **Calmness is exactness of a penalty**: the problem is calm at the feasible point `x` if and
-only if `x` is a local minimizer over `C` of `f` plus a multiple of the residual of the constraints.
-The direction from left to right is [Clarke, Proposition 6.4.3][Clarke] for another norm. -/
-theorem isCalmProblemAt_iff_exists_isLocalMinOn (hf : LowerSemicontinuousWithinAt f C x)
+/-- A penalty that is exact at the feasible point `x` makes the problem calm, if the penalty term
+is at most a multiple of the residual. -/
+theorem isCalmProblemAt_of_isLocalMinOn_add_mul {φ : E → ℝ} {a M : ℝ} (hφ0 : ∀ y, 0 ≤ φ y)
+    (ha : 0 ≤ a) (hφ : ∀ y, φ y ≤ a * constraintResidual (constraintMap g h y))
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
+    (hmin : IsLocalMinOn (fun y ↦ f y + M * φ y) C x) : IsCalmProblemAt f g h C x := by
+  have hx0 := constraintResidual_constraintMap_eq_zero_iff.2 ⟨hgx, hhx⟩
+  have hφx : φ x = 0 := le_antisymm ((hφ x).trans_eq (by rw [hx0, mul_zero])) (hφ0 x)
+  refine ⟨max M 0 * a, IsLocalMinOn.eventually_le_add_mul_norm (by positivity) hx0
+    (Eventually.mono hmin fun y hy ↦ ?_)⟩
+  simp only [hx0, hφx, mul_zero, add_zero] at hy ⊢
+  calc f x ≤ f y + M * φ y := hy
+    _ ≤ f y + max M 0 * φ y := by gcongr; exacts [hφ0 y, le_max_left _ _]
+    _ ≤ f y + max M 0 * (a * constraintResidual (constraintMap g h y)) := by gcongr; exact hφ y
+    _ = _ := by rw [mul_assoc]
+
+/-- **Calmness is exactness of a penalty**, variant of [Clarke, Proposition 6.4.3][Clarke] for the
+Euclidean residual and with its converse: the problem is calm at the feasible point `x` if and only
+if `x` is a local minimizer over `C` of `f` plus a multiple of the residual of the constraints. The
+hypothesis `hf` is needed only from left to right. -/
+theorem isCalmProblemAt_iff_exists_isLocalMinOn
+    (hf : (∃ c, ∀ᶠ y in 𝓝[C] x, c ≤ f y) ∨ ContinuousWithinAt (constraintMap g h) C x)
     (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
     IsCalmProblemAt f g h C x ↔ ∃ M,
-      IsLocalMinOn (fun y ↦ f y + M * constraintResidual (constraintMap g h y)) C x := by
-  refine ⟨fun hc ↦ ?_, fun ⟨M, hM⟩ ↦ ⟨max M 0, ?_⟩⟩
-  · obtain ⟨M, -, hM⟩ := hc.exists_isLocalMinOn_add_mul_constraintResidual hf hgx hhx
-    exact ⟨M, hM M le_rfl⟩
-  · have hx0 := constraintResidual_constraintMap_eq_zero_iff.2 ⟨hgx, hhx⟩
-    refine IsLocalMinOn.eventually_le_add_mul_norm (le_max_right _ _) hx0 (Eventually.mono hM
-      fun y hy ↦ ?_)
-    simp only [hx0, mul_zero] at hy ⊢
-    refine hy.trans ?_
-    gcongr
-    · exact constraintResidual_nonneg _
-    · exact le_max_left _ _
+      IsLocalMinOn (fun y ↦ f y + M * constraintResidual (constraintMap g h y)) C x :=
+  ⟨fun hc ↦ let ⟨M, _, hM⟩ := hc.exists_isLocalMinOn_add_mul_constraintResidual hf hgx hhx
+    ⟨M, hM M le_rfl⟩, fun ⟨_, hM⟩ ↦ isCalmProblemAt_of_isLocalMinOn_add_mul
+      (fun _ ↦ constraintResidual_nonneg _) zero_le_one (fun _ ↦ (one_mul _).ge) hgx hhx hM⟩
 
 /-- **Exact `ℓ¹` penalty for calm problems**: if the problem is calm at the feasible point `x`, then
 `x` is a local minimizer over `C` of `f` plus `M` times the sum of the violations, for all large
 `M`. -/
 theorem IsCalmProblemAt.exists_isLocalMinOn_add_mul_sum (hc : IsCalmProblemAt f g h C x)
-    (hf : LowerSemicontinuousWithinAt f C x) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
+    (hf : (∃ c, ∀ᶠ y in 𝓝[C] x, c ≤ f y) ∨ ContinuousWithinAt (constraintMap g h) C x)
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
     ∃ M₀, 0 ≤ M₀ ∧ ∀ M ≥ M₀,
       IsLocalMinOn (fun y ↦ f y + M * (∑ i, max (g i y) 0 + ∑ j, |h j y|)) C x := by
   obtain ⟨M₀, h0, H⟩ := hc.exists_isLocalMinOn_add_mul_constraintResidual hf hgx hhx
@@ -206,10 +255,12 @@ theorem IsCalmProblemAt.exists_isLocalMinOn_add_mul_sum (hc : IsCalmProblemAt f 
 [Clarke, Proposition 6.4.3][Clarke]: if the problem is calm at the feasible point `x`, then `x` is a
 local minimizer over `C` of `f` plus `M` times the largest of the numbers `max (g i y) 0` and
 `|h j y|`, for all large `M`. The maximum is written with the norm of `ι → ℝ`, so that it is `0` if
-there are no constraints. Clarke has Lipschitz data in a Banach space; here `f` is lower
-semicontinuous at `x` within `C`, the constraints are arbitrary and the space is topological. -/
+there are no constraints. Clarke has Lipschitz data in a Banach space. Here the space is
+topological, and nothing is assumed of `f` if the constraints are continuous at `x` within `C`, and
+nothing of the constraints if `f` is bounded below near `x` on `C`. -/
 theorem IsCalmProblemAt.exists_isLocalMinOn_add_mul_max (hc : IsCalmProblemAt f g h C x)
-    (hf : LowerSemicontinuousWithinAt f C x) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
+    (hf : (∃ c, ∀ᶠ y in 𝓝[C] x, c ≤ f y) ∨ ContinuousWithinAt (constraintMap g h) C x)
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
     ∃ M₀, 0 ≤ M₀ ∧ ∀ M ≥ M₀,
       IsLocalMinOn (fun y ↦ f y + M * max ‖fun i ↦ max (g i y) 0‖ ‖fun j ↦ h j y‖) C x := by
   obtain ⟨M₀, h0, H⟩ := hc.exists_isLocalMinOn_add_mul_constraintResidual hf hgx hhx
@@ -226,6 +277,67 @@ theorem IsCalmProblemAt.exists_isLocalMinOn_add_mul_max (hc : IsCalmProblemAt f 
   calc f x ≤ f y + M₀ * constraintResidual (constraintMap g h y) := hy
     _ ≤ f y + M₀ * (√(Fintype.card ι + Fintype.card κ) * b) := by gcongr
     _ ≤ f y + M * b := by rw [← mul_assoc]; gcongr
+
+/-- **Calmness is exactness of the `ℓ¹` penalty**: the equivalence of
+`ConvexAnalysis.isCalmProblemAt_iff_exists_isLocalMinOn` for the sum of the violations. -/
+theorem isCalmProblemAt_iff_exists_isLocalMinOn_sum
+    (hf : (∃ c, ∀ᶠ y in 𝓝[C] x, c ≤ f y) ∨ ContinuousWithinAt (constraintMap g h) C x)
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
+    IsCalmProblemAt f g h C x ↔ ∃ M,
+      IsLocalMinOn (fun y ↦ f y + M * (∑ i, max (g i y) 0 + ∑ j, |h j y|)) C x :=
+  ⟨fun hc ↦ let ⟨M, _, hM⟩ := hc.exists_isLocalMinOn_add_mul_sum hf hgx hhx
+    ⟨M, hM M le_rfl⟩, fun ⟨_, hM⟩ ↦ isCalmProblemAt_of_isLocalMinOn_add_mul
+      (fun _ ↦ by positivity) (Real.sqrt_nonneg _)
+      (fun y ↦ sum_le_sqrt_card_mul_constraintResidual (constraintMap g h y)) hgx hhx hM⟩
+
+/-- **Calmness is exactness of the penalty with the largest violation**, variant of
+[Clarke, Proposition 6.4.3][Clarke] with its converse: the equivalence of
+`ConvexAnalysis.isCalmProblemAt_iff_exists_isLocalMinOn` for the maximum of the violations. -/
+theorem isCalmProblemAt_iff_exists_isLocalMinOn_max
+    (hf : (∃ c, ∀ᶠ y in 𝓝[C] x, c ≤ f y) ∨ ContinuousWithinAt (constraintMap g h) C x)
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0) :
+    IsCalmProblemAt f g h C x ↔ ∃ M,
+      IsLocalMinOn (fun y ↦ f y + M * max ‖fun i ↦ max (g i y) 0‖ ‖fun j ↦ h j y‖) C x := by
+  refine ⟨fun hc ↦ let ⟨M, _, hM⟩ := hc.exists_isLocalMinOn_add_mul_max hf hgx hhx
+    ⟨M, hM M le_rfl⟩, fun ⟨_, hM⟩ ↦ isCalmProblemAt_of_isLocalMinOn_add_mul
+      (fun _ ↦ le_max_of_le_left (norm_nonneg _)) zero_le_one (fun y ↦ ?_) hgx hhx hM⟩
+  have h0 := constraintResidual_nonneg (constraintMap g h y)
+  rw [one_mul]
+  refine max_le ((pi_norm_le_iff_of_nonneg h0).2 fun i ↦ ?_)
+    ((pi_norm_le_iff_of_nonneg h0).2 fun j ↦ abs_le_constraintResidual (constraintMap g h y) j)
+  rw [Real.norm_of_nonneg (le_max_right _ _)]
+  exact max_zero_le_constraintResidual (constraintMap g h y) i
+
+/-- **Calmness passes to the closure of `C`**, with the same constant `M`, if the data are
+continuous near `x`. -/
+theorem eventually_le_add_mul_norm_closure {U : Set E} {M : ℝ} (hU : U ∈ 𝓝 x)
+    (hf : ContinuousOn f U) (hG : ContinuousOn (constraintMap g h) U)
+    (hM : ∀ᶠ p : E × EuclideanSpace ℝ (ι ⊕ κ) in 𝓝 (x, 0),
+      p.1 ∈ perturbedFeasibleSet g h C p.2 → f x ≤ f p.1 + M * ‖p.2‖) :
+    ∀ᶠ p : E × EuclideanSpace ℝ (ι ⊕ κ) in 𝓝 (x, 0),
+      p.1 ∈ perturbedFeasibleSet g h (closure C) p.2 → f x ≤ f p.1 + M * ‖p.2‖ := by
+  filter_upwards [hM.eventually_nhds, (continuous_fst.tendsto (x,
+    (0 : EuclideanSpace ℝ (ι ⊕ κ)))).eventually (eventually_mem_nhds_iff.2 hU)] with p hp hpU hpF
+  have : (𝓝[C] p.1).NeBot := mem_closure_iff_nhdsWithin_neBot.1 hpF.1
+  have hfc : Tendsto f (𝓝[C] p.1) (𝓝 (f p.1)) :=
+    (hf.continuousAt hpU).tendsto.mono_left nhdsWithin_le_nhds
+  -- points `y ∈ C` near `p.1` are feasible for the perturbation `p.2 + d y`
+  obtain ⟨d, hd, hdF⟩ := exists_tendsto_zero_of_mem_perturbedFeasibleSet_closure hpF
+    (hG.continuousAt hpU).continuousWithinAt
+  have hlim : Tendsto (fun y ↦ p.2 + d y) (𝓝[C] p.1) (𝓝 p.2) := by
+    simpa using hd.const_add p.2
+  refine ge_of_tendsto (hfc.add (hlim.norm.const_mul M)) ?_
+  filter_upwards [((tendsto_id.mono_left nhdsWithin_le_nhds).prodMk_nhds hlim).eventually hp,
+    self_mem_nhdsWithin] with y hy hyC
+  exact hy (hdF y hyC)
+
+/-- **Calmness does not change if `C` is replaced by its closure**, if the data are continuous near
+`x`. -/
+theorem isCalmProblemAt_closure_iff {U : Set E} (hU : U ∈ 𝓝 x) (hf : ContinuousOn f U)
+    (hG : ContinuousOn (constraintMap g h) U) :
+    IsCalmProblemAt f g h (closure C) x ↔ IsCalmProblemAt f g h C x :=
+  ⟨fun ⟨M, hM⟩ ↦ ⟨M, hM.mono fun _ hp hpF ↦ hp ⟨subset_closure hpF.1, hpF.2⟩⟩,
+    fun ⟨M, hM⟩ ↦ ⟨M, eventually_le_add_mul_norm_closure hU hf hG hM⟩⟩
 
 end Topological
 
@@ -271,6 +383,40 @@ theorem IsLocalMinOn.isCalmProblemAt
   have h4 := (le_abs_self _).trans ((Real.dist_eq _ _).symm.trans_le h3)
   have h5 : (Kf : ℝ) * dist z p.1 ≤ Kf * (m * ‖p.2‖) := by gcongr
   linarith
+
+/-- **No abnormal multiplier implies calmness**, with one Lipschitz constant for each function and
+the constraint qualification for all `k ≥ 0`, as the sufficient conditions of
+`ClarkeMultiplierRule.lean` give it. -/
+theorem IsLocalMinOn.isCalmProblemAt_of_forall_nonneg
+    (hmin : IsLocalMinOn f {y ∈ C | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} x)
+    (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
+    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U)
+    (hcq : ∀ k, 0 ≤ k → NoAbnormalMultiplierAt g h C k x) : IsCalmProblemAt f g h C x :=
+  let ⟨K, _, hU, hL⟩ := exists_lipschitzOnWith_constraintMap hg hh
+  IsLocalMinOn.isCalmProblemAt hmin hgx hhx hC hf hU hL le_rfl (hcq K K.2)
+
+/-- **Exact `ℓ¹` penalty under Slater's condition**: let `x` be a local minimizer of a Lipschitz
+function `f` over `y ∈ C`, `g i y ≤ 0`, where `C` is convex and complete near `x`, the constraints
+active at `x` are convex, and some point of `C` satisfies these strictly. Then `x` is a local
+minimizer over `C` of `f` plus `M` times the sum of the violations, for all large `M`. -/
+theorem IsLocalMinOn.exists_isLocalMinOn_add_mul_sum_of_slater
+    (hmin : IsLocalMinOn f {y ∈ C | ∀ i, g i y ≤ 0} x) (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0)
+    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) (hCc : Convex ℝ C)
+    (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
+    (hconv : ∀ i, g i x = 0 → ConvexOn ℝ univ (g i))
+    (hslater : ∃ z ∈ C, ∀ i, g i x = 0 → g i z < 0) :
+    ∃ M₀, 0 ≤ M₀ ∧ ∀ M ≥ M₀, IsLocalMinOn (fun y ↦ f y + M * ∑ i, max (g i y) 0) C x := by
+  have hcalm : IsCalmProblemAt f g (fun _ : Empty ↦ 0) C x :=
+    IsLocalMinOn.isCalmProblemAt_of_forall_nonneg (by simpa using hmin) hgx isEmptyElim hC hf hg
+      isEmptyElim fun k hk ↦ noAbnormalMultiplierAt_of_slater hk hx hCc hg hconv hslater
+  obtain ⟨Kf, U, hU, hfU⟩ := hf
+  simpa using hcalm.exists_isLocalMinOn_add_mul_sum (.inl ⟨f x - 1,
+    ((hfU.continuousOn.continuousAt hU).eventually_const_lt (sub_one_lt _)).filter_mono
+      nhdsWithin_le_nhds |>.mono fun _ h ↦ h.le⟩) hgx isEmptyElim
 
 /-! ### Normal multipliers -/
 
@@ -413,8 +559,8 @@ private theorem exists_isClarkeMultiplier_one_aux {M : ℝ} (hM0 : 0 ≤ M)
   rwa [inv_mul_le_iff₀ hl0]
 
 /-- **The normal multipliers** of the problem at `x`, in the sense of [Clarke, Section 6.3][Clarke]:
-the vectors `b = (r, s)` for which `(1, r, s)` is a multiplier. Clarke's set of multipliers with the
-factor `k` and `l = 1`. -/
+the vectors `b = (r, s)` for which `(1, r, s)` is a multiplier. This is Clarke's set of multipliers
+with the factor `k` and `l = 1`. -/
 def normalMultipliers (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (C : Set E) (k : ℝ) (x : E) :
     Set (EuclideanSpace ℝ (ι ⊕ κ)) :=
   {b | IsClarkeMultiplier f g h C k x 1 (fun i ↦ b (.inl i)) fun j ↦ b (.inr j)}
@@ -424,6 +570,24 @@ theorem mem_normalMultipliers {b : EuclideanSpace ℝ (ι ⊕ κ)} :
     b ∈ normalMultipliers f g h C k x ↔
       IsClarkeMultiplier f g h C k x 1 (fun i ↦ b (.inl i)) fun j ↦ b (.inr j) :=
   Iff.rfl
+
+/-- The normal multipliers do not change if `C` is replaced by its closure. -/
+@[simp]
+theorem normalMultipliers_closure :
+    normalMultipliers f g h (closure C) k x = normalMultipliers f g h C k x := by
+  ext b
+  simp only [mem_normalMultipliers, isClarkeMultiplier_closure_iff]
+
+/-- **The normal multipliers of smooth data** without a set constraint: if `f`, `g i`, `h j` are
+strictly differentiable at `x`, then `b` is a normal multiplier if and only if `b i ≥ 0` and
+`b i * g i x = 0` for the inequalities and `f' + ∑ b i • g' i + ∑ b j • h' j = 0`. -/
+theorem mem_normalMultipliers_univ_iff_of_hasStrictFDerivAt {f' : StrongDual ℝ E}
+    {g' : ι → StrongDual ℝ E} {h' : κ → StrongDual ℝ E} (hf : HasStrictFDerivAt f f' x)
+    (hg : ∀ i, HasStrictFDerivAt (g i) (g' i) x) (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x)
+    {b : EuclideanSpace ℝ (ι ⊕ κ)} :
+    b ∈ normalMultipliers f g h univ k x ↔ (∀ i, 0 ≤ b (.inl i)) ∧ (∀ i, b (.inl i) * g i x = 0) ∧
+      f' + ∑ i, b (.inl i) • g' i + ∑ j, b (.inr j) • h' j = 0 := by
+  simp [mem_normalMultipliers, isClarkeMultiplier_univ_iff_of_hasStrictFDerivAt hf hg hh]
 
 /-- **Limits of normal multipliers** at points `u a → x`, for factors `k a → k₀`, are normal
 multipliers at `x`. -/
@@ -483,19 +647,25 @@ theorem NoAbnormalMultiplierAt.isCompact_normalMultipliers (hcq : NoAbnormalMult
   simp [this] at ha
 
 /-- **Calm problems have normal multipliers** whose norm is at most the constant of calmness `M`: a
-quantitative form of `ConvexAnalysis.IsCalmProblemAt.exists_isClarkeMultiplier_one`. -/
-theorem exists_mem_normalMultipliers_norm_le {M : ℝ} (hM0 : 0 ≤ M)
+quantitative form of `ConvexAnalysis.IsCalmProblemAt.exists_isClarkeMultiplier_one`. The space is
+complete and `C` is any set. -/
+theorem exists_mem_normalMultipliers_norm_le [CompleteSpace E] {M : ℝ} (hM0 : 0 ≤ M)
     (hM : ∀ᶠ p : E × EuclideanSpace ℝ (ι ⊕ κ) in 𝓝 (x, 0),
       p.1 ∈ perturbedFeasibleSet g h C p.2 → f x ≤ f p.1 + M * ‖p.2‖)
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
-    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) (hU : U ∈ 𝓝 x)
+    (hU : U ∈ 𝓝 x)
     (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k) :
     ∃ b ∈ normalMultipliers f g h C k x, ‖b‖ ≤ M := by
   have key : ∀ n : ℕ, ∃ b ∈ normalMultipliers f g h C (k + 1 / (n + 1)) x, b ∈ closedBall 0 M :=
     fun n ↦ by
-      obtain ⟨r, s, h1, h2⟩ := exists_isClarkeMultiplier_one_aux hM0 hM hx hgx hhx hC hU hL
+      obtain ⟨r, s, h1, h2⟩ := exists_isClarkeMultiplier_one_aux hM0
+        (eventually_le_add_mul_norm_closure hU
+          (LipschitzOnWith.of_constraintMap_inl hL (.inl ())).continuousOn
+          (LipschitzOnWith.of_constraintMap_sumElim hL).continuousOn hM)
+        (subset_closure hx) hgx hhx (IsClosed.exists_isComplete_inter isClosed_closure x) hU hL
         (hk.trans_lt (lt_add_of_pos_right k (Nat.one_div_pos_of_nat (n := n))))
-      refine ⟨WithLp.toLp 2 (Sum.elim r s), h1, mem_closedBall_zero_iff.2 ?_⟩
+      refine ⟨WithLp.toLp 2 (Sum.elim r s), isClarkeMultiplier_closure_iff.1 h1,
+        mem_closedBall_zero_iff.2 ?_⟩
       rw [← sq_le_sq₀ (norm_nonneg _) hM0, EuclideanSpace.real_norm_sq_eq, Fintype.sum_sum_type]
       simpa using h2
   choose b hb hbM using key
@@ -510,25 +680,37 @@ theorem exists_mem_normalMultipliers_norm_le {M : ℝ} (hM0 : 0 ≤ M)
 /-- **Calm problems have normal multipliers**, more general than [Clarke, Proposition
 6.4.4][Clarke]: if a problem with Lipschitz data is calm at the feasible point `x`, then the
 multiplier rule holds at `x` with the multiplier `1` of the objective, for every `k ≥ K`. Clarke has
-finite dimension and a closed set `C`. Here `C` is complete near `x`, in a normed space. -/
-theorem IsCalmProblemAt.exists_isClarkeMultiplier_one (hc : IsCalmProblemAt f g h C x)
-    (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
-    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V)) (hU : U ∈ 𝓝 x)
+finite dimension and a closed set `C`. Here the space is complete and `C` is any set: calmness
+passes to the closure of `C` (`ConvexAnalysis.isCalmProblemAt_closure_iff`), and the multipliers are
+the same. This is different for `ConvexAnalysis.IsLocalMinOn.isCalmProblemAt`, since a local
+solution over `C` need not be one over the closure. -/
+theorem IsCalmProblemAt.exists_isClarkeMultiplier_one [CompleteSpace E]
+    (hc : IsCalmProblemAt f g h C x) (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
+    (hU : U ∈ 𝓝 x)
     (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k) :
     ∃ (r : ι → ℝ) (s : κ → ℝ), IsClarkeMultiplier f g h C k x 1 r s := by
   obtain ⟨M, hM⟩ := hc
   obtain ⟨b, hb, -⟩ := exists_mem_normalMultipliers_norm_le (le_max_right M 0)
     (hM.mono fun p hp hpF ↦ (hp hpF).trans (by gcongr; exact le_max_left _ _))
-    hx hgx hhx hC hU hL hk
+    hx hgx hhx hU hL hk
   exact ⟨_, _, hb⟩
 
-/-- **KKT conditions for calm problems** in normed spaces: at a feasible point `x` at which the
-problem is calm there are `r ≥ 0` and `s` with `r i * g i x = 0` and generalized gradients `ξ`,
-`η i`, `ζ j` of `f`, `g i`, `h j` such that `-(ξ + ∑ r i • η i + ∑ s j • ζ j)` lies in Clarke's
-normal cone of `C`. -/
-theorem IsCalmProblemAt.exists_kkt_dual (hc : IsCalmProblemAt f g h C x)
+/-- Calm problems have normal multipliers: the set `ConvexAnalysis.normalMultipliers` is not empty,
+for data Lipschitz near `x` and every large factor `k`. -/
+theorem IsCalmProblemAt.nonempty_normalMultipliers [CompleteSpace E]
+    (hc : IsCalmProblemAt f g h C x) (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
+    (hU : U ∈ 𝓝 x)
+    (hL : LipschitzOnWith K (constraintMap (Sum.elim (fun _ : Unit ↦ f) g) h) U) (hk : K ≤ k) :
+    (normalMultipliers f g h C k x).Nonempty :=
+  let ⟨r, s, H⟩ := hc.exists_isClarkeMultiplier_one hx hgx hhx hU hL hk
+  ⟨WithLp.toLp 2 (Sum.elim r s), H⟩
+
+/-- **KKT conditions for calm problems** in Banach spaces, for any set `C`: at a feasible point `x`
+at which the problem is calm there are `r ≥ 0` and `s` with `r i * g i x = 0` and generalized
+gradients `ξ`, `η i`, `ζ j` of `f`, `g i`, `h j` such that
+`-(ξ + ∑ r i • η i + ∑ s j • ζ j)` lies in Clarke's normal cone of `C`. -/
+theorem IsCalmProblemAt.exists_kkt_dual [CompleteSpace E] (hc : IsCalmProblemAt f g h C x)
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
-    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U) :
@@ -539,7 +721,7 @@ theorem IsCalmProblemAt.exists_kkt_dual (hc : IsCalmProblemAt f g h C x)
             -(ξ + ∑ i, r i • η i + ∑ j, s j • ζ j) ∈ clarkeNormalConeDual C x := by
   obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap
     (g := Sum.elim (fun _ : Unit ↦ f) g) (Sum.rec (fun _ ↦ hf) hg) hh
-  obtain ⟨r, s, H⟩ := hc.exists_isClarkeMultiplier_one hx hgx hhx hC hU hL le_rfl
+  obtain ⟨r, s, H⟩ := hc.exists_isClarkeMultiplier_one hx hgx hhx hU hL le_rfl
   obtain ⟨ξ, η, ζ, hξ, hη, hζ, hN⟩ := H.exists_neg_mem_clarkeNormalConeDual K.2 hx hf hg hh
   exact ⟨r, s, ξ, η, ζ, H.nonneg, H.complementary, hξ, hη, hζ, by rwa [one_smul] at hN⟩
 
@@ -551,14 +733,13 @@ section Hilbert
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
 
-/-- **KKT conditions for calm problems** in Hilbert spaces, with vectors: at a feasible point `x` at
-which the problem is calm, `u₀ + ∑ r i • u i + ∑ s j • w j + n = 0` with generalized gradients `u₀`,
-`u i`, `w j` of `f`, `g i`, `h j`, a vector `n` of Clarke's normal cone of `C`, `r ≥ 0` and
-`r i * g i x = 0`. -/
+/-- **KKT conditions for calm problems** in Hilbert spaces, with vectors, for any set `C`: at a
+feasible point `x` at which the problem is calm, `u₀ + ∑ r i • u i + ∑ s j • w j + n = 0`
+with generalized gradients `u₀`, `u i`, `w j` of `f`, `g i`, `h j`, a vector `n` of Clarke's
+normal cone of `C`, `r ≥ 0` and `r i * g i x = 0`. -/
 theorem IsCalmProblemAt.exists_kkt {f : H → ℝ} {g : ι → H → ℝ} {h : κ → H → ℝ} {C : Set H} {x : H}
     (hc : IsCalmProblemAt f g h C x)
     (hx : x ∈ C) (hgx : ∀ i, g i x ≤ 0) (hhx : ∀ j, h j x = 0)
-    (hC : ∃ V ∈ 𝓝 x, IsComplete (C ∩ V))
     (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
     (hg : ∀ i, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (g i) U)
     (hh : ∀ j, ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K (h j) U) :
@@ -567,19 +748,14 @@ theorem IsCalmProblemAt.exists_kkt {f : H → ℝ} {g : ι → H → ℝ} {h : �
         (∀ i, u i ∈ clarkeSubdifferential (g i) x) ∧ (∀ j, w j ∈ clarkeSubdifferential (h j) x) ∧
           n ∈ clarkeNormalCone C x ∧ u₀ + ∑ i, r i • u i + ∑ j, s j • w j + n = 0 := by
   obtain ⟨r, s, ξ, η, ζ, hr, hrg, hξ, hη, hζ, hN⟩ :=
-    hc.exists_kkt_dual hx hgx hhx hC hf hg hh
+    hc.exists_kkt_dual hx hgx hhx hf hg hh
   exact ⟨r, s, _, _, _, _, hr, hrg, toDual_symm_mem_clarkeSubdifferential_iff.2 hξ,
     fun i ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hη i),
     fun j ↦ toDual_symm_mem_clarkeSubdifferential_iff.2 (hζ j),
     toDual_symm_mem_clarkeNormalCone_iff.2 hN, by simp [map_sum]⟩
 
-/-- **Exact `ℓ¹` penalty under the Mangasarian–Fromovitz condition**, variant of [NW, Theorem
-17.3][NW], first part: a local solution of a nonlinear program with the constraints `c i = 0` for
-`i ∈ E` and `c i ≥ 0` for `i ∉ E` is a local minimizer of the `ℓ¹` penalty function for all large
-weights. The objective need only be Lipschitz near `x`. Under the stronger condition LICQ, with a
-differentiable objective, `ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty` says which weights are
-enough, those above `‖λ‖∞`; here only their existence is claimed. -/
-theorem IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt {E : Set ι} {f : H → ℝ}
+/-- The exact `ℓ¹` penalty, if all constraints are strictly differentiable. -/
+private theorem IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt_aux {E : Set ι} {f : H → ℝ}
     {c : ι → H → ℝ} {x : H} (hmin : IsLocalMinOn f (feasibleSet E c) x) (hx : x ∈ feasibleSet E c)
     (hM : MFCQAt E c x) (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
     (hc : ∀ i, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x) :
@@ -597,11 +773,10 @@ theorem IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt {E : Set ι} {f : H �
   have hS : {y ∈ (univ : Set H) | (∀ i, g i y ≤ 0) ∧ ∀ j, h j y = 0} = feasibleSet E c := by
     ext y
     simp [feasibleSet, g, h, and_comm]
-  obtain ⟨Kf, Uf, hUf, hf'⟩ := id hf
   obtain ⟨M₀, h0, H⟩ := (IsLocalMinOn.isCalmProblemAt (by rwa [hS]) hgx hhx
     (IsClosed.exists_isComplete_inter isClosed_univ x) hf hU hL le_rfl
       (hM.noAbnormalMultiplierAt K.2 hc)).exists_isLocalMinOn_add_mul_sum
-    (hf'.continuousOn.continuousAt hUf).continuousWithinAt.lowerSemicontinuousWithinAt hgx hhx
+    (.inr (hL.continuousOn.continuousAt hU).continuousWithinAt) hgx hhx
   refine ⟨M₀, h0, fun μ hμ ↦ ?_⟩
   have e : (fun y ↦ f y + μ * (∑ i, max (g i y) 0 + ∑ j, |h j y|)) = l1Penalty E f c μ := by
     ext y
@@ -616,6 +791,70 @@ theorem IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt {E : Set ι} {f : H �
   have h1 := H μ hμ
   rwa [e, isLocalMinOn_univ_iff] at h1
 
+/-- **Exact `ℓ¹` penalty under the Mangasarian–Fromovitz condition**, variant of [NW, Theorem
+17.3][NW], first part: a local solution of a nonlinear program with the constraints `c i = 0` for
+`i ∈ E` and `c i ≥ 0` for `i ∉ E` is a local minimizer of the `ℓ¹` penalty function for all large
+weights. The objective need only be Lipschitz near `x`, and the inactive constraints continuous at
+`x`. Under the stronger condition LICQ, with a strictly differentiable objective,
+`ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty` says which weights are enough, those above
+`‖λ‖∞`; here only their existence is claimed. -/
+theorem IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt {E : Set ι} {f : H → ℝ}
+    {c : ι → H → ℝ} {x : H} (hmin : IsLocalMinOn f (feasibleSet E c) x) (hx : x ∈ feasibleSet E c)
+    (hM : MFCQAt E c x) (hf : ∃ K : ℝ≥0, ∃ U ∈ 𝓝 x, LipschitzOnWith K f U)
+    (hc : ∀ i ∈ activeSet E c x, HasStrictFDerivAt (c i) (fderiv ℝ (c i) x) x)
+    (hcont : ∀ i ∉ activeSet E c x, ContinuousAt (c i) x) :
+    ∃ μ₀, 0 ≤ μ₀ ∧ ∀ μ ≥ μ₀, IsLocalMin (l1Penalty E f c μ) x := by
+  classical
+  -- the inactive constraints are positive near `x`; replace them by the constant `1`
+  set c' : ι → H → ℝ := fun i ↦ if i ∈ activeSet E c x then c i else fun _ ↦ 1 with hc'
+  have h1 : ∀ i ∈ activeSet E c x, c' i = c i := fun i hi ↦ ite_eq_left hi
+  have h2 : ∀ i ∉ activeSet E c x, c' i = fun _ ↦ 1 := fun i hi ↦ ite_eq_right hi
+  have hE : ∀ i ∈ E, c' i = c i := fun i hi ↦ h1 i (.inl hi)
+  have hpos : ∀ᶠ y in 𝓝 x, ∀ i ∉ activeSet E c x, 0 < c i y := by
+    refine eventually_all.2 fun i ↦ ?_
+    by_cases hi : i ∈ activeSet E c x
+    · exact .of_forall fun y h ↦ absurd hi h
+    · have h0 : 0 < c i x := (hx.2 i fun h ↦ hi (.inl h)).lt_of_ne' fun h ↦ hi (.inr h)
+      exact ((hcont i hi).eventually_const_lt h0).mono fun y hy _ ↦ hy
+  have hviol : ∀ᶠ y in 𝓝 x, ∀ i, constraintViolation E c' i y = constraintViolation E c i y := by
+    filter_upwards [hpos] with y hy i
+    by_cases hi : i ∈ activeSet E c x
+    · simp only [constraintViolation, h1 i hi]
+    · have hiE : i ∉ E := fun h ↦ hi (.inl h)
+      simp [constraintViolation, h2 i hi, hiE, (hy i hi).le]
+  have hfeas : ∀ᶠ y in 𝓝 x, y ∈ feasibleSet E c' → y ∈ feasibleSet E c := by
+    filter_upwards [hpos] with y hy hyF
+    refine ⟨fun i hi ↦ hE i hi ▸ hyF.1 i hi, fun i hi ↦ ?_⟩
+    by_cases hia : i ∈ activeSet E c x
+    · exact h1 i hia ▸ hyF.2 i hi
+    · exact (hy i hia).le
+  have hx' : x ∈ feasibleSet E c' := by
+    refine ⟨fun i hi ↦ by rw [hE i hi, hx.1 i hi], fun i hi ↦ ?_⟩
+    by_cases hia : i ∈ activeSet E c x
+    · rw [h1 i hia]
+      exact hx.2 i hi
+    · simp [h2 i hia]
+  have hM' : MFCQAt E c' x := by
+    obtain ⟨hind, w, hwE, hwI⟩ := hM
+    refine ⟨?_, w, fun i hi ↦ by rw [hE i hi, hwE i hi], fun i hi h0 ↦ ?_⟩
+    · simpa only [hE _ (Subtype.coe_prop _)] using hind
+    · by_cases hia : i ∈ activeSet E c x
+      · rw [h1 i hia] at h0 ⊢
+        exact hwI i hi h0
+      · simp [h2 i hia] at h0
+  obtain ⟨μ₀, h0, H⟩ := IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt_aux (c := c')
+    (eventually_nhdsWithin_iff.2 (by
+      filter_upwards [eventually_nhdsWithin_iff.1 hmin, hfeas] with y hy hyF hy'
+      exact hy (hyF hy'))) hx' hM' hf fun i ↦ by
+        by_cases hi : i ∈ activeSet E c x
+        · rw [h1 i hi]
+          exact hc i hi
+        · rw [h2 i hi]
+          simpa using hasStrictFDerivAt_const (1 : ℝ) x
+  refine ⟨μ₀, h0, fun μ hμ ↦ (H μ hμ).congr ?_⟩
+  filter_upwards [hviol] with y hy
+  simp only [l1Penalty, l1Infeasibility, hy]
+
 end Hilbert
 
 /-! ### Examples -/
@@ -628,9 +867,10 @@ theorem not_isCalmProblemAt_sq :
   suffices key : ¬IsCalmProblemAt (fun y : ℝ ↦ y) (fun _ : Empty ↦ 0)
       (fun _ : Unit ↦ fun y ↦ y ^ 2) univ 0 from ⟨key, fun M hM ↦ key
     ((isCalmProblemAt_iff_exists_isLocalMinOn
-      continuous_id.continuousWithinAt.lowerSemicontinuousWithinAt isEmptyElim (by simp)).2 ⟨M, by
-        simpa [constraintResidual_constraintMap, Real.sqrt_sq (sq_nonneg _),
-          isLocalMinOn_univ_iff] using hM⟩)⟩
+      (.inl ⟨-1, mem_nhdsWithin_of_mem_nhds (Ici_mem_nhds (by norm_num))⟩) isEmptyElim
+        (by simp)).2 ⟨M, by
+          simpa [constraintResidual_constraintMap, Real.sqrt_sq (sq_nonneg _),
+            isLocalMinOn_univ_iff] using hM⟩)⟩
   intro hc
   obtain ⟨K, U, hU, hL⟩ := exists_lipschitzOnWith_constraintMap (x := (0 : ℝ))
     (g := Sum.elim (fun _ : Unit ↦ fun y : ℝ ↦ y) fun _ : Empty ↦ 0)
@@ -638,8 +878,39 @@ theorem not_isCalmProblemAt_sq :
     (Sum.rec (fun _ ↦ ⟨1, univ, univ_mem, LipschitzWith.id.lipschitzOnWith⟩) isEmptyElim)
     fun _ ↦ ((hasStrictDerivAt_id (0 : ℝ)).pow 2).hasStrictFDerivAt.exists_lipschitzOnWith
   obtain ⟨r, s, H⟩ := hc.exists_isClarkeMultiplier_one (mem_univ _) isEmptyElim (by simp)
-    (IsClosed.exists_isComplete_inter isClosed_univ 0) hU hL le_rfl
+    hU hL le_rfl
   exact one_ne_zero (isClarkeMultiplier_sq_iff.1 H)
+
+/-- **A calm problem without an exact penalty**: on the line let `h y = 0` for `y = 0` and `h y = 1`
+otherwise, and let `f y = -1 / |y|` for `y ≠ 0` and `f 0 = 0`. Minimizing `f` subject to `h y = 0`
+is calm at `0`, since no other point is feasible for a small perturbation, but `0` is not a local
+minimizer of `f + M |h|` for any `M`. So the hypothesis `hf` of
+`ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_constraintResidual` is needed: here `f`
+is not bounded below near `0` and `h` is not continuous at `0`. -/
+theorem isCalmProblemAt_and_not_isLocalMin {f h : ℝ → ℝ} (hf : f = fun y ↦ -|y|⁻¹)
+    (hh : h = fun y ↦ if y = 0 then 0 else 1) :
+    IsCalmProblemAt f (fun _ : Empty ↦ 0) (fun _ : Unit ↦ h) univ 0 ∧
+      ∀ M : ℝ, ¬IsLocalMin (fun y ↦ f y + M * |h y|) 0 := by
+  refine ⟨⟨0, ?_⟩, fun M hM ↦ ?_⟩
+  · filter_upwards [(continuous_snd.tendsto ((0 : ℝ),
+      (0 : EuclideanSpace ℝ (Empty ⊕ Unit)))).eventually_mem (ball_mem_nhds 0 one_pos)]
+      with p hp hpF
+    have h1 : h p.1 + p.2 (.inr ()) = 0 := hpF.2.2 ()
+    have h2 := (abs_le.1 (PiLp.norm_apply_le p.2 (.inr ()))).1
+    have h3 := mem_ball_zero_iff.1 hp
+    have h4 : p.1 = 0 := by
+      by_contra h0
+      simp only [hh, h0, ite_false] at h1
+      linarith
+    simp [h4]
+  · have h1 : Tendsto (fun y : ℝ ↦ |y|⁻¹) (𝓝[≠] 0) atTop :=
+      tendsto_inv_nhdsGT_zero.comp (tendsto_abs_nhdsNE_zero)
+    obtain ⟨y, hy, hyM, hy0⟩ := ((Eventually.filter_mono nhdsWithin_le_nhds hM).and
+      ((h1.eventually_gt_atTop M).and self_mem_nhdsWithin)).exists
+    have hy0 : y ≠ 0 := hy0
+    simp only [hf, hh, hy0, abs_zero, inv_zero, neg_zero, ite_true, ite_false, abs_one, mul_one,
+      mul_zero, add_zero] at hy
+    linarith
 
 /-- **Calm, but with abnormal multipliers**: `min y` subject to `y = 0`, with the constraint written
 twice. The multipliers `(1, -1)` of the two copies cancel, so the qualification fails for every `k`;

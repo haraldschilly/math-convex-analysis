@@ -927,9 +927,9 @@ counterexample to the first reading and the statement under the contextual one.
   [`ConvexFun.hasKLPropertyAt_of_errorBound`](ConvexAnalysis/KLCalculus.lean#ConvexAnalysis.ConvexFun.hasKLPropertyAt_of_errorBound).
 
 - **Clarke, Proposition 6.4.3** (*Optimization and Nonsmooth Analysis*, p. 239; exact penalties for calm problems): the statement is
-  correct. The proof makes the points `x_k` feasible with the perturbations `p_i = max(g_i(x_k), 0)` and `q_j = |h_j(x_k)|`. Since
-  the perturbed constraints are `g + p ≤ 0` and `h + q = 0`, the signs must be the opposite ones, `p_i = -max(g_i(x_k), 0)` and
-  `q_j = -h_j(x_k)`; the norms are the same, and the rest of the proof is unchanged.
+  correct. The proof (p. 240) makes the points `x_k` feasible with the perturbations `p_i = max(g_i(x_k), 0)` and `q_j = |h_j(x_k)|`. Since
+  the perturbed constraints are `g + p ≤ 0` and `h + q = 0`, the signs must be the opposite ones and the absolute value must be
+  dropped: `p_i = -max(g_i(x_k), 0)` and `q_j = -h_j(x_k)`. The norms are the same, and the rest of the proof is unchanged.
   Lean: [`exists_mem_perturbedFeasibleSet_norm_eq`](ConvexAnalysis/ConstraintRegularity.lean#ConvexAnalysis.exists_mem_perturbedFeasibleSet_norm_eq),
   [`IsCalmProblemAt.exists_isLocalMinOn_add_mul_max`](ConvexAnalysis/CalmProblem.lean#ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_max).
 
@@ -1505,16 +1505,23 @@ counterexample to the first reading and the statement under the contextual one.
   [`eq_zero_of_fritzJohn_of_not_isComplete`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.eq_zero_of_fritzJohn_of_not_isComplete),
   [`exists_fritzJohn_dual_of_inequalities`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.exists_fritzJohn_dual_of_inequalities),
   [`noAbnormalMultiplierAt_of_slater`](ConvexAnalysis/ClarkeMultiplierRule.lean#ConvexAnalysis.noAbnormalMultiplierAt_of_slater).
-- **Clarke, Propositions 6.4.3 and 6.4.4, Theorems 6.5.2 and 6.6.1** (calm problems, perturbed constraints, value functions; of 6.5.2 only its Corollaries 1, 2 and 5).
-  The results are correct as printed. Clarke assumes finite dimension for all of them except 6.4.3, because he derives them from the generalized gradient of a value function. With Ekeland's principle for the
-  residual of the constraints, 6.4.4, 6.6.1 and Corollary 5 hold in every normed space if `C` is complete near the point; for 6.6.1 this gives an estimate for all points of `C` near `x`, not only for `x`.
-  Completeness cannot be dropped in this estimate: for `C = {0} ∪ {p | p₂ ≠ 0}` in the plane and `p₂ = 0` there is no abnormal multiplier, but `0` is the only solution. In Corollaries 1 (the part without
-  abnormal multipliers) and 2 the space may be any normed space if the solutions of the perturbed problems lie in a compact set, as in Hypothesis 6.5.1. Proposition 6.4.3 needs only that `f` is lower semicontinuous at the
-  point within `C`. Everywhere `k` may equal the Lipschitz constant. We do not claim that this is new: Burke
+- **Clarke, Propositions 6.4.3 and 6.4.4, Theorems 6.5.2 and 6.6.1** (calm problems, perturbed constraints, value functions; of 6.5.2 the case without abnormal multipliers and its Corollaries 1, 2, 3 and 5).
+  The results are correct as printed. Clarke assumes finite dimension and a closed set `C` for all of them except 6.4.3, because he derives them from the generalized gradient of a value function.
+  *Theorem 6.6.1 and Corollary 5:* with Ekeland's principle for the residual of the constraints they hold in every normed space if `C` is complete near the point; for 6.6.1 this gives an estimate for all points of
+  `C` near `x`, not only for `x`. Completeness cannot be dropped: for the rational numbers as `C` and the constraint `y = 0` there is no abnormal multiplier, but `y + q = 0` has no solution in `C` for irrational `q`; for
+  `C = {0} ∪ {p | p₂ ≠ 0}` in the plane and `p₂ = 0` the error bound without perturbation fails. *Proposition 6.4.4:* it holds in Banach spaces for every set `C`, since calmness passes to the closure of `C`.
+  *Theorem 6.5.2 and Corollaries 1 to 3*, without abnormal multipliers: they hold in Banach spaces for every set `C`, if the perturbed problems have solutions in a compact part of `C`, as in Hypothesis 6.5.1.
+  *Proposition 6.4.3* needs nothing of the objective if the constraints are continuous at the point within `C`, and nothing of the constraints if the objective is bounded below near the point on `C`; without both it is false.
+  Everywhere `k` may equal the Lipschitz constant. We do not claim that this is new: Burke
   (*Calmness and exact penalization*, SIAM J. Control Optim. 29, 1991) establishes the equivalence of calmness and exact penalization, and metric regularity is a classical subject also for Lipschitz data
   and in Banach spaces (Ioffe, *Metric regularity: a survey*, J. Aust. Math. Soc., 2016). A short search in December 2026 read only abstracts and did not compare the hypotheses.
   Lean: [`NoAbnormalMultiplierAt.exists_dist_le`](ConvexAnalysis/ConstraintRegularity.lean#ConvexAnalysis.NoAbnormalMultiplierAt.exists_dist_le),
+  [`not_eventually_nonempty_perturbedFeasibleSet`](ConvexAnalysis/ConstraintRegularity.lean#ConvexAnalysis.not_eventually_nonempty_perturbedFeasibleSet),
   [`not_exists_dist_le_of_not_isComplete`](ConvexAnalysis/ConstraintRegularity.lean#ConvexAnalysis.not_exists_dist_le_of_not_isComplete),
   [`IsLocalMinOn.isCalmProblemAt`](ConvexAnalysis/CalmProblem.lean#ConvexAnalysis.IsLocalMinOn.isCalmProblemAt),
+  [`IsCalmProblemAt.exists_isLocalMinOn_add_mul_max`](ConvexAnalysis/CalmProblem.lean#ConvexAnalysis.IsCalmProblemAt.exists_isLocalMinOn_add_mul_max),
+  [`isCalmProblemAt_and_not_isLocalMin`](ConvexAnalysis/CalmProblem.lean#ConvexAnalysis.isCalmProblemAt_and_not_isLocalMin),
   [`IsCalmProblemAt.exists_isClarkeMultiplier_one`](ConvexAnalysis/CalmProblem.lean#ConvexAnalysis.IsCalmProblemAt.exists_isClarkeMultiplier_one),
-  [`HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_subset).
+  [`HasCompactSolutions.exists_lipschitzOnWith_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.exists_lipschitzOnWith_perturbedValue),
+  [`HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.clarkeSubdifferential_perturbedValue_eq),
+  [`HasCompactSolutions.hasStrictFDerivAt_perturbedValue`](ConvexAnalysis/PerturbedValue.lean#ConvexAnalysis.HasCompactSolutions.hasStrictFDerivAt_perturbedValue).

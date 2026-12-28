@@ -3514,7 +3514,8 @@ Later milestones (each written out when it is next; for the order see the plan a
 - M24. Set-valued analysis I ([RW, Chapters 4–8]): set convergence, variational geometry, epi-convergence, horizon
   and regular subderivatives.
 - M25. Set-valued analysis II ([RW, Chapters 9–13]): Aubin property and metric regularity, the Robinson–Ursescu theorem
-  ([Clarke, Theorem 6.3.2], from M26-C), the calculus of limiting
+  ([Clarke, Theorem 6.3.2], from M26-C; for the definitions compare TauCeti, `MetricallyRegularAt`, `HasAubinPropertyAt` and
+  `LinearlyOpenAt` in `Topology/MetricSpace/MetricRegularity.lean`, commit 4deea3d), the calculus of limiting
   subdifferentials, piecewise linear-quadratic functions, graphical convergence, prox-regularity.
 - M26. Clarke's calculus for sets and vector maps: tangent and normal cones, generalized Jacobians, the multiplier
   rule, calmness and value functions (Clarke, Chapters 2, 6); planned below in the section M26.
@@ -5537,21 +5538,26 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
 - [x] C. Metric regularity of constraint systems ([Clarke, Theorem 6.6.1]), calm problems and exact penalties ([Clarke, 6.4.1–6.4.4]),
   generalized gradients of value functions ([Clarke, Theorem 6.5.2, Corollaries 1, 2]). `ConstraintRegularity.lean`: the feasible set for a perturbation `w = (p, q)`, one vector in
   `EuclideanSpace ℝ (ι ⊕ κ)`; without an abnormal multiplier at `x` for some `k ≥ K`, and with `C` complete near `x`, from every `y ∈ C` near `x` a solution for `w` is reached within `m` times the residual; the
-  error bound, the case `y = x` (6.6.1) and the Aubin property of the solution set; a set in the plane that is not complete, for which this fails. `CalmProblem.lean`: `IsCalmProblemAt`; equivalence with an exact
-  penalty, for the residual, and the penalties with the sum and the maximum (6.4.3), for `f` lower semicontinuous at `x` within `C` and any constraints; calmness of local solutions without abnormal multipliers
-  (Corollary 5 to 6.5.2); normal multipliers of calm problems (6.4.4) with the bound `‖b‖ ≤ M`, KKT conditions in the dual and in Hilbert spaces; the set `normalMultipliers`, closed and compact under the
-  qualification; the `ℓ¹` penalty of `PenaltyMethods.lean` is exact under Mangasarian–Fromovitz; `min y` s.t. `y² = 0` is not calm; a constraint written twice. `PerturbedValue.lean`: `perturbedValue` in `EReal`,
-  `HasCompactSolutions` (Hypothesis 6.5.1 without finite dimension) with two sufficient conditions, 6.4.2, lower semicontinuity at `0`, gradients are normal multipliers, Lipschitz near `0`, the inclusion for `∂_C V 0`,
-  strict differentiability; two solutions with `V w = -|w|`. Elsewhere: limits of multipliers with variable factors `k` (`isClarkeMultiplier_of_tendsto`), strict differentiability from a single generalized gradient in finite dimension
-  (converse part of [Clarke, Proposition 2.2.4], `ClarkeGradientLimits.lean`), the residual as the norm of the smallest correction (`ConstraintResidual.lean`).
+  error bound, the case `y = x` (6.6.1) and the Aubin property of the solution set; the rational numbers and a set in the plane, not complete, for which solvability and the error bound fail. `CalmProblem.lean`: `IsCalmProblemAt`; equivalence with an exact
+  penalty, for the residual, the sum and the maximum of the violations (6.4.3), if the constraints are continuous at `x` within `C` or `f` is bounded below near `x` on `C`, with a counterexample otherwise; calmness of local solutions without abnormal multipliers
+  (Corollary 5 to 6.5.2); normal multipliers of calm problems (6.4.4) with the bound `‖b‖ ≤ M`, KKT conditions in the dual and in Hilbert spaces, all in Banach spaces for any set `C`; the set `normalMultipliers`, closed and compact under the
+  qualification; the `ℓ¹` penalty of `PenaltyMethods.lean` is exact under Mangasarian–Fromovitz, a penalty under Slater's condition; `min y` s.t. `y² = 0` is not calm; a constraint written twice. `PerturbedValue.lean`: `perturbedValue` in `EReal`,
+  `HasCompactSolutions` (Hypothesis 6.5.1 without finite dimension) with two sufficient conditions, 6.4.2, lower semicontinuity at `0`, gradients are normal multipliers, Lipschitz near `0`, limits of gradients are normal multipliers, the inclusion and the formula of 6.5.2 for `∂_C V 0`,
+  Corollary 3, strict differentiability (Corollary 2), all without abnormal multipliers, in Banach spaces for any set `C`; two solutions with `V w = -|w|`. Elsewhere: limits of multipliers with variable factors `k` (`isClarkeMultiplier_of_tendsto`), strict differentiability from a single generalized gradient in finite dimension
+  (converse part of [Clarke, Proposition 2.2.4], `Clarke.lean`), the residual as the norm of the smallest correction (`ConstraintResidual.lean`).
   *Changes to the brief:* a solution is given instead of a bound for `infEDist` (this follows, `exists_infEDist_le`); in the proof of 6.4.4 the perturbation enters with a small factor, so that `k ≥ K` is enough; the Lipschitz property of `V`
-  comes from metric regularity and compactness, before its gradients are used; local completeness replaces a closed set in a Banach space. *Left out:* the Robinson–Ursescu theorem (6.3.2), because the package was large
+  comes from metric regularity and compactness, before its gradients are used; local completeness, or any set in a Banach space, replaces a closed set. *Left out:* the Robinson–Ursescu theorem (6.3.2), because the package was large
   without it and nothing here uses it; it goes to M25 with the set-valued notions. Sketch: Baire's theorem and a series of convex combinations give a ball in the image of a ball, and a segment argument the estimate;
-  for Clarke's bounded version the segment argument alone is enough and needs no completeness. Also left out: the exact formula of 6.5.2 with asymptotic gradients; 6.4.5.
+  for Clarke's bounded version the segment argument alone is enough and needs no completeness. Also left out: Theorem 6.5.2 with abnormal multipliers and asymptotic gradients,
+  with the inclusions of Corollary 1 and Corollary 3 for this case; Corollary 4, the bounds for the directional derivatives of `V` at `0` and `V'(0; u)` as an infimum over the solutions (the lower bound follows from Corollary 1; the
+  upper one adds `‖y - x‖²` to the objective and needs a localized Lipschitz constant); the corollary to 6.6.1, which needs generalized Jacobians (package E); 6.4.5; calm problems in incomplete spaces.
   *Mathlib:* nothing on metric regularity, calmness, exact penalties or value functions, and no open pull request (2026-12-28). *Other projects* (statements read, nothing adapted): OptimizationDynamics has metric regularity of
-  set-valued maps, for smooth data plus a convex graph and, in finite dimension, by the limiting coderivative; TauCeti the Lyusternik–Graves theorem; PaperLib and OptimizationDynamics Robinson–Ursescu, PaperLib calmness of optimal values with
-  exact penalization, and the convex value function. In the files read we did not find metric regularity worked out for Lipschitz constraints, normal multipliers of calm problems or generalized gradients of nonconvex value functions.
-  ReasBook and optlib were searched only by file name. No false statement was found in these passages of the book; a wrong sign in the proof of 6.4.3 is in `FINDINGS.md`.
+  set-valued maps, for smooth data plus a convex graph and, in finite dimension, by the limiting coderivative; TauCeti metric regularity, the Aubin property and linear openness of set-valued maps with their equivalence, and the Lyusternik–Graves theorem; TauCeti, PaperLib and OptimizationDynamics Robinson–Ursescu;
+  PaperLib also linear openness, criteria by graphical derivatives and coderivatives, error bounds from slopes, calmness of optimal values with exact penalization, and value functions of convex problems. ReasBook has exact penalties for smooth
+  data under LICQ and under second-order conditions (after Sun and Yuan, Chapter 10; the first with an open proof on two of three branches), and convex value functions (after Beck and Rockafellar). In the files read we did not find metric regularity worked out for Lipschitz constraints, normal multipliers of calm problems or generalized gradients of nonconvex value functions.
+  optlib has none of this (text search). Branches, commits and files are in the module docstrings. No false statement was found in these passages of the book; a slip in the proof of 6.4.3 (signs, and an absolute value that must be dropped)
+  is in `FINDINGS.md`.
+  Reviews: Claude (`research/m26/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M26C.md`); what was done is in the section on reviews below.
 - [ ] E. Generalized Jacobians: scalarization, independence of null sets, mean value theorem, chain rule ([Clarke, 2.6.1–2.6.6]); the
   inverse and implicit function theorems for Lipschitz maps ([Clarke, Theorem 7.1.1]).
 - [ ] D. Geometry of sets: sublevel sets, level sets `{h = 0}`, epigraphs, hypertangents, intersections ([Clarke, 2.4.7–2.4.9, 2.5.6–2.5.8, 2.9.8]); Clarke's
@@ -7096,3 +7102,15 @@ Until 2026-11-30 this happened after each step; from then on once per milestone 
   **Renamed**: the minimax condition in the dual is `IsLocalMinOn.exists_weights_dual_of_iSup`. **Texts**: comparison with ReasBook, optlib and LMLExplore (the version of [Beck, Lemma 3.76] in ReasBook is for functions on any type,
   not only on normed spaces); tags at the citations; what the hypotheses of `IsClarkeMultiplier` leave out.
   **Left**: Hilbert versions of the Fritz John conditions without equalities for several objectives; the set of normal multipliers (package C); the estimate for Clarke's book in the coverage table keeps its percentage until the docking.
+- 2026-12-28, M26-C as of commit `4b67d89`, by Claude (`research/m26/review-C-claude.md`) and Gemini (`research/gemini-reviews/review-M26C.md`). No false and no vacuous statement.
+  **Hypotheses dropped**: normal multipliers and KKT conditions of calm problems hold in Banach spaces for any set `C`, since calmness passes to the closure (`isCalmProblemAt_closure_iff`); the same for the three theorems on the value
+  function, where the compactness of `Ω` replaces the completeness of `C`. In exchange these results no longer cover incomplete spaces with `C` complete near the point. Exact penalties: a local lower bound of `f`, or constraints continuous within `C`,
+  in place of lower semicontinuity, with a counterexample if both fail. `HasCompactSolutions`: lower semicontinuous `f` and `g i` suffice in both sufficient conditions. The `ℓ¹` penalty under Mangasarian–Fromovitz: inactive constraints need only be continuous.
+  **New**: limits of gradients of the value function are normal multipliers, the formula of [Clarke, Theorem 6.5.2] and Corollary 3 without abnormal multipliers; the converses for the penalties with the sum and the maximum; the rational numbers as a
+  counterexample to solvability; an exact penalty under Slater's condition; the multipliers of smooth data without a set as an equation in the derivatives; the derivative if one constraint is perturbed; forms of the error bound, of calmness and of
+  the value function theorems with one Lipschitz constant per function and the qualification for all `k ≥ 0`; monotonicity in the perturbation; compactness of the set of solutions. The converse of [Clarke, Proposition 2.2.4] moved to `Clarke.lean`.
+  **Texts**: the comparison with other projects after reading the files named there; the slip in the proof of 6.4.3 with both pages; the citation of 6.4.2; "Hypothesis" in the index of cited results; links to `HoffmanBound.lean`, `ExactPenalization.lean`,
+  `PenaltyMethods.lean` and `Sensitivity.lean`.
+  **Left**: Theorem 6.5.2 with abnormal multipliers, and Corollary 4 (see the item); calm problems in incomplete spaces, by completion; a statement in Lean that `K ≤ k` is needed for metric regularity (the docstring derives it from
+  `noAbnormalMultiplierAt_neg_abs_iff`); forms for all `k ≥ 0` of metric regularity itself and of the inclusion for `∂_C V 0`.
+  All local checks repeated and pass, the docstring linters with `unusedArguments`; the vacuity scan covers the seven changed modules on this topic (236 theorems, no hit).

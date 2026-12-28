@@ -342,6 +342,17 @@ theorem LipschitzOnWith.of_constraintMap_inr (hL : LipschitzOnWith K (constraint
   rw [dist_eq_norm, dist_eq_norm]
   exact PiLp.norm_apply_le (constraintMap g h y - constraintMap g h z) (.inr j)
 
+/-- A Lipschitz constant of `(f, g, h)`, with `f` as one more inequality constraint, is one of
+`(g, h)`. -/
+theorem LipschitzOnWith.of_constraintMap_sumElim {o : Type*} [Fintype o] {F : o → E → ℝ}
+    (hL : LipschitzOnWith K (constraintMap (Sum.elim F g) h) U) :
+    LipschitzOnWith K (constraintMap g h) U := by
+  refine lipschitzOnWith_constraintMap_iff.2 fun y hy z hz ↦ le_trans ?_
+    (lipschitzOnWith_constraintMap_iff.1 hL y hy z hz)
+  simp only [Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  gcongr
+  exact le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ ↦ sq_nonneg _)
+
 omit [PseudoMetricSpace E] in
 /-- A weighted sum of the constraints is an inner product with the constraint map. -/
 private theorem innerSL_comp_constraintMap (t : EuclideanSpace ℝ (ι ⊕ κ)) :

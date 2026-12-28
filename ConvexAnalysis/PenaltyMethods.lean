@@ -95,7 +95,10 @@ local solutions that are not strict. NW's Theorem 17.4 asks for stationarity of 
 larger `μ`, so this covers no new points).
 
 The metric regularity estimate is the tool behind the first part of Theorem 17.3: near `x`, every
-infeasible `y` has a feasible `p` with `‖p - y‖ ≤ K h(y)`.
+infeasible `y` has a feasible `p` with `‖p - y‖ ≤ K h(y)`. `ConstraintRegularity.lean` has such an
+estimate for Lipschitz constraints, and `CalmProblem.lean` exact penalties for them, among them the
+`ℓ¹` penalty function under the Mangasarian–Fromovitz condition
+(`IsLocalMinOn.exists_isLocalMin_l1Penalty_of_mfcqAt`).
 
 Mathlib search (December 2026): Mathlib has no penalty functions, exact penalties or
 infeasibility measures; searches of its pull requests for "penalty", "exact penalty",

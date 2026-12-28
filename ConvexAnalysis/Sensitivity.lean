@@ -64,7 +64,9 @@ of the Lagrangian; they are stated for equality and inequality constraints, with
 `ConvexAnalysis.nlpLocalValue` is a local value function: the infimum over a fixed small ball, as in
 the sensitivity theory of nonconvex programs (without the ball the perturbed problems may have
 better solutions far from `x`). If the perturbed feasible set within the ball is empty its value is
-`0`; this does not happen for small perturbations under the hypotheses of the theorem.
+`0`; this does not happen for small perturbations under the hypotheses of the theorem. For Lipschitz
+data, without second-order conditions, `PerturbedValue.lean` has the generalized gradient of the
+global value function.
 
 [NW, Theorems 12.12–12.14][NW] assume that `x̄` is a solution satisfying LICQ (Theorems 12.13 and
 12.14) and that `f` and `-c i` are convex and continuously differentiable. Two hypotheses are

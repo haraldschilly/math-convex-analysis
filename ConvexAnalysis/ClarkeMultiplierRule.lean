@@ -63,6 +63,10 @@ In normed spaces, with functionals:
 * `ConvexAnalysis.isClarkeMultiplier_of_tendsto`: limits of multipliers are multipliers;
   `ConvexAnalysis.zero_mem_clarkeSubdifferentialDual_clarkeLagrangian_of_tendsto`: limits of
   critical points of the Lagrangian are critical points.
+* `ConvexAnalysis.isClarkeMultiplier_closure_iff`,
+  `ConvexAnalysis.noAbnormalMultiplierAt_closure_iff`: multipliers do not change if `C` is replaced
+  by its closure; `ConvexAnalysis.isClarkeMultiplier_univ_iff_of_hasStrictFDerivAt`: multipliers for
+  smooth data without a set constraint.
 * `ConvexAnalysis.IsLocalMinOn.exists_weights_dual_of_iSup`: stationarity for minimax problems over
   any set, and from it `ConvexAnalysis.exists_fritzJohn_dual_of_inequalities`,
   `ConvexAnalysis.IsLocalMinOn.exists_kkt_dual_of_clarkeDeriv_neg` and
@@ -291,12 +295,56 @@ such `k`. The sufficient conditions below give it for every `k ≥ 0`. -/
 def NoAbnormalMultiplierAt (g : ι → E → ℝ) (h : κ → E → ℝ) (C : Set E) (k : ℝ) (x : E) : Prop :=
   ∀ r s, IsClarkeMultiplier 0 g h C k x 0 r s → r = 0 ∧ s = 0
 
+omit [NormedSpace ℝ E] in
+/-- The Lagrangian does not change if `C` is replaced by its closure. -/
+@[simp]
+theorem clarkeLagrangian_closure (f : E → ℝ) (g : ι → E → ℝ) (h : κ → E → ℝ) (C : Set E)
+    (k l : ℝ) (r : ι → ℝ) (s : κ → ℝ) :
+    clarkeLagrangian f g h (closure C) k l r s = clarkeLagrangian f g h C k l r s := by
+  simp only [clarkeLagrangian, infDist_closure]
+
+/-- The multipliers do not change if `C` is replaced by its closure. -/
+@[simp]
+theorem isClarkeMultiplier_closure_iff {l : ℝ} {r : ι → ℝ} {s : κ → ℝ} :
+    IsClarkeMultiplier f g h (closure C) k x l r s ↔ IsClarkeMultiplier f g h C k x l r s :=
+  ⟨fun H ↦ ⟨H.1, H.2, H.3, clarkeLagrangian_closure f g h C k l r s ▸ H.4⟩, fun H ↦
+    ⟨H.1, H.2, H.3, (clarkeLagrangian_closure f g h C k l r s).symm ▸ H.4⟩⟩
+
+/-- The constraint qualification does not change if `C` is replaced by its closure. -/
+@[simp]
+theorem noAbnormalMultiplierAt_closure_iff :
+    NoAbnormalMultiplierAt g h (closure C) k x ↔ NoAbnormalMultiplierAt g h C k x := by
+  simp only [NoAbnormalMultiplierAt, isClarkeMultiplier_closure_iff]
+
 /-- The abnormal multipliers do not depend on the objective. -/
 theorem isClarkeMultiplier_zero_left_iff {r : ι → ℝ} {s : κ → ℝ} :
     IsClarkeMultiplier f g h C k x 0 r s ↔ IsClarkeMultiplier 0 g h C k x 0 r s := by
   have e : clarkeLagrangian f g h C k 0 r s = clarkeLagrangian 0 g h C k 0 r s := by
     simp [clarkeLagrangian]
   exact ⟨fun H ↦ ⟨H.1, H.2, H.3, e ▸ H.4⟩, fun H ↦ ⟨H.1, H.2, H.3, e ▸ H.4⟩⟩
+
+/-- **Multipliers for smooth data without a set constraint**: if the data are strictly
+differentiable at `x`, then `(l, r, s)` is a multiplier for `C = univ` if and only if `l ≥ 0`,
+`r ≥ 0`, `r i * g i x = 0` and `l • f' + ∑ r i • g' i + ∑ s j • h' j = 0`. The factor `k` plays no
+role. -/
+theorem isClarkeMultiplier_univ_iff_of_hasStrictFDerivAt {f' : StrongDual ℝ E}
+    {g' : ι → StrongDual ℝ E} {h' : κ → StrongDual ℝ E} (hf : HasStrictFDerivAt f f' x)
+    (hg : ∀ i, HasStrictFDerivAt (g i) (g' i) x) (hh : ∀ j, HasStrictFDerivAt (h j) (h' j) x)
+    {l : ℝ} {r : ι → ℝ} {s : κ → ℝ} :
+    IsClarkeMultiplier f g h univ k x l r s ↔ 0 ≤ l ∧ (∀ i, 0 ≤ r i) ∧ (∀ i, r i * g i x = 0) ∧
+      l • f' + ∑ i, r i • g' i + ∑ j, s j • h' j = 0 := by
+  have e : clarkeLagrangian f g h univ k l r s = l • f + ∑ i, r i • g i + ∑ j, s j • h j := by
+    ext y
+    simp [clarkeLagrangian_apply, infDist_zero_of_mem (mem_univ y)]
+  have hL : HasStrictFDerivAt (l • f + ∑ i, r i • g i + ∑ j, s j • h j)
+      (l • f' + ∑ i, r i • g' i + ∑ j, s j • h' j) x :=
+    ((hf.const_smul l).add (HasStrictFDerivAt.sum fun i _ ↦ (hg i).const_smul (r i))).add
+      (HasStrictFDerivAt.sum fun j _ ↦ (hh j).const_smul (s j))
+  have h4 : (0 : StrongDual ℝ E) ∈ clarkeSubdifferentialDual (clarkeLagrangian f g h univ k l r s) x
+      ↔ l • f' + ∑ i, r i • g' i + ∑ j, s j • h' j = 0 := by
+    rw [e, clarkeSubdifferentialDual_eq_singleton_of_hasStrictFDerivAt hL, mem_singleton_iff,
+      eq_comm]
+  exact ⟨fun H ↦ ⟨H.1, H.2, H.3, h4.1 H.4⟩, fun H ↦ ⟨H.1, H.2.1, H.2.2.1, h4.2 H.2.2.2⟩⟩
 
 /-- The zero multiplier is always a multiplier. -/
 theorem isClarkeMultiplier_zero : IsClarkeMultiplier f g h C k x 0 0 0 := by

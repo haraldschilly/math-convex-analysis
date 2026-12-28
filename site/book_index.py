@@ -39,7 +39,8 @@ NUMBERED = "Number"  # Ortega and Rheinboldt number the results of a section wit
 RESULTS = {"Theorem": "Theorems", "Proposition": "Propositions", "Lemma": "Lemmas", "Corollary": "Corollaries",
            "Definition": "Definitions", "Example": "Examples", "Exercise": "Exercises", "Remark": "Remarks",
            "Algorithm": "Algorithms", "Fact": "Facts", "Procedure": "Procedures", "Framework": "Frameworks",
-           "Assumption": "Assumptions", "Condition": "Conditions", "Problem": "Problems", "Model": "Models"}
+           "Assumption": "Assumptions", "Condition": "Conditions", "Problem": "Problems", "Model": "Models",
+           "Hypothesis": "Hypotheses"}
 PLACES = {"Section": "Sections", "Subsection": "Subsections", "Chapter": "Chapters", "Appendix": "Appendices"}
 FORMULA = "Formula"
 SINGULAR = {w: s for s, p in {**RESULTS, **PLACES}.items() for w in (s, p)}
@@ -439,7 +440,8 @@ SCRIPT = r"""<script>
 """
 
 SHOWN = 6  # the names of a row beyond these are folded, if there are at least two
-DEFINING = {"Definition", "Algorithm", "Procedure", "Framework", "Model", "Problem", "Assumption", "Condition", FORMULA}
+DEFINING = {"Definition", "Algorithm", "Procedure", "Framework", "Model", "Problem", "Assumption", "Condition",
+            "Hypothesis", FORMULA}
 
 
 def render_uses(kind: str, uses: list[Use]) -> str:

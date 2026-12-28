@@ -34,6 +34,8 @@ LOCATORS = [
     ("p. 370", []),
     ("E 9.1-4", [("Exercise", "9.1-4", [])]),
     ("9.3.1", [("Number", "9.3.1", [])]),
+    ("Hypothesis 6.5.1", [("Hypothesis", "6.5.1", [])]),
+    ("Hypotheses 6.5.1 and 6.5.2", [("Hypothesis", "6.5.1", []), ("Hypothesis", "6.5.2", [])]),
 ]
 
 # docstring, the citations read from it as (kind, number, in the first sentence, tags)

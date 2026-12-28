@@ -51,6 +51,8 @@ subdifferential of convex analysis, gradients and the support function.
 * `ConvexAnalysis.clarkeSubdifferential_eq_singleton_of_hasStrictFDerivAt`,
   `ConvexAnalysis.clarkeSubdifferential_eq_singleton_of_contDiffAt`: `∂_C f x = {∇f x}` for
   strictly differentiable `f`; `ConvexAnalysis.gradient_mem_clarkeSubdifferential`.
+* `ConvexAnalysis.hasStrictFDerivAt_of_clarkeSubdifferential_subset_singleton`: the converse in
+  finite dimension.
 * `ConvexAnalysis.clarkeSubdifferential_add_subset`,
   `ConvexAnalysis.clarkeSubdifferential_sum_subset`: the sum rule
   `∂_C (f + g) x ⊆ ∂_C f x + ∂_C g x`;
@@ -449,6 +451,44 @@ theorem isCompact_clarkeSubdifferential [FiniteDimensional ℝ H] (hU : U ∈ �
     (hf : LipschitzOnWith K f U) : IsCompact (clarkeSubdifferential f x) :=
   Metric.isCompact_of_isClosed_isBounded (isClosed_clarkeSubdifferential f x)
     (isBounded_clarkeSubdifferential hU hf)
+
+/-- **A single generalized gradient is a strict derivative**, the converse of the statement that
+`∂_C f x` is a singleton for strictly differentiable `f`, part of [Clarke, Proposition
+2.2.4][Clarke]: in finite dimension, if `f` is Lipschitz near `x` and `∂_C f x` contains at most
+`u`, then `f` is strictly differentiable at `x` with gradient `u`. Clarke's version for Banach
+spaces has a weaker notion of strict derivative, uniform only for directions in compact sets. -/
+theorem hasStrictFDerivAt_of_clarkeSubdifferential_subset_singleton [ProperSpace H] (hU : U ∈ 𝓝 x)
+    (hf : LipschitzOnWith K f U) (h : clarkeSubdifferential f x ⊆ {u}) :
+    HasStrictFDerivAt f (innerSL ℝ u) x := by
+  -- near `x` all generalized gradients are close to `u`
+  have key : ∀ ε > 0, ∀ᶠ z in 𝓝 x, ∀ w ∈ clarkeSubdifferential f z, ‖w - u‖ ≤ ε := by
+    intro ε hε
+    by_contra hne
+    simp only [not_eventually, not_forall, not_le] at hne
+    obtain ⟨xs, hxs, hw⟩ := frequently_iff_seq_forall.1 hne
+    choose w hw hwε using hw
+    have hb : ∀ᶠ n in atTop, w n ∈ Metric.closedBall (0 : H) K := by
+      filter_upwards [hxs.eventually (eventually_mem_nhds_iff.2 hU)] with n hn
+      exact mem_closedBall_zero_iff.2 (norm_le_of_mem_clarkeSubdifferential hn hf (hw n))
+    obtain ⟨b, -, φ, hφ, hlim⟩ := (isCompact_closedBall (0 : H) K).tendsto_subseq' hb.frequently
+    have hbu : b = u := h (mem_clarkeSubdifferential_of_tendsto (hxs.comp hφ.tendsto_atTop)
+      (fun v ↦ ((continuous_const.inner continuous_id).tendsto b).comp hlim)
+      (Eventually.of_forall fun n ↦ hw (φ n)))
+    have h1 : Tendsto (fun n ↦ ‖w (φ n) - u‖) atTop (𝓝 ‖b - u‖) := (hlim.sub_const u).norm
+    have h2 := ge_of_tendsto' h1 fun n ↦ (hwε (φ n)).le
+    rw [hbu, sub_self, norm_zero] at h2
+    exact hε.not_ge h2
+  refine .of_isLittleO (Asymptotics.isLittleO_iff.2 fun ε hε ↦ ?_)
+  obtain ⟨δ, hδ, hb⟩ := Metric.mem_nhds_iff.1 (inter_mem hU (key ε hε))
+  filter_upwards [prod_mem_nhds (Metric.ball_mem_nhds x hδ) (Metric.ball_mem_nhds x hδ)]
+    with p hp
+  have hseg := (convex_ball x δ).segment_subset hp.2 hp.1
+  obtain ⟨z, hz, w, hw, he⟩ := exists_mem_clarkeSubdifferential_sub_eq_inner (f := f)
+    fun z hz ↦ ⟨K, Metric.ball x δ, Metric.isOpen_ball.mem_nhds (hseg hz),
+      hf.mono fun y hy ↦ (hb hy).1⟩
+  have h1 := (hb (hseg (openSegment_subset_segment ℝ _ _ hz))).2 w hw
+  rw [he, innerSL_apply_apply, real_inner_comm, ← inner_sub_left, Real.norm_eq_abs]
+  exact (abs_real_inner_le_norm _ _).trans (by gcongr)
 
 /-- **Clarke's generalized gradient of a locally Lipschitz function** has nonempty values, a
 closed graph and is locally bounded (by the local Lipschitz constants) [Clarke, Chapter 2][Clarke].
