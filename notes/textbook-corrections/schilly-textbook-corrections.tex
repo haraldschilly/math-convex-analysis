@@ -123,7 +123,7 @@ known in substance (Rockafellar \cite[Section~32]{R} for Section~\ref{sec:ht}, F
 Wright \cite{ForsgrenGillWright2002} for Section~\ref{sec:nesterov}). Each item ends with what a
 literature search (December 2026) found; ``we found no erratum'' means that we read the errata
 lists named there, not that no remark exists. What we add is the explicit
-counterexample, checked by Lean for fourteen of the sixteen items (all but Theorem~I.1 of
+counterexample, checked in our Lean library for fourteen of the sixteen items (all but Theorem~I.1 of
 Horst--Tuy, where it is on paper, and Theorem~4.2.3 of Nesterov, where it is due to ReasBook), the corrected statement, proved in Lean for all sixteen, and for some items
 (Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:ht711}, \ref{sec:neumaier}, \ref{sec:beck97}) a
 sharp form.
@@ -135,12 +135,11 @@ statement as printed with the book's definitions, and the \emph{charitable} one,
 repair that the surrounding text supports or, where it supports none, the smallest correction.
 Table~\ref{tab:items} summarizes them. For eight items the charitable reading is true but needs a
 hypothesis that the statement does not contain and that the reader has to take from elsewhere:
-from the proof or another chapter (Theorem~I.1 of Horst--Tuy), from the source (Theorem~3.6 of \cite{NW}), from
+from the proof or another chapter (Theorem~I.1 and Proposition~IX.4 of Horst--Tuy), from the source (Theorem~3.6 of \cite{NW}), from
 the implementation sections and a preceding assumption (Theorem~6.6), from a later page (the remark
 after Theorem~18.2), from the introductory sentence (Lemma~4.5.6\,(ii) of Neumaier; it states
 the aim of the lemma, not an assumption on its matrix, and parts (iii) and (iv) state their own
-hypotheses), or from the way the result is used (a finite value at the starting point in Proposition~IX.4 of
-Horst--Tuy, a starting point in both domains in Lemma~9.7 of Beck, a product domain in his Theorem~14.3). For six items the charitable reading is a correction: a set, a value or a constant in the
+hypotheses), or from the way the result is used (a common point of both domains in Lemma~9.7 of Beck, a product domain in his Theorem~14.3). For six items the charitable reading is a correction: a set, a value or a constant in the
 statement has to change (Proposition~6.19\,(iv) of \cite{BC}, the three theorems of Nesterov), the potential of the
 statement has to be replaced (Proposition~VII.11 of \cite{HT}), or a hypothesis has to
 be added that the proof tries to do without (Theorem~4.5.12 of Neumaier, whose special case with
@@ -1363,7 +1362,7 @@ $\psi = \delta_{\{0\}}$. Then $\omega$ is proper, closed and convex, $\operatorn
 \delta_{\{0\}}$ is $\sigma$-strongly convex for every $\sigma$. The minimizer of $\psi+\omega$ is $0$, and
 $\partial\omega(0) = \emptyset$ (\lean{exists_isMinOn_add_subdifferential_eq_empty}, also with a linear term added to $\psi$). The same data, with $C = \{0\}$ and $g = \delta_{\{0\}}$, refute
 Theorems~9.8, 9.12 and~9.24. Nothing hinges on a one-point domain (on paper): for the negative entropy
-$\omega(x) = \sum_ix_i\log x_i$ on $\R^n_+$ and $C$ a proper face of the unit simplex, no point of $C$ lies in $\operatorname{dom}\partial\omega =
+$\omega(x) = \sum_ix_i\log x_i$ on $\R^n_+$ and $C$ a proper face of positive dimension of the unit simplex ($n\ge3$), no point of $C$ lies in $\operatorname{dom}\partial\omega =
 \R^n_{++}$, while $\omega+\delta_C$ is strongly convex.
 
 \itm{Corrected statement.}
@@ -1374,8 +1373,9 @@ $\omega(x) = \sum_ix_i\log x_i$ on $\R^n_+$ and $C$ a proper face of the unit si
 \end{theorem}
 Under Beck's assumptions $\operatorname{dom}\partial\omega = \inte\operatorname{dom}\omega$, since differentiability at a point
 includes that the point is interior to the domain. So the missing condition is sufficient and necessary. With it, Theorems~9.8 and~9.24
-hold (\lean{existsUnique_isMirrorStep_mem_interior}). In a Hilbert space it suffices that $\omega$ is
-continuous at some point of $\operatorname{dom}\psi\cap\operatorname{dom}\omega$ (\lean{nonempty_subdifferential_of_isMinOn_add}).
+hold (\lean{existsUnique_isMirrorStep_mem_interior}). In a Hilbert space, if $\omega$ is
+continuous at some point of $\operatorname{dom}\psi\cap\operatorname{dom}\omega$, then $\partial\omega(z)\ne\emptyset$ for every minimizer $z$ of $\psi+\omega$
+(\lean{nonempty_subdifferential_of_isMinOn_add}).
 
 \itm{Literature.} The condition is standard. Bauschke, Bolte and Teboulle \cite{BauschkeBolteTeboulle2017} assume $\operatorname{dom}f\cap
 \inte\operatorname{dom}h\ne\emptyset$ (Assumption~A\,(iv)) for the step with the Bregman distance of $h$, and Bubeck \cite[Section~4.1]{Bubeck2015} assumes for mirror descent on $\mathcal X$ with a mirror map on
@@ -1433,7 +1433,7 @@ domain that is not convex (\lean{exists_altMin_real_tendsto_not_isCoordMin}).
   every block $i$ except two consecutive ones, $z_i$ is the only minimizer of the $i$-th block problem at $z$ if it is a minimizer.
   Then $z$ is a coordinate-wise minimum.
 \end{theorem}
-For two blocks no uniqueness is needed. Instead of the product domain it suffices that a decrease in one block at a point of the
+For two blocks no uniqueness is needed. Instead of the product domain and the continuity it suffices that a decrease in one block at a point of the
 domain gives a decrease by a fixed amount at all nearby points of the domain
 (\lean{IsAltMinRun.isCoordMin_of_mapClusterPt}).
 
@@ -1467,7 +1467,7 @@ hypothesis it lacks is written out on the preceding page, in the running text of
 subsection, as an assumption on the evaluation points of which the statement speaks, and its proof
 uses it. This is our criterion for not counting it among the sixteen items: for those the reader has
 to take the missing hypothesis from a proof, a source, another chapter, a later page, an
-implementation section or a sentence that states an aim rather than an assumption, or has to
+implementation section, a sentence that states an aim rather than an assumption or the way the result is used, or has to
 change the statement. A misprinted symbol whose correction is forced by the statement's own
 one-line proof we count as a slip (Section~\ref{sec:gaps}), not as an item: Corollary~4.4.7 of
 \cite{Neumaier1990}. Theorem~3.6 of \cite{NW} (stated without proof; the strict inequality comes
@@ -1620,10 +1620,11 @@ proved without it, as a branch and bound method.
 
 \section{Slips in proofs and formulations}\label{sec:gaps}
 
-Ten further items are slips in proofs, misprints, or imprecise formulations whose theorems, as
+Ten further items are slips in proofs or exercises, misprints, or imprecise formulations whose theorems, as
 intended, are true; a misprint counts here if its correction is forced by the statement's own proof
 (Section~\ref{sec:context}). Two of them fit this description less well: Theorem~4.2.4 of Nesterov, which we prove only after a small change of the
 method and of its constants, and Exercise~9.13 of Nocedal and Wright, which has no printed proof.
+A remark in a research paper closes the section.
 
 \paragraph{Nesterov, the display after Theorem~2.2.2.} In the proof of Theorem~2.2.2
 \cite[p.~91]{Nesterov} reads ``$f(x_k) - f^* \le (10\mu R^2/3)[e^{(k+1)q_f^{1/2}} - 1]^{-1}$''. From
@@ -1846,7 +1847,7 @@ comes down to a few comparisons.
   and its answer from the values seen, the ``algorithm'' of Theorem~XI.1.
 \item \lean{IsEllipsoidRun} is the method (3.2.53) with any subgradients and separators, without a stopping rule; if $\ip{H_kg_k}{g_k} = 0$, Lean's $x/0 = 0$ leaves the
   center unchanged. $\tau_k$ is written with a real power and any Haar measure for the volume.
-\item \lean{IsAcceleratedCubicNewtonRun} is the method (4.2.46) with general parameters $C$, $M$ and $A_k$;
+\item \lean{IsAcceleratedCubicNewtonRun} is the method (4.2.46) with general parameters $C$, $M$ and $A_k$ and a separate one for the first step;
   \lean{cubicWeight} is $A_k = k(k+1)(k+2)/6$. Its cubic steps satisfy the first-order condition and a positive semidefiniteness condition, not only stationarity.
 \item Extended-valued functions map to \lean{EReal}; \lean{IsProper} excludes $-\infty$, \lean{effectiveDomain} is
   $\{f<\infty\}$, and \lean{subdifferential} is given by inner products, or by continuous linear functionals in the theorems on normed spaces.
@@ -1861,7 +1862,8 @@ calmness (Section~\ref{sec:nw173}), the fat hull $\B^\Hu\bb$ and the remark on T
 (Section~\ref{sec:neumaier4512}), the boundedness of $D$, the remark on the dimension with its
 example in $\R^2$, the values of $\rho$ along the chain, the triviality of its last triangle, the
 chain for $m\ne4$, and the conical form for Proposition~VII.11 (Section~\ref{sec:ht711}), the run of Algorithm~IX.4 (Section~\ref{sec:ht94}), the numerical
-experiments (Section~\ref{sec:ellipsoid}), the entropy on a face of the simplex (Section~\ref{sec:beck97}), the remarks on Tseng's theorem (Section~\ref{sec:beck143}), and the literature.
+experiments (Section~\ref{sec:ellipsoid}), the constant $42e$ (Section~\ref{sec:cubic}), the entropy on a face of the simplex (Section~\ref{sec:beck97}), the test
+with a directional derivative for Algorithm~18.3 (Section~\ref{sec:gaps}), the remarks on Tseng's theorem (Section~\ref{sec:beck143}), and the literature.
 The counterexample to Theorem~4.2.3 of Nesterov is in ReasBook, not in our library (Section~\ref{sec:cubic}).
 
 \section{Use of AI}\label{sec:ai}
@@ -1903,5 +1905,14 @@ Their other findings (counts left at ten, bounds stated without their range, an 
 in $\R^2$, and wording) were checked and acted on. Before publication a newer model, Claude Opus~5.6,
 read the whole note and recomputed the counterexamples by hand; it found the wording error in
 Section~\ref{sec:nw182} that version~3 corrects, and no other error.
+
+Version~4 adds five items, four slips and the remark on PALM. Claude agents found them while formalizing the books and the paper, or in the
+reviews of that work, with one exception: the counterexample to the bound of Theorem~4.2.3 of \cite{Nesterov} is a result of ReasBook; we had
+found only the gap in the proof. A Claude agent wrote the new text and checked the quotations against the books, and two research agents searched the
+literature. An independent Claude agent, with access to the books and to the source of ReasBook, and Gemini, with access to the note and the Lean code,
+reviewed the new text. Both recomputed the counterexamples and compared the corrected statements with Lean, and neither found a mathematical error. The Claude agent
+found that the draft claimed for us a diagnosis and a corrected bound that ReasBook has too, that Tseng's product
+domain was not credited, and that the list of results resting on Theorem~4.2.3 was incomplete; Gemini found that the introduction contradicted
+Section~\ref{sec:ht94} on Proposition~IX.4. These findings, and those on wording, were checked and acted on.
 
 \end{document}

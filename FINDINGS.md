@@ -355,7 +355,9 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   affected, since their domain is a product.
 
   *What is known.* We found no erratum and no published counterexample (web search of 2026-12-26). The corrected hypothesis
-  is known: Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for CO673/CS794, University of
+  is known: Tseng (2001, Section 5) assumes that the domain of `f₀` in `f = f₀ + ∑ fₖ` is a product (Assumption C2) and
+  gets coordinate-wise minima as cluster points (Proposition 5.1) if also `f` is quasiconvex in each block, among other
+  conditions. Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for CO673/CS794, University of
   Waterloo, version of October 2021) assume a product domain in Theorems 9.8 and 9.9 and Corollary 9.10, call this assumption
   necessary (Alert 9.5), and also exempt two consecutive blocks from uniqueness. Their example, `w² + z²` on the line
   `w + z = 0`, shows that a coordinate-wise minimum need not be a minimum; it does not contradict Beck's theorem, since every
