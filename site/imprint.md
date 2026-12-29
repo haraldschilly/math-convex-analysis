@@ -10,6 +10,14 @@ Under § 25 (5) of the Austrian Media Act (Mediengesetz):
 - **Content:** a library of convex analysis and optimization, formalized in Lean 4, with its documentation.
 - **Basic orientation:** free, non-commercial information on formalized mathematics.
 
+## Open source
+
+This is an open source project. The source of the library and of this website is on GitHub:
+[github.com/haraldschilly/math-convex-analysis](https://github.com/haraldschilly/math-convex-analysis). Unless stated
+otherwise, it is available under the
+[Apache License 2.0](https://github.com/haraldschilly/math-convex-analysis/blob/main/LICENSE): you may use, modify and
+redistribute it, also commercially, under the terms of that license.
+
 ## Liability for links
 
 This website contains links to third-party websites whose content I have no influence over. The respective provider or
@@ -19,9 +27,7 @@ infringement, I will remove the link in question without delay.
 
 ## Copyright
 
-The library and the texts of this website come from the repository
-[haraldschilly/math-convex-analysis](https://github.com/haraldschilly/math-convex-analysis) and are available under the
-[Apache License 2.0](https://github.com/haraldschilly/math-convex-analysis/blob/main/LICENSE), unless stated otherwise.
+The library and the texts of this website are open source, as described above.
 The API documentation also covers Mathlib and the other libraries that ours builds on; they belong to their authors and
 have their own licenses. The declaration map is made with [LeanViz](https://github.com/keithadler/leanviz) (MIT license).
 
