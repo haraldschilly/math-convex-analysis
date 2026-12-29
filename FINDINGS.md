@@ -42,7 +42,6 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   counterexample there.
   Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
   [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
-  A note is planned.
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
 - **Bauschke–Combettes, Proposition 6.19 (iv)** (`D = L(C)` and `span D` closed imply `0 ∈ sri (D − L(C))`): the
   proof uses `span (D − D) = span D`, which fails unless `0` lies in the affine hull of `D`. For a discontinuous linear

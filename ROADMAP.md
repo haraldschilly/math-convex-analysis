@@ -5590,7 +5590,7 @@ corollary to [Clarke, Theorem 2.4.5][Clarke]" (tag "corollary" in the index), no
   no equality for regular data, no closed convex hull of limiting normals, no perpendiculars and no existence of hypertangents for closed sets. Branches, commits and files are in the module docstrings. No false statement was found in the books; a slip in the proof of 2.5.8 is in `FINDINGS.md`.
   Reviews: Claude (`research/m26/review-D-claude.md`) and Gemini (`research/gemini-reviews/review-M26D.md`); what was done is in the section on reviews below.
 - [x] the docking pass (ninth run, see Reviews), and a count of what the library has of Clarke's Chapters 2, 6 and 7 (see the coverage section).
-- [ ] the update of the paper.
+- [x] the update of the paper (v1.9, 2026-12-28).
 
 **Left out:** integral functionals and general maxima ([Clarke, 2.7, 2.8]), the calculus of extended-valued functions beyond sets ([Clarke,
 2.9], M24), limiting normal cones and coderivatives as a theory (M24, M25), the alternate multiplier rule and the second-order bounds
@@ -5605,6 +5605,38 @@ milestone: semismooth Newton methods, which can build on E.
 - *For M25.* The Robinson–Ursescu theorem; coderivatives as normals to graphs, and scalarization with limiting subgradients; the forms of metric regularity for all `k ≥ 0`.
 - *Later, or on demand.* A normal cone inclusion for equations that are only Lipschitz; intersections of more than two sets; the converse of `noAbnormalMultiplierAt_of_forall_of_hasStrictFDerivAt`, whose explicit form asks for more; [Clarke, Theorem 6.5.2] with abnormal
   multipliers and its Corollary 4; calm problems in incomplete spaces; one-sided directional derivatives through the generalized Jacobian, for semismooth Newton methods.
+
+## Website
+
+The website has its own address since 2026-12-29: <https://formalconvexity.dev/> (GitHub Pages; the old address
+redirects). Next is a rework for readers. The list is a proposal; the author selects and orders the items.
+
+**Readers and what they look for:** someone who knows the textbooks and asks whether a result is formalized and in which
+form; a Lean user who wants to apply a theorem; someone who comes from a paper or a finding; someone who asks what a
+formal proof guarantees. Every page should serve one of them.
+
+- [ ] **W0, plan.** Read the site as each of the four readers (on a phone too), write down where each gets stuck, and fix
+  the pages and the navigation from that. Decide whether the start page stays the README or gets a source of its own.
+- [ ] **W1, start page.** What the library is in a few sentences, one theorem in mathematical notation next to its Lean
+  statement, entry points for the four readers, the numbers (declarations, checks) taken from the build.
+- [ ] **W2, explanations by topic.** One page per topic of `CONTENTS.md` (convex functions, duality, proximal maps and
+  monotone operators, algorithms, nonsmooth analysis, global optimization): the ideas and main theorems in formulas and in
+  our own words, each linked to its Lean statement, with the hypotheses that differ from the textbooks.
+- [ ] **W3, worked examples.** The files of `Examples/` as pages: problem, mathematics, Lean code with explanations and
+  links from the names to the API documentation; a link that opens an example in the Lean web editor, if the library can
+  be loaded there.
+- [ ] **W4, diagrams.** How the main theorems of a topic depend on each other (small and readable, next to the complete
+  declaration map); pictures where they explain something (subgradients, the Moreau envelope, the counterexamples in
+  `FINDINGS.md`). Drawn by us, as SVG generated from code, legible in light and dark mode.
+- [ ] **W5, findings.** A table to filter by book and kind (false as stated, context, slip, weaker hypotheses), with one
+  page or anchor per finding: printed statement, counterexample, corrected statement, Lean names, note.
+- [ ] **W6, usability and links.** Formulas set with KaTeX or MathML; search over results, names and pages; a layout for
+  phones; keyboard and contrast checks; long pages split (Roadmap, Findings); links in both directions between topic
+  pages, API documentation, book index, map and papers; a page with the papers and notes and how to cite; title,
+  description and preview image per page, a sitemap.
+
+Constraints: the pages are made from files of the repository, the Lean code shown on them is compiled in CI, all links are
+checked (`site/check_links.py`), and the rules on copyright in `AGENTS.md` hold for texts and pictures.
 
 ## Coverage of the reference texts
 
