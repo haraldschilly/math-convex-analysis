@@ -4,7 +4,7 @@
 
 Under § 25 (5) of the Austrian Media Act (Mediengesetz):
 
-- **Owner:** Harald Schilly
+- **Owner:** Harald Schilly, [harald.schil.ly](https://harald.schil.ly/en/)
 - **Place of residence:** Vienna, Austria
 - **Contact:** [harald@schil.ly](mailto:harald@schil.ly)
 - **Content:** a library of convex analysis and optimization, formalized in Lean 4, with its documentation.
