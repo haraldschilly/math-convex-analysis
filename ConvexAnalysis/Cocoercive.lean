@@ -1206,7 +1206,9 @@ necessarily convex, a proper lower semicontinuous convex `g`, a step `0 < γ ≤
 iteration `x (k + 1) = prox_{γ g} (x k - γ f' (x k))`, real values `g (x k) = r k` and a lower
 bound `m ≤ F (x k)`, `F = f + g`, some `k ≤ N` has a small gradient mapping
 `G (x k) = (x k - x (k + 1)) / γ`:
-`γ (1 - γ L / 2) (N + 1) ‖G (x k)‖² ≤ F (x 0) - m`, so `min_{k ≤ N} ‖G (x k)‖² = O(1 / N)`. -/
+`γ (1 - γ L / 2) (N + 1) ‖G (x k)‖² ≤ F (x 0) - m`. For `γ L < 2` this gives
+`min_{k ≤ N} ‖G (x k)‖² = O(1 / N)`; for `γ L = 2` the left-hand side is `0`, and the rate fails
+(`f x = L x² / 2`, `g = 0`, where `x (k + 1) = -x k`). -/
 theorem forwardBackward_exists_mul_norm_sq_le (hf' : ∀ x, HasGradientAt f (f' x) x)
     (hL : ∀ x y, ‖f' x - f' y‖ ≤ L * ‖x - y‖) (hg : ConvexFun g)
     (hglsc : LowerSemicontinuous g) (hgp : IsProper g) (hγ : 0 < γ) (hγL : γ * L ≤ 2)

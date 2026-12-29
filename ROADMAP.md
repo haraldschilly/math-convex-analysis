@@ -5920,6 +5920,11 @@ Neither found a false Lean statement. Changed after them: the parameter `k` in t
 credit of Bolte–Le–Pauwels–Silveti-Falls 2021 for the formula of equilibrium networks at kinks, also in `FINDINGS.md` and `ConservativeJacobian.lean`; the comparison with Clarke's proof
 of the multiplier rule; what PaperLib, OptimizationDynamics and TauCeti have; three statements that shortening had changed (the union of the boxes, Tseng's Theorem 4.1, the ellipsoid method).
 Not done: a table in place of the list of false statements, and dropping the paragraph on changes since the last version (G14).
+Version 1.10 (2026-12-29, tag `paper-v1.10`; version 10 of aiXiv:2611.03751) describes the same commit `220d343`. It gives the new address of the
+website, formalconvexity.dev, and acts on the automated check of version 9 on aiXiv, whose points were confirmed: the rate for the gradient mapping needs
+`γ L < 2` (also in the docstring of `forwardBackward_exists_mul_norm_sq_le`), only the pairs `(x_k, s_k)` of the long-step method are bounded for every `A`,
+an equivalent norm can destroy Q-linear convergence, and linear convergence needs `γ μ > 0`. No Lean statement changed. The notes aiXiv:2612.01069 and
+aiXiv:2611.03750 got a version 2 with the new address only; the note on textbook corrections gets it with its version 4.
 
 Notes on findings (in `notes/`, each published only after the author's decision):
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
