@@ -408,7 +408,7 @@
   key          = {ReasBook},
   title        = {{ReasBook}: {L}ean~4 formalizations of textbooks and research papers},
   howpublished = {\url{https://github.com/optpku/ReasBook}},
-  note         = {Tag \texttt{v4.30.0}; Apache-2.0}
+  note         = {Tag \texttt{v4.30.0}, for \cite{Nesterov} branch \path{book/optimization-lean432}, commit \texttt{315dc94} of 23~December 2026; Apache-2.0}
 }
 
 @Article{ByrdGilbertNocedal2000,
@@ -456,10 +456,123 @@
 }
 
 @Misc{ConvexAnalysisLean,
-  author       = {Schilly, Harald and {Claude Opus 5.5}},
+  author       = {Schilly, Harald and {Claude Opus 5.5} and {Claude Opus 5.6}},
   title        = {Convex analysis and optimization in {L}ean~4},
   howpublished = {\url{https://github.com/haraldschilly/math-convex-analysis}},
-  note         = {Commit \texttt{2f88030}; documentation at
-                  \url{https://dev.harald.schil.ly/math-convex-analysis/}},
+  note         = {Commit \texttt{220d343}; documentation at
+                  \url{https://formalconvexity.dev/}},
   year         = {2026}
+}
+
+@Article{Nesterov2008,
+  author  = {Nesterov, Yurii},
+  title   = {Accelerating the cubic regularization of {Newton's} method on convex problems},
+  journal = {Mathematical Programming},
+  volume  = {112},
+  number  = {1},
+  pages   = {159--181},
+  year    = {2008},
+  doi     = {10.1007/s10107-006-0089-x},
+  note    = {Results are cited with the numbers of CORE Discussion Paper 2005/68}
+}
+
+@Article{BolteSabachTeboulle2014,
+  author  = {Bolte, J{\'e}r{\^o}me and Sabach, Shoham and Teboulle, Marc},
+  title   = {Proximal Alternating Linearized Minimization for Nonconvex and Nonsmooth Problems},
+  journal = {Mathematical Programming},
+  volume  = {146},
+  number  = {1-2},
+  pages   = {459--494},
+  year    = {2014},
+  doi     = {10.1007/s10107-013-0701-9},
+  note    = {Results are cited with the numbers of the authors' public version}
+}
+
+@Article{AttouchBolteRedontSoubeyran2010,
+  author  = {Attouch, H{\'e}dy and Bolte, J{\'e}r{\^o}me and Redont, Patrick and Soubeyran, Antoine},
+  title   = {Proximal Alternating Minimization and Projection Methods for Nonconvex Problems: An
+             Approach Based on the {Kurdyka}--{{\L}ojasiewicz} Inequality},
+  journal = {Mathematics of Operations Research},
+  volume  = {35},
+  number  = {2},
+  pages   = {438--457},
+  year    = {2010},
+  doi     = {10.1287/moor.1100.0449},
+  note    = {Results are cited with the numbers of arXiv:0801.1780v3}
+}
+
+@Book{Bertsekas1982,
+  author    = {Bertsekas, Dimitri P.},
+  title     = {Constrained Optimization and {L}agrange Multiplier Methods},
+  publisher = {Academic Press, New York},
+  year      = {1982}
+}
+
+@Article{Bubeck2015,
+  author  = {Bubeck, S{\'e}bastien},
+  title   = {Convex Optimization: Algorithms and Complexity},
+  journal = {Foundations and Trends in Machine Learning},
+  volume  = {8},
+  number  = {3--4},
+  pages   = {231--357},
+  year    = {2015},
+  doi     = {10.1561/2200000050}
+}
+
+@Misc{Nemirovski1995,
+  author       = {Nemirovski, Arkadi},
+  title        = {Information-Based Complexity of Convex Programming},
+  howpublished = {Lecture notes, Technion -- The Israel Institute of Technology, Fall Semester 1994/95},
+  year         = {1995},
+  url          = {https://www2.isye.gatech.edu/~nemirovs/LecEMCO.pdf}
+}
+
+@Article{BauschkeBolteTeboulle2017,
+  author  = {Bauschke, Heinz H. and Bolte, J{\'e}r{\^o}me and Teboulle, Marc},
+  title   = {A Descent Lemma Beyond {Lipschitz} Gradient Continuity: First-Order Methods Revisited
+             and Applications},
+  journal = {Mathematics of Operations Research},
+  volume  = {42},
+  number  = {2},
+  pages   = {330--348},
+  year    = {2017},
+  doi     = {10.1287/moor.2016.0817},
+  note    = {Results are cited with the numbers of the authors' version}
+}
+
+@Article{Tseng2001,
+  author  = {Tseng, Paul},
+  title   = {Convergence of a Block Coordinate Descent Method for Nondifferentiable Minimization},
+  journal = {Journal of Optimization Theory and Applications},
+  volume  = {109},
+  number  = {3},
+  pages   = {475--494},
+  year    = {2001},
+  doi     = {10.1023/A:1017501703105}
+}
+
+@Misc{Yu2021,
+  author       = {Yu, Yaoliang},
+  title        = {Alternating Minimization},
+  howpublished = {Section 9 of the lecture notes for CO673/CS794, University of Waterloo},
+  year         = {2021},
+  url          = {https://cs.uwaterloo.ca/~y328yu/teaching/794/794-note-alt.pdf},
+  note         = {Version 0.1 of October 30, 2021}
+}
+
+@Article{Thieu1988,
+  author  = {Thieu, T. V.},
+  title   = {A note on the solution of bilinear programming problems by reduction to concave minimization},
+  journal = {Mathematical Programming},
+  volume  = {41},
+  pages   = {249--260},
+  year    = {1988},
+  doi     = {10.1007/BF01580766}
+}
+
+@Misc{VontobelKoetter2006,
+  author       = {Vontobel, Pascal O. and Koetter, Ralf},
+  title        = {Towards low-complexity linear-programming decoding},
+  howpublished = {arXiv:cs/0602088},
+  year         = {2006}
 }

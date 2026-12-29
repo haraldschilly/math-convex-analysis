@@ -16,9 +16,9 @@
 \usepackage{hyperref}
 
 \hypersetup{colorlinks=true, linkcolor=blue!50!black, citecolor=blue!50!black,
-  urlcolor=blue!50!black, pdftitle={Eleven textbook statements in convex analysis and optimization
+  urlcolor=blue!50!black, pdftitle={Sixteen textbook statements in convex analysis and optimization
   that need correction: counterexamples checked in Lean}, pdfauthor={Harald Schilly, Claude
-  (Opus 5.5)}}
+  (Opus 5.5 and 5.6)}}
 
 % Lean names: typewriter, with line breaks after dots and underscores. All names are in the
 % namespace ConvexAnalysis.
@@ -66,34 +66,36 @@
 % The fixed parts of each item.
 \newcommand{\itm}[1]{\paragraph{#1}}
 
-\title{Eleven textbook statements in convex analysis and optimization that need correction:
+\title{Sixteen textbook statements in convex analysis and optimization that need correction:
   counterexamples checked in Lean}
 \author{Harald Schilly\thanks{Independent researcher.
     \href{mailto:harald.schilly@gmail.com}{\texttt{harald.schilly@gmail.com}}}
-  \and Claude (Opus 5.5)\thanks{An AI system (large language model), Anthropic. See
+  \and Claude (Opus 5.5 and 5.6)\thanks{An AI system (large language model), Anthropic. See
     Appendix~\ref{sec:ai} for the use of AI in this work.}\\
   {\normalsize Anthropic}}
-\date{Version 3, 22 December 2026 (version 1: 15 December 2026; version 2: 17 December 2026)}
+\date{Version 4, 29 December 2026 (version 1: 15 December 2026; version 2: 17 December;
+  version 3: 22 December)}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-  While formalizing parts of five textbooks on convex analysis and optimization in Lean~4, we
-  found eleven statements that need correction: Theorem~5.33\,(iii) and Proposition~6.19\,(iv) of
+  While formalizing parts of six textbooks on convex analysis and optimization in Lean~4, we
+  found sixteen statements that need correction: Theorem~5.33\,(iii) and Proposition~6.19\,(iv) of
   Bauschke--Combettes; Theorems~3.6, 6.1 and~6.6 and a remark after Theorem~18.2 of
-  Nocedal--Wright; Theorem~I.1 and Proposition~VII.11 of Horst--Tuy; Theorem~1.3.4 of Nesterov; and
-  Lemma~4.5.6\,(ii) and Theorem~4.5.12 of Neumaier. Ten are false as printed, one of them a
-  parenthetical remark;
+  Nocedal--Wright; Theorem~I.1 and Propositions~VII.11 and~IX.4 of Horst--Tuy; Theorems~1.3.4, 3.2.11 and~4.2.3 of
+  Nesterov; Lemma~4.5.6\,(ii) and Theorem~4.5.12 of Neumaier; and Lemma~9.7 (with three theorems that rest on it) and
+  Theorem~14.3 of Beck. Fifteen are false as printed, one of them a parenthetical remark;
   Theorem~6.1 of Nocedal--Wright is vacuous as printed and false under the only reading in which
   its hypothesis can hold. For each we give a counterexample, a corrected statement and what a
-  literature search found; most corrections are in the books' sources or known in substance. Counterexamples for
-  ten items and all corrected statements are checked in Lean. We also discuss two statements
+  literature search found; most corrections are in the books' sources or known in substance. All corrected
+  statements and the counterexamples for fourteen items are checked in our Lean library; the one for Theorem~4.2.3 of Nesterov is a result of
+  another Lean library, ReasBook. We also discuss two statements
   that are true only when read with their context: Theorem~17.3 of Nocedal--Wright, whose
   hypothesis is ambiguous (false under one reading), and Proposition~XI.1 of Horst--Tuy, which
   omits an assumption made on the preceding page and fails without it at the third step of the
   book's own algorithm.
-  Six slips in proofs or formulations, one of them in a sixth textbook (Beck), complete the
+  Ten slips in proofs, exercises or formulations and a remark in a research paper complete the
   note. The formal proofs and this note were written by an AI system.
 \end{abstract}
 
@@ -102,11 +104,11 @@
 The library \cite{ConvexAnalysisLean} formalizes convex analysis and optimization in Lean~4
 \cite{deMouraUllrich2021} on top of Mathlib \cite{mathlib2020}. Its recent milestones
 formalized large parts of the textbooks of Bauschke and Combettes \cite{BC}, Nocedal and Wright
-\cite{NW}, Horst and Tuy \cite{HT}, Nesterov \cite{Nesterov} and Neumaier \cite{Neumaier1990}, with
-smaller parts of Beck \cite{Beck}, by AI agents whose work was checked by independent review
+\cite{NW}, Horst and Tuy \cite{HT}, Nesterov \cite{Nesterov}, Neumaier \cite{Neumaier1990} and Beck
+\cite{Beck}, by AI agents whose work was checked by independent review
 agents against the books (Appendix~\ref{sec:ai}). A formal statement must name every hypothesis,
 and a formal proof cannot skip a step. Most textbook theorems pass this test, some with a
-hypothesis that the surrounding text supplies. For the eleven statements of this note it fails in a
+hypothesis that the surrounding text supplies. For the sixteen statements of this note it fails in a
 stronger sense: a counterexample exists to the statement as printed or, for Theorem~6.1 of
 \cite{NW}, to the only reading of it whose hypothesis can hold. Section~\ref{sec:discussion}
 groups them by where the error sits.
@@ -115,14 +117,15 @@ groups them by where the error sits.
 We claim that each statement, as printed in the edition cited, needs correction in this sense, and
 we give a counterexample. We do not claim that the mathematics is new. For most items the correct
 form is in the source that the book relies on (Combettes \cite{Combettes2001} for
-Section~\ref{sec:bc533}, Dennis and Mor\'e \cite{DennisMore1977} for Section~\ref{sec:nw36}) or is
+Section~\ref{sec:bc533}, Dennis and Mor\'e \cite{DennisMore1977} for Section~\ref{sec:nw36}, Nesterov's own
+paper \cite{Nesterov2008} for Section~\ref{sec:cubic}) or is
 known in substance (Rockafellar \cite[Section~32]{R} for Section~\ref{sec:ht}, Forsgren, Gill and
 Wright \cite{ForsgrenGillWright2002} for Section~\ref{sec:nesterov}). Each item ends with what a
 literature search (December 2026) found; ``we found no erratum'' means that we read the errata
 lists named there, not that no remark exists. What we add is the explicit
-counterexample, checked by Lean for ten of the eleven items (all but Theorem~I.1 of
-Horst--Tuy), the corrected statement, proved in Lean for all eleven, and for some items
-(Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:ht711}, \ref{sec:neumaier}) a
+counterexample, checked by Lean for fourteen of the sixteen items (all but Theorem~I.1 of
+Horst--Tuy, where it is on paper, and Theorem~4.2.3 of Nesterov, where it is due to ReasBook), the corrected statement, proved in Lean for all sixteen, and for some items
+(Sections~\ref{sec:bc619}, \ref{sec:nw61}, \ref{sec:ht711}, \ref{sec:neumaier}, \ref{sec:beck97}) a
 sharp form.
 
 \paragraph{Calibration.}
@@ -130,14 +133,15 @@ A textbook statement is read in context, and a reader who knows the subject supp
 authors evidently meant. For each item we therefore state two readings: the \emph{natural} one, the
 statement as printed with the book's definitions, and the \emph{charitable} one, the strongest
 repair that the surrounding text supports or, where it supports none, the smallest correction.
-Table~\ref{tab:items} summarizes them. For five items the charitable reading is true but needs a
+Table~\ref{tab:items} summarizes them. For eight items the charitable reading is true but needs a
 hypothesis that the statement does not contain and that the reader has to take from elsewhere:
 from the proof or another chapter (Theorem~I.1 of Horst--Tuy), from the source (Theorem~3.6 of \cite{NW}), from
 the implementation sections and a preceding assumption (Theorem~6.6), from a later page (the remark
-after Theorem~18.2), or from the introductory sentence (Lemma~4.5.6\,(ii) of Neumaier; it states
+after Theorem~18.2), from the introductory sentence (Lemma~4.5.6\,(ii) of Neumaier; it states
 the aim of the lemma, not an assumption on its matrix, and parts (iii) and (iv) state their own
-hypotheses). For four items the charitable reading is a correction: a set or a value in the
-statement has to change (Proposition~6.19\,(iv) of \cite{BC}, Nesterov), the potential of the
+hypotheses), or from the way the result is used (a finite value at the starting point in Proposition~IX.4 of
+Horst--Tuy, a starting point in both domains in Lemma~9.7 of Beck, a product domain in his Theorem~14.3). For six items the charitable reading is a correction: a set, a value or a constant in the
+statement has to change (Proposition~6.19\,(iv) of \cite{BC}, the three theorems of Nesterov), the potential of the
 statement has to be replaced (Proposition~VII.11 of \cite{HT}), or a hypothesis has to
 be added that the proof tries to do without (Theorem~4.5.12 of Neumaier, whose special case with
 the midpoint inverse satisfies it, while a remark of the book uses the general case). For Theorem~5.33\,(iii) of \cite{BC} the charitable reading
@@ -148,8 +152,9 @@ Two further statements are treated separately (Section~\ref{sec:context}): Theor
 hypothesis is written out in the running text of the same subsection, as an assumption on the
 objects of the statement, and is used by its proof. Apart from one remark in Neumaier's text that
 uses Theorem~4.5.12 where it fails (Section~\ref{sec:neumaier4512}) and the conical form of
-Proposition~VII.11 in the same book (Section~\ref{sec:ht711}), none of the errors propagates
-beyond the items listed here (the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6), as far as
+Proposition~VII.11 in the same book (Section~\ref{sec:ht711}), a step of an algorithm that relies on Proposition~IX.4
+(Section~\ref{sec:ht94}) and the constants of two results that use Theorem~4.2.3 of Nesterov (Section~\ref{sec:cubic}), none of the errors propagates
+beyond the items listed here (the proof of Theorem~6.6 of \cite{NW} invokes Theorem~3.6, and Theorems~9.8, 9.12 and~9.24 of \cite{Beck} rest on Lemma~9.7), as far as
 we checked; elsewhere the books' own applications satisfy the missing hypotheses.
 
 \begin{table}[t]
@@ -175,15 +180,23 @@ NW after Thm.~18.2 & any margin $\mu > \norm{\lambda_{k+1}}_\infty$: false & $\m
 HT Thm.~I.1 & $f\colon D\to\R$ concave: false & $f$ concave on $\R^n$ or lsc: true & known \\
 HT Prop.~VII.11 & $\rho(M)$ increases: false & (test index, zeros) increases lexicographically:
   true & not found \\
+HT Prop.~IX.4 & $f(x^0) = -\infty$ allowed: false & $f(x^0) > -\infty$: true & not found \\
 Nesterov Thm.~1.3.4 & limit $f^*$: false & limit $\inf_{\mathcal F_0} f_0$, or feasible set in
   $\cl \mathcal F_0$: true & partly known \\
+Nesterov Thm.~3.2.11 & $f$ Lipschitz on $B(x^*,R)$, factor $MR$: false & $D = \operatorname{diam}Q$ in place of
+  $R$, or $f$ Lipschitz on $Q$ and $2MR$: true & known \\
+Nesterov Thm.~4.2.3 & $C = 6L_3$, constant $8$: false (ReasBook) & $C = 12L_3$, constant $14$: true & known (source has
+  $14$) \\
 Neumaier Lem.~4.5.6\,(ii) & all $\A$: false & H-matrices: true & not found \\
 Neumaier Thm.~4.5.12 & any $C$ with $C\A$ strictly diagonally dominant: false & in addition
   $\midp(C\A)$ diagonal, e.g.\ $C = \midp(\A)^{-1}$: true & not found \\
+Beck Lem.~9.7 & domains need not meet well: false & $\operatorname{dom}\psi\cap\operatorname{dom}\partial\omega\ne\emptyset$: true &
+  known (condition standard) \\
+Beck Thm.~14.3 & any closed $F$, continuous on $\operatorname{dom}F$: false & $\operatorname{dom}F$ a product: true & partly known \\
 \bottomrule
 \end{tabular}
-\caption{The eleven items, their two readings, and the literature status of
-Sections~\ref{sec:bc}--\ref{sec:other}.}
+\caption{The sixteen items, their two readings, and the literature status of
+Sections~\ref{sec:bc}--\ref{sec:beck}.}
 \label{tab:items}
 \end{table}
 
@@ -194,7 +207,7 @@ book divides, the Lean statement either assumes the denominator nonzero or uses 
 purpose, and we say which. Lean names are in the namespace \lean{ConvexAnalysis} at the commit of
 Appendix~\ref{app:lean}.
 
-\paragraph{Versions~2 and~3.} Version~2 added the tenth item, Theorem~4.5.12 of
+\paragraph{Versions~2 to~4.} Version~2 added the tenth item, Theorem~4.5.12 of
 \cite{Neumaier1990} (Section~\ref{sec:neumaier4512}), and the slip in Corollary~4.4.7 of the same
 book (Section~\ref{sec:gaps}), both found while formalizing Sections~4.3--4.5 of that book.
 Version~3 adds the eleventh item, Proposition~VII.11 of \cite{HT} and its conical form
@@ -202,6 +215,10 @@ Version~3 adds the eleventh item, Proposition~VII.11 of \cite{HT} and its conica
 the library commit of Appendix~\ref{app:lean}; the other items are unchanged, except that
 version~3 corrects a wording in the counterexample of Section~\ref{sec:nw182} (the merit function is
 larger than at $x$ for all $t\in(0,1)$, but increases only up to $t = 1/2$).
+Version~4 adds five items: Proposition~IX.4 of \cite{HT} (Section~\ref{sec:ht94}), Theorems~3.2.11 and~4.2.3 of
+\cite{Nesterov} (Sections~\ref{sec:ellipsoid} and~\ref{sec:cubic}), and Lemma~9.7 and Theorem~14.3 of \cite{Beck}
+(Section~\ref{sec:beck}); four slips and a remark in a paper (Section~\ref{sec:gaps}); and, for the two items on \cite{BC}, how ReasBook treats
+them.
 
 \section{Bauschke and Combettes}\label{sec:bc}
 
@@ -292,7 +309,8 @@ for a convex set that is not closed: their Example~3.19 is a Fej\'er* monotone s
 distance to a convex set does not converge, and their Corollary~7.7 says that Fej\'er* monotone
 sequences are quasi-Fej\'er of Type~III. The publisher's correction to the
 second edition \cite{BCcorrection} has no entry for Chapter~5, and the authors' pages have no errata
-list. We found no remark that Theorem~5.33\,(iii) is false, and no counterexample for a closed
+list. ReasBook \cite{ReasBook} formalizes Definition~5.32 as printed, but Theorem~5.33 for errors independent of the
+point, so (iii) in a corrected form, without a comment on the change. We found no remark that Theorem~5.33\,(iii) is false, and no counterexample for a closed
 convex set.
 
 \itm{Effect on the book.} None found. Proposition~5.34 uses part (iv) of Theorem~5.33,
@@ -368,7 +386,8 @@ the intrinsic core of the convex set $U$ and $\aff U$ is closed
 (Z\u{a}linescu \cite{Zalinescu2002}, quoted in \cite[(3)]{BotCsetnek2012}; also
 \cite[Proposition~3.10]{LongMordukhovichNam2024}), where for $U = D - D$, which contains $0$,
 $\aff U = \Span(D - D)$; and \cite[Example~6.10\,(ii)]{BC} itself says
-that $0\in\sri C$ for a nonempty convex $C = -C$ with closed span. What appears not to have been noted is the slip in item (iv).
+that $0\in\sri C$ for a nonempty convex $C = -C$ with closed span. ReasBook \cite{ReasBook} formalizes item (iv) with the hypothesis that $\Span(D-D)$ is closed, and its docstring says that the closedness needed is made
+explicit. We found no counterexample in the literature.
 
 \itm{Effect on the book.} None: the book never cites item (iv), and
 \cite[Proposition~15.24]{BC}, which lists the conditions of Proposition~6.19 for domains, has no
@@ -870,6 +889,45 @@ from it (p.~363: sequences of $D$-bisections of cones are finite, and every cone
 trivial subcones by finitely many of them) hold by the same correction. In the definition of the test index (p.~354), ``(21) holds for
 all $i=1,\dots,s-1$'' should refer to (28), a misprint.
 
+\subsection{Horst--Tuy, Proposition IX.4: boundedness on a halfline}\label{sec:ht94}
+
+\itm{Statement as printed.} In \cite[Section~IX.1.5, p.~463]{HT}, $f$ is ``a concave function defined
+by $f(x) = \inf_{y\in J}\{r(y)x + s(y)\}$, (14)'' with $r(y)\in\R^n$, $s(y)\in\R$ and an arbitrary index
+set $J$, and $\Gamma$ is the halfline from a point $x^0\in\R^n$ in the direction $u$. ``Proposition~IX.4.
+The function $f(x)$ is bounded from below on $\Gamma$ if and only if $\rho(u) := \inf_{y\in J}r(y)u
+\ge 0$. (15)'' The proof of ``if'': for $\theta\ge0$, $f(x^0+\theta u)\ge f(x^0)+\theta\rho(u)\ge
+f(x^0)$; ``This shows that $f(x)$ is bounded from below on $\Gamma$.''
+
+\itm{Readings.} Natural: $x^0$ is any point, and (14) may have the value $-\infty$; the book itself
+introduces the set $\operatorname{dom}f := \{x\in\R^n : f(x) > -\infty\}$ for such functions (p.~449). Charitable:
+$f(x^0) > -\infty$. The statement does not say so, and its use does not grant it: the section treats bilinear programs $\min\{px + qy + (Cx)y : x\in
+X,\, y\in Y\}$ ``when $X$ and (or) $Y$ may be unbounded'' (p.~462), and then $f(x) = px +
+\inf_{y\in Y}(q + Cx)y$ can be $-\infty$.
+
+\itm{Where the proof fails.} If $f(x^0) = -\infty$, the lower bound $f(x^0)$ is no bound.
+
+\itm{Counterexample.} On $\R$ let $J = [0,\infty)$, $r(y) = y$, $s(y) = -y$, so $f(x) =
+\inf_{y\ge0}(x-1)y$, which is $0$ for $x\ge1$ and $-\infty$ for $x < 1$. For $x^0 = 0$ and $u = 1$ every
+slope $r(y)u = y$ is nonnegative, so (15) holds, but $f(0) = -\infty$
+(\lean{not_bddBelow_and_forall_nonneg}).
+
+\itm{Corrected statement.}
+\begin{theorem}[\lean{forall_le_add_smul_iff}]
+  Let $E$ be a real vector space, $r_j\colon E\to\R$ linear and $s_j\in\R$ for $j\in J$, and
+  $x^0,u\in E$ with $\inf_j(r_j(x^0)+s_j) > -\infty$. Then $\inf_j(r_j(x)+s_j)$ is bounded below on
+  $\{x^0+\theta u : \theta\ge0\}$ iff $r_j(u)\ge0$ for all $j$.
+\end{theorem}
+
+\itm{Literature.} Not found. The method and the proposition are from Thieu \cite{Thieu1988}, of whose
+paper we could read only the abstract; whether it assumes a finite $f$ is open.
+
+\itm{Effect on the book.} Algorithm~IX.4 (p.~465) tests boundedness by the slopes alone. For $\min\, xy
+- y$ subject to $0\le x\le5$, $y\ge0$, which is unbounded below (take $x = 0$), it starts with the
+vertex set $\{0\}$ and the direction $u = 1$, finds $\rho(u) = 0$, takes $x^1 = 0$, which satisfies $x \le 5$, and
+terminates in Step~2a: ``$x^k$ is a global optimal solution''. The linear program over $Y$ that
+follows and ``must be solvable, because $f(x^k)$ [\dots] is finite'' is $\min_{y\ge0}-y$. It suffices to
+check that the minimum over $Y$ is finite at the vertices found (all on paper).
+
 \subsection{Nesterov, Theorem 1.3.4: the barrier function method}\label{sec:nesterov}
 
 \itm{Statement as printed.} In \cite[Section~1.3.3]{Nesterov}, the problem is $\min f_0(x)$
@@ -931,6 +989,121 @@ publisher's pages could not be inspected).
 
 \itm{Effect on the book.} None found; where the book uses barriers for convex problems, the
 closure condition holds.
+
+\subsection{Nesterov, Theorem 3.2.11: the rate of the ellipsoid method}\label{sec:ellipsoid}
+
+\itm{Statement as printed.} The problem is $\min\{f(x) : x\in Q\}$ with $f$ convex on $\R^n$ and $Q$ closed,
+bounded and convex, $\inte Q\ne\emptyset$, $\operatorname{diam}Q = D$
+\cite[Section~3.2.8]{Nesterov}. The ellipsoid method starts at the center $y_0$ of a ball
+$B_2(y_0,R)\supseteq Q$; $x_0,x_1,\dots$ are those test points among $y_0,y_1,\dots$ that lie in $Q$,
+$f_k^* = \min_{0\le j\le k}f(x_j)$, and $i(k)$ is the number of $j$ with $0\le j<k$ and $y_j\in Q$.
+\begin{quote}
+  Theorem~3.2.11. Let the function $f$ be Lipschitz continuous on $B_2(x^*,R)$ with some constant
+  $M$. Then for $i(k)>0$, we have $f^*_{i(k)} - f^* \le MR\bigl[1 -
+  \frac1{(n+1)^2}\bigr]^{k/2}\cdot\bigl[\frac{\operatorname{vol}_nB_2(x_0,R)}{\operatorname{vol}_nQ}\bigr]^{1/n}$.
+\end{quote}
+The proof: ``The proof follows from Lemma~3.2.2, Corollary~3.2.4 and Lemma~3.2.7.'' ($B_2(y_0,R)$ is
+meant where $B_2(x_0,R)$ is printed.) We write $\tau_k$ for the product of the two brackets.
+
+\itm{Readings.} Natural: as printed, where $R$ is the radius of a ball around the starting point.
+Charitable: $D$ in place of $R$ in both places where the Lipschitz condition and the factor $MR$ use it, as in the
+preceding Theorem~3.2.10 on the method of centers of gravity ($f$ Lipschitz on $B_2(x^*,D)$, factor $MD$);
+since $D\le2R$, the constant $2MR$ is then right as well.
+
+\itm{Where the proof fails.} Corollary~3.2.4 has the factor $D$, not $R$, and it bounds a distance
+$v$ to which Lemma~3.2.2 applies the modulus of continuity of $f$ around $x^*$; the test points in $Q$ need
+not lie in $B_2(x^*,R)$, where alone $f$ is assumed Lipschitz.
+
+\itm{Counterexample.} In the plane, with $y_0 = 0$ and $R = 1$, there are a closed convex $Q$ in the unit disk
+with interior points and $x^* = (-\frac1{40},-\frac{39}{40})\in Q$ such that for every $K$ there are a convex
+$f$ with the unique minimizer $x^*$, $1$-Lipschitz on $B_2(x^*,1)$, and a run of the method for which $y_2$ and $y_7$ are
+the only feasible points among $y_0,\dots,y_7$ and $f(y_2),f(y_7)\ge f(x^*)+K$. For $3\le k\le7$ this
+gives $i(k) = 1$ and $f^*_{i(k)} = \min\{f(y_2),f(y_7)\}$, while the bound of the theorem does not
+depend on $K$ (\lean{EllipsoidMethodCounterexample.exists_forall_le}). The function is
+$f(x) = \max\{N(\ip{c}{x - x^*} - 1),\ \norm{x - x^*}\}$ with $\norm c\le1$ and $N$ large: on
+$B_2(x^*,1)$ it is the distance to $x^*$, and $y_2$, $y_7$ lie where $\ip c{x-x^*} > 1$. The run was found by
+a numerical search; its data are exact numbers in $\mathbb Q(\sqrt3)$.
+
+The constant alone is a separate matter. For the best of the first $k$ test points, $MR$ is too small even if $f$ is
+Lipschitz everywhere: for a linear $f$ with constant $M$ on $Q = B_2(0,R)$ in dimension $n\ge2$ and $k=1$,
+the error at $y_0 = 0$ is $MR > MR\,\tau_1$ (\lean{EllipsoidMethodCounterexample.exists_lt_sub}). The book's
+$f^*_{i(k)}$ includes one feasible point more, and for it we have no counterexample with $f$ Lipschitz on all of $Q$; numerical experiments suggest none in
+the plane.
+
+\itm{Corrected statement.}
+\begin{theorem}[\lean{IsEllipsoidRun.exists_sub_le_of_subset_closedBall}]\label{thm:ellipsoid}
+  Let $n\ge2$, let $Q\subseteq B_2(y_0,R)$ be convex with positive volume, $x^*\in Q$, $f$ convex on
+  $Q$ and $f(x)-f(x^*)\le M\norm{x-x^*}$ for $x\in Q$. If one of $y_0,\dots,y_{k-1}$ lies in $Q$, then the best of
+  those that do has an error of at most $2MR\,\tau_k$.
+\end{theorem}
+More generally the bound is $V\tau_k$ for every $V\ge f - f(x^*)$ on $Q$ (\lean{IsEllipsoidRun.exists_sub_le}), for example
+$V = MD$. The printed form is right for large $k$: the condition on $B_2(x^*,R)$ gives $2MR\,\tau_k$ as soon as $2\tau_k\le1$
+(\lean{IsEllipsoidRun.exists_sub_le_of_two_mul_le_one}), and for $f$ Lipschitz on $Q$ the constant $MR$ holds
+if $k$ is large enough, depending on $n$ (\lean{IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le}), in the plane for $k\ge10$
+(\lean{two_sq_mul_ellipsoidRatio_two_pow_le}).
+
+\itm{Literature.} The correct form is well known. Bubeck \cite[Theorem~2.4]{Bubeck2015} has
+$2BR/r$ for $\lvert f\rvert\le B$, that is, the range $2B$ of $f$, and Nemirovski's lecture notes \cite{Nemirovski1995} state the
+result relative to $\max_Qf-\min_Qf$. Theorem~3.2.8 of Nesterov's 1998 lecture notes \cite{Nesterov1998} already has the
+Lipschitz condition on $B_2(x^*,R)$ and the factor $MR$. ReasBook \cite{ReasBook} states Theorem~3.2.11 with the bound for the
+distance of the selected test point as an additional hypothesis. We found no erratum.
+
+\itm{Effect on the book.} The complexity results stand: the bound after the theorem becomes
+$\frac{2MR^2}\rho e^{-k/(2(n+1)^2)}$, and the number of oracle calls $2(n+1)^2\ln\frac{2MR^2}{\rho\epsilon}$ for
+$\epsilon<2MR$ (\lean{IsEllipsoidRun.exists_le_add}); the factor $2$ sits in the logarithm.
+
+\subsection{Nesterov, Theorem 4.2.3: the accelerated cubic Newton method}\label{sec:cubic}
+
+This item differs from the others in one point: the counterexample to the printed bound is not ours but a
+result of ReasBook \cite{ReasBook}. Ours are the diagnosis of the proof and the proof of the corrected statement.
+
+\itm{Statement as printed.} For a convex $f$ whose Hessian is Lipschitz with constant $L_3$, the method
+(4.2.46) of \cite[Section~4.2.4]{Nesterov} uses the parameters ``$M = 2L_3$, $C = 2(L_3+M) =
+6L_3$. (4.2.45)'': $M$ in the cubic steps and $C$ in the prox-term $\frac C6\norm{x-x_0}^3$ of the estimating functions.
+\begin{quote}
+  Theorem~4.2.3. If the sequence $\{x_k\}_{k=1}^\infty$ is generated by method (4.2.46) as applied to
+  problem (4.2.23), then for any $k\ge1$ we have: $f(x_k) - f(x^*) \le
+  \frac{8L_3\norm{x_0-x^*}^3}{k(k+1)(k+2)}$, (4.2.47) where $x^*$ is an optimal solution to the problem.
+\end{quote}
+
+\itm{Readings.} Natural: as printed. Charitable: the parameters and the constant of the original paper, $C =
+12L_3$ and $14$ in place of $8$.
+
+\itm{Where the proof fails.} The induction rests on a condition (4.2.43), which is equivalent to
+$a_k^{-3/2}A_{k+1} \ge \frac23\sqrt{2(L_3+M)/C}$ for the scaling parameters $A_k = k(k+1)(k+2)/6$ and $a_k =
+A_{k+1}-A_k$. The book computes
+\[
+  a_k^{-3/2}A_{k+1} = \frac{\sqrt2\,(k+3)}{3\sqrt{(k+1)(k+2)}} \ge \frac23
+\]
+and concludes that $C\ge2(L_3+M)$ suffices. The inequality holds only for $k\le2$: the quotient decreases to
+$\sqrt2/3$. With (4.2.45), condition (4.2.43) fails at $k = 3$ (\lean{not_cubicWeight_condition}); it holds for all
+$k\ge1$ iff $C\ge4(L_3+M)$ (\lean{forall_cubicWeight_condition_iff}).
+
+\itm{Counterexample (ReasBook).} That a proof fails does not make its theorem false. ReasBook proves that this one is: there are a convex
+$f\colon\R^2\to\R$ with a $1$-Lipschitz Hessian and a minimizer $z$, a run of the method from $x_0 = 0$ with
+the parameters (4.2.45), and a $k\ge1$ with $f(x_k)-f(z) > 8\norm{x_0-z}^3/(k(k+1)(k+2))$, and even with $14$ in place of $8$
+(theorems \texttt{printed\_counterexample} and \texttt{counterexample} in the namespace \texttt{AcceleratedCubic.Excursion.Profile},
+file \path{Chap04/Theorem_4_2_3/ProfileCounterexample.lean} of the book's directory, branch
+\path{book/optimization-lean432}, commit \texttt{315dc94}). The statement does not name $k$. We read
+the statements and searched the files they import for unproved steps (\texttt{sorry}, axioms) and found
+none, but we did not compile them; so for this item the falsity of the printed bound rests on ReasBook's work. ReasBook also proves the bound with $8$ for the
+method of the book in special cases, among them the first steps.
+
+\itm{Corrected statement.}
+\begin{theorem}[\lean{IsAcceleratedCubicNewtonRun.sub_le_div}]\label{thm:cubic}
+  Let $H$ be a real Hilbert space and $f\colon H\to\R$ convex and twice differentiable with an $L$-Lipschitz
+  Hessian, $L>0$. For a run of the method with $M = 2L$ and $C = 12L$, every $k\ge1$ and every $z\in H$,
+  $f(x_k)-f(z)\le 14L\norm{x_0-z}^3/(k(k+1)(k+2))$.
+\end{theorem}
+ReasBook proves the corrected statement as well.
+
+\itm{Literature.} The source is correct: in Nesterov's paper of 2008 \cite{Nesterov2008}, read in the version of the CORE
+Discussion Paper 2005/68, (4.7) chooses $12L_3$ and Theorem~2 has the constant $14$. So the slip is
+in the book only. We found no erratum and, apart from ReasBook, no remark on it.
+
+\itm{Effect on the book.} The bound (4.2.47) is used in Lemma~4.2.7 (with $m\ge(24e/\gamma_3(f))^{1/3}$), in Theorem~4.2.4 and in (4.2.70);
+with $C = 12L_3$ they need larger constants, for example $42e$ in place of $24e$. The orders of the complexity bounds stay.
+A second problem in the proof of Theorem~4.2.4 is described in Section~\ref{sec:gaps}.
 
 \subsection{\texorpdfstring{Neumaier, Lemma 4.5.6\,(ii)}{Neumaier, Lemma 4.5.6 (ii)}: Schur complements of interval matrices}
 \label{sec:neumaier}
@@ -1153,6 +1326,129 @@ norm; and $0\in(C\A)^\Gu(C\bb)\subseteq\B^\Gu(C\bb)\subseteq\B^\Fu(C\bb)$. Its b
 $\rad(C\bb)$ and $\norm{\B - I}$, not a hull. A text search found no citation of Theorem~4.5.12 by
 number elsewhere in the book.
 
+\section{Beck}\label{sec:beck}
+
+\subsection{Lemma 9.7: the mirror step is well defined}\label{sec:beck97}
+
+\itm{Statement as printed.} \cite[Lemma~9.7]{Beck}, for a finite-dimensional normed space $\mathbb E$:
+\begin{quote}
+  Assume the following: $\omega\colon\mathbb E\to(-\infty,\infty]$ is a proper closed and convex function
+  differentiable over $\operatorname{dom}(\partial\omega)$; $\psi\colon\mathbb E\to(-\infty,\infty]$ is a proper closed
+  and convex function satisfying $\operatorname{dom}(\psi)\subseteq\operatorname{dom}(\omega)$; $\omega +
+  \delta_{\operatorname{dom}(\psi)}$ is $\sigma$-strongly convex ($\sigma>0$). Then the minimizer of the problem
+  $\min_{x\in\mathbb E}\{\psi(x)+\omega(x)\}$ (9.11) is uniquely attained at a point in
+  $\operatorname{dom}(\psi)\cap\operatorname{dom}(\partial\omega)$.
+\end{quote}
+Three theorems rest on it: Theorem~9.8 (``mirror descent is well defined'', $\psi = \ip a\cdot+\delta_C$),
+Theorem~9.24 (the same for the composite method mirror-C, $\psi = \ip a\cdot+g$) and Theorem~9.12, the non-Euclidean second prox theorem,
+whose conclusion contains $\nabla\omega$ at the minimizer.
+
+\itm{Readings.} Natural: as printed. Charitable: in addition $\operatorname{dom}\psi$ meets
+$\operatorname{dom}\partial\omega$, as in the book's methods, which start at a point of $C\cap\operatorname{dom}(\partial\omega)$.
+
+\itm{Where the proof fails.} Existence and uniqueness of the minimizer $x^*$ are proved correctly. Then
+``by the sum rule of subdifferential calculus (Theorem~3.40), $\partial\varphi(x^*) = \partial\psi(x^*) +
+\partial\omega(x^*)$''. That theorem asks for a common point of the relative interiors of the two domains, which is not
+assumed.
+
+\itm{Counterexample.} On $\R$ let $\omega(x) = x\log x$ for $x\ge0$ ($0\log0 = 0$) and $\omega = \infty$ for $x<0$, and
+$\psi = \delta_{\{0\}}$. Then $\omega$ is proper, closed and convex, $\operatorname{dom}\partial\omega =
+(0,\infty)$, where $\omega$ is differentiable, $\operatorname{dom}\psi = \{0\}\subseteq\operatorname{dom}\omega$, and $\omega+\delta_{\{0\}} =
+\delta_{\{0\}}$ is $\sigma$-strongly convex for every $\sigma$. The minimizer of $\psi+\omega$ is $0$, and
+$\partial\omega(0) = \emptyset$ (\lean{exists_isMinOn_add_subdifferential_eq_empty}, also with a linear term added to $\psi$). The same data, with $C = \{0\}$ and $g = \delta_{\{0\}}$, refute
+Theorems~9.8, 9.12 and~9.24. Nothing hinges on a one-point domain (on paper): for the negative entropy
+$\omega(x) = \sum_ix_i\log x_i$ on $\R^n_+$ and $C$ a proper face of the unit simplex, no point of $C$ lies in $\operatorname{dom}\partial\omega =
+\R^n_{++}$, while $\omega+\delta_C$ is strongly convex.
+
+\itm{Corrected statement.}
+\begin{theorem}[\lean{mem_interior_iff_of_isMinOn_add}]\label{thm:beck97}
+  Let $E$ be a finite-dimensional real normed space, $\omega,\psi\colon E\to(-\infty,\infty]$ proper and convex,
+  $\operatorname{dom}\psi\subseteq\operatorname{dom}\omega$, and let $\omega$ have subgradients only at interior points of its domain. If $z$ minimizes
+  $\psi+\omega$, then $z\in\inte\operatorname{dom}\omega$ iff $\operatorname{dom}\psi\cap\inte\operatorname{dom}\omega\ne\emptyset$.
+\end{theorem}
+Under Beck's assumptions $\operatorname{dom}\partial\omega = \inte\operatorname{dom}\omega$, since differentiability at a point
+includes that the point is interior to the domain. So the missing condition is sufficient and necessary. With it, Theorems~9.8 and~9.24
+hold (\lean{existsUnique_isMirrorStep_mem_interior}). In a Hilbert space it suffices that $\omega$ is
+continuous at some point of $\operatorname{dom}\psi\cap\operatorname{dom}\omega$ (\lean{nonempty_subdifferential_of_isMinOn_add}).
+
+\itm{Literature.} The condition is standard. Bauschke, Bolte and Teboulle \cite{BauschkeBolteTeboulle2017} assume $\operatorname{dom}f\cap
+\inte\operatorname{dom}h\ne\emptyset$ (Assumption~A\,(iv)) for the step with the Bregman distance of $h$, and Bubeck \cite[Section~4.1]{Bubeck2015} assumes for mirror descent on $\mathcal X$ with a mirror map on
+$\mathcal D$ that $\mathcal X\cap\mathcal D\ne\emptyset$. ReasBook \cite{ReasBook} formalizes Beck's four results with
+the additional hypothesis that the relative interiors of the domains meet, which its comments
+call needed for the sum rule; we found no counterexample there. We found no erratum; the publisher's page could not be opened.
+
+\itm{Effect on the book.} The methods are not affected: they start at a point of
+$\operatorname{dom}\psi\cap\operatorname{dom}\partial\omega$, and by the corrected statement every step returns such a
+point (\lean{exists_forall_isMirrorStep_mem_interior}). The non-Euclidean proximal gradient method (Section~10.9), which uses the lemma too, also starts
+there; only the existence of such a starting point has to be assumed.
+
+\subsection{Theorem 14.3: limit points of alternating minimization}\label{sec:beck143}
+
+\itm{Statement as printed.} The method minimizes $F(x_1,\dots,x_p)$ cyclically over one block at a time. A coordinate-wise
+minimum is a point $x^*\in\operatorname{dom}F$ that no change of a single block improves.
+\begin{quote}
+  Theorem~14.3. Suppose that $F\colon\mathbb E\to(-\infty,\infty]$ ($\mathbb E = \mathbb E_1\times\mathbb E_2\times\dots\times\mathbb E_p$) is a
+  proper closed function that is continuous over its domain. Assume that (A) for each $\bar x\in\operatorname{dom}(F)$ and
+  $i\in\{1,2,\dots,p\}$ the problem $\min_{y\in\mathbb E_i}F(\bar x+\mathcal U_i(y-\bar x_i))$ has a unique
+  minimizer; (B) the level sets of $F$ are bounded [\dots]. Let $\{x^k\}_{k\ge0}$ be the sequence generated
+  by the alternating minimization method for minimizing $F$. Then $\{x^k\}_{k\ge0}$ is bounded, and any limit point of the
+  sequence is a coordinate-wise minimum. \cite[p.~407]{Beck}
+\end{quote}
+Here $\mathcal U_i(d)$ is the vector with $d$ in block $i$ and zeros elsewhere.
+
+\itm{Readings.} Natural: as printed, with $F$ allowed to be $\infty$ and its restriction to $\operatorname{dom}F$ continuous. Charitable: in addition
+$\operatorname{dom}F$ is a product of sets in the blocks, for instance because $F$ is real-valued.
+
+\itm{Where the proof fails.} From $F(x_1^{k+1},x_2^k,\dots,x_p^k)\le F(x_1,x_2^k,\dots,x_p^k)$ for all $x_1$ it takes
+the limit along a subsequence, ``using the closedness of $F$, as well as the continuity of $F$ over its domain''. For fixed $x_1$ the
+right-hand side can be $\infty$ for all $k$ and finite at the limit.
+
+\itm{Counterexample.} Two blocks $(s,t),(u,v)\in\R^2$, and
+\[
+  F = t+u+(v-s)^2\ \text{ if } t,u\ge0,\ v^2\le tu,\qquad F = \infty\ \text{ otherwise.}
+\]
+$F$ is closed and convex (its domain is a closed convex cone), continuous on its domain, and has bounded level sets. For $(u,v)$ fixed with $u>0$ the
+unique minimizer is $(s,t) = (v,v^2/u)$; for $(s,t)$ fixed it is $v = st/(1+t)$, $u = v^2/t$ if $t>0$; if $u = 0$ or $t = 0$, it is $(0,0)$. From
+$(s,t) = (2,1)$, $(u,v) = (1,1)$ the method gives
+\[
+  (s^k,t^k) = (2\cdot2^{-k},1),\qquad (u^k,v^k) = (4^{-k},2^{-k}),
+\]
+which converges to $((0,1),(0,0))$, where $F = 1$. But changing the first block to $(0,0)$ gives $F = 0$. So the limit is
+not a coordinate-wise minimum (\lean{exists_altMin_tendsto_not_isCoordMin}, which states all hypotheses). The only
+coordinate-wise minimum of $F$ is its minimizer $0$ (\lean{isCoordMin_coneAltMin_iff}). The competitor $(0,0)$ has the value $\infty$ at every iterate, since
+$(v^k)^2 > 0$. There is also an example with two scalar blocks and a
+domain that is not convex (\lean{exists_altMin_real_tendsto_not_isCoordMin}).
+
+\itm{Corrected statement.}
+\begin{theorem}[\lean{IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi}]\label{thm:beck143}
+  Let $E_1,\dots,E_p$ be metric spaces whose closed balls are compact, $F\colon E_1\times\dots\times E_p\to(-\infty,\infty]$ lower
+  semicontinuous with $\operatorname{dom}F = C_1\times\dots\times C_p$, and $(x^k)$ a bounded run of the method with
+  $x^0\in\operatorname{dom}F$. Let $F$ be continuous relative to its domain at the points with $F\le F(x^0)$. Let $z$ be a limit point such that, for
+  every block $i$ except two consecutive ones, $z_i$ is the only minimizer of the $i$-th block problem at $z$ if it is a minimizer.
+  Then $z$ is a coordinate-wise minimum.
+\end{theorem}
+For two blocks no uniqueness is needed. Instead of the product domain it suffices that a decrease in one block at a point of the
+domain gives a decrease by a fixed amount at all nearby points of the domain
+(\lean{IsAltMinRun.isCoordMin_of_mapClusterPt}).
+
+\itm{Literature.} The corrected hypothesis is known. Yu's lecture notes \cite{Yu2021} require for alternating minimization that the domain of $f$ is a product
+and call this ``clearly necessary'' (Alert~9.5); the example given there shows that a coordinate-wise minimum need not be a
+minimum, which is a different point: it does not contradict Theorem~14.3. Beck names Bertsekas' \emph{Nonlinear Programming}, Proposition~2.7.1, as the origin
+of the theorem and its proof; we could not read it. As quoted by Vontobel and Koetter \cite[Proposition~7]{VontobelKoetter2006}, so at second hand, it is stated for a continuously
+differentiable function on a product of closed convex sets, where the step above is valid.
+ReasBook requires for its version a condition that better competitors can be approximated at nearby points, and its comments say why. We found no erratum and
+no published counterexample.
+
+Tseng's Theorem~4.1\,(c) \cite{Tseng2001} has a similar shape: values in $(-\infty,\infty]$, a compact level set $X^0$ of the starting
+point, ``$f$ is continuous on $X^0$'', and uniqueness in all blocks but two, hence no uniqueness for two blocks. If continuity on
+$X^0$ means that of the restriction of $f$ to $X^0$, or continuity within the domain, the example above contradicts part~(c); if it means
+continuity of $f$ as a function on the whole space at the points of $X^0$, it does not, but then
+Tseng's own Example~6.2, with a function that is $\infty$ off an affine set, is not covered. We record this as a question of
+reading, not as an error. Parts~(a) and~(b), which also assume that $f$ is regular on $X^0$, are not concerned.
+
+\itm{Effect on the book.} None found: the later results of the chapter are for $F = f+\sum_ig_i$ with $g_i$ depending on block $i$ (Corollary~14.8, Theorems~14.9, 14.11
+and~14.15), whose domain is a product.
+
 \section{Two statements that need their context}\label{sec:context}
 
 The two statements of this section are true only when read with their context. Theorem~17.3 of
@@ -1315,7 +1611,7 @@ proved without it, as a branch and bound method.
 
 \section{Slips in proofs and formulations}\label{sec:gaps}
 
-Six further items are slips in proofs, misprints, or imprecise formulations whose theorems, as
+Ten further items are slips in proofs, misprints, or imprecise formulations whose theorems, as
 intended, are true; a misprint counts here if its correction is forced by the statement's own proof
 (Section~\ref{sec:context}).
 
@@ -1364,6 +1660,45 @@ formalized). The book's later use, in the proof of Theorem~5.5.1 (p.~204), appli
 the already preconditioned matrix $C\A(\xx)$ with $C = I$, where both readings agree; so the
 misprint has no effect there.
 
+\paragraph{Nesterov, the start of the process in Theorem~4.2.4.} The theorem \cite[p.~289]{Nesterov} bounds the number of stages of a restarted version
+of the method of Section~\ref{sec:cubic} for strongly convex $f$. The process starts at $y_0 = T_{L_3}(x_0)$, a cubic Newton step from $x_0$, where $\norm{x_0-x^*}\le R$, and the
+proof shows ``by induction that $\norm{y_k-x^*}\le R_k$ (4.2.67)'', $R_k = R/2^k$, a claim that ``is true for $k = 0$''.
+But a cubic Newton step can increase the distance to the minimizer. For
+\[
+  f(x) = \tfrac{81}{5450}x_1^2+\tfrac{4959}{125}x_2^2+\tfrac16\max\bigl\{\tfrac35x_1+\tfrac45x_2-\tfrac{41}5,\,0\bigr\}^3
+\]
+on $\R^2$, strongly convex with a $1$-Lipschitz Hessian and minimizer $0$, the step from $(12,5)$ leads to
+$(\frac{327}{25},\frac15)$, and $\norm{(12,5)} = 13 < \norm{(\frac{327}{25},\frac15)}$ (\lean{exists_isCubicNewtonStep_norm_lt}). The
+original paper has the same step (Theorem~3 of the discussion paper version of \cite{Nesterov2008}). Starting at $y_0 = x_0$ repairs the argument, with the parameters of Theorem~\ref{thm:cubic} and stage lengths with
+$m_k(m_k+1)(m_k+2)\ge112L_3R/(2^k\sigma_2)$ (\lean{acceleratedCubicNewton_restart_of_strongConvex}). Whether the bound of the theorem
+holds for the process as printed is open here. We found no remark on it.
+
+\paragraph{Nocedal--Wright, the backtracking rule of Algorithm~18.3.} The line search of this SQP method \cite[p.~545]{NW} reduces the step by
+``Reset $\alpha_k\leftarrow\tau_\alpha\alpha_k$ for some $\tau_\alpha\in(0,\tau]$'', without a lower bound for $\tau_\alpha$. With this rule
+the global convergence of Theorem~18.3 fails: for $\min y^2/2$ subject to $y+7\ge0$ with $B_k = \frac14$, $\mu = 1$ and any
+$\eta,\tau\in(0,1)$, the iterates $x_k = 1+\tau/2^k$ reject the unit step, accept the first reduced
+step, satisfy the other hypotheses and converge to $1$, which is not a KKT point (\lean{exists_sqp_tendsto_forall_not_isKKTPoint}). The theorem itself assumes ``a backtracking line search'', and Section~3.1
+of the book requires contraction factors in $[\rho_{\mathrm{lo}},\rho_{\mathrm{hi}}]$ with $0<\rho_{\mathrm{lo}}<\rho_{\mathrm{hi}}<1$; with this rule it
+holds (\lean{IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt}). So the slip is in the printed algorithm only.
+
+\paragraph{Nocedal--Wright, the threshold in Theorem~17.6.} The theorem gives error bounds $\norm{x_k-x^*},\norm{\lambda^{k+1}-\lambda^*}\le M\norm{\lambda^k-\lambda^*}/\mu_k$
+for the method of multipliers, uniformly for $\mu_k\ge\bar\mu$, with ``$\bar\mu$ [\dots] chosen as in'' Theorem~17.5
+\cite[pp.~517--518]{NW}. What Theorem~17.5 states about $\bar\mu$ is that $x^*$ is a strict local minimizer of $\mathcal L_A(\cdot,\lambda^*;\mu)$ for
+all $\mu\ge\bar\mu$; its proof chooses $\bar\mu$ such that the Hessian is positive definite. With the stated property alone Theorem~17.6
+fails: for $\min-y^2/2+y^4$ subject to $y = 0$ and $\bar\mu = 1$, $0$ is a strict minimizer of $\mathcal L_A(\cdot,0;\mu)$ for all $\mu\ge1$, but
+$\mathcal L_A(y,4s^3;1) = y^4-4s^3y$ has its only minimizer at $y = s$, which is not $O(s^3)$
+(\lean{exists_forall_exists_lt_norm_sub_augmentedLagrangian}, which also covers $\mu>\bar\mu$ close to $\bar\mu$). With a positive definite Hessian at $\bar\mu$ it holds
+(\lean{exists_forall_isMinOn_augmentedLagrangian}), and with any $\mu_1>\bar\mu$ in place of $\bar\mu$ too
+(\lean{IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin}). Bertsekas \cite[Proposition~2.4]{Bertsekas1982} has the
+positive definite Hessian as a hypothesis; the edition that NW cite was not available to us.
+
+\paragraph{Nocedal--Wright, Exercise~9.13.} The exercise asks to prove for forward differences of a noisy function $f = h+\phi$ with increment $\epsilon$ that
+$\norm{\nabla_\epsilon f(x)-\nabla h(x)}_\infty\le L_h\epsilon+\eta(x;\epsilon)/\epsilon$, where $\eta$ bounds $|\phi|$. The noise enters at both
+points of the difference quotient, so the last term must be $2\eta/\epsilon$: for $h = 0$, $L_h = 0$, $\phi(x) = -1$ and $\phi = 1$ elsewhere, every
+component of $\nabla_\epsilon f(x)$ is $2/\epsilon$, twice the bound (\lean{not_forall_abs_inner_forwardDiffGradient_sub_le}). With $2\eta/\epsilon$ the
+bound holds, even with $L_h\epsilon/2$ (\lean{abs_inner_forwardDiffGradient_sub_le}). Lemma~9.1 on central differences is correct.
+The lists of errata have no entry on this exercise, on Algorithm~18.3 or on Theorem~17.6 \cite{NWerrata}.
+
 \paragraph{Three smaller slips.} Read for all iterates of Algorithm~19.1 (inner ones included),
 the claim of Theorem~19.1 of \cite{NW} that ``all limit points $\hat x$ of $\{x_k\}$'' are feasible
 fails for $\min 0$ subject to $x_0 + x_1^2 = 0$, along a run with singular but consistent systems
@@ -1375,16 +1710,27 @@ reindexing of its source \cite{LacosteJulienSchmidtBach2012} creates; part (a) s
 Theorem~11.3\,(i) of \cite{NW} should be $3/4$; the theorem holds (\lean{inexactNewton_tendsto}),
 and the slip is already entry~44 of the official errata \cite{NWerrata}.
 
+\paragraph{A remark in a research paper.} The convergence theorem for PALM, proximal alternating linearized minimization of $f(x)+g(y)+H(x,y)$, assumes
+bounded iterates. Remark~3.4\,(i) of Bolte, Sabach and Teboulle \cite{BolteSabachTeboulle2014} (authors' version) says that this ``holds in several scenarios such as when the functions $f$ and $g$
+have bounded level sets''. That is not enough, since $H$ may tend to $-\infty$: for $f(x) = x^2/2$, $g(y) = y^2/2$ and $H(x,y) =
+\sqrt{1+x^2}-x-x^2/2+y^2/2$ all assumptions of the theorem except boundedness hold, and for every constant step in $(0,1)$ the iterates are
+unbounded from every starting point (\lean{exists_palm_forall_not_isBounded_range}). It suffices that $f+g+H$ has bounded level sets
+(\lean{palm_isBounded_range}), for example if $f$ and $g$ have bounded level sets and $H$ is bounded below, as in matrix factorization. The theorem is not affected. A similar earlier remark of Attouch et al.\ \cite[Remark~5\,(a)]{AttouchBolteRedontSoubeyran2010} is
+for nonnegative couplings and correct in this respect. We found no erratum.
+
 \section{Discussion}\label{sec:discussion}
 
-The eleven errors sit in few kinds of places. Three are a step that looks obvious: an infimum taken
+The sixteen errors sit in few kinds of places. Six are a step that looks obvious: an infimum taken
 through an error term that depends on the point (Theorem~5.33\,(iii) of \cite{BC}), an identity of
 spans that needs $0$ in the affine hull (Proposition~6.19\,(iv)), and ``holds with equality'' where
-equality holds off the diagonal only (Lemma~4.5.6\,(ii) of Neumaier). Three are a hypothesis lost
+equality holds off the diagonal only (Lemma~4.5.6\,(ii) of Neumaier); and, in the items of version~4, a lower bound whose value
+can be $-\infty$ (Proposition~IX.4 of Horst and Tuy), the sum rule for subdifferentials without its condition on the domains (Lemma~9.7 of Beck), and a
+limit in an inequality whose right-hand side can be $\infty$ along the sequence (his Theorem~14.3). In these three the trouble comes from infinite
+values. Four are a hypothesis or a constant lost
 between the source and
 the book, or between the proof and the statement: the strict inequality $\alpha<1/2$ of Dennis and
-Mor\'e (Theorem~3.6 of \cite{NW}), the closure condition of the barrier literature (Nesterov), and
-the concavity on $\R^n$ that the proof of Theorem~I.1 of Horst and Tuy uses. Two lie between an algorithm as specified
+Mor\'e (Theorem~3.6 of \cite{NW}), the closure condition of the barrier literature (Theorem~1.3.4 of Nesterov), the diameter $D$ of the corollary behind Theorem~3.2.11 of Nesterov, which became the radius $R$, and
+the concavity on $\R^n$ that the proof of Theorem~I.1 of Horst and Tuy uses. One is an inequality in $k$ that holds for the first values only (Theorem~4.2.3 of Nesterov; his original paper has it right). Two lie between an algorithm as specified
 and as recommended for implementation (Theorem~6.6 with any Wolfe steps, the remark after
 Theorem~18.2 with a fixed margin), and one is a hypothesis ``for all $k$'' that the method itself
 makes impossible (Theorem~6.1). One is a proof step that replaces an object by a wider one to meet
@@ -1401,12 +1747,13 @@ cross-reference, and Proposition~XI.1 of \cite{HT} leaves out an assumption made
 preceding page, which excludes the third step of the book's own algorithm.
 
 None of these is hard to see once the statement is written with every hypothesis, and, as far as
-we checked, none affects the later results of its book (one remark of Neumaier's text and the
-conical form of Proposition~VII.11 are affected). The lesson, if any, is modest: when a definition is
+we checked, few affect later results of their book (one remark of Neumaier's text, the
+conical form of Proposition~VII.11, the test of Algorithm~IX.4 and the constants behind Theorem~4.2.3 of Nesterov are affected). The lesson, if any, is modest: when a definition is
 generalized, recheck its consequences; state with a theorem the hypotheses that the implementation
 section supplies; test a statement at the boundary of its parameter range; when a proof
 replaces an object by a larger one to meet a theorem's hypotheses, check that the conclusion still
-speaks of the original; and in an argument by a potential, check every case. Such slips travel:
+speaks of the original; in an argument by a potential, check every case; and with functions that take
+infinite values, check that both sides of an inequality are finite before passing to a limit or a sum. Such slips travel:
 Theorems~3.6, 6.1, 6.6 and~17.3 of \cite{NW} and Theorem~I.1 of \cite{HT} are repeated in lecture
 notes or papers, Theorem~17.3 under Reading~B went into a research paper's proposition
 \cite{LiuDai2023}, and Proposition~VII.11 of \cite{HT} returns in the same book for cones.
@@ -1424,15 +1771,18 @@ notes or papers, Theorem~17.3 under Reading~B went into a research paper's propo
 \paragraph{Files and status.}
 The results are in the library \cite{ConvexAnalysisLean}, source at
 \url{https://github.com/haraldschilly/math-convex-analysis}, documentation at
-\url{https://dev.harald.schil.ly/math-convex-analysis/}, at commit
-\texttt{2f88030}\footnote{Full hash \texttt{2f880309b9616e63a4066b73d485800b427dcd85}. Versions~1
-and~2 of this note cited commits \texttt{2b5509f} and \texttt{d8dec6f}; the declarations they named
+\url{https://formalconvexity.dev/}, at commit
+\texttt{220d343}\footnote{Full hash \texttt{220d343d71dc306c9ca72b8d74d145b9a35a7450}. Versions~1
+to~3 of this note cited commits \texttt{2b5509f}, \texttt{d8dec6f} and \texttt{2f88030}; the declarations they named
 have the same names here.}, built with
-Lean \texttt{v4.37.0-rc2} and Mathlib commit \texttt{07be4be}. Each item names its declarations; the documentation
+Lean \texttt{v4.38.0-rc2} and Mathlib commit \texttt{affbfc3}. Each item names its declarations; the documentation
 finds them by name. The items added in
 version~2 are in the file \path{ConvexAnalysis/IntervalGaussSeidel.lean}, with the examples in
 \path{verify/NonVacuity.lean}; the item added in version~3 is in
-\path{ConvexAnalysis/SimplicialSubdivision.lean}. Lean's kernel checks every proof against its
+\path{ConvexAnalysis/SimplicialSubdivision.lean}; those of version~4 are in \path{SpecialConcaveProblems.lean},
+\path{EllipsoidMethod.lean}, \path{EllipsoidMethodCounterexample.lean}, \path{AcceleratedCubicNewton.lean}, \path{BregmanProx.lean},
+\path{AlternatingMinimization.lean} and \path{AlternatingMinimizationExamples.lean}, and for the slips in \path{LineSearchSQP.lean}, \path{MultiplierMethodLocal.lean},
+\path{ImplicitFiltering.lean} and \path{SemialgebraicDescent.lean}, all in the same directory. Lean's kernel checks every proof against its
 statement. The library is built with warnings as errors, and an
 automatic check (\texttt{verify/Axioms.lean}) confirms that every declaration depends on no axioms
 beyond Lean's three standard ones (\lean{propext}, \lean{Classical.choice}, \lean{Quot.sound}); in
@@ -1483,6 +1833,14 @@ comes down to a few comparisons.
   $\varphi^*$ unfolded, and the comparison of pairs $(\varphi,t)$ and $(\psi,s)$ replaces the
   suprema of (18). \lean{ZeroOrder.Method} is a deterministic method that chooses its next point
   and its answer from the values seen, the ``algorithm'' of Theorem~XI.1.
+\item \lean{IsEllipsoidRun} is the method (3.2.53) with any subgradients and separators, without a stopping rule; if $\ip{H_kg_k}{g_k} = 0$, Lean's $x/0 = 0$ leaves the
+  center unchanged. $\tau_k$ is written with a real power and any Haar measure for the volume.
+\item \lean{IsAcceleratedCubicNewtonRun} is the method (4.2.46) with general parameters $C$, $M$ and $A_k$;
+  \lean{cubicWeight} is $A_k = k(k+1)(k+2)/6$. Its cubic steps satisfy the first-order condition and a positive semidefiniteness condition, not only stationarity.
+\item Extended-valued functions map to \lean{EReal}; \lean{IsProper} excludes $-\infty$, \lean{effectiveDomain} is
+  $\{f<\infty\}$, and \lean{subdifferential} is given by inner products, or by continuous linear functionals in the theorems on normed spaces.
+\item \lean{IsAltMinRun} is the method (14.3), each new block being a minimizer given the current other blocks; \lean{IsCoordMin} is
+  \cite[Definition~14.2]{Beck}; \lean{MapClusterPt} is ``limit point of the sequence''.
 \end{itemize}
 On paper only are the counterexample and the polytope remark for Theorem~I.1 of Horst--Tuy, the
 exact errors $1/4$ and $1/6$ and the remark on the second point for Proposition~XI.1, the remarks on
@@ -1491,12 +1849,14 @@ finite-dimensional $\Span(C - C)$ (Section~\ref{sec:bc533}), on discontinuous fu
 calmness (Section~\ref{sec:nw173}), the fat hull $\B^\Hu\bb$ and the remark on Theorem~4.5.13
 (Section~\ref{sec:neumaier4512}), the boundedness of $D$, the remark on the dimension with its
 example in $\R^2$, the values of $\rho$ along the chain, the triviality of its last triangle, the
-chain for $m\ne4$, and the conical form for Proposition~VII.11 (Section~\ref{sec:ht711}), and the literature.
+chain for $m\ne4$, and the conical form for Proposition~VII.11 (Section~\ref{sec:ht711}), the run of Algorithm~IX.4 (Section~\ref{sec:ht94}), the numerical
+experiments (Section~\ref{sec:ellipsoid}), the entropy on a face of the simplex (Section~\ref{sec:beck97}), the remarks on Tseng's theorem (Section~\ref{sec:beck143}), and the literature.
+The counterexample to Theorem~4.2.3 of Nesterov is in ReasBook, not in our library (Section~\ref{sec:cubic}).
 
 \section{Use of AI}\label{sec:ai}
 
 The Lean formalization and this note were written by Claude, a large language model of Anthropic,
-in the version Claude Opus~5.5, working as agents in Claude Code with a Lean installation and
+in the versions Claude Opus~5.5 and, for version~4 and the milestones behind it, Claude Opus~5.6, working as agents in Claude Code with a Lean installation and
 web search. Harald Schilly asked for the formalization of the textbooks, the
 reviews, the literature search and this note; he selected the work and is responsible for the
 content. For each work package an independent Claude agent and Gemini (Google), a model of another
