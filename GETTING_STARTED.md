@@ -187,14 +187,14 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
   `ConvexAnalysis.Convex.prox_convexIndicator_mem`, also work with this dot notation once `ConvexAnalysis` is open.
 - **Ask Lean.** `exact?` searches the library together with Mathlib. It finds, for example, Fermat's rule
   (`IsProper.zero_mem_subdifferential_iff`) from its statement.
-- **Search the [API documentation](https://dev.harald.schil.ly/math-convex-analysis/docs/)** by name. The page of
+- **Search the [API documentation](https://formalconvexity.dev/docs/)** by name. The page of
   each file starts with a summary of its main results.
 - **Browse by topic.** [`CONTENTS.md`](CONTENTS.md) lists the files with their content.
-- **Start from a book.** The [index of cited results](https://dev.harald.schil.ly/math-convex-analysis/book-index.html)
+- **Start from a book.** The [index of cited results](https://formalconvexity.dev/book-index.html)
   leads from a theorem number in a book or paper to the declarations whose docstrings cite it. In a copy of the
   repository, `grep -rn "BC, Theorem 5.5" ConvexAnalysis` finds the places as well. The keys, such as `BC` for Bauschke and
   Combettes, are in [`docs/references.bib`](docs/references.bib).
-- **Follow the connections.** The [declaration map](https://dev.harald.schil.ly/math-convex-analysis/leanviz/) shows for
+- **Follow the connections.** The [declaration map](https://formalconvexity.dev/leanviz/) shows for
   each declaration what it uses and what uses it. The second list often leads to an application. The table of topics in
   the [README](README.md#what-it-covers) links main theorems in the map; the address of a declaration is
   `leanviz/#/d/` followed by its full name.

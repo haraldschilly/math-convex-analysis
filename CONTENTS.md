@@ -2,9 +2,9 @@
 
 The files of the library, by topic, with what they prove. Everything below is proved without `sorry`;
 [`ROADMAP.md`](ROADMAP.md) has the plan and what is still open. On the
-[website](https://dev.harald.schil.ly/math-convex-analysis/contents.html) each file links to its API documentation. To
+[website](https://formalconvexity.dev/contents.html) each file links to its API documentation. To
 start from a result in a book or paper, use the
-[index of cited results](https://dev.harald.schil.ly/math-convex-analysis/book-index.html).
+[index of cited results](https://formalconvexity.dev/book-index.html).
 
 ## Convex functions and subdifferentials
 

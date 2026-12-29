@@ -31,7 +31,7 @@ import book_index
 
 ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/haraldschilly/math-convex-analysis"
-SITE = "https://dev.harald.schil.ly/math-convex-analysis/"
+SITE = "https://formalconvexity.dev/"
 INDEX = "book-index.html"
 PAPER = "schilly-convex-analysis-lean4.pdf"
 

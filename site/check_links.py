@@ -32,7 +32,7 @@ from pathlib import Path
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE = "https://dev.harald.schil.ly/math-convex-analysis/"
+SITE = "https://formalconvexity.dev/"
 EXTERNAL = re.compile(r"^(?:[a-z][a-z0-9+.-]*:|//)", re.I)
 OLD = re.compile(r"research/(?:.*/)?(?:prompt|review)-[^/]*$")
 
