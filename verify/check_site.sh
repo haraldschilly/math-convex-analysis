@@ -58,7 +58,8 @@ bundle = tmp / "leanviz" / "data" / "stand-in"
 bundle.mkdir(parents=True)
 (bundle.parent / "projects.json").write_text(json.dumps([{"slug": bundle.name}]), encoding="utf-8")
 (bundle / "names.txt.gz").write_bytes(gzip.compress("\n".join(names).encode()))
-(tmp / "leanviz" / "index.html").write_text("", encoding="utf-8")
+(tmp / "leanviz" / "index.html").write_text("<footer></footer>", encoding="utf-8")
+(tmp / "doc" / "navbar.html").write_text("<h3>Library</h3>", encoding="utf-8")
 PY
 python3 site/build.py "$out" --docstrings "$tmp/docstrings.json" --api-docs "$tmp/doc" --leanviz "$tmp/leanviz"
 python3 site/check_links.py --site "$out" --complete

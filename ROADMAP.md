@@ -5633,7 +5633,9 @@ formal proof guarantees. Every page should serve one of them.
 - [ ] **W6, usability and links.** Formulas set with KaTeX or MathML; search over results, names and pages; a layout for
   phones; keyboard and contrast checks; long pages split (Roadmap, Findings); links in both directions between topic
   pages, API documentation, book index, map and papers; a page with the papers and notes and how to cite; title,
-  description and preview image per page, a sitemap.
+  description and preview image per page, a sitemap. Serve the fonts, MathJax and the status images from our own site:
+  the API documentation loads them from cdnjs and jsDelivr, the overview from GitHub; then shorten the privacy part of the
+  imprint (`site/imprint.md`), which must always name what the pages load.
 
 Constraints: the pages are made from files of the repository, the Lean code shown on them is compiled in CI, all links are
 checked (`site/check_links.py`), and the rules on copyright in `AGENTS.md` hold for texts and pictures.
