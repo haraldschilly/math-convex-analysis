@@ -242,6 +242,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   search found no erratum or remark; the source, T. V. Thieu (Math. Program. 41, 1988), was not available to us.
   Lean: [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
   [`not_bddBelow_and_forall_nonneg`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.not_bddBelow_and_forall_nonneg).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
 - **Gonzaga–Karas–Vanti, Lemmas 3.3 and 4.6** (*A globally convergent filter method for nonlinear programming*, SIAM J.
   Optim. 14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the journal
@@ -309,6 +310,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one),
   [`two_sq_mul_ellipsoidRatio_two_pow_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.two_sq_mul_ellipsoidRatio_two_pow_le),
   [`exists_sub_le_of_localizationSet_subset`](ConvexAnalysis/CuttingPlaneSchemes.lean#ConvexAnalysis.exists_sub_le_of_localizationSet_subset).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
 - **Beck, Lemma 9.7 and Theorems 9.8, 9.12 and 9.24** (*First-Order Methods in Optimization*, Sections 9.1–9.3: the
   minimizer of `ψ + ω` exists, is unique and lies in `dom ∂ω`; so the steps of mirror descent and of mirror-C are well
@@ -339,6 +341,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`existsUnique_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.existsUnique_isMirrorStep_mem_interior),
   [`exists_forall_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_forall_isMirrorStep_mem_interior),
   [`nonempty_subdifferential_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Beck, Theorem 14.3** (*First-Order Methods in Optimization*, Section 14.2: limit points of alternating minimization
   are coordinate-wise minima). The assumptions are that `F` is proper, closed and continuous over its domain, that each
   block problem has a unique minimizer, and that the level sets are bounded. The conclusion can fail, even for convex `F`
@@ -355,7 +358,9 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   affected, since their domain is a product.
 
   *What is known.* We found no erratum and no published counterexample (web search of 2026-12-26). The corrected hypothesis
-  is known: Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for CO673/CS794, University of
+  is known: Tseng (2001, Section 5) assumes that the domain of `f₀` in `f = f₀ + ∑ fₖ` is a product (Assumption C2) and
+  gets coordinate-wise minima as cluster points (Proposition 5.1) if also `f` is quasiconvex in each block, among other
+  conditions. Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for CO673/CS794, University of
   Waterloo, version of October 2021) assume a product domain in Theorems 9.8 and 9.9 and Corollary 9.10, call this assumption
   necessary (Alert 9.5), and also exempt two consecutive blocks from uniqueness. Their example, `w² + z²` on the line
   `w + z = 0`, shows that a coordinate-wise minimum need not be a minimum; it does not contradict Beck's theorem, since every
@@ -398,6 +403,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`tendsto_altMinIter`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.tendsto_altMinIter),
   [`IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi),
   [`IsAltMinRun.isCoordMin_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Nocedal–Wright, Exercise 9.13** (forward differences of a noisy function `f = h + φ`), a wrong constant. The
   exercise asks for a proof that the error in the maximum norm is at most `L_h ε + η / ε`, where `L_h` is a Lipschitz
   constant of `∇h` and `η` the supremum of `|φ|` on the box `z ≥ x`, `‖z - x‖∞ ≤ ε`. The noise enters at both points of
@@ -413,6 +419,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`exists_noise_inner_forwardDiffGradient_eq`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq),
   [`abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_forwardDiffGradient_sub_le),
   [`abs_inner_centralDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_centralDiffGradient_sub_le).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
   k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45) are
   derived from the condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥
@@ -430,6 +437,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
   [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
   [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for
   `f(x) + g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version). The convergence theorem assumes bounded
   iterates. This is an explanatory remark, not a result with a proof: it lists scenarios in which the assumption holds, and
@@ -443,6 +451,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   Lean: [`exists_palm_forall_not_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.exists_palm_forall_not_isBounded_range), the corrected form
   [`isBounded_setOf_add_le`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.isBounded_setOf_add_le) with
   [`palm_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.palm_isBounded_range).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
 ## Statements that need their context
 
@@ -497,6 +506,7 @@ counterexample to the first reading and the statement under the contextual one.
   paper, the source of the theorem, was not available to us.
   Lean: [`exists_sqp_tendsto_forall_not_isKKTPoint`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint),
   [`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Nocedal–Wright, Section 15.6** (second-order correction), an explanatory remark, not a theorem: the correction
   decreases `‖c(x)‖` "to the order of" `‖x k - x⋆‖³`, "provided the primary step `p k` satisfies
   `A k p k + c(x k) = 0`". This condition alone is not enough: at `x k = x⋆` it allows every tangential `p`, and on
@@ -525,6 +535,7 @@ counterexample to the first reading and the statement under the contextual one.
   [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian),
   [`inner_augmentedLagrangianHessian_pos_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.inner_augmentedLagrangianHessian_pos_of_isLocalMin),
   [`IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Winston–Kolter 2020, Theorem 2** (*Monotone operator equilibrium networks*, arXiv:2006.08591, Section 3.5; the derivative of the equilibrium `z = σ(W z + U x + b)` is
   `(I - J W)⁻¹ J ∂(W z + U x + b)`, with `J` "the Clarke generalized Jacobian" of the activation): the theorem adds that for strongly monotone `I - W` "this derivative always exists". The proof
   shows that `I - J W` is invertible, so that the formula makes sense, and with this reading the statement is right. Read as a statement about the equilibrium, it
@@ -559,6 +570,7 @@ counterexample to the first reading and the statement under the contextual one.
   (December 2026). Lean:
   [`exists_isCubicNewtonStep_norm_lt`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.exists_isCubicNewtonStep_norm_lt),
   [`acceleratedCubicNewton_restart_of_strongConvex`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.acceleratedCubicNewton_restart_of_strongConvex).
+  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 - **Nesterov, Lemma 5.1.2** (for a self-concordant function the third derivative is bounded by
   `2 M ‖u₁‖_x ‖u₂‖_x ‖u₃‖_x` for three different directions) is stated without proof, as it "needs some special facts
   from the theory of tri-linear symmetric forms"; the comparison of Hessians (Theorem 5.1.7) and through it the local

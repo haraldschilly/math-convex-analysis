@@ -4818,6 +4818,10 @@ numbers and the scopes there stay.
    [NW, Algorithm 18.3] and [NW, Theorem 17.6], and [NW, Exercise 9.13] (small);
    [BST, Remark 3.4 (i)] (small: bounded level sets of `f` and `g` do not bound the iterates of PALM); the two lemmas of Gonzaga, Karas and Vanti only after a comparison with
    the journal version. The author decides on the publication.
+   *Written on 2026-12-29* (five new items, four slips and the remark on PALM; without the two lemmas, since the journal
+   version was not available), reviewed by an independent Claude agent (`research/corrections-note/review-v4-claude.md`) and by
+   Gemini (`research/gemini-reviews/review-note2v4.md`): no mathematical error; corrected were credits (ReasBook, Tseng), the
+   effects of Theorem 4.2.3 and wording.
 5. Later, order open: M22 (saddle functions), M23 (monotone operators), M24 and M25 (set-valued analysis), M28
    (interior-point methods, conic duality), M29 (degree theory), M30 (verified linear algebra).
 
@@ -5930,7 +5934,7 @@ Notes on findings (in `notes/`, each published only after the author's decision)
 - [x] Bolte–Pauwels, Remark 3(d): conservative fields need local boundedness (`notes/conservative-local-boundedness/`,
   aiXiv:2612.01069)
 - [x] a collected note on textbook statements that are false as stated (`FINDINGS.md`; `notes/textbook-corrections/`,
-  aiXiv:2612.05112, version 3 with eleven items); candidates for a next version: Horst–Tuy, Proposition IX.4, Nesterov,
+  aiXiv:2612.05112, version 4 of 2026-12-29 with sixteen items); the candidates for version 4 were: Horst–Tuy, Proposition IX.4, Nesterov,
   Theorem 4.2.3 (false by a counterexample in ReasBook, to be credited), and the proof of his Theorem 4.2.4; Beck,
   Theorem 14.3 (with the remark on Tseng's Theorem 4.1 (c); the product domain is in Yu's lecture notes, to be credited). The plan
   was:
