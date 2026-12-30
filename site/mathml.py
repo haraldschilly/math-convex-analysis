@@ -45,6 +45,10 @@ def limits_below(mathml: str) -> str:
     return ElementTree.tostring(root, encoding="unicode")
 
 
+# without braces `latex2mathml` drops the alphabet: `\\mathbb R` would come out as a plain R
+ALPHABET = re.compile(r"(\\(?:mathbb|mathcal|mathbf|mathrm|mathit|mathfrak))\s+([A-Za-z0-9])")
+
+
 class MathError(ValueError):
     pass
 
@@ -60,7 +64,7 @@ def to_mathml(tex: str, display: bool) -> str:
     if depth:
         raise MathError(f"unbalanced braces in ${tex}$")
     try:
-        out = convert(tex.strip(), display="block" if display else "inline")
+        out = convert(ALPHABET.sub(r"\1{\2}", tex.strip()), display="block" if display else "inline")
     except Exception as e:  # the converter has no common base class for its errors
         raise MathError(f"cannot convert ${tex}$: {type(e).__name__} {e}") from e
     if m := LEFTOVER.search(html.unescape(out)):
