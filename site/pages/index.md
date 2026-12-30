@@ -1,6 +1,6 @@
 <!--
 title: Convex analysis in Lean 4
-description: A Lean 4 library of convex and nonsmooth analysis, monotone operators and optimization, with statements checked by Lean.
+description: A Lean 4 library of convex and nonsmooth analysis, monotone operators and optimization, with proofs checked by Lean.
 label: Home
 -->
 
@@ -42,6 +42,8 @@ false as stated or have gaps in their proofs, with Lean statements.</span></a>
 agents checked, and what nobody guarantees.</span></a>
 </div>
 
+Never read Lean before? Start with [how to read a statement](reading.html).
+
 To find the Lean name of a result in a book, use the [index of cited results](book-index.html). Every statement is in
 the [API documentation](docs/ConvexAnalysis.html), and the [declaration map](leanviz/) shows what each one uses.
 
@@ -54,9 +56,10 @@ $+\infty$ everywhere. Each entry ends with the name of its Lean statement.
   if $g$ is bounded above by a real number near $Ax_0$ for some $x_0$ with $f(x_0) < +\infty$, then
   $$\inf_{x \in H} \left( f(x) + g(Ax) \right) = \max_{w \in K} \left( -f^{*}(A^{\dagger} w) - g^{*}(-w) \right).$$
   `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp`
-- **Karush–Kuhn–Tucker conditions.** Let $x$ minimize a convex $f_0$ subject to finitely many convex inequalities
-  $g_i \le 0$ and to $Az = b$, with $A$ bounded linear into a finite-dimensional $K$. Assume Slater's condition (some
-  $z$ has $Az = b$ and all $g_i(z) < 0$) and gradients at $x$. Then there are $\mu \ge 0$ and $\nu$ with
+- **Karush–Kuhn–Tucker conditions.** Let $x$ minimize a convex $f_0 \colon H \to \mathbb{R}$
+  subject to finitely many inequalities $g_i \le 0$, with $g_i \colon H \to \mathbb{R}$ convex, and to $Az = b$, with
+  $A$ bounded linear into a finite-dimensional $K$. Assume Slater's condition (some $z$ has $Az = b$ and all
+  $g_i(z) < 0$) and that $f_0$ and all $g_i$ have gradients at $x$. Then there are $\mu \ge 0$ and $\nu$ with
   $\mu_i g_i(x) = 0$ and
   $$\nabla f_0(x) + \sum_i \mu_i \nabla g_i(x) + A^{\dagger} \nu = 0.$$
   `exists_kkt_of_isMinOn_of_hasGradientAt`
@@ -82,8 +85,10 @@ $+\infty$ everywhere. Each entry ends with the name of its Lean statement.
   $r = 2\eta / (1 + \sqrt{1 - 2h})$, then Newton's method from $x_0$ converges to a zero of $F$ in that ball.
   `newton_kantorovich`
 - **Rate of FISTA.** Let $F = f + g$ with $f \colon H \to \mathbb{R}$ convex and differentiable, its gradient
-  Lipschitz with constant $L > 0$, and $g$ proper, lower semicontinuous and convex. With step $1/L$, weights
-  $t_0 = 1$, $t_k \ge 1$, $t_{k+1}^2 - t_{k+1} \le t_k^2$, and a minimizer $x^{\star}$ of $F$, the iterates satisfy
+  Lipschitz with constant $L > 0$, and $g$ proper, lower semicontinuous and convex. Let $y_0 = x_0$,
+  $x_{k+1} = \operatorname{prox}_{g/L} (y_k - \nabla f(y_k)/L)$ and
+  $y_{k+1} = x_{k+1} + \tfrac{t_k - 1}{t_{k+1}} (x_{k+1} - x_k)$, with weights $t_0 = 1$, $t_k \ge 1$,
+  $t_{k+1}^2 - t_{k+1} \le t_k^2$. If $x^{\star}$ minimizes $F$, then
   $$F(x_{N+1}) - F(x^{\star}) \le \frac{L \|x_0 - x^{\star}\|^2}{2 t_N^2}.$$
   `fista_rate`
 

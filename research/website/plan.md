@@ -79,5 +79,6 @@ toc: yes              (optional)
 - `` `name` `` links to the API page, with or without `ConvexAnalysis.` if it is unambiguous.
 - `{{statement: fista_rate}}` or `{{statement: fista_rate, variables}}` on a line of its own shows the statement from the source;
   not inside a list or table. `{{count: theorems}}` gives a number from the build.
+- `{{figure: name}}` on a line of its own puts in a figure; the names are those of `site/figures/__init__.py`.
 - A module `site/examples.py`, `site/findings.py`, `site/search.py` or `site/api_docs.py` may define `pages(site)` and
   `finish(site, pages)`.

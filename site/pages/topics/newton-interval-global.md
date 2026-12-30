@@ -143,16 +143,25 @@ Assume that every nested sequence of sets has diameter tending to $0$, that the 
 nodes. If $D$ is compact and $f$ is lower semicontinuous on $D$, then $f$ has a minimizer $z$ on $D$, and the lower
 bounds and the best values found both tend to $f(z)$. The nodes live in any pseudometric space.
 
-{{statement: ConvexAnalysis.BranchAndBound.IsRun.exists_isMinOn_and_tendsto}}
+{{statement: ConvexAnalysis.BranchAndBound.IsRun.exists_isMinOn_and_tendsto, variables}}
 
 The related results of Horst and Tuy are
 [Theorem IV.3](book-index.html#HT-theorem-IV.3) and [Proposition IV.3](book-index.html#HT-proposition-IV.3); the
 library's form needs no monotonicity of the bounds. Under the same hypotheses the stopping test
 "best value minus least bound $\le \varepsilon$" holds after finitely many steps, for every $\varepsilon > 0$
-(`exists_incumbent_sub_bound_le`). For a function that is $K$-Lipschitz in the maximum norm on a box $[a, b]$ in $\mathbb{R}^{n}$, with the
-bounds and bisections of the library's Lipschitz method, it holds after fewer than
-$\max(1, (K \Vert b - a \Vert_{\infty} / \varepsilon)^{n})$ steps
-(`exists_lt_incumbent_sub_lipschitzBound_le`).
+(`exists_incumbent_sub_bound_le`).
+
+A concrete instance is the Lipschitz method. Let $f$ be $K$-Lipschitz in the maximum norm on a box $[a, b]$ in
+$\mathbb{R}^{n}$. The method evaluates $f$ at the center $c$ of a box and halves the box along a longest side. Its
+lower bound is
+
+$$f(c) - \tfrac{K}{2} \cdot (\text{longest side}),$$
+
+raised to the bound of the parent box if that is larger. The stopping test then holds after fewer than
+
+$$\max\left(1, \left(\frac{K \Vert b - a \Vert_{\infty}}{\varepsilon}\right)^{n}\right)$$
+
+steps (`exists_lt_incumbent_sub_lipschitzBound_le`).
 
 ## Convex underestimators: αBB
 
@@ -204,7 +213,7 @@ $$\left( \left\lfloor \frac{L}{2\varepsilon} \right\rfloor + 1 \right)^{n}.$$
 
 A uniform grid attains it, and no adaptive method does better.
 
-{{statement: ConvexAnalysis.ZeroOrder.isLeast_pow_of_two_mul_le_mem_Icc}}
+{{statement: ConvexAnalysis.ZeroOrder.isLeast_pow_of_two_mul_le_mem_Icc, variables}}
 
 This sharpens [Nesterov, Theorem 1.1.2](book-index.html#Nesterov-theorem-1.1.2), a lower bound of the form
 $\lfloor L / (2 \varepsilon) \rfloor^{n}$. In the form of an optimal worst-case error the value is classical

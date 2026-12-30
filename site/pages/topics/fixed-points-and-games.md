@@ -32,7 +32,8 @@ also [Granas–Dugundji, Theorem (7.1.10)](book-index.html#GranasDugundji2003-th
 ## Kakutani–Fan–Glicksberg
 
 Let $K$ be a nonempty compact convex set in a locally convex real topological vector space. Let $\Phi$ map each
-$x \in K$ to a nonempty closed convex subset of $K$, and be upper hemicontinuous on $K$. Then $x \in \Phi(x)$ for some
+$x \in K$ to a nonempty closed convex subset of $K$, and be upper hemicontinuous on $K$ (for every
+open $V \supseteq \Phi(x)$, $\Phi(y) \subseteq V$ for all $y \in K$ near $x$). Then $x \in \Phi(x)$ for some
 $x \in K$.
 
 The space need not be Hausdorff. In a normed space the same holds for a map with nonempty convex values whose graph is
@@ -47,7 +48,9 @@ Let $a_i$, $i \in I$, be points of a real topological vector space and $F_i$ clo
 $J \subseteq I$ the convex hull of $\{ a_i : i \in J \}$ lies in $\bigcup_{i \in J} F_i$. If one $F_i$ is compact, then
 $\bigcap_{i \in I} F_i \neq \emptyset$.
 
-The index set $I$ is arbitrary. This is the combinatorial core of the minimax inequality below.
+The index set $I$ is arbitrary. The library proves the minimax inequality below with a
+variant of the lemma, in which a compact convex set containing the points $a_i$, not one of the $F_i$, gives the common
+point.
 
 Lean: `IsKKMMap.iInter_nonempty_of_isCompact`. Book:
 [Granas–Dugundji, Theorem (5.8.2)](book-index.html#GranasDugundji2003-theorem-5.8.2).
@@ -75,7 +78,7 @@ $$\langle F x, y - x \rangle \ge 0 \quad \text{for all } y \in K$$
 
 With $F = \nabla f$ it is the first-order condition for minimizing $f$ over $K$. The library proves it from Ky Fan's
 inequality; completeness of $H$ is not needed. Without compactness it holds for monotone hemicontinuous $F$ on a
-bounded closed convex set of a Hilbert space (`exists_isVISolution_of_monotoneOn_of_isBounded`).
+nonempty bounded closed convex set of a Hilbert space (`exists_isVISolution_of_monotoneOn_of_isBounded`).
 
 Lean: `exists_isVISolution_of_isCompact`. Book:
 [Granas–Dugundji, Theorem (5.8.3)](book-index.html#GranasDugundji2003-theorem-5.8.3).
@@ -97,16 +100,16 @@ $\bar{U} = C \cap \overline{U}$ its closure in $C$. Let $f$ be continuous on $\b
 subset of $C$. Then $f$ has a fixed point in $\bar{U}$, or there are $x \in \bar{U} \setminus O$ and $t \in (0, 1)$
 with $x = t f(x)$.
 
-The map need not send $\bar{U}$ into itself: it is enough that $x = t f(x)$ has no solution on the boundary. For a
-completely continuous $f$ on a convex set containing $0$, a bound on all solutions of $x = t f(x)$, $0 < t < 1$, already
-gives a fixed point (`exists_isFixedPt_of_isBounded_setOf_eq_smul`).
+The map need not send $\bar{U}$ into itself: it is enough that $x = t f(x)$ has no solution on the boundary. Let $C$ be
+convex with $0 \in C$, and let $f \colon C \to C$ be continuous and map bounded sets into compact subsets of $C$. Then a
+bound on all solutions of $x = t f(x)$, $0 < t < 1$, already gives a fixed point (`exists_isFixedPt_of_isBounded_setOf_eq_smul`).
 
 Lean: `exists_isFixedPt_or_exists_eq_smul`. Book:
 [Granas–Dugundji, Theorem (6.5.2)](book-index.html#GranasDugundji2003-theorem-6.5.2).
 
 ## Poincaré–Miranda theorem
 
-Let $f \colon [a, b] \to \mathbb{R}^n$ be continuous on a box $[a, b] \subset \mathbb{R}^n$, with $f_i \le 0$ on the face
+Let $f \colon [a, b] \to \mathbb{R}^n$ be continuous on a box $[a, b] \subset \mathbb{R}^n$ with $a_i \le b_i$, with $f_i \le 0$ on the face
 $x_i = a_i$ and $f_i \ge 0$ on the face $x_i = b_i$ for every $i$. Then $f$ has a zero in the box.
 
 It is the $n$-dimensional intermediate value theorem.

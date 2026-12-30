@@ -22,8 +22,8 @@ that $f(x) > -\infty$. Then $\partial f(x) \neq \emptyset$.
 The piece in front of the theorem, "variables in scope", declares objects that the statement may use:
 
 - `H : Type*` is some set, of any size.
-- `[NormedAddCommGroup H]` says that `H` is a normed vector space (addition and norm), and
-  `[InnerProductSpace ℝ H]` that the norm comes from a real inner product.
+- `[NormedAddCommGroup H]` says that `H` is a normed abelian group (addition and norm), and
+  `[InnerProductSpace ℝ H]` that it is a real vector space whose norm comes from an inner product.
 - `[CompleteSpace H]` says that `H` is complete. With the two lines before, $H$ is a real Hilbert space.
 - `f : H → EReal` is a function on $H$ with values in $[-\infty, +\infty]$, and `u x : H` are two points. A variable
   that the theorem does not use, such as `u` here, plays no part in it.
@@ -105,7 +105,7 @@ need it to be complete say so.
 | $f^{*}$, $f^{**}$ | `fenchelConjugate f`, `fenchelConjugate (fenchelConjugate f)` | $f^{*}(u) = \sup_x \langle x, u \rangle - f(x)$, a function on $H$ again |
 | $f \mathbin{\square} g$ | `infimalConvolution f g` | $\inf_y f(y) + g(x - y)$; that it is exact is stated as existence of such a $y$ |
 | $\operatorname{argmin} f$ | `IsMinOn f univ x` | $x$ is a minimizer. `IsMinOn f C x` says $f(x) \le f(y)$ on $C$, but not that $x \in C$ |
-| $f$ is $m$-strongly convex | `StrongConvexFun m f` | $f(ax + by) \le a f(x) + b f(y) - ab \tfrac{m}{2} \lVert x - y \rVert^2$ for $a, b \ge 0$, $a + b = 1$; for a real function on a set, Mathlib's `StrongConvexOn C m f` |
+| $f$ is $m$-strongly convex | `StrongConvexFun m f` | $f(ax + by) \le as + bt - ab \tfrac{m}{2} \lVert x - y \rVert^2$ whenever $f(x) \le s$, $f(y) \le t$ with real $s, t$, and $a, b \ge 0$, $a + b = 1$; for a real function on a set, Mathlib's `StrongConvexOn C m f` |
 
 ### Differentiation
 
@@ -148,7 +148,7 @@ need it to be complete say so.
 | $\operatorname{ri} C$ of Bauschke–Combettes | `algebraicRelativeInterior C` | $x \in C$ with $\operatorname{cone}(C - x) = \operatorname{span}(C - x)$ |
 | $\operatorname{ri} C$ of Rockafellar | `intrinsicInterior ℝ C` | Mathlib's; interior relative to the affine hull |
 
-Here $\operatorname{cone} D = \bigcup_{t > 0} tD$. In finite dimension the two relative interiors agree.
+Here $\operatorname{cone} D = \bigcup_{t > 0} tD$. For convex sets in finite dimension the two relative interiors agree.
 
 ## Where to go next
 

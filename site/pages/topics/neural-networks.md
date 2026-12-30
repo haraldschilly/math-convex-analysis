@@ -88,9 +88,9 @@ $s = 1/2$. Lean: `two_mul_mem_clarkeSubdifferential_relu_sub_relu_neg_iff`.
 Bolte and Pauwels explain what backpropagation computes. A *conservative field* $D$ of a locally Lipschitz $f$
 assigns to each point a set, so that $(f \circ \gamma)'(t) = \langle v, \gamma'(t)\rangle$ for all
 $v \in D(\gamma(t))$, for almost every $t$, along every absolutely continuous curve $\gamma$. The library also
-requires nonempty values, a closed graph and local boundedness; with local boundedness this is equivalent to their
-definition, which does not imply it. In finite dimension, for almost every $x$ every $v \in D(x)$ is the gradient of $f$ at
-$x$, and
+requires nonempty values, a closed graph and local boundedness. Their definition does not imply local
+boundedness; once it is added, the two definitions agree. In finite dimension, for almost every $x$ every
+$v \in D(x)$ is the gradient of $f$ at $x$, and, for every $x$,
 
 $$\partial_C f(x) \subseteq \operatorname{co} D(x).$$
 
@@ -110,7 +110,7 @@ $x$ in a box $l \le x \le u$,
 
 $$\tau(A^{+} l + A^{-} u + c) \;\le\; \tau(Ax + c) \;\le\; \tau(A^{+} u + A^{-} l + c),$$
 
-where $A^{+}$ and $A^{-}$ are the positive and negative parts of $A$. Applied layer by layer this encloses the
+where $A^{+} = \max(A, 0)$ and $A^{-} = \min(A, 0)$, entry by entry. Applied layer by layer this encloses the
 output of the network, which is how one certifies that a classification cannot change within a box. Lean:
 `matrixNetwork_mem_ibp`. The same file checks a small ReLU classifier with exact rational arithmetic.
 

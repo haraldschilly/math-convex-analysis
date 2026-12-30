@@ -5613,32 +5613,35 @@ milestone: semismooth Newton methods, which can build on E.
 ## Website
 
 The website has its own address since 2026-12-29: <https://formalconvexity.dev/> (GitHub Pages; the old address
-redirects). Next is a rework for readers. The list is a proposal; the author selects and orders the items.
+redirects). The rework for readers was done on 2026-12-30.
 
 **Readers and what they look for:** someone who knows the textbooks and asks whether a result is formalized and in which
 form; a Lean user who wants to apply a theorem; someone who comes from a paper or a finding; someone who asks what a
 formal proof guarantees. Every page should serve one of them.
 
 - [x] **W0, plan.** Done 2026-12-30: [`research/website/plan.md`](research/website/plan.md) (findings, decisions, packages P1–P7).
-- [ ] **W1, start page.** What the library is in a few sentences, one theorem in mathematical notation next to its Lean
-  statement, entry points for the four readers, the numbers (declarations, checks) taken from the build.
-- [ ] **W2, explanations by topic.** One page per topic of `CONTENTS.md` (convex functions, duality, proximal maps and
-  monotone operators, algorithms, nonsmooth analysis, global optimization): the ideas and main theorems in formulas and in
-  our own words, each linked to its Lean statement, with the hypotheses that differ from the textbooks.
-- [ ] **W3, worked examples.** The files of `Examples/` as pages: problem, mathematics, Lean code with explanations and
-  links from the names to the API documentation; a link that opens an example in the Lean web editor, if the library can
-  be loaded there.
-- [ ] **W4, diagrams.** How the main theorems of a topic depend on each other (small and readable, next to the complete
-  declaration map); pictures where they explain something (subgradients, the Moreau envelope, the counterexamples in
-  `FINDINGS.md`). Drawn by us, as SVG generated from code, legible in light and dark mode.
-- [ ] **W5, findings.** A table to filter by book and kind (false as stated, context, slip, weaker hypotheses), with one
-  page or anchor per finding: printed statement, counterexample, corrected statement, Lean names, note.
-- [ ] **W6, usability and links.** Formulas set with KaTeX or MathML; search over results, names and pages; a layout for
-  phones; keyboard and contrast checks; long pages split (Roadmap, Findings); links in both directions between topic
-  pages, API documentation, book index, map and papers; a page with the papers and notes and how to cite; title,
-  description and preview image per page, a sitemap. Serve the fonts, MathJax and the status images from our own site:
-  the API documentation loads them from cdnjs and jsDelivr, the overview from GitHub; then shorten the privacy part of the
-  imprint (`site/imprint.md`), which must always name what the pages load.
+- [x] **W1, start page.** `site/pages/index.md`: Fenchel–Moreau in formulas and in Lean, entry points for the four readers, ten
+  classical theorems, numbers taken from the build. The README is the page for GitHub only.
+- [x] **W2, explanations by topic.** `site/pages/reading.md` (how to read a statement, dictionary from the books' notation to
+  Lean) and nine pages in `site/pages/topics/`; the statements shown are read from the sources by the build.
+- [x] **W3, worked examples.** `site/examples.py` makes a page of each file of `Examples/`; new: `Examples/ElasticNet.lean`
+  (strong convexity, linear rates). No link to the Lean web editor: only its maintainers can add a library there.
+- [x] **W4, diagrams.** `site/figures/`: pictures computed from the functions, and dependency diagrams of six topics from the
+  data of the declaration map (none for convex functions, nonsmooth analysis and neural networks, whose main theorems
+  hardly use each other). `refresh_deps.py` renews the data after larger changes.
+- [x] **W5, findings.** `site/findings.py`: a list to filter by source and kind, a page per false statement; the entries of
+  `FINDINGS.md` on false statements are divided into labelled parts.
+- [~] **W6, usability and links.** Done: formulas as MathML, search, navigation for phones, trust page, papers and how to cite,
+  description, preview image, sitemap and 404 page, all scripts and fonts served from our own site, links from the API
+  documentation to the map and back to the site. Open:
+  - [ ] a short description in each row of the book index, with the declaration that is the result itself marked;
+  - [ ] the roadmap split into the plan and its history (the page has about 1 MB);
+  - [ ] a check in Firefox and Safari, and with a screen reader;
+  - [ ] formulas instead of code in the entries of the findings.
+
+Review (2026-12-30): three independent agents compared the pages with the Lean sources, `FINDINGS.md` with its earlier version,
+and the claims on checks with the scripts. They found missing hypotheses on the topic pages, two claims on the trust page that were
+too strong, and Lean statements shown without their variables; all fixed.
 
 Constraints: the pages are made from files of the repository, the Lean code shown on them is compiled in CI, all links are
 checked (`site/check_links.py`), and the rules on copyright in `AGENTS.md` hold for texts and pictures.

@@ -48,6 +48,7 @@ a page of the site by its output path, relative to the root of the site, also fr
 * `$...$` and `$$...$$`: maths, made into MathML at build time (`\$` is a dollar sign). Write operator names as
   `\operatorname{prox}`; a command that the converter does not know fails the build.
 * Fenced blocks `lean` are highlighted.
+* `{{figure: NAME}}`, on a line of its own, puts in a figure; the names are those of `site/figures/__init__.py`.
 * A name of a declaration in backticks links to its API page, written in full (`ConvexAnalysis.fista_rate`) or
   without the prefix if that is unambiguous. A name that starts with `ConvexAnalysis.` and is no declaration or
   module fails the build. This holds for the pages of `site/pages` and `GETTING_STARTED.md`.

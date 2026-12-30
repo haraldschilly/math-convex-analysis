@@ -29,7 +29,7 @@ $$\lVert \operatorname{prox}_f x - \operatorname{prox}_f y \rVert^2 \le
 The equivalence turns a minimization into an inclusion. Firm nonexpansiveness is the property behind the convergence
 proofs of proximal methods.
 
-Lean: `ConvexFun.exists_isProxAt`, `ConvexFun.prox_eq_iff`, `ConvexFun.norm_prox_sub_prox_sq_le_inner`. Book:
+Lean: `ConvexFun.exists_isProxAt`, `IsProxAt.eq` (uniqueness), `ConvexFun.prox_eq_iff`, `ConvexFun.norm_prox_sub_prox_sq_le_inner`. Book:
 [BC, Definition 12.23](book-index.html#BC-definition-12.23),
 [BC, Proposition 16.44](book-index.html#BC-proposition-16.44),
 [BC, Proposition 12.28](book-index.html#BC-proposition-12.28).
@@ -67,7 +67,8 @@ and this gradient is $\gamma^{-1}$-Lipschitz.
 The envelope is a smooth function with the same minimizers as $f$; smoothing methods are built on it.
 
 Lean: `ConvexFun.hasGradientAt_moreauEnvelope`, `ConvexFun.lipschitzWith_gradient_moreauEnvelope`,
-`ConvexFun.isMinOn_moreauEnvelope_iff`. Book: [BC, Proposition 12.30](book-index.html#BC-proposition-12.30).
+`ConvexFun.isMinOn_moreauEnvelope_iff`. Book: [BC, Proposition 12.30](book-index.html#BC-proposition-12.30),
+[BC, Proposition 17.5](book-index.html#BC-proposition-17.5).
 
 {{figure: moreau}}
 
@@ -113,7 +114,8 @@ Lean: `IsMaximalMonotone.add_of_zero_mem_strongRelativeInterior`. Book:
 ## Rockafellar's cyclic monotonicity theorem
 
 An operator is *cyclically monotone* if $\sum_{i=1}^{n} \langle x_{i+1} - x_i, u_i \rangle \le 0$ for all $n$ and all
-$u_i \in T x_i$, with $x_{n+1} = x_1$. An operator $T \colon H \to 2^H$ is maximally cyclically monotone if and only if
+$u_i \in T x_i$, with $x_{n+1} = x_1$. It is *maximally cyclically
+monotone* if no cyclically monotone operator has a strictly larger graph. An operator $T \colon H \to 2^H$ is maximally cyclically monotone if and only if
 $T = \partial f$ for some $f \in \Gamma_0(H)$. And $f$ is determined up to a constant: if $f, g \in \Gamma_0(H)$ and
 $\partial f(x) \subseteq \partial g(x)$ for all $x$, then $f = g + c$ for some $c \in \mathbb{R}$.
 

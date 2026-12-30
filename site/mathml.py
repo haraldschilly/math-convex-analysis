@@ -12,14 +12,19 @@ LEFTOVER = re.compile(r"\\(?:[A-Za-z]+|[{}])")
 
 # what `latex2mathml` marks in a way that gets the spacing of another kind of symbol: infinity and the empty set
 # are no operators (`-\infty` would be spaced as a difference), `\colon` is punctuation, the star of `f^*` takes
-# no space
+# no space; the bars of a norm have one height and no space, long arrows are relations
 RESPACE = [("<mo>&#x0221E;</mo>", "<mi>&#x0221E;</mi>"), ("<mo>&#x02205;</mo>", "<mi>&#x02205;</mi>"),
            ("<mi>&#x0003A;</mi>", '<mo lspace="0" rspace="0.278em">&#x0003A;</mo>'),
+           *((bar, '<mo stretchy="false" lspace="0" rspace="0">&#x02016;</mo>') for bar in (
+               "<mi>&#x02016;</mi>", "<mo>&#x02016;</mo>", '<mo fence="false" stretchy="false">&#x02016;</mo>')),
+           *((f"<mi>{arrow}</mi>", f'<mo lspace="0.278em" rspace="0.278em">{arrow}</mo>')
+             for arrow in ("&#x027FA;", "&#x027F9;", "&#x027F8;")),
+           ('<mo stretchy="false">&#x0007C;</mo>', '<mo stretchy="false" lspace="0" rspace="0">&#x0007C;</mo>'),
            ("<mo>&#x0002A;</mo>", '<mo lspace="0" rspace="0">&#x02217;</mo>')]
 
 
-# a sign after an opening bracket, a relation or an operator takes no space
-SIGN = re.compile(r"(<mo(?: [^>]*)?>(?!&#x00029;|&#x0005D;|&#x0007D;|&#x027E9;)[^<]*</mo>)<mo>(&#x02212;|&#x0002B;)</mo>")
+# a sign after an opening bracket, a relation or an operator takes no space; a bar may close, so it is left out
+SIGN = re.compile(r"(<mo(?: [^>]*)?>(?!&#x02016;|&#x0007C;|&#x00029;|&#x0005D;|&#x0007D;|&#x027E9;)[^<]*</mo>)<mo>(&#x02212;|&#x0002B;)</mo>")
 
 
 # operators that take their limits below in a displayed formula; `latex2mathml` sets them as subscripts

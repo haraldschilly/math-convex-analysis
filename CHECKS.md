@@ -40,7 +40,7 @@ CI runs all of them on every push.
   refute every `Prop`-valued definition for all arguments. The log of every CI run has the numbers of theorems,
   predicates and set-valued definitions that it scanned. This is a
   heuristic: automation cannot prove that hypotheses are consistent.
-- **Concrete data.** `verify/NonVacuity.lean` shows for at least one main theorem of each file that its hypotheses can
+- **Concrete data.** `verify/NonVacuity.lean` shows for the main theorems of most files that their hypotheses can
   hold (several hundred examples): it applies the theorems to concrete data (`x²` with step sizes at the edge of the
   allowed range, the projection onto `[0, 1]`, a ReLU network with given weights, a monotone equilibrium network), so the kernel checks the hypotheses;
   for the files on verified computation the concrete theorems of the library play this role.
@@ -77,7 +77,8 @@ the root, run `MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4` in `docbuild`.
 [documentation style](https://leanprover-community.github.io/contribute/doc.html). Every cited work has an entry
 in `docs/references.bib`; a citation `[BC, Theorem 5.5][BC]` (or a bare `[BC]`) links to it on the references page.
 
-The website loads nothing from other servers. `site/api_docs.py` changes doc-gen4's pages for this: MathJax and the
+The pages load no scripts, styles or fonts from other servers; the declaration map can request data from
+GitHub. `site/api_docs.py` changes doc-gen4's pages for this: MathJax and the
 fonts of the API documentation are downloaded by `site/fetch_vendor.py` at fixed versions with checked SHA-256, and the
 build fails if a page or stylesheet still loads a script, style or font from another server. It also adds the links from
 the API documentation to the website and to the declaration map. `site/search.py` makes the index of the search page;

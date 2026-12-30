@@ -9,5 +9,5 @@ $u = A^{T}(b - A x)$ has $|u_i| \le \mu$ and $u_i x_i = \mu |x_i|$. `ista_rate_l
 $\gamma \|A\|^2 \le 1$) and `fista_rate_lasso` (a constant $L > 0$ with $L \ge \|A\|^2$) bound $F(x_{N+1}) - F(y)$
 for every $y$.
 
-**Try.** Raise the weight $2$: more entries of the solution become zero, and $(0, 1)$ has to be replaced by the new
-solution.
+**Try.** Raise the weight $\mu$ from $2$: the second entry of the solution shrinks, to $(0, (7 - \mu)/5)$, and the
+solution is zero from $\mu = 7$ on. The proofs then need the new point and its `adjoint_residual`.

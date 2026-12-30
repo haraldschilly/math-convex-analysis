@@ -130,8 +130,15 @@ def summary(entry: Entry) -> str:
     if not LABEL.search(entry.text):
         first, *more = book_index.sentences(re.split(r"\s*Lean: \[|: - ", rest)[0])
         # "the statement is correct." says nothing without the sentence after it
-        rest = " ".join([first, *more[:1]]) if len(first) < SHORT else first
+        # nor does a bare quotation
+        short = len(first) < SHORT or first.rstrip(".").endswith('"')
+        rest = " ".join([first, *more[:1]]) if short else first
     return clip(rest)
+
+
+def capitalized(text: str) -> str:
+    """With a capital first letter if it begins with a plain word, not with code or a symbol."""
+    return text[0].upper() + text[1:] if re.match(r"(?:[a-z]{2,}|a)(?=[ ,:])", text) else text
 
 
 def plain(markdown: str) -> str:
@@ -180,7 +187,7 @@ def card(site, entry: Entry) -> str:
             f'data-sources="{" ".join(entry.sources)}">'
             f'<h3>{inline(site, entry.title)} <a class="permalink" href="#{anchor}" '
             f'aria-label="Permalink">#</a></h3>{chips(entry)}'
-            f'<p>{inline(site, summary(entry))}</p>'
+            f'<p>{inline(site, capitalized(summary(entry)))}</p>'
             f'<details class="fold"><summary>Full entry</summary>{body}</details>{own}</article>')
 
 
@@ -273,7 +280,7 @@ def entry_page(site, entry: Entry, before: Entry | None, after: Entry | None) ->
     for label, heading in HEADINGS.items():
         if label == "Lean" and names:
             body.append("<h2>Lean statements</h2>" +
-                        "".join(site.markdown(f"{{{{statement: {name}}}}}", link=False) for name in names))
+                        "".join(site.markdown(f"{{{{statement: {name}, variables}}}}", link=False) for name in names))
         if label in parts:
             body.append(f"<h2>{heading}</h2>{site.markdown(parts[label], link=False)}")
     links = [f'<a href="findings.html#{entry.anchor}">In the list of findings</a>']

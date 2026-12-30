@@ -38,7 +38,8 @@ Let $f$ be convex, lsc and never $-\infty$. Then $f^{**} = f$.
 
 {{statement: ConvexAnalysis.ConvexFun.fenchelConjugate_fenchelConjugate_eq, variables}}
 
-A closed convex function is the supremum of its affine minorants. Without the side condition,
+So a lower semicontinuous convex function that never takes $-\infty$ is the supremum of its affine
+minorants. Without the side condition,
 $f^{**} = f$ holds if and only if $f$ is convex, lsc, and proper or identically $+\infty$ or $-\infty$
 (`fenchelConjugate_fenchelConjugate_eq_iff`).
 
@@ -77,7 +78,8 @@ Two other conditions give the same conclusion:
   [BC, Theorem 15.23](book-index.html#BC-theorem-15.23),
   [R, Corollary 31.2.1](book-index.html#R-corollary-31.2.1));
 - $f$ convex, $g$ polyhedral, and $\operatorname{dom} g$ contains a point of the relative interior of
-  $A(\operatorname{dom} f)$ (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`;
+  $A(\operatorname{dom} f)$, that is, a point $y$ of the set $D = A(\operatorname{dom} f)$ such that the cone generated
+  by $D - y$ is a linear subspace (`exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_isPolyhedralFun`;
   [BC, Fact 15.25 (i)](book-index.html#BC-fact-15.25), there for finite-dimensional $K$ and proper lsc $f$).
 
 Lean: `exists_neg_fenchelConjugate_sub_eq_iInf_add_comp_of_zero_mem_strongRelativeInterior`. Book:
@@ -142,8 +144,8 @@ $$\nabla f(x) = \sum_i \lambda_i \nabla c_i(x), \qquad \lambda_i \ge 0 \ (i \not
 
 These are the first-order conditions used by the methods below. Under the Mangasarian–Fromovitz
 condition multipliers exist and form a nonempty compact set
-(`IsLocalMinOn.nonempty_and_isCompact_setOf_isKKTPoint_of_mfcqAt`). The book assumes $f$ and $c_i$ continuously
-differentiable.
+(`IsLocalMinOn.nonempty_and_isCompact_setOf_isKKTPoint_of_mfcqAt`). Nocedal and Wright assume $f$ and $c_i$
+continuously differentiable.
 
 Lean: `IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt`. Book:
 [NW, Theorem 12.1](book-index.html#NW-theorem-12.1).
@@ -152,9 +154,10 @@ Lean: `IsLocalMinOn.existsUnique_isKKTPoint_of_licqAt`. Book:
 
 Now let $H$ be finite-dimensional, $(x, \lambda)$ a KKT point of the program above, and $f$ and the $c_i$ with
 $\lambda_i \neq 0$ twice differentiable at $x$. Suppose that the Hessian of the Lagrangian
-$f - \sum_i \lambda_i c_i$ at $x$ is positive on the nonzero vectors of the *critical cone*: the linearized feasible
-directions $w$ with $\langle \nabla c_i(x), w \rangle = 0$ for the active inequality constraints with $\lambda_i > 0$. (A
-gradient that does not exist counts as $0$ here.)
+$f - \sum_i \lambda_i c_i$ at $x$ is positive on the nonzero vectors of the *critical cone*: the $w$ with
+$\langle \nabla c_i(x), w \rangle = 0$ for $i \in E$ and for the active inequality constraints with $\lambda_i > 0$, and
+$\langle \nabla c_i(x), w \rangle \ge 0$ for the other active inequality constraints. (A gradient that does not exist
+counts as $0$ here.)
 Then there are $\sigma > 0$ and a neighbourhood of $x$ in which every feasible $y$ has
 $$f(y) \ge f(x) + \sigma \lVert y - x \rVert^2.$$
 

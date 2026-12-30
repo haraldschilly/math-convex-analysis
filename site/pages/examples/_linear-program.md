@@ -9,5 +9,6 @@ $$\max \; 30 x_0 + 60 x_1 \quad \text{subject to} \quad
 $y^{T} A \ge c^{T}$ and $c^{T} x = b^{T} y$, then $x$ solves the program and $y$ solves its dual. Here
 $x = (12, 4)$, $y = (10, 10, 0)$ and both values are $600$.
 
-**Try.** Change the data $A$, $b$, $c$ together with the plan and the prices: the proofs compute the checks, and fail
-if the prices are no certificate.
+**Try.** In Sections 1 to 3, change the data $A$, $b$, $c$ together with the plan and the prices: the proofs compute
+the checks, and fail if the prices are no certificate. The later sections, on the standard form and the value
+function, need data of their own.

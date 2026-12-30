@@ -116,6 +116,7 @@ jobs:
       - name: Check the links of the website and the ranking of its search
         run: |
           python3 site/check_links.py --site _site --complete
+          python3 site/test_examples.py _site
           node site/test_search.js _site
       - uses: actions/upload-pages-artifact@v3
         with:

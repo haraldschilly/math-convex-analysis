@@ -78,7 +78,7 @@ problem needs, a value that is classical in an equivalent form.
 [`notes/conservative-local-boundedness/`](notes/conservative-local-boundedness/).
 
 A property that a paper of Bolte and Pauwels states does not follow from their definition; which statements depend on
-it, and how to repair them.
+it, and what adding local boundedness repairs.
 
 ```bibtex
 @misc{SchillyClaude2026Conservative,

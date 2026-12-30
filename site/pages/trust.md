@@ -27,8 +27,8 @@ axioms. The part of Lean that decides this is called its kernel. These checks ru
 - **Contradictory hypotheses.** A theorem whose hypotheses can never hold together is true and useless.
   `verify/Vacuity.lean` is a scan that uses automated tactics to look for such theorems, and for definitions that hold
   for everything or for nothing.
-- **Concrete data.** `verify/NonVacuity.lean` applies at least one main theorem of each file to concrete data, so
-  that Lean checks that its hypotheses can hold.
+- **Concrete data.** `verify/NonVacuity.lean` applies the main theorems of most files to concrete data, so that
+  Lean checks that their hypotheses can hold.
 
 A further check runs when the website is built, on every push to the main branch.
 [Tenet](https://github.com/keithadler/tenet) is another independent implementation of Lean's kernel; it re-checks the
@@ -100,5 +100,5 @@ Please report a wrong statement, a wrong citation or a misleading description as
 [issue on GitHub](https://github.com/haraldschilly/math-convex-analysis/issues), or by email to the address in the
 [imprint](imprint.html). Name the declaration or the page, and the commit if you have it.
 
-A wrong statement is corrected in the repository, whose history keeps the earlier version. Errors in the published
-[papers](papers.html) are corrected in a new version on aiXiv.
+So far, wrong statements have been corrected in the repository, whose history keeps the earlier version, and
+corrections to the published [papers](papers.html) have appeared as new versions on aiXiv.

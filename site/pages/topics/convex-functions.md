@@ -33,7 +33,7 @@ near $x$, then $f$ is continuous at $x$. If $E$ is complete and $f$ is lsc on $\
 then $f$ is continuous at every point of $\operatorname{int} \operatorname{dom} f$.
 
 So one bound near a point is enough, and this is the condition under which most sum rules and duality theorems are
-stated. The book states the first result for proper functions on a Hilbert space.
+stated. Bauschke and Combettes state the first result for proper functions on a Hilbert space.
 
 Lean: `ConvexFun.continuousAt_of_eventually_le`, `ConvexFun.continuousAt_of_lowerSemicontinuous`. Book:
 [BC, Theorem 8.38](book-index.html#BC-theorem-8.38), [BC, Corollary 8.39 (ii)](book-index.html#BC-corollary-8.39).
@@ -43,10 +43,10 @@ Lean: `ConvexFun.continuousAt_of_eventually_le`, `ConvexFun.continuousAt_of_lowe
 Let $f$ be convex and lsc on $\operatorname{int} \operatorname{dom} f$. At every
 $x \in \operatorname{int} \operatorname{dom} f$ with $f(x) > -\infty$ the set $\partial f(x)$ is not empty:
 
-{{statement: ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous}}
+{{statement: ConvexAnalysis.ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous, variables}}
 
-The same holds at every point of the domain where $f$ is continuous and greater than $-\infty$. The book assumes $f$
-proper and lsc.
+The same holds at every point of the domain where $f$ is continuous and greater than $-\infty$. Bauschke and Combettes assume $f$
+proper and lsc in the first statement and proper in the second.
 
 Lean: `ConvexFun.nonempty_subdifferential_of_lowerSemicontinuous`,
 `ConvexFun.nonempty_subdifferential_of_continuousAt`. Book:
@@ -77,7 +77,7 @@ $$\partial (f + g \circ A)(x) = \partial f(x) + A^{\dagger} \partial g(Ax).$$
 
 Here $A^{\dagger}$ is the adjoint and $\operatorname{sri}$ the
 [strong relative interior](reading.html#maps-convergence-interiors). With Fermat's rule it gives the optimality
-condition for minimizing $f + g \circ A$. The book assumes $f$ and $g$ proper.
+condition for minimizing $f + g \circ A$. Bauschke and Combettes assume $f$ and $g$ proper.
 
 Without lsc, the same identity holds if $g$ is continuous at a point $Ax_0 \in \operatorname{dom} g$ with
 $x_0 \in \operatorname{dom} f$ (`subdifferential_add_comp_continuousLinearMap`). The case $K = H$, $A = \operatorname{Id}$
@@ -117,8 +117,8 @@ $x$ and $u \in \partial f(x)$ with
 $$\lVert x - x_0 \rVert \le \frac{\varepsilon}{\mu}, \quad \lVert u - u_0 \rVert \le \mu, \quad
 f(x) + \mu \lVert x - x_0 \rVert \le f(x_0) + \langle x - x_0, u_0 \rangle.$$
 
-Approximate subgradients are close to exact ones. From it follows that the domain of $\partial f$ is dense in the
-domain of $f$.
+Approximate subgradients are close to exact ones. From it follows that, if $f$ also never takes the
+value $-\infty$, the points with $\partial f(x) \neq \emptyset$ are dense in $\operatorname{dom} f$.
 
 Lean: `HasEpsSubgradientAt.exists_mem_subdifferential_norm_sub_le`. Book:
 [BC, Theorem 16.58](book-index.html#BC-theorem-16.58).
@@ -130,7 +130,8 @@ Three statements, for convex lsc $f$:
 - If some sublevel set $\{ x : f(x) \le \alpha \}$ with $\alpha \in \mathbb{R}$ is nonempty and bounded, then $f$ has a
   minimizer (`ConvexFun.exists_isMinOn_of_isBounded_setOf_le`;
   [BC, Theorem 11.10](book-index.html#BC-theorem-11.10), there for quasiconvex functions on a constraint set).
-- If $H$ is finite-dimensional, $f$ is proper and the recession function of $f$ is positive in every direction $d \neq 0$,
+- If $H$ is finite-dimensional, $f$ is proper and the recession function
+  $d \mapsto \sup_{x \in \operatorname{dom} f} \left( f(x + d) - f(x) \right)$ of $f$ is positive at every $d \neq 0$,
   then $f$ has a minimizer (`ConvexFun.exists_isMinOn_of_recessionFunction_pos`;
   [R, Theorem 27.2](book-index.html#R-theorem-27.2)).
 - In a Banach space: if $f$ is proper, uniformly convex (for example strongly convex) and bounded below by a real

@@ -31,8 +31,11 @@ real number, $f(x_0) < +\infty$ and $k > 0$. Then there is $w$ with
 $$f(w) + k\, d(w, x_0) \le f(x_0), \qquad f(w) < f(x) + k\, d(x, w) \quad \text{for all } x \ne w.$$
 
 An approximate minimizer exists although a minimizer may not. The principle also gives Caristi's fixed point theorem
-and characterizes completeness. Lean: `exists_forall_lt_add_mul_dist`; the strong form with $d(w, x_0) \le l$ is
-`exists_dist_le_forall_lt_add_mul_dist` ([BC, Theorem 1.46](book-index.html#BC-theorem-1.46)).
+and characterizes completeness. Lean: `exists_forall_lt_add_mul_dist`.
+
+In the strong form, $f(x_0)$ is also finite and at most $\inf f+\varepsilon$. Then for every $l>0$ one can take
+$k=\varepsilon/l$ and has in addition $d(w,x_0)\le l$: `exists_dist_le_forall_lt_add_mul_dist`
+([BC, Theorem 1.46](book-index.html#BC-theorem-1.46)).
 
 {{statement: ConvexAnalysis.exists_forall_lt_add_mul_dist, variables}}
 
@@ -97,8 +100,10 @@ $r_i g_i(x) = 0$, and $s_j$, with $\lambda^2 + \sum r_i^2 + \sum s_j^2 = 1$, suc
 $$0 \in \lambda\, \partial_C f(x) + \sum_i r_i\, \partial_C g_i(x) + \sum_j s_j\, \partial_C h_j(x) + N_C(x).$$
 
 These are the Fritz John conditions: `IsLocalMinOn.exists_fritzJohn`. Under a constraint qualification (no abnormal
-multiplier, which Slater's condition and the Mangasarian–Fromovitz condition give) one can take $\lambda = 1$:
-`IsLocalMinOn.exists_kkt`. Clarke's book treats this in Sections 6.1 and 6.3.
+multiplier) one can take $\lambda = 1$. It follows from Slater's condition if there are no equalities and $C$ and the
+active $g_i$ are convex, and from the Mangasarian–Fromovitz condition, for example for strictly differentiable
+constraints without a set constraint. Lean: `IsLocalMinOn.exists_kkt`. Clarke's book treats this in Sections 6.1
+and 6.3.
 
 ### Exact penalization
 

@@ -24,6 +24,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
   **Problem.** Definition 1 does not imply local boundedness, so Remark 3 (d) fails; Remark 3 (e) (the convex hull of
   a conservative field is conservative) and Theorem 9 (mini-batch stochastic gradient descent) are false without it.
+  The semialgebraicity of the counterexample to Theorem 9, which the theorem requires, is checked on paper only.
 
   **Correct.** Potentials are still locally Lipschitz. The fix is to add local boundedness to Definition 1.
 
@@ -301,12 +302,10 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   **Printed.** "Let `A ∈ IRⁿˣⁿ`, `C ∈ Rⁿˣⁿ`. (i) If `A` is an H-matrix then `Cb + (I - CA)x ⊆ x` implies `Aᶠb ⊆ x`.
   (ii) If `Cb + (I - CA)x ⊆ int(x)` then `A` is an H-matrix and `Aᶠb ⊆ int(x)`."
 
-  **Problem.** (i): for `C = 0` the hypothesis `x ⊆ x` holds for every box; `A = 1`, `b = 1`, `x = [-1, 0]` gives `Aᶠb
-  = 1 ⊄ x`. (ii): the thin `A = (1, 2; 2, 1)` is not an H-matrix, but `C = A⁻¹` gives `CA = I`, and for `b = (1, 1)`,
-  `x = [0, 1]²` the iterate `Cb = (1/3, 1/3)` lies in `int(x)`.
-
-  **Correct.** The proof cites Theorems 4.3.5 and 4.4.5 for the Krawczyk iterate, which concern `CA` and `Cb`;
-  presumably `(CA)ᶠ(Cb)` and "`CA` is an H-matrix" are meant.
+  **Problem.** (i): for `C = 0` the hypothesis `x ⊆ x` holds for every box; `A = 1`, `b = 1`, `x = [-1, 0]` gives
+  `Aᶠb = 1 ⊄ x`. (ii): the thin `A = (1, 2; 2, 1)` is not an H-matrix, but `C = A⁻¹` gives `CA = I`, and for
+  `b = (1, 1)`, `x = [0, 1]²` the iterate `Cb = (1/3, 1/3)` lies in `int(x)`. The proof cites Theorems 4.3.5 and 4.4.5
+  for the Krawczyk iterate, which concern `CA` and `Cb`; presumably `(CA)ᶠ(Cb)` and "`CA` is an H-matrix" are meant.
 
   **Literature.** Found here (December 2026).
 
@@ -376,7 +375,8 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
 - **Gonzaga–Karas–Vanti, Lemmas 3.3 and 4.6** (*A globally convergent filter method for nonlinear programming*, SIAM
   J. Optim. 14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the
-  journal version was not available to us): the lower bound of the claimed estimate fails.
+  journal version was not available to us): the lower bound of the claimed estimate fails, and for some norms the
+  upper bound too.
 
   **Printed.** For `z` in the compact set `X` and `z + d` in the linearized set `L(z)`, Lemma 3.3 claims `|h (z + d) -
   h z| = O(‖d‖²)`, where `h` is a norm of the vector of constraint violations.
@@ -406,13 +406,13 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 - **Nesterov, Theorem 3.2.11** (*Lectures on Convex Optimization*, 2nd ed., p. 223; the rate of the ellipsoid method
   on `Q ⊆ B(y₀, R)`): the printed bound can fail, and a corrected form holds.
 
-  **Printed.** For `f` Lipschitz on `B(x*, R)` with constant `M` the book bounds the error `f*_{i(k)} - f*` by `M R
-  τ_k` with `τ_k = (1 - 1/(n+1)²)^{k/2} (vol B(y₀, R) / vol Q)^{1/n}` (the book prints `x₀` for the center `y₀`). The
-  proof refers to Lemma 3.2.2, Corollary 3.2.4 and Lemma 3.2.7. Corollary 3.2.4 has the factor `D = diam Q`, and the
-  preceding Theorem 3.2.10 has `D` both there and as the radius of the ball around `x*`. Here `R` is the radius of a
-  ball around the starting point, and `B(x*, R)` need not contain `Q`.
+  **Printed.** For `f` Lipschitz on `B(x*, R)` with constant `M` the book bounds the error `f*_{i(k)} - f*` by
+  `M R τ_k` with `τ_k = (1 - 1/(n+1)²)^{k/2} (vol B(y₀, R) / vol Q)^{1/n}`.
 
-  **Problem.** When it fails (in Lean). (1) In early steps the Lipschitz condition on `B(x*, R)` gives no bound of
+  **Problem.** The book prints `x₀` for the center `y₀`. The proof refers to Lemma 3.2.2, Corollary 3.2.4 and Lemma
+  3.2.7. Corollary 3.2.4 has the factor `D = diam Q`, and the preceding Theorem 3.2.10 has `D` both there and as the
+  radius of the ball around `x*`. Here `R` is the radius of a ball around the starting point, and `B(x*, R)` need not
+  contain `Q`. When it fails (in Lean). (1) In early steps the Lipschitz condition on `B(x*, R)` gives no bound of
   this form, whatever the constant: in the plane, with `R = 1`, there are a fixed `Q` and runs with convex functions
   that have the same unique minimizer `x*` and are `1`-Lipschitz on `B(x*, 1)`, for which the only feasible points
   among `y₀, …, y₇`, namely `y₂` and `y₇`, both have arbitrarily large errors. This covers `3 ≤ k ≤ 7`, also with the
@@ -428,11 +428,11 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   (n+1)² ln (2 M R² / (ρ ε))` for `ε < 2 M R`: the factor `2` enters only the logarithm, so the book's conclusions on
   the complexity stand.
 
-  **Scope.** When the printed form holds (for the best of the first `k` test points, hence also with the book's
-  index). In Lean: with `f` Lipschitz on `B(x*, R)` only, `2 M R τ_k` is right as soon as `2 τ_k ≤ 1`. The constant `M
-  R` is right for `f` Lipschitz on `Q` if `2ⁿ ρ_nᵏ ≤ (1 - 1/(n+1)²)^{nk/2}`, where `ρ_n` is the exact volume factor of
-  one step; for such `k` the theorem holds as printed whenever `τ_k ≤ 1`. In the plane this means `k ≥ 10` (in Lean);
-  for `n = 3, 4, 5, 10` it means `k ≥ 29, 63, 115, 807` (computed, not in Lean). Numerical evidence only: in the plane
+  When the printed form holds (for the best of the first `k` test points, hence also with the book's index). In Lean:
+  with `f` Lipschitz on `B(x*, R)` only, `2 M R τ_k` is right as soon as `2 τ_k ≤ 1`. The constant `M R` is right for
+  `f` Lipschitz on `Q` if `2ⁿ ρ_nᵏ ≤ (1 - 1/(n+1)²)^{nk/2}`, where `ρ_n` is the exact volume factor of one step; for
+  such `k` the theorem holds as printed whenever `τ_k ≤ 1`. In the plane this means `k ≥ 10` (in Lean); for
+  `n = 3, 4, 5, 10` it means `k ≥ 29, 63, 115, 807` (computed, not in Lean). Numerical evidence only: in the plane
   with `k ≤ 9`, `f` Lipschitz on `B(x*, 2R)` and the book's index, an optimization over the cuts found errors of at
   most `0.82` times the printed bound (few restarts for `k = 8, 9`). Not decided: the constant `M R` with the book's
   index for smaller `k`.
@@ -602,18 +602,18 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
   **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
-- **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
-  k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the printed bound is false, as shown by ReasBook, not by this
-  library.
+- **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method:
+  `f (x k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the printed bound is false according to a Lean proof in
+  ReasBook, which we have read but not built.
 
   **Printed.** The bound above, for the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45), which are derived from the
   condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥ 2/3`.
 
   **Problem.** The estimate holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for
-  `k = 3`. That the printed bound itself is false is a result of ReasBook, not of this library. Its branch
-  `book/optimization-lean432` (commit of 2026-12-19) proves that for a convex function on `ℝ²` with a `1`-Lipschitz
-  Hessian a run of the method with the parameters of the book has at some step an error above the bound, even with
-  `14` in place of `8` (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and `counterexample`).
+  `k = 3`. The branch `book/optimization-lean432` of ReasBook (commit of 2026-12-19) proves that for a convex function
+  on `ℝ²` with a `1`-Lipschitz Hessian a run of the method with the parameters of the book has at some step an error
+  above the bound, even with `14` in place of `8` (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and
+  `counterexample`).
 
   **Correct.** (4.2.43) holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`.
   ReasBook also proves the bound with `14` for `C = 12 L`, and the bound with `8` for the method of the book in
@@ -623,7 +623,7 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
   **Literature.** The original paper (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2)
   has the corrected choice and the constant `14`; the slip is in the book only. We found the failure of (4.2.43)
-  independently; we have read the statements in ReasBook, not built their proofs.
+  independently.
 
   **Lean:**
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
@@ -632,13 +632,12 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
   **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
-- **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for `f(x) +
-  g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version): bounded level sets of `f` and `g` do not give
-  bounded iterates.
+- **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for
+  `f(x) + g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version; an explanatory remark, not a
+  result with a proof): bounded level sets of `f` and `g` do not give bounded iterates.
 
-  **Printed.** The convergence theorem assumes bounded iterates. This is an explanatory remark, not a result with a
-  proof: it lists scenarios in which the assumption holds, and one of them is that `f` and `g` have bounded level
-  sets.
+  **Printed.** The convergence theorem assumes bounded iterates. The remark lists scenarios in which the assumption
+  holds, and one of them is that `f` and `g` have bounded level sets.
 
   **Problem.** This is not sufficient under the assumptions of the paper: `H` may tend to `-∞`, and then `f` and `g`
   can grow while the sum decreases. For `f x = x²/2`, `g y = y²/2`, `H (x, y) = √(1 + x²) - x - x²/2 + y²/2` all
@@ -720,13 +719,13 @@ counterexample to the first reading and the statement under the contextual one.
 - **Nocedal–Wright, Algorithm 18.3 and Theorem 18.3** (every limit point of line search SQP with the `ℓ₁` merit
   function is a KKT point): the step rule printed in the algorithm lacks a lower bound.
 
-  **Printed.** The theorem assumes "a backtracking line search, starting from the unit steplength".
+  **Printed.** The theorem assumes "a backtracking line search, starting from the unit steplength". The rule printed
+  in Algorithm 18.3 is `α ← τ_α α` "for some `τ_α ∈ (0, τ]`".
 
-  **Problem.** The rule printed in Algorithm 18.3, `α ← τ_α α` "for some `τ_α ∈ (0, τ]`", lacks the lower bound of
-  Section 3.1, and with it the conclusion of Theorem 18.3 fails: for `min y² / 2` subject to `y + 7 ≥ 0` with `B k =
-  1/4`, `μ = 1` and any `η, τ ∈ (0, 1)`, the iterates `x k = 1 + τ / 2ᵏ` reject the unit step, accept the first
-  reduced step, satisfy all other hypotheses and converge to `1`, while the solution is `0`. (Algorithm 15.2 has the
-  bound: `[τ₁ α, τ₂ α]`.)
+  **Problem.** The rule printed in Algorithm 18.3 lacks the lower bound of Section 3.1, and with it the conclusion of
+  Theorem 18.3 fails: for `min y² / 2` subject to `y + 7 ≥ 0` with `B k = 1/4`, `μ = 1` and any `η, τ ∈ (0, 1)`, the
+  iterates `x k = 1 + τ / 2ᵏ` reject the unit step, accept the first reduced step, satisfy all other hypotheses and
+  converge to `1`, while the solution is `0`. (Algorithm 15.2 has the bound: `[τ₁ α, τ₂ α]`.)
 
   **Correct.** NW define backtracking in Section 3.1 (Algorithm 3.1), with a fixed factor `ρ ∈ (0, 1)`, and require of
   varying factors `ρ ∈ [ρ_lo, ρ_hi]` with fixed `0 < ρ_lo < ρ_hi < 1`; with this definition the theorem is true as
@@ -767,8 +766,8 @@ counterexample to the first reading and the statement under the contextual one.
   k ≥ μ̄`; quoted from Bertsekas without proof): true with `μ̄` as in the proof of Theorem 17.5, false with only its
   stated property.
 
-  **Printed.** The theorem takes `μ̄` "chosen as in" Theorem 17.5. That theorem states only that `x⋆` is a strict
-  local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof chooses `μ̄` with a positive definite Hessian of
+  **Printed.** The theorem takes `μ̄` "chosen as in" Theorem 17.5. That theorem states that `x⋆` is a strict local
+  minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof chooses `μ̄` with a positive definite Hessian of
   `L_A(·, λ⋆; μ)` (17.41).
 
   **Problem.** With the stated property alone the theorem fails: for `min -y² / 2 + y⁴` subject to `y = 0` and `μ̄ =

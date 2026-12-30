@@ -10,7 +10,7 @@ toc: yes
 
 This topic is about first-order methods on nonconvex problems: what a critical point is when there is no gradient,
 and why a bounded sequence of iterates converges to one. The answer used here is the Kurdyka–Łojasiewicz (KL)
-property, which every semialgebraic function has. $H$ is a real Hilbert space and
+property, which every semialgebraic function on a finite-dimensional space has. $H$ is a real Hilbert space and
 $f \colon H \to [-\infty, +\infty]$.
 
 A vector $u$ is a *Fréchet subgradient* of $f$ at $x$ if $f(x)$ is finite and
@@ -59,7 +59,7 @@ The function $f$ has the *KL exponent* $\theta$ at $z$ if $\partial_L f(z) \neq 
 
 $$\left( f(x) - f(z) \right)^{\theta} \le c\, \Vert u \Vert \qquad \text{for all } u \in \partial_L f(x)$$
 
-and all $x$ near $z$ with $f(z) < f(x) < f(z) + \eta$. Let $H$ be finite dimensional and $f$ semialgebraic (its
+and all $x$ near $z$ with $f(z) < f(x) < f(z) + \eta$, for some $\eta > 0$. Let $H$ be finite dimensional and $f$ semialgebraic (its
 epigraph is). Then at every $z$ with $\partial_L f(z) \ne \emptyset$ there is an exponent $\theta = 1 - 1/N$ with a
 positive integer $N$; in particular $f$ is a KL function. Lower semicontinuity is not needed, and $N$ is not
 computed. Lean: `IsSemialgebraicEReal.exists_hasKLExponentAt_one_sub_inv` and `IsSemialgebraicEReal.isKLFunction`
@@ -106,9 +106,15 @@ iterates converges to a critical point of $f + g$, has finite length, and conver
 of unknown order. Lean: `proxGrad_exists_tendsto_of_isSemialgebraic`
 ([Attouch–Bolte–Svaiter, Theorem 5.1](book-index.html#AttouchBolteSvaiter2013-theorem-5.1)).
 
-The same holds for PALM (proximal alternating linearized minimization) on $f(x) + g(y) + \Phi(x,y)$, with
-$\Phi$ semialgebraic with a gradient that is Lipschitz on bounded sets and in each block, and matching step
-sizes: `palm_exists_tendsto_of_isSemialgebraic`
+The same holds for PALM (proximal alternating linearized minimization) on $f(x) + g(y) + \Phi(x,y)$, with $x$ and
+$y$ in finite-dimensional spaces. Here $f$ and $g$ are semialgebraic, lower semicontinuous and proper, $\Phi$ is
+semialgebraic with a gradient that is Lipschitz on bounded sets, and the partial gradients $\nabla_x\Phi(\cdot,y)$
+and $\nabla_y\Phi(x,\cdot)$ are Lipschitz with constants $L_1(y)$ and $L_2(x)$. The step sizes $s_k$ for $x$ and $t_k$
+for $y$ lie in $[\tau_0,\tau_1]$ with $\tau_0>0$, and for one $\kappa>1$
+
+$$\kappa\, s_k L_1(y_k) \le 1, \qquad \kappa\, t_k L_2(x_{k+1}) \le 1.$$
+
+Lean: `palm_exists_tendsto_of_isSemialgebraic`
 ([Bolte–Sabach–Teboulle, Theorem 3.1](book-index.html#BolteSabachTeboulle2014-theorem-3.1)). Boundedness is a
 separate question; `proxGrad_isBounded_range` and `palm_isBounded_range` give conditions for it.
 

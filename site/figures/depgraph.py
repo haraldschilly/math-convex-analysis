@@ -226,5 +226,5 @@ def figure(topic: str) -> str:
             f'<svg width="{width:.0f}" height="{height:.0f}" viewBox="0 0 {width:.0f} {height:.0f}" role="group" '
             f'aria-labelledby="fig-deps-{topic}-t fig-deps-{topic}-d"><title id="fig-deps-{topic}-t">{title}</title>'
             f'<desc id="fig-deps-{topic}-d">{html.escape(said)}.</desc>{"".join(out)}</svg></div>'
-            f"<figcaption>An arrow from A to B: the Lean proof of B uses A, possibly through steps not shown. "
+            f"<figcaption>An arrow from A to B: the Lean statement or proof of B uses A, possibly through steps not shown. "
             f"Arrows that follow from others are left out. The boxes link to the statements.</figcaption></figure>")

@@ -26,8 +26,8 @@ hold by definition. Step sizes are chosen at the edge of the allowed range where
 
 ## Coverage
 
-Every file of the library is covered, by an example below or by a concrete theorem of the library
-itself. Witnesses that the library already contains are cited, not repeated:
+The main theorems of most files are covered, by an example below or by a concrete theorem of the
+library itself. Witnesses that the library already contains are cited, not repeated:
 * `ConvexAnalysis.isConservativeField_relu`, `ConvexAnalysis.isProxActivation_relu` and the other
   `isProxActivation_*` lemmas are witnesses of the predicates `IsConservativeField`, `IsProx` and
   `IsProxActivation`; `ConvexAnalysis.BranchAndBound.isRun_lipschitz` of `IsRun`;

@@ -26,22 +26,27 @@ it is the same as convergence in norm.
 | Method | Problem | Step size | Conclusion | Lean name |
 |---|---|---|---|---|
 | Gradient descent | $\min f$, $f$ convex, $L$-smooth | $0 < \gamma \le 1/L$ | values, $O(1/N)$ | `gradientDescent_rate` |
-| Proximal gradient (ISTA) | $\min f+g$, $f$ convex, $L$-smooth | $0 < \gamma \le 1/L$ | values, $O(1/N)$ | `ista_rate` |
-| Forward–backward | $\min f+g$, same, with a minimizer | $0 < \gamma < 2/L$ | weak convergence | `forwardBackward_exists_tendsto_toWeakSpace` |
+| Proximal gradient (ISTA) | $\min f+g$ | $0 < \gamma \le 1/L$ | values, $O(1/N)$ | `ista_rate` |
+| Forward–backward | $\min f+g$, with a minimizer | $0 < \gamma < 2/L$ | weak convergence | `forwardBackward_exists_tendsto_toWeakSpace` |
 | Proximal point | $\min g$ | any fixed $\gamma > 0$ | values, $O(1/N)$ | `proximalPoint_rate` |
-| FISTA | $\min f+g$ | $1/L$ | values, $O(1/N^2)$ | `fista_rate_beckTeboulle` |
-| V-FISTA | $f$ $\mu$-strongly convex | $1/L$ | values, linear | `vfista_sub_le` |
+| FISTA | $\min f+g$, with a minimizer | $1/L$ | values, $O(1/N^2)$ | `fista_rate_beckTeboulle` |
+| V-FISTA | $\min f+g$, $f$ $\mu$-strongly convex | $1/L$ | values, linear | `vfista_sub_le` |
 | Subgradient, Polyak step | $\min_C f$ with a minimizer | $(f(x_k)-f^\star)/\Vert u_k\Vert^2$ | best value, $O(1/\sqrt{N})$ | `projectedSubgradient_polyak_best_le` |
 | Subgradient | $f$ $\sigma$-strongly convex on $C$ | $2/(\sigma(k+1))$ | best value, $O(1/k)$ | `projectedSubgradient_best_le_of_strongConvexOn` |
-| Frank–Wolfe | $\min_C f+g$, both convex | $2/(k+2)$, adaptive or exact | values, $O(1/k)$ | `condGrad_rate` |
+| Frank–Wolfe | $\min_C f+g$, convex, $\nabla f$ Lipschitz, $C$ bounded | $2/(k+2)$, adaptive or exact | values, $O(1/k)$ | `condGrad_rate` |
 | Douglas–Rachford | $0 \in Ax+Bx$ | $\gamma>0$, relaxed | weak convergence | `IsMaximalMonotone.douglasRachford_exists_tendsto_toWeakSpace` |
 | Chambolle–Pock | $\min f + g\circ K$ | $\tau\sigma\Vert K\Vert^2<1$ | weak convergence | `chambollePock_exists_tendsto_toWeakSpace` |
 | ADMM | $\min f(x)+g(z)$, $Ax+Bz=c$ | penalty $\rho>0$ | multipliers weakly, values | `admm_exists_tendsto_toWeakSpace` |
 | Conjugate gradients | $Ax=b$, $A$ symmetric positive definite | exact | $A$-norm, linear | `IsCGRun.inner_sub_le_chebyshev` |
 | BFGS | $f$ strongly convex, $L$-smooth, finite dimension | Wolfe | iterates converge | `bfgs_tendsto_of_strongConvexOn` |
-| Trust region | $L$-smooth near the level set | radius rule | $\nabla f(x_k)\to 0$ | `IsTrustRegionRun.tendsto_gradient` |
+| Trust region | $f$ bounded below, $L$-smooth near the level set | radius rule, $0<\eta<1/4$, Cauchy decrease | $\nabla f(x_k)\to 0$ | `IsTrustRegionRun.tendsto_gradient` |
 | Pattern search | smooth $f$, no derivatives used | poll | $\liminf \Vert\nabla f(x_k)\Vert = 0$ | `IsPatternSearchRun.frequently_norm_gradient_lt` |
 | SGD, fixed step | Polyak–Łojasiewicz, $L$-smooth | small constant | linear to a noise floor | `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const` |
+
+The table is a summary; the sections below give the full statements. In the rows from proximal gradient to
+V-FISTA without the proximal point method, $f$ is convex and $L$-smooth (its gradient is $L$-Lipschitz). The two
+subgradient rows need bounded subgradients. Douglas–Rachford needs a zero of $A+B$, Chambolle–Pock and ADMM a
+Kuhn–Tucker point.
 
 {{figure: deps-algorithms}}
 
@@ -202,7 +207,8 @@ $$\sum_{k} \frac{\langle\nabla f(x_k),p_k\rangle^{2}}{\Vert p_k\Vert^{2}} < \inf
 
 It is the tool behind most global convergence proofs: if the angle between $p_k$ and $-\nabla f(x_k)$ stays away
 from $90^\circ$, then $\nabla f(x_k)\to0$ (`tendsto_gradient_of_wolfeConditions`).
-Lean: [Nocedal–Wright, Theorem 3.2](book-index.html#NW-theorem-3.2).
+Lean: `summable_inner_sq_div_norm_sq_of_wolfeConditions`
+([Nocedal–Wright, Theorem 3.2](book-index.html#NW-theorem-3.2)).
 
 {{statement: ConvexAnalysis.summable_inner_sq_div_norm_sq_of_wolfeConditions, variables}}
 
@@ -273,7 +279,8 @@ On a probability space with a filtration $(\mathcal F_k)$, let $x_{k+1}=x_k-a\,g
 where $x_0$ is $\mathcal F_0$-measurable, $g_k$ is $\mathcal F_{k+1}$-measurable and all are square integrable.
 Assume $\nabla f$ is $L$-Lipschitz, and along the iterates, almost surely, with constants $c>0$, $\mu>0$:
 
-- $2c\,(f(x_k)-f^\star)\le\Vert\nabla f(x_k)\Vert^2$ (Polyak–Łojasiewicz);
+- $2c\,(f(x_k)-f^\star)\le\Vert\nabla f(x_k)\Vert^2$ (Polyak–Łojasiewicz), where $f^\star$ is any real number for which this holds,
+  typically $\min f$;
 - $\mu\Vert\nabla f(x_k)\Vert^2\le \mathbb E[\langle\nabla f(x_k),g_k\rangle\mid\mathcal F_k]$;
 - $\mathbb E[\Vert g_k\Vert^2\mid\mathcal F_k]\le M+M_G\Vert\nabla f(x_k)\Vert^2$.
 
@@ -283,10 +290,20 @@ $$\mathbb E f(x_k)-f^\star \le \frac{aLM}{2c\mu} + (1-ac\mu)^{k}\left(\mathbb E 
 
 Linear convergence up to a noise level proportional to the step. Lean:
 `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const`, after Bottou, Curtis and Nocedal (Theorem 4.6); the
-condition $ac\mu\le1$ is a hypothesis here and cannot be dropped. With steps $\beta/(\gamma+k)$ there is an
-$O(1/k)$ rate (`IsSGDSeq.integral_sub_le_div_of_polyakLojasiewicz`). Almost sure convergence of the stochastic
-subgradient method for strongly convex $f$, with steps $\sum\alpha_k=\infty$, $\sum\alpha_k^2<\infty$ and a second
-moment bound, is `IsSGDSeq.ae_tendsto_of_strongConvexOn`.
+condition $ac\mu\le1$ is a hypothesis here and cannot be dropped. With steps $\alpha_k=\beta/(\gamma+k)$ there is an $O(1/k)$ rate (`IsSGDSeq.integral_sub_le_div_of_polyakLojasiewicz`),
+if $\gamma>0$, $M\ge0$, $\beta c\mu>1$ and the first step is small:
+
+$$\alpha_0 L M_G \le \mu, \qquad \alpha_0 c \mu \le 1.$$
+
+### Stochastic subgradient method: almost sure convergence
+
+Let $f \colon H \to \mathbb{R}$ be strongly convex with minimizer $x^\star$, let $u_k$ be a subgradient of $f$ at $x_k$,
+and let the steps satisfy $\alpha_k\ge0$, $\sum\alpha_k=\infty$ and $\sum\alpha_k^2<\infty$. Assume almost surely,
+for constants $A, B\ge0$,
+
+$$\langle u_k, x_k - x^\star\rangle \le \mathbb E[\langle g_k, x_k - x^\star\rangle \mid \mathcal F_k], \qquad \mathbb E[\Vert g_k\Vert^2 \mid \mathcal F_k] \le A\Vert x_k - x^\star\Vert^2 + B.$$
+
+Then $x_k\to x^\star$ almost surely. Lean: `IsSGDSeq.ae_tendsto_of_strongConvexOn`.
 
 ## More in this topic
 
