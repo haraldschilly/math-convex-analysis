@@ -67,7 +67,7 @@ header.site :focus-visible { outline-color: var(--header-fg); }
 main:focus { outline: none; }
 
 .skip { position: absolute; left: -999rem; }
-.skip:focus { left: 0.5rem; top: 0.5rem; z-index: 10; padding: 0.4rem 0.8rem; background: var(--bg); }
+.skip:focus { position: fixed; left: 0.5rem; top: 0.5rem; z-index: 10; padding: 0.4rem 0.8rem; background: var(--bg); }
 
 /* header and navigation; on narrow screens the links are behind "Menu", without JavaScript */
 header.site {
@@ -87,7 +87,7 @@ header.site nav a:hover, header.site nav a.current { opacity: 1; text-decoration
 .menu-toggle { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .menu-label { display: none; }
 
-@media (max-width: 52rem) {
+@media (max-width: 61.99rem) {
   .menu-toggle { position: static; margin: 0 -1.6rem 0 0; }
   .menu-label { display: inline-block; cursor: pointer; border: 1px solid; border-radius: 4px; padding: 0 0.7rem; }
   .menu-toggle:focus-visible + .menu-label { outline: 3px solid var(--header-fg); outline-offset: 2px; }
@@ -95,6 +95,16 @@ header.site nav a:hover, header.site nav a.current { opacity: 1; text-decoration
   header.site nav a { padding: 0.35rem 0; }
   .menu-toggle:checked ~ nav { display: flex; }
 }
+
+/* on a desktop the bar stays at the top; it is one line there. Anchors and the filters stop below it */
+:root { --bar: 0px; }
+@media (min-width: 62rem) and (min-height: 30rem) {
+  :root { --bar: 3.4rem; }
+  html { scroll-padding-top: calc(var(--bar) + 0.6rem); }
+  header.site { position: sticky; top: 0; z-index: 5; height: var(--bar); flex-wrap: nowrap; }
+  header.site nav { flex-wrap: nowrap; }
+}
+@media print { header.site { position: static; } }
 
 main { max-width: 62rem; margin: 0 auto; padding: 1.2rem 1rem 3rem; overflow-wrap: break-word; }
 
@@ -160,7 +170,7 @@ table.index tr:target { background: var(--code-bg); }
 table.index .row-link { color: var(--muted); text-decoration: none; }
 table.index .row-link:hover, table.index .row-link:focus { color: var(--accent); }
 table.index details.fold { font-size: 0.93rem; }
-.filter { position: sticky; top: 0; background: var(--bg); padding: 0.5rem 0; margin: 1rem 0; }
+.filter { position: sticky; top: var(--bar); z-index: 1; background: var(--bg); padding: 0.5rem 0; margin: 1rem 0; }
 .filter input { font: inherit; width: min(22rem, 70vw); padding: 0.2rem 0.5rem; color: var(--fg); background: var(--bg);
   border: 1px solid var(--muted); border-radius: 4px; }
 #filter-count { color: var(--muted); }
