@@ -15,6 +15,8 @@ $f \colon H \to [-\infty, +\infty]$. *Convex* means that the epigraph is convex,
 $-\infty$ and is not identically $+\infty$, and *lsc* lower semicontinuous. The notation is explained in
 [how to read a statement](reading.html).
 
+{{figure: subgradients}}
+
 ## Fermat's rule
 
 For every proper $f$, convex or not, and every $x \in H$,

@@ -9,6 +9,7 @@ import re
 
 import markdown
 
+import figures
 import lean_source
 import mathml
 
@@ -52,6 +53,8 @@ class Slots:
             if option not in ("", "variables"):
                 raise ValueError(f"{source}: the only option is `variables`")
             return self.put(statement(self.names, name, option == "variables"), source, block=True)
+        if kind == "figure":
+            return self.put(figures.html(arg), source, block=True)
         raise ValueError(f"unknown directive {source}")
 
     def extract(self, text: str) -> str:

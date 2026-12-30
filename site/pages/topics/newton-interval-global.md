@@ -15,6 +15,8 @@ minimum of a function that need not be convex, and asks what can be certified ab
 Here $E$ and $G$ are real Banach spaces and $H$ is a real Hilbert space, unless a result says otherwise.
 $F'(x)$ is the derivative of $F$ at $x$, a bounded linear map.
 
+{{figure: deps-newton}}
+
 ## The Newton–Kantorovich theorem
 
 Let $F \colon E \to G$ have the derivative $F'$ on a set $D$, with $F'(x_{0})$ invertible and
@@ -111,6 +113,8 @@ zero in $X$ (`existsUnique_eq_zero_of_intervalNewton_subset`,
 For concrete functions there are two tactics that run such tests with exact arithmetic inside Lean:
 `dyadic_unique_zero` for statements like "there is exactly one $x \in [1, 2]$ with $x^{2} = 2$", and
 `dyadic_bound` for bounds such as $x e^{-x} < 0.3679$ on $[0, 10]$.
+
+{{figure: interval-newton}}
 
 ## The radii polynomial theorem
 

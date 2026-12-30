@@ -31,6 +31,7 @@ lake build Examples
 lake env lean tools/Docstrings.lean > "$tmp/docstrings.json"
 python3 site/test_book_index.py "$tmp/docstrings.json"
 python3 site/test_findings.py
+python3 site/figures/test_figures.py "$tmp/docstrings.json"
 python3 site/test_lean_source.py "$tmp/docstrings.json"
 python3 - "$tmp/docstrings.json" <<'PY'
 import json, pathlib, re, sys

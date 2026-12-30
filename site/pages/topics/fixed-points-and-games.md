@@ -11,6 +11,8 @@ A *fixed point* of a map $f$ is a point with $f(x) = x$, of a set-valued map $\P
 Existence theorems of this kind give solutions of equations, of variational inequalities and equilibria of games. They
 rest on compactness and convexity, not on contraction, and they need not say how to compute the point.
 
+{{figure: deps-fixed-points}}
+
 ## Brouwer and Schauder
 
 Let $C$ be a nonempty compact convex set in a real normed space and $f \colon C \to C$ continuous. Then $f$ has a fixed

@@ -15,6 +15,8 @@ and which conditions characterize solutions. $H$ and $K$ are real Hilbert spaces
 linear, $A^{\dagger}$ is its adjoint. *Proper* means never $-\infty$ and not identically $+\infty$, *lsc* lower
 semicontinuous. Sums of extended values follow the [rules of the library](reading.html#infinite-values).
 
+{{figure: deps-duality}}
+
 ## Fenchel–Young inequality
 
 For every $f$ and all $x, u \in H$,
@@ -27,6 +29,8 @@ $f \equiv +\infty$.
 
 Lean: `inner_sub_le_fenchelConjugate`, `hasSubgradientAt_iff_fenchelConjugate_eq`. Book:
 [BC, Proposition 16.10](book-index.html#BC-proposition-16.10), there for proper $f$.
+
+{{figure: conjugate}}
 
 ## Fenchel–Moreau theorem
 
@@ -124,6 +128,8 @@ No constraint qualification is needed. For feasible $x$ and $y$, the values agre
 $(c - A^{\top}y)_j x_j = 0$ for all $j$ (`lp_complementary_slackness`).
 
 Lean: `exists_lp_strong_duality`. Book: [BV, Chapter 5].
+
+{{figure: lp-value}}
 
 ## KKT conditions for nonlinear programs
 

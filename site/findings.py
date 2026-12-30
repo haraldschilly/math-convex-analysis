@@ -24,6 +24,11 @@ KINDS = {"Statements that are false as stated": ("false", "False as stated"),
          "Gaps and slips in proofs": ("gap", "Gap or slip"),
          "Weaker hypotheses than in the source": ("weaker", "Weaker hypotheses")}
 OWN_PAGES = "false"  # the kind whose entries have a page of their own
+FIGURES = {  # the pages that have a picture (`site/figures`): slug of the page: name of the figure
+    "horst-tuy-theorem-i-1": "horst-tuy",
+    "nocedal-wright-theorem-3-6": "armijo",
+    "nesterov-theorem-1-3-4": "barrier",
+}
 HEADINGS = {"Printed": "What is printed", "Problem": "What is wrong", "Correct": "What is true",
             "Scope": "What is affected", "Literature": "Literature", "Lean": "All Lean declarations",
             "Note": "Note"}
@@ -262,6 +267,8 @@ def entry_page(site, entry: Entry, before: Entry | None, after: Entry | None) ->
     parts = entry.parts
     body = [f"<article class=\"finding-page\"><h1>{inline(site, entry.title)}</h1>", chips(entry),
             site.markdown(parts.pop(""), link=False)]
+    if figure := FIGURES.get(entry.path.removeprefix("findings/").removesuffix(".html")):
+        body.append(site.markdown(f"{{{{figure: {figure}}}}}", link=False))
     names = lean_names(site, entry)[:STATEMENTS]
     for label, heading in HEADINGS.items():
         if label == "Lean" and names:

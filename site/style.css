@@ -247,3 +247,44 @@ ul.hits .note { color: var(--muted); font-size: 0.92em; max-width: var(--measure
   border: 1px solid var(--rule); border-radius: 4px; cursor: pointer; }
 .search-help { color: var(--muted); font-size: 0.95em; }
 /* ---- end search.html ---- */
+
+/* ---- figures (site/figures): begin ---- */
+figure.fig { margin: 1.4rem 0; max-width: var(--measure); }
+.fig figcaption { display: block; padding: 0.4rem 0 0; border-top: 1px solid var(--rule); color: var(--muted); }
+.fig figcaption code { margin: 0; background: var(--code-bg); padding: 0.08em 0.3em; overflow-wrap: anywhere; }
+.fig svg.plot { display: block; width: 100%; max-width: 26rem; height: auto; margin: 0 auto; overflow: visible; }
+.fig svg text { fill: var(--fg); font-family: system-ui, sans-serif; font-size: 13px; }
+.fig svg text.tick { font-size: 12.5px; }
+.fig svg tspan.sub { font-size: 11.5px; }
+.fig svg path, .fig svg circle, .fig svg rect { fill: none; }
+.fig .curve { stroke: var(--fg); stroke-width: 2.4; }
+.fig .line0 { stroke: var(--muted); stroke-width: 1.8; }
+.fig .line2 { stroke: var(--accent); stroke-width: 2; }
+.fig .line3 { stroke: var(--syn-number); stroke-width: 2; }
+.fig .dash { stroke-dasharray: 7 4; }
+.fig .dots { stroke-dasharray: 2 3; }
+.fig .bound { stroke-width: 1.4; stroke-dasharray: 6 4; }
+.fig .gap { stroke: var(--syn-type); stroke-width: 5; }
+.fig .thick { stroke: var(--syn-number); stroke-width: 5; }
+.fig .axis { stroke: var(--muted); stroke-width: 1; }
+.fig .grid { stroke: var(--rule); stroke-width: 1; }
+.fig .guide { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.fig svg .dot { fill: var(--fg); }
+.fig svg .dot2 { fill: var(--accent); }
+.fig svg .dot3 { fill: var(--syn-number); }
+.fig svg .hole { fill: var(--bg); stroke: var(--fg); stroke-width: 2; }
+.fig svg .area { fill: var(--accent); fill-opacity: 0.14; }
+.fig svg .area.strong { fill-opacity: 0.45; }
+.fig-legend { list-style: none; padding: 0; margin: 0.4rem 0; display: flex; flex-wrap: wrap;
+  justify-content: center; gap: 0.2rem 1.1rem; font-size: 0.88rem; }
+.fig-legend li { display: flex; align-items: center; gap: 0.35rem; margin: 0; }
+.fig svg.swatch { flex: none; }
+figure.fig.deps { max-width: none; }
+.deps-scroll { overflow-x: auto; padding: 0.2rem 0; }
+.deps svg { display: block; }
+.deps svg rect.node { fill: var(--code-bg); stroke: var(--muted); stroke-width: 1; }
+.deps svg a text { fill: var(--accent); }
+.deps svg a:hover rect.node, .deps svg a:focus rect.node { stroke: var(--accent); stroke-width: 2; }
+.deps .edge { stroke: var(--muted); stroke-width: 1.3; }
+.deps svg path.head { fill: var(--muted); }
+/* ---- figures: end ---- */

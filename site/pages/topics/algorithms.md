@@ -43,6 +43,8 @@ it is the same as convergence in norm.
 | Pattern search | smooth $f$, no derivatives used | poll | $\liminf \Vert\nabla f(x_k)\Vert = 0$ | `IsPatternSearchRun.frequently_norm_gradient_lt` |
 | SGD, fixed step | Polyak–Łojasiewicz, $L$-smooth | small constant | linear to a noise floor | `IsSGDSeq.integral_sub_le_of_polyakLojasiewicz_of_const` |
 
+{{figure: deps-algorithms}}
+
 ## First-order methods and their rates
 
 In this section $f$ is convex and differentiable on all of $H$ with an $L$-Lipschitz gradient, and $F = f+g$.
@@ -85,6 +87,8 @@ $$F(x_k) - F(z) \le \left(1-\sqrt{\mu/L}\right)^{k} \left( F(x_0) - F(z) + \tfra
 The rate depends on the square root of the condition number. Lean: `vfista_sub_le`
 ([Beck, Theorem 10.42](book-index.html#Beck-theorem-10.42), where $z$ is a minimizer). A version with a strongly
 convex $g$ is `vfista_sub_le_of_strongConvexFun`.
+
+{{figure: rates}}
 
 ### Do the iterates converge?
 

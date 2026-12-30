@@ -18,6 +18,8 @@ $f(y) \ge f(x) + \langle y - x, u \rangle - o(\Vert y - x\Vert)$ as $y \to x$. T
 $\partial_L f(x)$ collects the limits of Fréchet subgradients $u_k$ at points $x_k \to x$ with $f(x_k) \to f(x)$
 (limits in norm). A point with $0 \in \partial_L f(x)$ is *critical*.
 
+{{figure: deps-nonconvex}}
+
 ## Subdifferentials
 
 ### Relation to Clarke's generalized gradient
@@ -29,6 +31,8 @@ $$\partial_C f(x) = \operatorname{co}\, \partial_L f(x).$$
 So the limiting subdifferential is the finer of the two. Lean:
 `clarkeSubdifferential_eq_convexHull_limitingSubdifferential`
 ([Rockafellar–Wets, Theorem 9.61](book-index.html#RW-theorem-9.61)).
+
+{{figure: clarke-limiting}}
 
 ### Chain rule
 

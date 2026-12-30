@@ -16,6 +16,8 @@ $u \in Tx$ and $v \in Ty$. The subdifferential of a function is monotone. $T$ is
 operator has a strictly larger graph. Below, $H$ is a real Hilbert space, $\Gamma_0(H)$ the proper, lsc, convex
 functions $H \to [-\infty, +\infty]$; in the Lean statements these are three hypotheses.
 
+{{figure: deps-proximal}}
+
 ## Proximal points
 
 Let $f \in \Gamma_0(H)$. For every $x$ the function above has exactly one minimizer $\operatorname{prox}_f x$, and
@@ -31,6 +33,8 @@ Lean: `ConvexFun.exists_isProxAt`, `ConvexFun.prox_eq_iff`, `ConvexFun.norm_prox
 [BC, Definition 12.23](book-index.html#BC-definition-12.23),
 [BC, Proposition 16.44](book-index.html#BC-proposition-16.44),
 [BC, Proposition 12.28](book-index.html#BC-proposition-12.28).
+
+{{figure: soft-threshold}}
 
 ## Projection theorem
 
@@ -64,6 +68,8 @@ The envelope is a smooth function with the same minimizers as $f$; smoothing met
 
 Lean: `ConvexFun.hasGradientAt_moreauEnvelope`, `ConvexFun.lipschitzWith_gradient_moreauEnvelope`,
 `ConvexFun.isMinOn_moreauEnvelope_iff`. Book: [BC, Proposition 12.30](book-index.html#BC-proposition-12.30).
+
+{{figure: moreau}}
 
 ## Maximal monotonicity of the subdifferential
 

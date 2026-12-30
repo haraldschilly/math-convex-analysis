@@ -1,0 +1,11 @@
+{
+  "generated": "2026-12-30 10:44:13Z",
+  "topics": {
+    "duality": [["eq", "cert"], ["eq", "sum"], ["fr", "ab"], ["fr", "sum"], ["fy", "eq"], ["fy", "fm"], ["fy", "fr"], ["fy", "frc"], ["fy", "frp"], ["fy", "weak"]],
+    "proximal": [["ex", "iff"], ["ex", "ne"], ["grad", "const"], ["grad", "lip"], ["iff", "dec"], ["iff", "grad"], ["iff", "minty"], ["iff", "mm"], ["iff", "proj"], ["minty", "sum"], ["mm", "cyc"], ["ne", "lip"]],
+    "algorithms": [["dr", "admm"], ["dr", "drf"], ["fista", "bt"], ["ista", "gd"], ["ista", "pp"], ["zou", "bfgs"], ["zou", "grad"]],
+    "nonconvex": [["exp", "kl"], ["exp", "palm"], ["exp", "pg"], ["rates", "palm"], ["rates", "pg"], ["ts", "exp"]],
+    "fixed-points": [["brouwer", "fan"], ["brouwer", "kfg"], ["brouwer", "kkm"], ["brouwer", "ls"], ["brouwer", "pm"], ["brouwer", "schauder"], ["brouwer", "tych"], ["brouwer", "vim"], ["fan", "vi"], ["kfg", "kak"], ["kfg", "nash"]],
+    "newton": [["bb", "abb"], ["brouwer", "in"], ["brouwer", "kraw"]]
+  }
+}
