@@ -5947,6 +5947,15 @@ Notes on findings (in `notes/`, each published only after the author's decision)
   For each item first a thorough search (errata, earlier editions, the original papers, later uses), then, in the
   style of the first note: the Lean counterexample, how the formalization found it, the corrected statement
 
+For the next versions (from the automated checks on aiXiv of 2026-12-29, confirmed against the sources; neither needs a
+version of its own):
+- [ ] the note on textbook corrections (after version 4): a counterexample to Horst–Tuy, Theorem I.1, is proved in Lean
+  (`exists_concaveOn_closedBall_forall_not_isMinOn`, on the closed unit disk, already at the cited commit `220d343`), so Lean
+  checks counterexamples for fifteen of the sixteen items, not fourteen. Change the abstract, the introduction and the list
+  "On paper only", and in the section on Theorem I.1 name the Lean theorem and say how its function differs from the one on paper.
+- [ ] the paper (after version 1.10): the corrected docstring of `forwardBackward_exists_mul_norm_sq_le` came after commit
+  `220d343`; say so in half a sentence, unless that version describes a later commit anyway. The Lean statement is the same.
+
 ## Reviews
 
 An independent review agent reads the new code against the references, and its findings are fixed or recorded here.
