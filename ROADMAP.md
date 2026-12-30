@@ -5619,8 +5619,7 @@ redirects). Next is a rework for readers. The list is a proposal; the author sel
 form; a Lean user who wants to apply a theorem; someone who comes from a paper or a finding; someone who asks what a
 formal proof guarantees. Every page should serve one of them.
 
-- [ ] **W0, plan.** Read the site as each of the four readers (on a phone too), write down where each gets stuck, and fix
-  the pages and the navigation from that. Decide whether the start page stays the README or gets a source of its own.
+- [x] **W0, plan.** Done 2026-12-30: [`research/website/plan.md`](research/website/plan.md) (findings, decisions, packages P1–P7).
 - [ ] **W1, start page.** What the library is in a few sentences, one theorem in mathematical notation next to its Lean
   statement, entry points for the four readers, the numbers (declarations, checks) taken from the build.
 - [ ] **W2, explanations by topic.** One page per topic of `CONTENTS.md` (convex functions, duality, proximal maps and

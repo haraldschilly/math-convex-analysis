@@ -106,7 +106,7 @@ jobs:
           python3 site/test_book_index.py docstrings.json
       - name: Build the website
         run: |
-          python3 -m pip install --quiet markdown==3.7
+          python3 -m pip install --quiet markdown==3.7 latex2mathml==3.81.1 pygments==2.21.1
           paper=(); if [ -f schilly-convex-analysis-lean4.pdf ]; then paper=(--paper schilly-convex-analysis-lean4.pdf); fi
           python3 site/build.py _site --docstrings docstrings.json --api-docs docbuild/.lake/build/doc \
             --leanviz "$LEANVIZ_SITE" "${paper[@]}"

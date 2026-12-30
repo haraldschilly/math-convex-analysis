@@ -11,8 +11,10 @@ In the Markdown files a relative link must point to an existing file or director
 declaration, which only the website resolves; here the last part of the name must occur in the file. The stored
 reviews in `research/` are left out: they describe older versions of the files.
 
-On the website every link of the pages in the top directory is checked, with its anchor, also the links into the API
-documentation. A link `leanviz/#/d/NAME` to the declaration map must name a declaration in the data of the map: LeanViz
+On the website every link of the pages made by `site/build.py`, also of those in subdirectories, is checked with its
+anchor, also the links into the API documentation. In the Markdown files of `site/pages`, links are relative to the
+root of the repository; links to pages of the site are checked only in the built site.
+A link `leanviz/#/d/NAME` to the declaration map must name a declaration in the data of the map: LeanViz
 lists its bundles in `leanviz/data/projects.json` and the names of each, one per line, in `data/SLUG/names.txt.gz` (or
 `names.txt`). The pages of doc-gen4 and the map itself are not searched for links. A link to the public address of the website that is
 left in a page means that the part it points to was not built; these links are counted and reported.
@@ -67,6 +69,11 @@ LINK = re.compile(r"\]\(\s*<?([^\s()<>]*(?:\([^\s()]*\)[^\s()<>]*)*)>?(?:\s+\"[^
                   r"|^ {0,3}\[[^\]]+\]:\s*<?(\S+?)>?\s*$|<a\s[^>]*href=\"([^\"]*)\"", re.M)
 
 
+# the pages written for the website: links as from the root of the repository, or to a page of the site
+PAGES = "site/pages/"
+SITE_LINK = re.compile(r"(?:\.(?:html|svg|png|pdf)|^leanviz/)$")
+
+
 def check_markdown() -> tuple[int, list[str]]:
     listed = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "*.md"], cwd=ROOT,
                             check=True, capture_output=True, text=True).stdout
@@ -74,7 +81,10 @@ def check_markdown() -> tuple[int, list[str]]:
     count, bad = 0, []
     for name in files:
         file = ROOT / name
+        page = name.startswith(PAGES)
         text = without_code(file.read_text(encoding="utf-8"))
+        if page:  # formulas are not links
+            text = re.sub(r"\$\$.*?\$\$|(?<!\\)\$[^$\n]+\$", lambda m: "\n" * m.group().count("\n"), text, flags=re.S)
         for m in LINK.finditer(text):
             href = html.unescape(next(g for g in m.groups() if g is not None))
             if not href or EXTERNAL.match(href):
@@ -82,7 +92,10 @@ def check_markdown() -> tuple[int, list[str]]:
             count += 1
             path, _, anchor = href.partition("#")
             where = f"{name}:{text.count(chr(10), 0, m.start()) + 1}: {href}"
-            target = (file.parent / unquote(path)).resolve() if path else file
+            base = ROOT if page else file.parent
+            if page and SITE_LINK.search(path) and not (base / path).exists():
+                continue  # a link to the site, checked in the built site
+            target = (base / unquote(path)).resolve() if path else file
             if not target.exists() or not target.is_relative_to(ROOT):
                 bad.append(f"{where}: no such file")
             elif anchor and target.suffix == ".md":
@@ -105,6 +118,8 @@ class Page(HTMLParser):
         self.ids: Counter = Counter()
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
+        if tag == "link" and ("rel", "canonical") in attrs:  # the public address of the page itself
+            return
         for name, value in attrs:
             if name in ("href", "src") and value is not None and tag in ("a", "link", "img", "script"):
                 self.links.append(value)
@@ -131,14 +146,15 @@ def map_names(leanviz: Path) -> set[str]:
 
 def check_site(site: Path) -> tuple[int, list[str], Counter]:
     site = site.resolve()
-    pages = sorted(site.glob("*.html"))
+    pages = sorted(p for p in site.rglob("*.html") if p.relative_to(site).parts[0] not in ("docs", "leanviz"))
     if not pages:
         return 0, [f"{site}: no pages"], Counter()
     names = map_names(site / "leanviz") if (site / "leanviz").exists() else set()
     count, bad, absent = 0, [], Counter()
     for file in pages:
         page = read_page(file)
-        bad += [f"{file.name}: the anchor {i} occurs {n} times" for i, n in page.ids.items() if n > 1]
+        name = file.relative_to(site).as_posix()
+        bad += [f"{name}: the anchor {i} occurs {n} times" for i, n in page.ids.items() if n > 1]
         for href in page.links:
             if href.startswith(SITE):
                 absent[href.removeprefix(SITE).split("/")[0].partition("#")[0] or "(start page)"] += 1
@@ -147,16 +163,17 @@ def check_site(site: Path) -> tuple[int, list[str], Counter]:
                 continue
             count += 1
             path, _, anchor = href.partition("#")
-            target = (file.parent / unquote(path)).resolve() if path else file
+            base = site if path.startswith("/") else file.parent  # `/...`: from the root of the site, in 404.html
+            target = (base / unquote(path.lstrip("/"))).resolve() if path else file
             if target.is_dir():
                 target = target / "index.html"
             if not target.is_file() or not target.is_relative_to(site):
-                bad.append(f"{file.name}: {href}: no such page")
+                bad.append(f"{name}: {href}: no such page")
             elif anchor.startswith("/d/") and target.parent.name == "leanviz":
                 if unquote(anchor[3:]) not in names:
-                    bad.append(f"{file.name}: {href}: no such declaration in the map")
+                    bad.append(f"{name}: {href}: no such declaration in the map")
             elif anchor and target.suffix == ".html" and unquote(anchor) not in read_page(target).ids:
-                bad.append(f"{file.name}: {href}: no such anchor")
+                bad.append(f"{name}: {href}: no such anchor")
     return count, bad, absent
 
 

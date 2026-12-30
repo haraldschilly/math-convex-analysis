@@ -1,15 +1,20 @@
 #!/usr/bin/env bash
 # Checks the website without building the API documentation and the declaration map. Run from the repository
-# root after `lake build ConvexAnalysis`; needs python3 with the package `markdown`.
+# root after `lake build ConvexAnalysis`; needs python3 with the packages `markdown`, `latex2mathml` and
+# `pygments` (the versions are pinned in .github/workflows).
 # 1. The relative links and anchors of the Markdown files (site/check_links.py).
 # 2. The index of cited results: how citations are read, and known pairs (site/test_book_index.py).
-# 3. site/build.py builds the site from stand-ins for doc-gen4's output and for the map. The stand-ins have the
+# 3. The statements read from the sources and the conversion of pages: maths, names, directives
+#    (site/test_lean_source.py).
+# 4. site/build.py builds the site from stand-ins for doc-gen4's output and for the map. The stand-ins have the
 #    pages and the anchors that doc-gen4 makes: a page per module at the path of the module, an anchor with the
 #    full name per declaration, `ref_KEY` for each entry of docs/references.bib. The map has the list of names.
-# 4. All links and anchors of the built pages (site/check_links.py --site).
-# The website build in .github/workflows/docs.yml repeats 2 to 4 with the real parts, so it finds a difference between
-# doc-gen4 or LeanViz and the stand-ins.
-# 5. Every name `ConvexAnalysis.…` in backticks in a library file is a declaration or a module of the library.
+#    The build fails on maths that cannot be converted, a name `ConvexAnalysis.…` that does not exist, a page
+#    without title or description.
+# 5. All links and anchors of the built pages (site/check_links.py --site).
+# The website build in .github/workflows/docs.yml repeats 2, 4 and 5 with the real parts, so it finds a
+# difference between doc-gen4 or LeanViz and the stand-ins.
+# 6. Every name `ConvexAnalysis.…` in backticks in a library file is a declaration or a module of the library.
 # With an argument, the site is written to that directory and kept.
 set -euo pipefail
 export PYTHONDONTWRITEBYTECODE=1
@@ -19,6 +24,7 @@ out="${1:-$tmp/site}"
 python3 site/check_links.py
 lake env lean tools/Docstrings.lean > "$tmp/docstrings.json"
 python3 site/test_book_index.py "$tmp/docstrings.json"
+python3 site/test_lean_source.py "$tmp/docstrings.json"
 python3 - "$tmp/docstrings.json" <<'PY'
 import json, pathlib, re, sys
 known = {"ConvexAnalysis"}
