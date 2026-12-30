@@ -27,7 +27,7 @@ jobs:
       - name: Build the library
         uses: leanprover/lean-action@v1
         with:
-          build-args: "ConvexAnalysis"
+          build-args: "ConvexAnalysis Examples"
           test: false
           lint: false
       - name: Restore the doc-gen4 build
@@ -104,6 +104,8 @@ jobs:
         run: |
           lake env lean tools/Docstrings.lean > docstrings.json
           python3 site/test_book_index.py docstrings.json
+      - name: Fetch MathJax and the fonts of the API documentation, to serve them from the website
+        run: python3 site/fetch_vendor.py
       - name: Build the website
         run: |
           python3 -m pip install --quiet markdown==3.7 latex2mathml==3.81.1 pygments==2.21.1
@@ -111,8 +113,10 @@ jobs:
           python3 site/build.py _site --docstrings docstrings.json --api-docs docbuild/.lake/build/doc \
             --leanviz "$LEANVIZ_SITE" "${paper[@]}"
           du -sh _site
-      - name: Check the links of the website
-        run: python3 site/check_links.py --site _site --complete
+      - name: Check the links of the website and the ranking of its search
+        run: |
+          python3 site/check_links.py --site _site --complete
+          node site/test_search.js _site
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

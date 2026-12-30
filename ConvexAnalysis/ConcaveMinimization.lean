@@ -100,8 +100,8 @@ the tools of the simplicial branch and bound method for concave minimization of 
   `ConcaveOn.exists_le_of_mem_convexHull`; the extreme point version uses the Krein–Milman lemma
   `IsCompact.extremePoints_nonempty` on the extreme subset of minimizers. [HT, Theorem I.1][HT]
   states it for concave `f : D → ℝ`; its proof uses concavity on `ℝⁿ`, hence continuity, and
-  without semicontinuity the statement fails (an example is in the docstring of
-  `ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn`).
+  without semicontinuity the statement fails (counterexample:
+  `ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn`).
 * Mathlib has no convex envelope, no concave minimization and no branch and bound; no open
   Mathlib pull request covers them (searched for "convex envelope", "concave minimization",
   "extreme point minimum", "Bauer maximum principle", "convex hull function" on 2026-12-03). The

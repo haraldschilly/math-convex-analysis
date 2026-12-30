@@ -16,6 +16,7 @@ If you prefer to read code first, open the worked examples. Each is one small pr
 | [`NonlinearProgram.lean`](Examples/NonlinearProgram.lean) | a KKT point, LICQ, the second-order condition, a strict local solution, convergence of SQP |
 | [`GlobalOptimization.lean`](Examples/GlobalOptimization.lean) | a nonconvex function: bounds for the minimum, the unique minimizer, the Piyavskii–Shubert method |
 | [`SparseLeastSquares.lean`](Examples/SparseLeastSquares.lean) | iterative hard thresholding: linear convergence, the two possible limits, a run that stops at a point that is not a solution |
+| [`ElasticNet.lean`](Examples/ElasticNet.lean) | a strongly convex elastic net problem: the hypotheses one by one, linear rates of the proximal gradient method with and without momentum |
 | [`MatrixFactorization.lean`](Examples/MatrixFactorization.lean) | nonnegative matrix factorization with a sparse factor: semialgebraic terms with the tactic fun_prop, convergence of PALM to a critical point |
 
 ## Add the library to a project
@@ -176,6 +177,12 @@ example : HasSubgradientAt (fun x : ℝ ↦ ((|x| : ℝ) : EReal)) (1 / 2) 0 := 
 | a KKT point is a strict local solution | `IsKKTPoint.eventually_lt_of_hasGradientAt` | the second-order condition on the critical cone |
 | an error bound for gradient descent | `gradientDescent_rate`, `acceleratedGradient_rate` | convex, the gradient is `L`-Lipschitz on the whole space, the step size is at most `1 / L` |
 | … for the proximal gradient method | `ista_rate`, `fista_rate` | in addition the nonsmooth part is convex, lower semicontinuous and proper |
+| a function is strongly convex | `strongConvexOn_of_hessian`, for least squares `strongConvexOn_norm_sub_sq_div_two`; Mathlib's `strongConvexOn_iff_convex` | the first: a convex set, a gradient and its derivative on it with `m ‖v‖² ≤ ⟪A x v, v⟫`; the second: `m ‖v‖² ≤ ‖A v‖²`; the third: `f - m / 2 ‖·‖²` is convex, in an inner product space |
+| a strongly convex function has exactly one minimizer | `StrongConvexOn.existsUnique_isMinOn` | modulus `> 0`, a nonempty closed set in a complete space, `f` lower semicontinuous on it |
+| the minimum of `f + g` is sharp: `F x⋆ + μ / 2 ‖z - x⋆‖² ≤ F z` | `add_norm_sq_le_of_isMinOn` | `f` is `μ`-strongly convex, `g` convex, `x⋆` a minimizer, `g` finite at `z` |
+| a linear rate of the proximal gradient method | `ista_norm_sub_sq_le_of_strongConvexOn` for the iterates, `ista_sub_le_pow_of_strongConvexOn` for the values; factor `1 - γ μ` | `f` `μ`-strongly convex with an `L`-Lipschitz gradient, `g` convex, lower semicontinuous and proper, step `0 < γ ≤ 1 / L`, a minimizer; the statement on the values needs `μ ≥ 0` |
+| … with momentum (V-FISTA), factor `1 - √(μ / L)` | `vfista_sub_le`, `vfista_norm_sq_le`; without `g`, `constantStep_sub_le` | `0 < μ ≤ L`, step `1 / L`, momentum `(1 - √(μ / L)) / (1 + √(μ / L))`, `g (x 0)` finite, for the iterates a minimizer |
+| a linear rate for a lasso problem without strong convexity | `ista_exists_forall_le_pow` | weight `≥ 0`, step `γ > 0` with `γ ‖A‖² < 2`; the constant and the factor are not explicit and may depend on the start |
 
 ## Find a theorem
 

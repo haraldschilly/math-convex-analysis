@@ -13,7 +13,7 @@ adds topics from further textbooks on optimization.
 | To … | see |
 |---|---|
 | use the library in your project | [Getting started](GETTING_STARTED.md): dependency, setting, a table of goals and theorems |
-| read worked problems | [`Examples/`](Examples/): ten files, from a linear program to matrix factorization |
+| read worked problems | [`Examples/`](Examples/): eleven files, from a linear program to matrix factorization |
 | find a file by topic | [Contents](CONTENTS.md) |
 | find the Lean name of a result in a book | [Index of cited results](https://formalconvexity.dev/book-index.html) |
 | look up a statement | [API documentation](https://formalconvexity.dev/docs/ConvexAnalysis.html) |

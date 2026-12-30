@@ -17,7 +17,7 @@ NAME = "Convex analysis in Lean 4"
 NAV = [("getting-started.html", "Getting started"), ("topics/index.html", "Theorems"),
        ("examples/index.html", "Examples"), ("book-index.html", "Book index"), ("findings.html", "Findings"),
        ("trust.html", "Trust"), ("papers.html", "Papers"), ("docs/index.html", "API"), ("leanviz/", "Map"),
-       (REPO, "GitHub")]
+       ("search.html", "Search"), (REPO, "GitHub")]
 FOOTER = [("contents.html", "Contents"), ("design.html", "Design"), ("roadmap.html", "Roadmap"),
           ("checks.html", "Build and checks"), ("related.html", "Related work"), ("imprint.html", "Imprint")]
 

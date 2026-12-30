@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "Please cite the technical report (preferred-citation), and give the commit you used."
+title: "Convex analysis and optimization in Lean 4"
+type: software
+authors:
+  - family-names: Schilly
+    given-names: Harald
+  - name: "Claude (Opus 5.5 and 5.6), Anthropic"
+repository-code: "https://github.com/haraldschilly/math-convex-analysis"
+url: "https://formalconvexity.dev/"
+license: Apache-2.0
+preferred-citation:
+  type: report
+  title: "Convex analysis and optimization in Lean 4"
+  authors:
+    - family-names: Schilly
+      given-names: Harald
+    - name: "Claude (Opus 5.5 and 5.6), Anthropic"
+  institution:
+    name: aiXiv
+  number: "aiXiv:2611.03751"
+  year: 2026
+  url: "https://aixiv.online/abs/2611.03751"

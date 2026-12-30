@@ -18,7 +18,7 @@ the sources, names, highlighting), `shell.py` (what surrounds a page), `preview_
 
 * Files of the repository, listed in `REPO_PAGES`.
 * Every `site/pages/**/*.md`, at the same path under the root of the site, with `.html`: `site/pages/topics/x.md`
-  is `topics/x.html`. There is no list to edit.
+  is `topics/x.html`. There is no list to edit. A file whose name starts with `_` is no page of its own.
 * The index of cited results, `404.html`, and what the generator modules add.
 
 A file in `site/pages` starts with a comment block of metadata, one `key: value` per line:
@@ -115,10 +115,9 @@ LINKED = ("getting-started.html",)
 # where a link into README.md goes; other anchors go to the start page
 README_ANCHORS = {"use-of-ai": "trust.html", "what-it-covers": "topics/index.html", "papers": "papers.html",
                   "related-work": "related.html"}
-# where the generated parts get their link to the imprint: (file, the text it goes before, link). Every page of the API
-# documentation shows `navbar.html` in a frame, and the declaration map is a single page.
+# where the declaration map, a single page, gets its link to the imprint: (file, the text it goes before, link). The
+# pages of the API documentation get theirs, with other links to the site, from `api_docs.py`.
 IMPRINT_LINKS = {
-    "docs": ("navbar.html", "<h3>Library</h3>", '<div class="nav_link"><a href="../imprint.html">imprint</a></div>'),
     "leanviz": ("index.html", "</footer>", ' <a href="../imprint.html">Imprint</a>'),
 }
 SITE_FILES = (".html", ".css", ".svg", ".png", ".pdf", ".xml", ".txt", ".json", ".js")
@@ -217,6 +216,8 @@ def built_in_pages(site: Site) -> list[Page]:
             body = finding_anchors(body)
         out.append(Page(path, title, description, body, source=source))
     for file in sorted(PAGE_DIR.rglob("*.md")):
+        if file.name.startswith("_"):  # a part of a page that a generator module makes
+            continue
         source = file.relative_to(ROOT).as_posix()
         path = file.relative_to(PAGE_DIR).with_suffix(".html").as_posix()
         meta, text = metadata(file.read_text(encoding="utf-8"), source)
@@ -265,7 +266,6 @@ def main() -> None:
     parts = Parts(docs=args.api_docs is not None, leanviz=args.leanviz is not None, paper=args.paper is not None)
     if parts.docs:
         shutil.copytree(args.api_docs, out / "docs", dirs_exist_ok=True)
-        link_imprint(out, "docs")
     if parts.paper:
         shutil.copy(args.paper, out / PAPER)
     if parts.leanviz:

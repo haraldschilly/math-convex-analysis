@@ -19,288 +19,434 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
 
 ## Statements that are false as stated
 
-- **Bolte–Pauwels 2021, Remark 3 (d), (e) and Theorem 9** (conservative set-valued fields, Math. Program. 188).
-  Definition 1 does not imply local boundedness, so Remark 3 (d) fails; Remark 3 (e) (the convex hull of a
-  conservative field is conservative) and Theorem 9 (mini-batch stochastic gradient descent) are false without it.
-  Potentials are still locally Lipschitz. The fix is to add local boundedness to Definition 1.
-  Lean: [`not_isConservativeField_spikeField`](ConvexAnalysis/ConservativeField.lean#ConvexAnalysis.not_isConservativeField_spikeField),
+- **Bolte–Pauwels 2021, Remark 3 (d), (e) and Theorem 9** (conservative set-valued fields, Math. Program. 188): the
+  statements need local boundedness of the field.
+
+  **Problem.** Definition 1 does not imply local boundedness, so Remark 3 (d) fails; Remark 3 (e) (the convex hull of
+  a conservative field is conservative) and Theorem 9 (mini-batch stochastic gradient descent) are false without it.
+
+  **Correct.** Potentials are still locally Lipschitz. The fix is to add local boundedness to Definition 1.
+
+  **Lean:**
+  [`not_isConservativeField_spikeField`](ConvexAnalysis/ConservativeField.lean#ConvexAnalysis.not_isConservativeField_spikeField),
   [`not_theorem9`](ConvexAnalysis/ConservativeFieldCounterexamples.lean#ConvexAnalysis.not_theorem9),
   [`IsCirculationPotential.locallyLipschitz`](ConvexAnalysis/CirculationField.lean#ConvexAnalysis.IsCirculationPotential.locallyLipschitz).
-  Note: [aiXiv:2612.01069](https://aixiv.online/abs/2612.01069).
+
+  **Note:** [aiXiv:2612.01069](https://aixiv.online/abs/2612.01069).
+
 - **Bauschke–Combettes, Theorem 5.33 (iii)**: the distance `d_C (x n)` of a quasi-Fejér monotone sequence need not
-  converge. Definition 5.32 lets the errors depend on the point of `C`, and the proof takes an infimum over `C` as if
-  they did not. Counterexample: `x k = (-1)^k e k` for an orthonormal sequence `e`, even for a closed convex `C`.
-  With errors independent of the point, or in finite dimension, the statement holds, and the book's own application
-  (the inexact Krasnosel'skiĭ–Mann iteration) is not affected. Literature: the section is new in the 2nd edition.
-  Combettes' original (Quasi-Fejérian analysis, 2001, Propositions 3.3, 3.5, 3.6) claims the convergence of the
-  distance only for errors independent of the point (his Types I and II; the book's definition is his Type III), and
-  Combettes–Vũ (2013) use the infimum argument only for "stationarily" quasi-Fejér sequences. Arakcheev–Bauschke
-  ([arXiv:2512.17039](https://arxiv.org/abs/2512.17039), Example 3.19 with Corollary 7.7) give, without saying so, a
-  counterexample for a convex set that is not closed. We found no erratum and no remark on 5.33 (iii). ReasBook
-  formalizes Definition 5.32 as printed, but Theorem 5.33 for errors independent of the point
-  (`UniformQuasiFejerMonotone`), so (iii) in a corrected form; its comments do not mention the change, and we found no
-  counterexample there.
-  Lean: [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
+  converge.
+
+  **Problem.** Definition 5.32 lets the errors depend on the point of `C`, and the proof takes an infimum over `C` as
+  if they did not. Counterexample: `x k = (-1)^k e k` for an orthonormal sequence `e`, even for a closed convex `C`.
+
+  **Correct.** With errors independent of the point, or in finite dimension, the statement holds.
+
+  **Scope.** The book's own application (the inexact Krasnosel'skiĭ–Mann iteration) is not affected.
+
+  **Literature.** The section is new in the 2nd edition. Combettes' original (Quasi-Fejérian analysis, 2001,
+  Propositions 3.3, 3.5, 3.6) claims the convergence of the distance only for errors independent of the point (his
+  Types I and II; the book's definition is his Type III), and Combettes–Vũ (2013) use the infimum argument only for
+  "stationarily" quasi-Fejér sequences. Arakcheev–Bauschke ([arXiv:2512.17039](https://arxiv.org/abs/2512.17039),
+  Example 3.19 with Corollary 7.7) give, without saying so, a counterexample for a convex set that is not closed. We
+  found no erratum and no remark on 5.33 (iii). ReasBook formalizes Definition 5.32 as printed, but Theorem 5.33 for
+  errors independent of the point (`UniformQuasiFejerMonotone`), so (iii) in a corrected form; its comments do not
+  mention the change, and we found no counterexample there.
+
+  **Lean:**
+  [`quasiFejerMonotone_neg_one_pow_smul_closure_convexHull`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.quasiFejerMonotone_neg_one_pow_smul_closure_convexHull),
   [`inexactKrasnoselskiiMann_tendsto_infDist`](ConvexAnalysis/QuasiFejer.lean#ConvexAnalysis.inexactKrasnoselskiiMann_tendsto_infDist).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
 - **Bauschke–Combettes, Proposition 6.19 (iv)** (`D = L(C)` and `span D` closed imply `0 ∈ sri (D − L(C))`): the
-  proof uses `span (D − D) = span D`, which fails unless `0` lies in the affine hull of `D`. For a discontinuous linear
-  functional `φ` (one exists on every infinite-dimensional normed space), the hyperplane `D = {φ = 1}` is convex and
-  nonempty with `span D = H`, but `D − D = ker φ` is a dense proper subspace, so `0 ∉ sri (D − D)`. The sharp
-  condition: for nonempty convex `D`, `0 ∈ sri (D − D)` iff `span (D − D)` is closed (for `C = ∅` the statement fails
-  trivially); in finite dimension nothing changes. The error does not propagate: the book never cites (iv), and
-  Proposition 15.24, which lists the conditions of Proposition 6.19 for domains, has no analogue of it. Literature:
-  no erratum or remark found; the sharp condition is close to known descriptions of the strong quasi-relative
-  interior (Zălinescu, *Convex Analysis in General Vector Spaces*, 2002). ReasBook formalizes (iv) with the hypothesis
-  that `span (D − D)` is closed, the corrected form, and its docstring says that the closedness needed is made explicit;
-  we found no counterexample there.
-  Lean: [`zero_notMem_strongRelativeInterior_sub_of_not_continuous`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous),
+  statement is false.
+
+  **Problem.** The proof uses `span (D − D) = span D`, which fails unless `0` lies in the affine hull of `D`. For a
+  discontinuous linear functional `φ` (one exists on every infinite-dimensional normed space), the hyperplane `D = {φ
+  = 1}` is convex and nonempty with `span D = H`, but `D − D = ker φ` is a dense proper subspace, so `0 ∉ sri (D −
+  D)`.
+
+  **Correct.** The sharp condition: for nonempty convex `D`, `0 ∈ sri (D − D)` iff `span (D − D)` is closed (for `C =
+  ∅` the statement fails trivially); in finite dimension nothing changes.
+
+  **Scope.** The error does not propagate: the book never cites (iv), and Proposition 15.24, which lists the
+  conditions of Proposition 6.19 for domains, has no analogue of it.
+
+  **Literature.** No erratum or remark found; the sharp condition is close to known descriptions of the strong
+  quasi-relative interior (Zălinescu, *Convex Analysis in General Vector Spaces*, 2002). ReasBook formalizes (iv) with
+  the hypothesis that `span (D − D)` is closed, the corrected form, and its docstring says that the closedness needed
+  is made explicit; we found no counterexample there.
+
+  **Lean:**
+  [`zero_notMem_strongRelativeInterior_sub_of_not_continuous`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_notMem_strongRelativeInterior_sub_of_not_continuous),
   [`exists_not_continuous_of_not_finiteDimensional`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.exists_not_continuous_of_not_finiteDimensional),
   [`Convex.zero_mem_strongRelativeInterior_sub_self_iff`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.Convex.zero_mem_strongRelativeInterior_sub_self_iff),
   [`zero_mem_strongRelativeInterior_image_sub_image`](ConvexAnalysis/GeneralizedInteriors.lean#ConvexAnalysis.zero_mem_strongRelativeInterior_image_sub_image).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
 - **Nocedal–Wright, Theorem 3.6**, at `c₁ = 1/2`: the unit step need not eventually satisfy the sufficient decrease
-  condition. For `f x = x²/2 - x⁴/4` and Newton's step `p` at `x ∈ (0, 1/2]`,
-  `f (x + p) - f x - f' x p / 2 = -p³ (x + p/4) > 0`. Newton's method from `x₀ = 1/2` with the steps that halve the
-  iterates satisfies the strong Wolfe conditions with `c₁ = 1/2`, `c₂ = 5/8` and NW's condition (3.35), yet the unit
-  step is never admissible. The theorem holds for `c₁ < 1/2`, under weaker hypotheses (a derivative of the gradient
-  at `x⋆` only). Literature: the source NW name, Dennis–Moré (SIAM Review 1977, Theorem 6.4), assumes `α < 1/2`, and
+  condition.
+
+  **Problem.** For `f x = x²/2 - x⁴/4` and Newton's step `p` at `x ∈ (0, 1/2]`, `f (x + p) - f x - f' x p / 2 = -p³
+  (x + p/4) > 0`. Newton's method from `x₀ = 1/2` with the steps that halve the iterates satisfies the strong Wolfe
+  conditions with `c₁ = 1/2`, `c₂ = 5/8` and NW's condition (3.35), yet the unit step is never admissible.
+
+  **Correct.** The theorem holds for `c₁ < 1/2`, under weaker hypotheses (a derivative of the gradient at `x⋆` only).
+
+  **Literature.** The source NW name, Dennis–Moré (SIAM Review 1977, Theorem 6.4), assumes `α < 1/2`, and
   Moré–Sorensen (Newton's method, 1984) remark that `μ < 1/2` is needed; the slip is the book's. It is in no errata
   list, and we found no published counterexample at `c₁ = 1/2`.
-  Lean: [`strongWolfeConditions_halving_and_not_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.strongWolfeConditions_halving_and_not_armijoCondition_one),
+
+  **Lean:**
+  [`strongWolfeConditions_halving_and_not_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.strongWolfeConditions_halving_and_not_armijoCondition_one),
   [`eventually_armijoCondition_one`](ConvexAnalysis/NewtonLineSearch.lean#ConvexAnalysis.eventually_armijoCondition_one).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Nocedal–Wright, Theorem 6.1** (SR1 on a strongly convex quadratic terminates in at most `n` steps, provided
-  `(s k - H k y k)ᵀ y k ≠ 0` for all `k`): the hypothesis is vacuous, both literally and for the iterations
-  performed. At the first `k ≤ n` at which `s k` lies in the span of the earlier steps the hereditary property
-  gives `H k y k = s k`; and a unit step from `∇f k ≠ 0` to the solution has `s k = H k y k`, so the condition
-  for all `k` with `∇f k ≠ 0` forces `∇f 0 = 0`. Only the reading "for the updates whose result is used"
-  (`∇f (k + 1) ≠ 0`) is satisfiable, and under it the bound `n` is false: for `x² / 2` on `ℝ` from `x₀ = 1` and
-  `H₀ = 1/2`, the first step gives `x₁ = 1/2` (denominator `1/8`) and the second `x₂ = 0`. Under this reading
-  `n + 1` steps suffice, for every symmetric `A` and without nonsingularity, as NW's own proof says: "the step
-  taken at `x_n` is the Newton step, and so the next iterate `x_{n+1}` will be the solution, and the algorithm
-  terminates". With NW's convention that the update is skipped when `s k = H k y k`, the proof uses the
-  nonsingularity of `H k`, which "any symmetric starting matrix" does not give and the update need not preserve,
-  even from a positive definite `H₀`: for `‖x‖² / 2` on `ℝ²` from `x₀ = (1, 1)` with `H₀ = diag (3/5, 6/5)`, the
-  first update (denominator `-18/125`) gives a singular `H₁` with `H₁ x₁ = 0`, and the method stalls at
-  `x₁ = (2/5, -1/5)`. With `H₀, …, H_n` injective, `n + 1` steps suffice.
-  Lean: [`sr1_not_forall_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_not_forall_inner_ne_zero),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+- **Nocedal–Wright, Theorem 6.1** (SR1 on a strongly convex quadratic terminates in at most `n` steps, provided `(s
+  k - H k y k)ᵀ y k ≠ 0` for all `k`): the hypothesis is vacuous, both literally and for the iterations performed.
+
+  **Problem.** At the first `k ≤ n` at which `s k` lies in the span of the earlier steps the hereditary property gives
+  `H k y k = s k`; and a unit step from `∇f k ≠ 0` to the solution has `s k = H k y k`, so the condition for all `k`
+  with `∇f k ≠ 0` forces `∇f 0 = 0`. Only the reading "for the updates whose result is used" (`∇f (k + 1) ≠ 0`) is
+  satisfiable, and under it the bound `n` is false: for `x² / 2` on `ℝ` from `x₀ = 1` and `H₀ = 1/2`, the first step
+  gives `x₁ = 1/2` (denominator `1/8`) and the second `x₂ = 0`. With NW's convention that the update is skipped when
+  `s k = H k y k`, the proof uses the nonsingularity of `H k`, which "any symmetric starting matrix" does not give and
+  the update need not preserve, even from a positive definite `H₀`: for `‖x‖² / 2` on `ℝ²` from `x₀ = (1, 1)` with `H₀
+  = diag (3/5, 6/5)`, the first update (denominator `-18/125`) gives a singular `H₁` with `H₁ x₁ = 0`, and the method
+  stalls at `x₁ = (2/5, -1/5)`.
+
+  **Correct.** Under the reading "for the updates whose result is used" `n + 1` steps suffice, for every symmetric `A`
+  and without nonsingularity, as NW's own proof says: "the step taken at `x_n` is the Newton step, and so the next
+  iterate `x_{n+1}` will be the solution, and the algorithm terminates". With NW's convention that the update is
+  skipped, `n + 1` steps suffice if `H₀, …, H_n` are injective.
+
+  **Lean:**
+  [`sr1_not_forall_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_not_forall_inner_ne_zero),
   [`sr1_eq_zero_of_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_eq_zero_of_inner_ne_zero),
   [`sr1_iterate_one_eq_half_and_iterate_two_eq_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_iterate_one_eq_half_and_iterate_two_eq_zero),
   [`sr1_quadratic_termination_of_inner_ne_zero`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_quadratic_termination_of_inner_ne_zero),
   [`sr1_iterate_succ_eq_and_inner_eq`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_iterate_succ_eq_and_inner_eq),
   [`sr1_quadratic_termination`](ConvexAnalysis/QuasiNewtonUpdates.lean#ConvexAnalysis.sr1_quadratic_termination).
   Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Nocedal–Wright, Theorem 6.6** (superlinear convergence of BFGS): the last line of the proof needs unit steps,
-  "the unit step length `α_k = 1` will satisfy the Wolfe conditions near the solution", but the theorem is stated
-  for the iterates of Algorithm 6.1, whose line search returns any Wolfe step with `0 < c₁ < c₂ < 1`. For
-  `f x = x²` on `ℝ` with `B k = 2`, `p k = -x k` and `α k = 1/2`, the iterates `2⁻ᵏ` form a BFGS run with Wolfe
-  steps (for `(c₁, c₂) = (1/4, 1/2)` and `(3/4, 7/8)`) that satisfies all hypotheses, including (6.52), and
-  converges only linearly. Trying the unit step first, as NW recommend for implementations, does not help for
-  `c₁ > 1/2`: on `x²` every Armijo step satisfies `|x + α p| ≥ (2 c₁ - 1) |x|`, so no line search converges
-  superlinearly. The statement also needs `∇²f (x⋆)` positive definite (the proof uses `G⋆^(-1/2)`), which
-  "minimizer" does not give, even with unit steps: `f x = x⁴` satisfies Assumption 6.2 with `L = 12` on
-  `[-1, 1]`, and BFGS in one dimension is the secant method for `4 x³`; with `r³ + r² = 1` (`r ≈ 0.755`),
-  `x₀ = 1` and `B₀ = 4 / (1 - r)`, it gives `x k = rᵏ` and `B (k + 1) = 4 r²ᵏ (r² + r + 1)`, the unit steps are
-  Wolfe steps for `(c₁, c₂) = (1/4, 9/10)`, (6.52) holds, and the convergence is only linear. The theorem holds
-  for line searches that take the unit step when it is a Wolfe step and `c₁ < 1/2`, and for `∇²f (x⋆)` positive
-  definite. The proof uses (6.52) only through the first term `M̃ k - ln m̃ k - 1` of (6.53), which is quadratic
-  in the secant error, so its core needs only square-summable relative secant errors; since superlinear
-  convergence implies (6.52), this covers no further runs of the theorem.
-  Lean: [`not_forall_bfgs_isLittleO_sub_of_wolfeConditions`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_wolfeConditions),
+
+- **Nocedal–Wright, Theorem 6.6** (superlinear convergence of BFGS): the last line of the proof needs unit steps, "the
+  unit step length `α_k = 1` will satisfy the Wolfe conditions near the solution", but the theorem is stated for the
+  iterates of Algorithm 6.1, whose line search returns any Wolfe step with `0 < c₁ < c₂ < 1`.
+
+  **Problem.** For `f x = x²` on `ℝ` with `B k = 2`, `p k = -x k` and `α k = 1/2`, the iterates `2⁻ᵏ` form a BFGS run
+  with Wolfe steps (for `(c₁, c₂) = (1/4, 1/2)` and `(3/4, 7/8)`) that satisfies all hypotheses, including (6.52), and
+  converges only linearly. Trying the unit step first, as NW recommend for implementations, does not help for `c₁ >
+  1/2`: on `x²` every Armijo step satisfies `|x + α p| ≥ (2 c₁ - 1) |x|`, so no line search converges superlinearly.
+  The statement also needs `∇²f (x⋆)` positive definite (the proof uses `G⋆^(-1/2)`), which "minimizer" does not give,
+  even with unit steps: `f x = x⁴` satisfies Assumption 6.2 with `L = 12` on `[-1, 1]`, and BFGS in one dimension is
+  the secant method for `4 x³`; with `r³ + r² = 1` (`r ≈ 0.755`), `x₀ = 1` and `B₀ = 4 / (1 - r)`, it gives `x k = rᵏ`
+  and `B (k + 1) = 4 r²ᵏ (r² + r + 1)`, the unit steps are Wolfe steps for `(c₁, c₂) = (1/4, 9/10)`, (6.52) holds, and
+  the convergence is only linear.
+
+  **Correct.** The theorem holds for line searches that take the unit step when it is a Wolfe step and `c₁ < 1/2`, and
+  for `∇²f (x⋆)` positive definite.
+
+  **Scope.** The proof uses (6.52) only through the first term `M̃ k - ln m̃ k - 1` of (6.53), which is quadratic in
+  the secant error, so its core needs only square-summable relative secant errors; since superlinear convergence
+  implies (6.52), this covers no further runs of the theorem.
+
+  **Lean:**
+  [`not_forall_bfgs_isLittleO_sub_of_wolfeConditions`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_wolfeConditions),
   [`not_forall_bfgs_isLittleO_sub_of_half_lt`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_half_lt),
   [`not_isLittleO_of_armijoCondition_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_isLittleO_of_armijoCondition_sq),
   [`not_forall_bfgs_isLittleO_sub_of_quartic`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.not_forall_bfgs_isLittleO_sub_of_quartic),
   [`bfgs_isLittleO_sub`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_sub),
   [`bfgs_isLittleO_of_summable_sq`](ConvexAnalysis/QuasiNewtonSuperlinear.lean#ConvexAnalysis.bfgs_isLittleO_of_summable_sq).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
 - **Nocedal–Wright, the remark after Theorem 18.2** (the `ℓ₁` merit function along the SQP step), a parenthetical
-  remark that is imprecise. After (18.32), `μ > ‖λ_{k+1}‖∞`, NW write that the positive definiteness of `∇²ₓₓL k`
-  "can be relaxed; we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite". Read literally,
-  with (18.32), this is false at infeasible iterates, also under LICQ and for a symmetric Hessian: on `ℝ²`, for
-  `min y₂² - y₁²` subject to `y₁ = 0` at `x = (1, 0)`, the SQP step is `p = (-1, 0)` with `λ_{k+1} = 0`, the reduced
-  Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` is larger than `φ₁(x; 1)` for `t ∈ (0, 1)`. At
-  `x = (δ, 0)`, `δ > 0`, the derivative along the step is `2 δ² - μ δ`, positive for `μ < 2 δ = 2 ‖c k‖`: the failure occurs
-  arbitrarily close to the solution when the margin `μ - ‖λ_{k+1}‖∞` is small. The statement is true when the margin
-  exceeds a multiple of `‖c k‖₁` (with `⟪B w, w⟫ ≥ m ‖w‖²` on the null space and `‖B‖ ≤ β`, the range-space part of
-  the step contributes at most `(β²/m + β) κ² ‖c k‖₁²`), so a fixed margin suffices near feasibility; this is
-  presumably the "more detailed analysis" NW have in mind, and their next sentence speaks of satisfying (18.32)
-  "with some margin". Theorem 18.2 itself is correct.
-  Lean: [`not_forall_l1Penalty_lt_of_reducedHessian`](ConvexAnalysis/SQP.lean#ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian),
+  remark that is imprecise.
+
+  **Printed.** After (18.32), `μ > ‖λ_{k+1}‖∞`, NW write that the positive definiteness of `∇²ₓₓL k` "can be relaxed;
+  we need only the reduced Hessian `Z kᵀ ∇²ₓₓL k Z k` to be positive definite".
+
+  **Problem.** Read literally, with (18.32), this is false at infeasible iterates, also under LICQ and for a symmetric
+  Hessian: on `ℝ²`, for `min y₂² - y₁²` subject to `y₁ = 0` at `x = (1, 0)`, the SQP step is `p = (-1, 0)` with
+  `λ_{k+1} = 0`, the reduced Hessian is `2 > 0`, `μ = 1`, and `φ₁(x + t p; 1) = φ₁(x; 1) + t (1 - t)` is larger than
+  `φ₁(x; 1)` for `t ∈ (0, 1)`. At `x = (δ, 0)`, `δ > 0`, the derivative along the step is `2 δ² - μ δ`, positive for
+  `μ < 2 δ = 2 ‖c k‖`: the failure occurs arbitrarily close to the solution when the margin `μ - ‖λ_{k+1}‖∞` is small.
+
+  **Correct.** The statement is true when the margin exceeds a multiple of `‖c k‖₁` (with `⟪B w, w⟫ ≥ m ‖w‖²` on the
+  null space and `‖B‖ ≤ β`, the range-space part of the step contributes at most `(β²/m + β) κ² ‖c k‖₁²`), so a fixed
+  margin suffices near feasibility; this is presumably the "more detailed analysis" NW have in mind, and their next
+  sentence speaks of satisfying (18.32) "with some margin".
+
+  **Scope.** Theorem 18.2 itself is correct.
+
+  **Lean:**
+  [`not_forall_l1Penalty_lt_of_reducedHessian`](ConvexAnalysis/SQP.lean#ConvexAnalysis.not_forall_l1Penalty_lt_of_reducedHessian),
   [`sqp_reflHessian`](ConvexAnalysis/SQP.lean#ConvexAnalysis.sqp_reflHessian),
   [`exists_inner_sub_mul_sum_abs_neg`](ConvexAnalysis/SQP.lean#ConvexAnalysis.exists_inner_sub_mul_sum_abs_neg),
   [`inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero`](ConvexAnalysis/SQP.lean#ConvexAnalysis.inner_sub_mul_sum_abs_neg_of_kktMatrix_of_eq_zero).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its
-  minimum at an extreme point): on the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is
-  concave without a minimum (Lean: `f = 0` inside and at `1`, `-(re z + 1)` elsewhere on the circle). The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity
-  suffices, in any Hausdorff locally convex space. Known: Bauer's minimum principle assumes semicontinuity, and
-  Rockafellar ([R, Section 32], pp. 345–346) shows by an example that the statement fails without it, even for upper
-  semicontinuous `f`; the entry concerns only HT's literal statement.
-  Lean: [`exists_concaveOn_closedBall_forall_not_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+- **Horst–Tuy, Theorem I.1**, as literally stated (a concave `f : D → ℝ` on a compact convex `D` attains its minimum
+  at an extreme point): the statement fails.
+
+  **Problem.** On the closed unit disk, `f = 0` inside and `f (e^{iθ}) = -θ/2π` on the boundary is concave without a
+  minimum (Lean: `f = 0` inside and at `1`, `-(re z + 1)` elsewhere on the circle).
+
+  **Correct.** The proof uses concavity on all of `ℝⁿ`, hence continuity; lower semicontinuity suffices, in any
+  Hausdorff locally convex space.
+
+  **Literature.** Known: Bauer's minimum principle assumes semicontinuity, and Rockafellar ([R, Section 32], pp.
+  345–346) shows by an example that the statement fails without it, even for upper semicontinuous `f`; the entry
+  concerns only HT's literal statement.
+
+  **Lean:**
+  [`exists_concaveOn_closedBall_forall_not_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.exists_concaveOn_closedBall_forall_not_isMinOn),
   [`ConcaveOn.exists_mem_extremePoints_isMinOn`](ConvexAnalysis/ConcaveMinimization.lean#ConvexAnalysis.ConcaveOn.exists_mem_extremePoints_isMinOn).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Horst–Tuy, Proposition VII.11** (the `D`-bisection of the exact simplicial algorithm, Section VII.3.1): for a
-  simplex `M` that is not trivial with respect to the constraints `gᵢ (x) ≥ 0`, with test index `s` (the first
-  constraint that changes sign on the vertices), HT define `ρ(M) = s + #{j | g_s(uʲ) = 0}` and claim that both
-  simplices `M_v` of the `D`-bisection at the zero `v` of `g_s` on an edge satisfy `ρ(M_v) > ρ(M)` when they are
-  nontrivial. The proof treats only the case in which the test index stays `s`. When it grows, the number of zeros
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+- **Horst–Tuy, Proposition VII.11** (the `D`-bisection of the exact simplicial algorithm, Section VII.3.1): the
+  claimed increase of `ρ(M)` can fail.
+
+  **Printed.** For a simplex `M` that is not trivial with respect to the constraints `gᵢ (x) ≥ 0`, with test index `s`
+  (the first constraint that changes sign on the vertices), HT define `ρ(M) = s + #{j | g_s(uʲ) = 0}` and claim that
+  both simplices `M_v` of the `D`-bisection at the zero `v` of `g_s` on an edge satisfy `ρ(M_v) > ρ(M)` when they are
+  nontrivial.
+
+  **Problem.** The proof treats only the case in which the test index stays `s`. When it grows, the number of zeros
   can drop by more: in `ℝ³₊`, the simplex with vertices `(2, 1, 1)`, `(0, 1, 1)`, `(1, 2, 1)`, `(1, 1, 2)` and the
-  constraints `x₁ ≥ 1`, `x₂ ≤ 3/2`, `x₁ ≤ 10`, `x₃ ≤ 10` has `s = 1` with two zeros, `ρ(M) = 3`, and the
-  bisection at `v = (1, 1, 1)` gives two nontrivial simplices with test index `2` and no zero, `ρ(M_v) = 2`.
-  Corollaries VII.6 and VII.7 (every chain of `D`-bisections is finite; every simplex is covered by finitely many
-  trivial ones) remain true: the pair (test index, number of zeros) increases lexicographically, and at most `r - 2`
-  of the `r` vertices are zeros of the test constraint, so `(r - 1) s + #zeros` increases and a chain has at most
-  `(r - 1) m` steps (HT's argument, with `ρ(M) ≤ m + r`, would give `m + r`). The bound `(r - 1) m` is attained: in
-  `ℝ²`, for the constraints `2⁻⁽ⁱ⁺¹⁾ - x₁ - x₂ ≥ 0`, `i = 0, …, 3`, the triangles `0`, `(a, 0)`, `(0, b)` with
-  `(a, b)` running through `(1, 1)`, `(1/2, 1)`, `(1/2, 1/2)`, …, `(1/16, 1/16)` form a chain of `8 > m + r = 7`
-  `D`-bisections. Found here (December 2026). Literature: a brief search found no erratum and no later discussion; HT
-  follow Tuy–Horst (Math. Program. 41, 1988), of which only the abstract was available, and the idea goes back to Ban
-  (1983, 1986), not consulted.
-  Lean: [`exists_htPotential_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_htPotential_lt),
+  constraints `x₁ ≥ 1`, `x₂ ≤ 3/2`, `x₁ ≤ 10`, `x₃ ≤ 10` has `s = 1` with two zeros, `ρ(M) = 3`, and the bisection at
+  `v = (1, 1, 1)` gives two nontrivial simplices with test index `2` and no zero, `ρ(M_v) = 2`.
+
+  **Correct.** Corollaries VII.6 and VII.7 (every chain of `D`-bisections is finite; every simplex is covered by
+  finitely many trivial ones) remain true: the pair (test index, number of zeros) increases lexicographically, and at
+  most `r - 2` of the `r` vertices are zeros of the test constraint, so `(r - 1) s + #zeros` increases and a chain has
+  at most `(r - 1) m` steps (HT's argument, with `ρ(M) ≤ m + r`, would give `m + r`). The bound `(r - 1) m` is
+  attained: in `ℝ²`, for the constraints `2⁻⁽ⁱ⁺¹⁾ - x₁ - x₂ ≥ 0`, `i = 0, …, 3`, the triangles `0`, `(a, 0)`, `(0, b)`
+  with `(a, b)` running through `(1, 1)`, `(1/2, 1)`, `(1/2, 1/2)`, …, `(1/16, 1/16)` form a chain of `8 > m + r = 7`
+  `D`-bisections.
+
+  **Literature.** Found here (December 2026). A brief search found no erratum and no later discussion; HT follow
+  Tuy–Horst (Math. Program. 41, 1988), of which only the abstract was available, and the idea goes back to Ban (1983,
+  1986), not consulted.
+
+  **Lean:**
+  [`exists_htPotential_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_htPotential_lt),
   [`IsDBisection.lt_or_eq_and_lt`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.IsDBisection.lt_or_eq_and_lt),
   [`length_le_of_isDBisection`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.length_le_of_isDBisection),
   [`exists_dBisection_chain`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_dBisection_chain),
   [`exists_finset_isTrivial`](ConvexAnalysis/SimplicialSubdivision.lean#ConvexAnalysis.Simplicial.exists_finset_isTrivial).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 3).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 3).
+
 - **Nesterov, Theorem 1.3.4** (the barrier function method: the optimal values `Ψ*_k` of the auxiliary problems
-  `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on
-  `F₀ = Q ∩ int F` under the Slater condition): the proof's step `lim sup Ψ*_k ≤ f*` needs `inf_{F₀} f₀ ≤ f*`, which
-  fails when the solutions are not in the closure of `F₀`. For `f₀ x = -x` and `f₁ x = x (x + 1) (x - 1)² ≤ 0` on
-  `Q = ℝ`, the feasible set is `[-1, 0] ∪ {1}`, `f* = -1` at the isolated point `1`, `F₀ = (-1, 0)`, the logarithmic
-  barrier `-log (-f₁)` is nonnegative on `F₀`, the auxiliary minima are attained, and `Ψ*_k → inf_{F₀} f₀ = 0`.
-  Moreover, the Slater condition (1.3.11) asks for `x̄ ∈ ℝⁿ`, not `x̄ ∈ Q`, so `F₀` may even be empty, while the
-  scheme starts at `x₀ ∈ F₀`. In general `Ψ*_k → inf_{F₀} f₀` (for `f₀` bounded below on `F₀`), which is `f*` when the
-  feasible set lies in the closure of `F₀`, as it does for convex `Q` and `f_j` with `F₀` nonempty; then cluster
-  points of the auxiliary minimizers are global solutions. ReasBook's formalization of the book states the theorem
-  with the optimal value on `F₀`. Literature: the closure condition is classical in the barrier literature
-  (Fiacco–McCormick; Forsgren–Gill–Wright, SIAM Review 2002, Section 3.3, with an isolated feasible minimizer as
-  here); it is missing from Nesterov's statement only.
-  Lean: [`not_tendsto_iInf_nesterovBarrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.not_tendsto_iInf_nesterovBarrier),
+  `min_{F₀} f₀ + F / t_k` tend to the optimal value `f*` of the problem, for a barrier `F` bounded below on `F₀ = Q ∩
+  int F` under the Slater condition): the optimal values need not tend to `f*`.
+
+  **Problem.** The proof's step `lim sup Ψ*_k ≤ f*` needs `inf_{F₀} f₀ ≤ f*`, which fails when the solutions are not
+  in the closure of `F₀`. For `f₀ x = -x` and `f₁ x = x (x + 1) (x - 1)² ≤ 0` on `Q = ℝ`, the feasible set is `[-1, 0]
+  ∪ {1}`, `f* = -1` at the isolated point `1`, `F₀ = (-1, 0)`, the logarithmic barrier `-log (-f₁)` is nonnegative on
+  `F₀`, the auxiliary minima are attained, and `Ψ*_k → inf_{F₀} f₀ = 0`. Moreover, the Slater condition (1.3.11) asks
+  for `x̄ ∈ ℝⁿ`, not `x̄ ∈ Q`, so `F₀` may even be empty, while the scheme starts at `x₀ ∈ F₀`.
+
+  **Correct.** In general `Ψ*_k → inf_{F₀} f₀` (for `f₀` bounded below on `F₀`), which is `f*` when the feasible set
+  lies in the closure of `F₀`, as it does for convex `Q` and `f_j` with `F₀` nonempty; then cluster points of the
+  auxiliary minimizers are global solutions.
+
+  **Literature.** ReasBook's formalization of the book states the theorem with the optimal value on `F₀`. The closure
+  condition is classical in the barrier literature (Fiacco–McCormick; Forsgren–Gill–Wright, SIAM Review 2002, Section
+  3.3, with an isolated feasible minimizer as here); it is missing from Nesterov's statement only.
+
+  **Lean:**
+  [`not_tendsto_iInf_nesterovBarrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.not_tendsto_iInf_nesterovBarrier),
   [`tendsto_iInf_add_div`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div),
   [`tendsto_iInf_add_div_of_subset_closure`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.tendsto_iInf_add_div_of_subset_closure),
   [`isMinOn_of_mapClusterPt_barrier`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.isMinOn_of_mapClusterPt_barrier),
   [`inter_subset_closure_inter_interior`](ConvexAnalysis/BarrierMethods.lean#ConvexAnalysis.inter_subset_closure_inter_interior).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Neumaier, Lemma 4.5.6 (ii)** (the Schur complement `Σ(A) = A' - a' α⁻¹ aᵀ` in interval Gauss elimination):
-  "if `⟨A⟩ = A̲` then `⟨Σ(A)⟩ = Σ(A̲)`", for every `A ∈ IRⁿˣⁿ` with `n > 1`. The proof says that the argument for (i)
-  "holds with equality". Off the diagonal it does, but the diagonal entries `⟨Σ(A)⟩ᵢᵢ = mig Σ(A)ᵢᵢ` are never
-  negative, while those of `Σ(A̲)` can be: the thin matrix `A = (1, -1; -1, 1/2)` has `⟨A⟩ = A = A̲` and `0 ∉ A₁₁`,
-  but `Σ(A) = -1/2` and `⟨Σ(A)⟩ = 1/2`. (The statement also omits `0 ∉ A₁₁`, which (i) has and without which `Σ(A)`
-  is not defined.) A charitable reading takes the lemma in the context of the sentence before it, "We now show that
-  every H-matrix has a triangular decomposition"; but (i) and (iii) state their own hypotheses, so (ii) reads as a
-  claim for all `A`. If `0 ∉ A₁₁` and `⟨A⟩ = A̲`, then `⟨Σ(A)⟩ = Σ(A̲)` holds iff the diagonal of `Σ(A̲)` is
-  nonnegative, in particular for H-matrices. Neumaier uses (ii) only there: the proof of (iv) cites it for the thin
-  M-matrix `⟨A⟩`, and the equality clause of Alefeld's Theorem 4.5.7 concerns H-matrices; no other result is affected.
-  Lean: [`comparison_schur_ne_fin_two`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+- **Neumaier, Lemma 4.5.6 (ii)** (the Schur complement `Σ(A) = A' - a' α⁻¹ aᵀ` in interval Gauss elimination): the
+  claimed equality can fail on the diagonal.
+
+  **Printed.** "if `⟨A⟩ = A̲` then `⟨Σ(A)⟩ = Σ(A̲)`", for every `A ∈ IRⁿˣⁿ` with `n > 1`.
+
+  **Problem.** The proof says that the argument for (i) "holds with equality". Off the diagonal it does, but the
+  diagonal entries `⟨Σ(A)⟩ᵢᵢ = mig Σ(A)ᵢᵢ` are never negative, while those of `Σ(A̲)` can be: the thin matrix `A = (1,
+  -1; -1, 1/2)` has `⟨A⟩ = A = A̲` and `0 ∉ A₁₁`, but `Σ(A) = -1/2` and `⟨Σ(A)⟩ = 1/2`. (The statement also omits `0 ∉
+  A₁₁`, which (i) has and without which `Σ(A)` is not defined.) A charitable reading takes the lemma in the context of
+  the sentence before it, "We now show that every H-matrix has a triangular decomposition"; but (i) and (iii) state
+  their own hypotheses, so (ii) reads as a claim for all `A`.
+
+  **Correct.** If `0 ∉ A₁₁` and `⟨A⟩ = A̲`, then `⟨Σ(A)⟩ = Σ(A̲)` holds iff the diagonal of `Σ(A̲)` is nonnegative, in
+  particular for H-matrices.
+
+  **Scope.** Neumaier uses (ii) only there: the proof of (iv) cites it for the thin M-matrix `⟨A⟩`, and the equality
+  clause of Alefeld's Theorem 4.5.7 concerns H-matrices; no other result is affected.
+
+  **Lean:**
+  [`comparison_schur_ne_fin_two`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_ne_fin_two),
   [`comparison_schur_eq_iff`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.comparison_schur_eq_iff),
   [`IsHMatrix.comparison_schur_eq`](ConvexAnalysis/IntervalGaussElimination.lean#ConvexAnalysis.IntervalArith.IsHMatrix.comparison_schur_eq).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Neumaier, Corollary 4.4.7** (Krawczyk's first iterate and the fixed point inverse): "Let `A ∈ IRⁿˣⁿ`,
-  `C ∈ Rⁿˣⁿ`. (i) If `A` is an H-matrix then `Cb + (I - CA)x ⊆ x` implies `Aᶠb ⊆ x`. (ii) If `Cb + (I - CA)x ⊆ int(x)`
-  then `A` is an H-matrix and `Aᶠb ⊆ int(x)`." As printed, both parts are false.
-  (i): for `C = 0` the hypothesis `x ⊆ x` holds for every box; `A = 1`, `b = 1`, `x = [-1, 0]` gives `Aᶠb = 1 ⊄ x`.
-  (ii): the thin `A = (1, 2; 2, 1)` is not an H-matrix, but `C = A⁻¹` gives `CA = I`, and for `b = (1, 1)`,
-  `x = [0, 1]²` the iterate `Cb = (1/3, 1/3)` lies in `int(x)`. The proof cites Theorems 4.3.5 and 4.4.5 for the
-  Krawczyk iterate, which concern `CA` and `Cb`; presumably `(CA)ᶠ(Cb)` and "`CA` is an H-matrix" are meant. Found
-  here (December 2026). Lean: [`not_forall_fixedPointInv_le_of_krawczyk`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_fixedPointInv_le_of_krawczyk),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+- **Neumaier, Corollary 4.4.7** (Krawczyk's first iterate and the fixed point inverse): as printed, both parts are
+  false.
+
+  **Printed.** "Let `A ∈ IRⁿˣⁿ`, `C ∈ Rⁿˣⁿ`. (i) If `A` is an H-matrix then `Cb + (I - CA)x ⊆ x` implies `Aᶠb ⊆ x`.
+  (ii) If `Cb + (I - CA)x ⊆ int(x)` then `A` is an H-matrix and `Aᶠb ⊆ int(x)`."
+
+  **Problem.** (i): for `C = 0` the hypothesis `x ⊆ x` holds for every box; `A = 1`, `b = 1`, `x = [-1, 0]` gives `Aᶠb
+  = 1 ⊄ x`. (ii): the thin `A = (1, 2; 2, 1)` is not an H-matrix, but `C = A⁻¹` gives `CA = I`, and for `b = (1, 1)`,
+  `x = [0, 1]²` the iterate `Cb = (1/3, 1/3)` lies in `int(x)`.
+
+  **Correct.** The proof cites Theorems 4.3.5 and 4.4.5 for the Krawczyk iterate, which concern `CA` and `Cb`;
+  presumably `(CA)ᶠ(Cb)` and "`CA` is an H-matrix" are meant.
+
+  **Literature.** Found here (December 2026).
+
+  **Lean:**
+  [`not_forall_fixedPointInv_le_of_krawczyk`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_fixedPointInv_le_of_krawczyk),
   [`not_forall_isHMatrix_of_krawczyk_lt`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_isHMatrix_of_krawczyk_lt).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2, among the slips).
-- **Neumaier, Theorem 4.5.12** (preconditioned interval Gauss elimination): "If `CA` is strictly diagonally dominant,
-  i.e. `max_i ∑_{k≠i} |CA|ᵢₖ / ⟨CA⟩ᵢᵢ ≤ β < 1`, then `‖rad Aᴴb‖ ≤ ‖rad (CA)ᴳ(Cb)‖ ≤ (1+β)/(1-β) ‖rad Aᴴb‖`."
-  The upper bound fails for `C = I`, `A = ([2, 3], 1; 1, 2)`, `b = (1, 2)`: `β = 1/2`, the solution set is the single
-  point `(0, 1)`, so `rad Aᴴb = 0`, but Gauss elimination gives `Aᴳb = ([-1/18, 1/20], [9/10, 10/9])` (checked in
-  exact rational arithmetic). The counterexample satisfies all hypotheses (`CA` is an H-matrix, strictly diagonally
-  dominant, `C` invertible). The proof replaces `CA` by `B` with `Bᵢᵢ = (CA)ᵢᵢ`, `Bᵢₖ = [-1, 1](CA)ᵢₖ`, so that
-  Theorem 4.5.11 (which needs a diagonal midpoint) applies, and then cites Theorem 4.4.9; but 4.4.9 for `B` bounds
-  `Bᶠ(Cb)` by the hull of `Σ(B, Cb)`, which is fat here, not by `Aᴴb`. The statement holds if, in addition, the
-  midpoint of `CA` is diagonal (then 4.5.11 applies to `CA` itself). The theorem's "in particular" clause, `C = Ǎ⁻¹`
-  with `‖|Ǎ⁻¹| rad(A)‖∞ ≤ β < 1` (24), is correct as printed: there `mid(CA) = I`, and (24) gives the hypothesis with
-  the same `β`; preconditioned with `Ǎ⁻¹`, the counterexample gives a thin `(CA)ᴳ(Cb)`. Theorem 4.5.13 uses the same
-  passage to `B` but survives it, since Theorem 4.4.11, applied to `B`, involves only `rad(Cb)` and
-  `‖B - I‖ = ‖CA - I‖`. For the counterexample the fixed point inverse `Aᶠb` is thin, as Theorem 4.4.9 says; only the
-  Gauss inverse overestimates. Found here (December 2026); a literature search (Neumaier's publication page and
-  errata, works citing the book on preconditioned interval Gauss elimination) found no correction; Mayer's 2017 book
-  was not consulted.
-  Lean: [`not_forall_rad_gaussInv_le`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_rad_gaussInv_le),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2, among the slips).
+
+- **Neumaier, Theorem 4.5.12** (preconditioned interval Gauss elimination): the upper bound fails.
+
+  **Printed.** "If `CA` is strictly diagonally dominant, i.e. `max_i ∑_{k≠i} |CA|ᵢₖ / ⟨CA⟩ᵢᵢ ≤ β < 1`, then `‖rad Aᴴb‖
+  ≤ ‖rad (CA)ᴳ(Cb)‖ ≤ (1+β)/(1-β) ‖rad Aᴴb‖`."
+
+  **Problem.** The upper bound fails for `C = I`, `A = ([2, 3], 1; 1, 2)`, `b = (1, 2)`: `β = 1/2`, the solution set
+  is the single point `(0, 1)`, so `rad Aᴴb = 0`, but Gauss elimination gives `Aᴳb = ([-1/18, 1/20], [9/10, 10/9])`
+  (checked in exact rational arithmetic). The counterexample satisfies all hypotheses (`CA` is an H-matrix, strictly
+  diagonally dominant, `C` invertible). The proof replaces `CA` by `B` with `Bᵢᵢ = (CA)ᵢᵢ`, `Bᵢₖ = [-1, 1](CA)ᵢₖ`, so
+  that Theorem 4.5.11 (which needs a diagonal midpoint) applies, and then cites Theorem 4.4.9; but 4.4.9 for `B`
+  bounds `Bᶠ(Cb)` by the hull of `Σ(B, Cb)`, which is fat here, not by `Aᴴb`.
+
+  **Correct.** The statement holds if, in addition, the midpoint of `CA` is diagonal (then 4.5.11 applies to `CA`
+  itself). The theorem's "in particular" clause, `C = Ǎ⁻¹` with `‖|Ǎ⁻¹| rad(A)‖∞ ≤ β < 1` (24), is correct as printed:
+  there `mid(CA) = I`, and (24) gives the hypothesis with the same `β`; preconditioned with `Ǎ⁻¹`, the counterexample
+  gives a thin `(CA)ᴳ(Cb)`.
+
+  **Scope.** Theorem 4.5.13 uses the same passage to `B` but survives it, since Theorem 4.4.11, applied to `B`,
+  involves only `rad(Cb)` and `‖B - I‖ = ‖CA - I‖`. For the counterexample the fixed point inverse `Aᶠb` is thin, as
+  Theorem 4.4.9 says; only the Gauss inverse overestimates.
+
+  **Literature.** Found here (December 2026); a literature search (Neumaier's publication page and errata, works
+  citing the book on preconditioned interval Gauss elimination) found no correction; Mayer's 2017 book was not
+  consulted.
+
+  **Lean:**
+  [`not_forall_rad_gaussInv_le`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.not_forall_rad_gaussInv_le),
   [`gaussInv_counterexample`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.gaussInv_counterexample),
   [`hull_counterexample_le`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.hull_counterexample_le),
   [`rad_gaussInv_le_of_mid_eq_zero`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_mid_eq_zero),
   [`rad_gaussInv_le_of_inv_mid`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.rad_gaussInv_le_of_inv_mid),
   [`IsHMatrix.gaussInv_le_fixedPointInv`](ConvexAnalysis/IntervalGaussSeidel.lean#ConvexAnalysis.IntervalArith.IsHMatrix.gaussInv_le_fixedPointInv).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2).
 
-- **Horst–Tuy, Proposition IX.4** (an infimum `f (x) = inf_(y ∈ J) (r(y) x + s(y))` of affine functions is bounded below
-  on the halfline from `x⁰` in the direction `u` if and only if `inf_y r(y) u ≥ 0`, p. 463): the point `x⁰ ∈ ℝⁿ` is
-  arbitrary, but the statement needs `f (x⁰) > -∞`. For the bilinear program `min x y - y` over `x, y ≥ 0`,
-  `f (x) = inf_(y ≥ 0) (x - 1) y`, every slope in the direction `u = 1` is nonnegative, and `f (0) = -∞`. The proof uses
-  `f (x⁰)` as a lower bound. The context does not assume a finite `f`: it allows unbounded `X` and `Y` and
-  `f` with a domain `dom f` (pp. 449, 462). This matters in Algorithm IX.4 (Thieu's outer approximation, for unbounded `X`, `Y`),
-  which tests boundedness by these slopes only: in the example Step 2a accepts `x¹ = 0` as a global solution and says
-  that the linear program over `Y` "must be solvable", while the bilinear program is unbounded below (also for
-  `X = [0, 5]`, with only `Y` unbounded). Checking that the minimum over `Y` is finite repairs it. Literature: a web
-  search found no erratum or remark; the source, T. V. Thieu (Math. Program. 41, 1988), was not available to us.
-  Lean: [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 2).
+
+- **Horst–Tuy, Proposition IX.4** (an infimum `f (x) = inf_(y ∈ J) (r(y) x + s(y))` of affine functions is bounded
+  below on the halfline from `x⁰` in the direction `u` if and only if `inf_y r(y) u ≥ 0`, p. 463): the statement needs
+  a hypothesis on the point `x⁰`.
+
+  **Problem.** The point `x⁰ ∈ ℝⁿ` is arbitrary, but the statement needs `f (x⁰) > -∞`. For the bilinear program `min
+  x y - y` over `x, y ≥ 0`, `f (x) = inf_(y ≥ 0) (x - 1) y`, every slope in the direction `u = 1` is nonnegative, and
+  `f (0) = -∞`. The proof uses `f (x⁰)` as a lower bound. The context does not assume a finite `f`: it allows
+  unbounded `X` and `Y` and `f` with a domain `dom f` (pp. 449, 462).
+
+  **Scope.** This matters in Algorithm IX.4 (Thieu's outer approximation, for unbounded `X`, `Y`), which tests
+  boundedness by these slopes only: in the example Step 2a accepts `x¹ = 0` as a global solution and says that the
+  linear program over `Y` "must be solvable", while the bilinear program is unbounded below (also for `X = [0, 5]`,
+  with only `Y` unbounded). Checking that the minimum over `Y` is finite repairs it.
+
+  **Literature.** A web search found no erratum or remark; the source, T. V. Thieu (Math. Program. 41, 1988), was not
+  available to us.
+
+  **Lean:**
+  [`forall_le_add_smul_iff`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.forall_le_add_smul_iff),
   [`not_bddBelow_and_forall_nonneg`](ConvexAnalysis/SpecialConcaveProblems.lean#ConvexAnalysis.not_bddBelow_and_forall_nonneg).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
-- **Gonzaga–Karas–Vanti, Lemmas 3.3 and 4.6** (*A globally convergent filter method for nonlinear programming*, SIAM J.
-  Optim. 14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the journal
-  version was not available to us): for `z` in the compact set `X` and `z + d` in the linearized set `L(z)`, Lemma 3.3
-  claims `|h (z + d) - h z| = O(‖d‖²)`, where `h` is a norm of the vector of constraint violations. The lower bound
-  fails, also for small `d` and `z + d ∈ X`: for the constraint `y ≥ 0` on `ℝ` and `z = -1`, the step `d = t ∈ [0, 1]`
-  lies in `L(z)` and `h (z + d) - h z = -t`, a decrease of first order. Lemma 4.6, for the simplified tangential step
-  (`= h x O(‖d‖) + O(‖d‖²)`), fails in the same way: `z = x = -t`, `d = t`. The upper bound
-  `h (z + d) ≤ h z + O(‖d‖²)` is proved here for the `ℓ₁` norm, for `z` and `z + d` in a convex set on which the
-  gradients of the constraints are Lipschitz; the argument works for every monotone norm (not formalized). For an
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+- **Gonzaga–Karas–Vanti, Lemmas 3.3 and 4.6** (*A globally convergent filter method for nonlinear programming*, SIAM
+  J. Optim. 14, 2004; numbering and text of the authors' preprint at Optimization Online, revised April 2003; the
+  journal version was not available to us): the lower bound of the claimed estimate fails.
+
+  **Printed.** For `z` in the compact set `X` and `z + d` in the linearized set `L(z)`, Lemma 3.3 claims `|h (z + d) -
+  h z| = O(‖d‖²)`, where `h` is a norm of the vector of constraint violations.
+
+  **Problem.** The lower bound fails, also for small `d` and `z + d ∈ X`: for the constraint `y ≥ 0` on `ℝ` and `z =
+  -1`, the step `d = t ∈ [0, 1]` lies in `L(z)` and `h (z + d) - h z = -t`, a decrease of first order. Lemma 4.6, for
+  the simplified tangential step (`= h x O(‖d‖) + O(‖d‖²)`), fails in the same way: `z = x = -t`, `d = t`. For an
   arbitrary norm, which (1.2) of the paper allows, the upper bound fails as well: `|a| + 2 |a - b|` for the violations
-  of `y₀ ≥ 0`, `y₁ ≥ 0` on `ℝ²`. The convergence proofs use only the upper bounds, so for the `ℓ₁` norm the convergence
-  theorems hold, as proved here (not for the simplified step, which is not formalized); for norms that are not monotone
-  we did not examine them. Literature: brief web searches found no erratum; later papers on the method were not checked.
-  Lean: [`not_exists_abs_l1Infeasibility_sub_le`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le),
+  of `y₀ ≥ 0`, `y₁ ≥ 0` on `ℝ²`.
+
+  **Correct.** The upper bound `h (z + d) ≤ h z + O(‖d‖²)` is proved here for the `ℓ₁` norm, for `z` and `z + d` in a
+  convex set on which the gradients of the constraints are Lipschitz; the argument works for every monotone norm (not
+  formalized).
+
+  **Scope.** The convergence proofs use only the upper bounds, so for the `ℓ₁` norm the convergence theorems hold, as
+  proved here (not for the simplified step, which is not formalized); for norms that are not monotone we did not
+  examine them.
+
+  **Literature.** Brief web searches found no erratum; later papers on the method were not checked.
+
+  **Lean:**
+  [`not_exists_abs_l1Infeasibility_sub_le`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le),
   [`not_exists_abs_l1Infeasibility_sub_le_mul_add`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.not_exists_abs_l1Infeasibility_sub_le_mul_add),
   [`exists_norm_not_violation_le_add_sq`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.exists_norm_not_violation_le_add_sq),
   [`l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet`](ConvexAnalysis/TrustRegionFilter.lean#ConvexAnalysis.l1Infeasibility_le_add_mul_sq_of_mem_linearizedSet).
-- **Nesterov, Theorem 3.2.11** (*Lectures on Convex Optimization*, 2nd ed., p. 223; the rate of the ellipsoid method
-  on `Q ⊆ B(y₀, R)`): for `f` Lipschitz on `B(x*, R)` with constant `M` the book bounds the error `f*_{i(k)} - f*` by
-  `M R τ_k` with `τ_k = (1 - 1/(n+1)²)^{k/2} (vol B(y₀, R) / vol Q)^{1/n}` (the book prints `x₀` for the center `y₀`).
-  The proof refers to Lemma 3.2.2, Corollary 3.2.4 and Lemma 3.2.7. Corollary 3.2.4 has the factor `D = diam Q`, and
-  the preceding Theorem 3.2.10 has `D` both there and as the radius of the ball around `x*`. Here `R` is the radius of
-  a ball around the starting point, and `B(x*, R)` need not contain `Q`.
 
-  **When it fails** (in Lean). (1) In early steps the Lipschitz condition on `B(x*, R)` gives no bound of this form,
-  whatever the constant: in the plane, with `R = 1`, there are a fixed `Q` and runs with convex functions that have
-  the same unique minimizer `x*` and are `1`-Lipschitz on `B(x*, 1)`, for which the only feasible points among
-  `y₀, …, y₇`, namely `y₂` and `y₇`, both have arbitrarily large errors. This covers `3 ≤ k ≤ 7`, also with the book's
-  index, by which the minimum includes the next feasible point after the first `k` test points. (2) For the best of
-  the first `k` test points, `M R` is too small even for `f` Lipschitz on the whole space: for a linear `f` on
+- **Nesterov, Theorem 3.2.11** (*Lectures on Convex Optimization*, 2nd ed., p. 223; the rate of the ellipsoid method
+  on `Q ⊆ B(y₀, R)`): the printed bound can fail, and a corrected form holds.
+
+  **Printed.** For `f` Lipschitz on `B(x*, R)` with constant `M` the book bounds the error `f*_{i(k)} - f*` by `M R
+  τ_k` with `τ_k = (1 - 1/(n+1)²)^{k/2} (vol B(y₀, R) / vol Q)^{1/n}` (the book prints `x₀` for the center `y₀`). The
+  proof refers to Lemma 3.2.2, Corollary 3.2.4 and Lemma 3.2.7. Corollary 3.2.4 has the factor `D = diam Q`, and the
+  preceding Theorem 3.2.10 has `D` both there and as the radius of the ball around `x*`. Here `R` is the radius of a
+  ball around the starting point, and `B(x*, R)` need not contain `Q`.
+
+  **Problem.** When it fails (in Lean). (1) In early steps the Lipschitz condition on `B(x*, R)` gives no bound of
+  this form, whatever the constant: in the plane, with `R = 1`, there are a fixed `Q` and runs with convex functions
+  that have the same unique minimizer `x*` and are `1`-Lipschitz on `B(x*, 1)`, for which the only feasible points
+  among `y₀, …, y₇`, namely `y₂` and `y₇`, both have arbitrarily large errors. This covers `3 ≤ k ≤ 7`, also with the
+  book's index, by which the minimum includes the next feasible point after the first `k` test points. (2) For the
+  best of the first `k` test points, `M R` is too small even for `f` Lipschitz on the whole space: for a linear `f` on
   `Q = B(0, R)` in any dimension `n ≥ 2` and `k = 1`, the error at `y₀ = 0` is `M R`. With the book's index, (2) says
   nothing.
 
-  **Corrected** (in Lean). If `f` is convex and `M`-Lipschitz on `Q`, the best of the feasible points among the first
-  `k` test points, if there is one, has an error of at most `2 M R τ_k`; no condition outside `Q` is needed. In
-  general `V τ_k` holds for every `V` with `f - f* ≤ V` on `Q`, for example `V = M diam Q`. So `D` in place of `R` in
-  both places also repairs the theorem. The final estimate becomes `(2 M R² / ρ) e^{-k / (2 (n+1)²)}`, and the number
-  of steps `2 (n+1)² ln (2 M R² / (ρ ε))` for `ε < 2 M R`: the factor `2` enters only the logarithm, so the book's
-  conclusions on the complexity stand.
+  **Correct.** In Lean. If `f` is convex and `M`-Lipschitz on `Q`, the best of the feasible points among the first `k`
+  test points, if there is one, has an error of at most `2 M R τ_k`; no condition outside `Q` is needed. In general `V
+  τ_k` holds for every `V` with `f - f* ≤ V` on `Q`, for example `V = M diam Q`. So `D` in place of `R` in both places
+  also repairs the theorem. The final estimate becomes `(2 M R² / ρ) e^{-k / (2 (n+1)²)}`, and the number of steps `2
+  (n+1)² ln (2 M R² / (ρ ε))` for `ε < 2 M R`: the factor `2` enters only the logarithm, so the book's conclusions on
+  the complexity stand.
 
-  **When the printed form holds** (for the best of the first `k` test points, hence also with the book's index). In
-  Lean: with `f` Lipschitz on `B(x*, R)` only, `2 M R τ_k` is right as soon as `2 τ_k ≤ 1`. The constant `M R` is
-  right for `f` Lipschitz on `Q` if `2ⁿ ρ_nᵏ ≤ (1 - 1/(n+1)²)^{nk/2}`, where `ρ_n` is the exact volume factor of one
-  step; for such `k` the theorem holds as printed whenever `τ_k ≤ 1`. In the plane this means `k ≥ 10` (in Lean); for
-  `n = 3, 4, 5, 10` it means `k ≥ 29, 63, 115, 807` (computed, not in Lean). Numerical evidence only: in the plane
+  **Scope.** When the printed form holds (for the best of the first `k` test points, hence also with the book's
+  index). In Lean: with `f` Lipschitz on `B(x*, R)` only, `2 M R τ_k` is right as soon as `2 τ_k ≤ 1`. The constant `M
+  R` is right for `f` Lipschitz on `Q` if `2ⁿ ρ_nᵏ ≤ (1 - 1/(n+1)²)^{nk/2}`, where `ρ_n` is the exact volume factor of
+  one step; for such `k` the theorem holds as printed whenever `τ_k ≤ 1`. In the plane this means `k ≥ 10` (in Lean);
+  for `n = 3, 4, 5, 10` it means `k ≥ 29, 63, 115, 807` (computed, not in Lean). Numerical evidence only: in the plane
   with `k ≤ 9`, `f` Lipschitz on `B(x*, 2R)` and the book's index, an optimization over the cuts found errors of at
   most `0.82` times the printed bound (few restarts for `k = 8, 9`). Not decided: the constant `M R` with the book's
   index for smaller `k`.
 
-  Literature: the corrected form is well known. The argument by a shrunken copy of `Q` is in Nemirovski's lecture
+  **Literature.** The corrected form is well known. The argument by a shrunken copy of `Q` is in Nemirovski's lecture
   notes (*Information-Based Complexity of Convex Programming*, 1994/95, Lemma 2.2.1) and in Bubeck (*Convex
   Optimization: Algorithms and Complexity*, 2015, Theorems 2.1 and 2.4), with the oscillation of `f` on `Q` in place
   of `M R`. Rodomanov and Nesterov (Math. Program. 199, 2023, introduction) cite Theorem 3.2.11 for the complexity of
   the method with `M` as the Lipschitz constant on `Q`. ReasBook states the theorem with the printed constant and
   Lipschitz condition, but with the bound for the distance of the selected test point to `x*` as an additional
   hypothesis. A short web search found no erratum; earlier editions were not checked.
-  Lean: [`EllipsoidMethodCounterexample.exists_forall_le`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_forall_le),
+
+  **Lean:**
+  [`EllipsoidMethodCounterexample.exists_forall_le`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_forall_le),
   [`EllipsoidMethodCounterexample.exists_lt_sub`](ConvexAnalysis/EllipsoidMethodCounterexample.lean#ConvexAnalysis.EllipsoidMethodCounterexample.exists_lt_sub),
   [`IsEllipsoidRun.exists_sub_le_of_subset_closedBall`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_subset_closedBall),
   [`IsEllipsoidRun.exists_sub_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le),
@@ -310,148 +456,209 @@ building them. Book numbers refer to the editions in `docs/references.bib`.
   [`IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.IsEllipsoidRun.exists_sub_le_of_two_pow_mul_le_of_le_one),
   [`two_sq_mul_ellipsoidRatio_two_pow_le`](ConvexAnalysis/EllipsoidMethod.lean#ConvexAnalysis.two_sq_mul_ellipsoidRatio_two_pow_le),
   [`exists_sub_le_of_localizationSet_subset`](ConvexAnalysis/CuttingPlaneSchemes.lean#ConvexAnalysis.exists_sub_le_of_localizationSet_subset).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
 - **Beck, Lemma 9.7 and Theorems 9.8, 9.12 and 9.24** (*First-Order Methods in Optimization*, Sections 9.1–9.3: the
   minimizer of `ψ + ω` exists, is unique and lies in `dom ∂ω`; so the steps of mirror descent and of mirror-C are well
-  defined). The assumptions of the lemma are that `ψ` and `ω` are proper, closed and convex, that `ω` is differentiable
-  over `dom ∂ω`, that `dom ψ ⊆ dom ω`, and that `ω + δ_(dom ψ)` is strongly convex. Existence and uniqueness hold, but the
-  minimizer need not lie in `dom ∂ω`: for `ω x = x log x` on `[0, ∞)` and `ψ = δ_{0}` it is `0`, where `ω` has no
-  subgradient. The proof uses the sum rule for subdifferentials (Theorem 3.40), which needs a common point of the
-  relative interiors of `dom ψ` and `dom ω`; this is not assumed. Theorem 9.8 (`ψ` linear plus `δ_C`), Theorem 9.12
-  (whose conclusion contains `∇ω` at the minimizer) and Theorem 9.24 (`ψ` linear plus `g`, here `g = δ_{0}`) fail for the
-  same data.
+  defined): the minimizer need not lie in `dom ∂ω`.
 
-  **Corrected** (in Lean): the claim holds if `dom ψ` meets the interior of `dom ω`; under the assumptions on `ω` this says
-  `dom ψ ∩ dom ∂ω ≠ ∅`. The condition is also necessary, since the claim puts the minimizer in this set. The norm plays no
-  role in finite dimension, and any inner product will do for the proof. In Hilbert spaces it suffices that `ω` is
-  continuous at a point of `dom ψ ∩ dom ω`. Theorems 9.8 and 9.24 hold with the added condition.
-  The methods are not affected: mirror descent, mirror-C and the non-Euclidean proximal gradient method (Section 10.9,
-  which uses the lemma too) start at a point of `dom ψ ∩ dom ∂ω`, and each step returns such a point (in Lean). Section
-  10.9.2, where the nonsmooth part is called `g`, claims that the method is well defined only from a point of
-  `dom g ∩ dom ∂ω`, which is correct; but its assumptions do not guarantee that one exists, as the data above show.
+  **Printed.** The assumptions of the lemma are that `ψ` and `ω` are proper, closed and convex, that `ω` is
+  differentiable over `dom ∂ω`, that `dom ψ ⊆ dom ω`, and that `ω + δ_(dom ψ)` is strongly convex.
 
-  Literature: a short web search found no erratum; the publisher's page was not checked. Vandenberghe's lecture notes
-  (ECE236C, UCLA, Spring 2022, lecture 17 on generalized distances) use the step only if, for all data, it has a unique
-  minimizer in the interior of `dom ω`. ReasBook's Lean formalization of the book (branch `v4.30.0`) states these four
-  results with the additional hypothesis that the relative interiors of the two domains meet, which its comments call
-  needed for the sum rule; it has no counterexample.
-  Lean: [`exists_isMinOn_add_subdifferential_eq_empty`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_isMinOn_add_subdifferential_eq_empty),
+  **Problem.** Existence and uniqueness hold, but the minimizer need not lie in `dom ∂ω`: for `ω x = x log x` on `[0,
+  ∞)` and `ψ = δ_{0}` it is `0`, where `ω` has no subgradient. The proof uses the sum rule for subdifferentials
+  (Theorem 3.40), which needs a common point of the relative interiors of `dom ψ` and `dom ω`; this is not assumed.
+  Theorem 9.8 (`ψ` linear plus `δ_C`), Theorem 9.12 (whose conclusion contains `∇ω` at the minimizer) and Theorem 9.24
+  (`ψ` linear plus `g`, here `g = δ_{0}`) fail for the same data.
+
+  **Correct.** In Lean: the claim holds if `dom ψ` meets the interior of `dom ω`; under the assumptions on `ω` this
+  says `dom ψ ∩ dom ∂ω ≠ ∅`. The condition is also necessary, since the claim puts the minimizer in this set. The norm
+  plays no role in finite dimension, and any inner product will do for the proof. In Hilbert spaces it suffices that
+  `ω` is continuous at a point of `dom ψ ∩ dom ω`. Theorems 9.8 and 9.24 hold with the added condition.
+
+  **Scope.** The methods are not affected: mirror descent, mirror-C and the non-Euclidean proximal gradient method
+  (Section 10.9, which uses the lemma too) start at a point of `dom ψ ∩ dom ∂ω`, and each step returns such a point
+  (in Lean). Section 10.9.2, where the nonsmooth part is called `g`, claims that the method is well defined only from
+  a point of `dom g ∩ dom ∂ω`, which is correct; but its assumptions do not guarantee that one exists, as the data
+  above show.
+
+  **Literature.** A short web search found no erratum; the publisher's page was not checked. Vandenberghe's lecture
+  notes (ECE236C, UCLA, Spring 2022, lecture 17 on generalized distances) use the step only if, for all data, it has a
+  unique minimizer in the interior of `dom ω`. ReasBook's Lean formalization of the book (branch `v4.30.0`) states
+  these four results with the additional hypothesis that the relative interiors of the two domains meet, which its
+  comments call needed for the sum rule; it has no counterexample.
+
+  **Lean:**
+  [`exists_isMinOn_add_subdifferential_eq_empty`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_isMinOn_add_subdifferential_eq_empty),
   [`mem_interior_iff_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.mem_interior_iff_of_isMinOn_add),
   [`existsUnique_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.existsUnique_isMirrorStep_mem_interior),
   [`exists_forall_isMirrorStep_mem_interior`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.exists_forall_isMirrorStep_mem_interior),
   [`nonempty_subdifferential_of_isMinOn_add`](ConvexAnalysis/BregmanProx.lean#ConvexAnalysis.nonempty_subdifferential_of_isMinOn_add).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
-- **Beck, Theorem 14.3** (*First-Order Methods in Optimization*, Section 14.2: limit points of alternating minimization
-  are coordinate-wise minima). The assumptions are that `F` is proper, closed and continuous over its domain, that each
-  block problem has a unique minimizer, and that the level sets are bounded. The conclusion can fail, even for convex `F`
-  with two blocks: let `F = t + u + (v - s)²` for the blocks `(s, t)`, `(u, v)` with `t, u ≥ 0` and `v² ≤ t u`, and `F = ∞`
-  elsewhere. The method has the iterates `(2 · 2⁻ᵏ, 1), (4⁻ᵏ, 2⁻ᵏ)`, which converge to `((0, 1), (0, 0))` with value `1`;
-  changing the first block to `(0, 0)` gives the value `0`. There is also an example with two scalar blocks, with a
-  nonconvex domain. The proof takes the limit in `F(x₁ᵏ⁺¹, x₂ᵏ, …) ≤ F(x₁, x₂ᵏ, …)` for fixed `x₁`; the right side can be
-  `∞` for all `k` and finite at the limit.
 
-  **Corrected** (in Lean): the theorem holds if the domain of `F` is a product of sets in the blocks. More generally it
-  suffices that a decrease in one block at a point of the domain gives a decrease by a fixed amount at all points of the
-  domain nearby. Uniqueness is needed only at the limit point and only in the blocks other than two consecutive ones, so
-  not at all for two blocks. Beck's results for `f + ∑ gᵢ` (Corollary 14.8 and Theorems 14.9, 14.11 and 14.15) are not
-  affected, since their domain is a product.
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
-  *What is known.* We found no erratum and no published counterexample (web search of 2026-12-26). The corrected hypothesis
-  is known: Tseng (2001, Section 5) assumes that the domain of `f₀` in `f = f₀ + ∑ fₖ` is a product (Assumption C2) and
-  gets coordinate-wise minima as cluster points (Proposition 5.1) if also `f` is quasiconvex in each block, among other
-  conditions. Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for CO673/CS794, University of
-  Waterloo, version of October 2021) assume a product domain in Theorems 9.8 and 9.9 and Corollary 9.10, call this assumption
-  necessary (Alert 9.5), and also exempt two consecutive blocks from uniqueness. Their example, `w² + z²` on the line
-  `w + z = 0`, shows that a coordinate-wise minimum need not be a minimum; it does not contradict Beck's theorem, since every
-  point of the line is a coordinate-wise minimum. Beck names Bertsekas, *Nonlinear Programming*, Proposition 2.7.1, as
-  the origin. We had no access to the book; as quoted by Vontobel and Koetter (arXiv:cs/0602088, Proposition 7), so at
-  second hand, it is stated for a product of closed convex sets and a continuously differentiable function.
+- **Beck, Theorem 14.3** (*First-Order Methods in Optimization*, Section 14.2: limit points of alternating
+  minimization are coordinate-wise minima): the limit points need not be coordinate-wise minima.
 
-  *Tseng's Theorem 4.1* (2001, J. Optim. Theory Appl. 109; read in the author's public version). It allows the value `∞` and
-  assumes that `f` is continuous on the level set `X⁰` of the start, which is compact. Part (c) concludes, from uniqueness
-  in the blocks `2, …, N - 1`, that the limit points of the iterates after the update of the block `N - 1` are
-  coordinate-wise minima. The outcome depends on what continuity on `X⁰` means.
-  - *Continuity of the restriction of `f` to `X⁰`.* Then the convex example contradicts part (c). In Lean: the function is
-    lower semicontinuous and continuous on its domain, its sublevel sets are bounded, and the points after each update have
-    the same limit as the iterates, which is not a coordinate-wise minimum. For two blocks the uniqueness condition of part
-    (c) is empty. A product domain does not repair this reading: there is also a real-valued example on the whole space
-    (in Lean), which agrees with the convex one on `X⁰` and is finite, but larger than `f(x⁰)`, elsewhere.
-  - *Continuity at the points of `X⁰` within the domain of `f`.* The convex example contradicts part (c) as before. For
-    lower semicontinuous `f` with a product domain the statement holds; up to a cyclic relabelling of the blocks this is the
-    corrected theorem in Lean.
-  - *Continuity at the points of `X⁰` as a function on the whole space.* Neither example contradicts the theorem. But Tseng's
-    Example 6.2 applies part (c) to a function with the value `∞` off an affine set, which is not continuous in this sense.
+  **Printed.** The assumptions are that `F` is proper, closed and continuous over its domain, that each block problem
+  has a unique minimizer, and that the level sets are bounded.
+
+  **Problem.** The conclusion can fail, even for convex `F` with two blocks: let `F = t + u + (v - s)²` for the blocks
+  `(s, t)`, `(u, v)` with `t, u ≥ 0` and `v² ≤ t u`, and `F = ∞` elsewhere. The method has the iterates `(2 · 2⁻ᵏ, 1),
+  (4⁻ᵏ, 2⁻ᵏ)`, which converge to `((0, 1), (0, 0))` with value `1`; changing the first block to `(0, 0)` gives the
+  value `0`. There is also an example with two scalar blocks, with a nonconvex domain. The proof takes the limit in
+  `F(x₁ᵏ⁺¹, x₂ᵏ, …) ≤ F(x₁, x₂ᵏ, …)` for fixed `x₁`; the right side can be `∞` for all `k` and finite at the limit.
+
+  **Correct.** In Lean: the theorem holds if the domain of `F` is a product of sets in the blocks. More generally it
+  suffices that a decrease in one block at a point of the domain gives a decrease by a fixed amount at all points of
+  the domain nearby. Uniqueness is needed only at the limit point and only in the blocks other than two consecutive
+  ones, so not at all for two blocks.
+
+  **Scope.** Beck's results for `f + ∑ gᵢ` (Corollary 14.8 and Theorems 14.9, 14.11 and 14.15) are not affected, since
+  their domain is a product.
+
+  *Tseng's Theorem 4.1* (2001, J. Optim. Theory Appl. 109; read in the author's public version). It allows the value
+  `∞` and assumes that `f` is continuous on the level set `X⁰` of the start, which is compact. Part (c) concludes,
+  from uniqueness in the blocks `2, …, N - 1`, that the limit points of the iterates after the update of the block
+  `N - 1` are coordinate-wise minima. The outcome depends on what continuity on `X⁰` means.
+
+  - *Continuity of the restriction of `f` to `X⁰`.* Then the convex example contradicts part (c). In Lean: the
+    function is lower semicontinuous and continuous on its domain, its sublevel sets are bounded, and the points after
+    each update have the same limit as the iterates, which is not a coordinate-wise minimum. For two blocks the
+    uniqueness condition of part (c) is empty. A product domain does not repair this reading: there is also a
+    real-valued example on the whole space (in Lean), which agrees with the convex one on `X⁰` and is finite, but
+    larger than `f(x⁰)`, elsewhere.
+  - *Continuity at the points of `X⁰` within the domain of `f`.* The convex example contradicts part (c) as before.
+    For lower semicontinuous `f` with a product domain the statement holds; up to a cyclic relabelling of the blocks
+    this is the corrected theorem in Lean.
+  - *Continuity at the points of `X⁰` as a function on the whole space.* Neither example contradicts the theorem. But
+    Tseng's Example 6.2 applies part (c) to a function with the value `∞` off an affine set, which is not continuous
+    in this sense.
 
   The examples say nothing against parts (a) and (b), which assume in addition that `f` is regular on `X⁰`. The convex
-  example is not regular at `(s, t) = (u, v) = (1, 1)`: in the direction `((0, -2), (1, -1))` the function has the slope `-1`,
-  although the slopes in the two blocks separately are `∞` and `1` (by hand, not in Lean). Tseng's Examples 6.2 and
-  6.4 have product domains and are not affected.
+  example is not regular at `(s, t) = (u, v) = (1, 1)`: in the direction `((0, -2), (1, -1))` the function has the
+  slope `-1`, although the slopes in the two blocks separately are `∞` and `1` (by hand, not in Lean). Tseng's
+  Examples 6.2 and 6.4 have product domains and are not affected.
 
-  The real-valued example bears on Yu's Theorem 9.9 and Corollary 9.10 in the same way: they assume continuity on the level
-  set of the start, which has to be read as continuity within the domain at its points (for Theorem 9.9 by hand).
+  The real-valued example bears on Yu's Theorem 9.9 and Corollary 9.10 in the same way: they assume continuity on the
+  level set of the start, which has to be read as continuity within the domain at its points (for Theorem 9.9 by
+  hand).
 
-  *ReasBook* (branch `v4.30.0`) requires in its version of Theorem 14.3 uniqueness in every block and, at every point of the
-  domain, that a strictly better value in one block can be approximated by competitors with finite values from all nearby
-  base points, also from those outside the domain. Its comments say that this excludes domains where the approximation
-  fails. It also excludes functions with a product domain, for example `a + b` on `[0, 1]²`: at `(1, 0)` the base
-  points `(1, -ε)` have no competitor in the first block. We found no counterexample in its files on the chapter.
-  Lean: [`exists_altMin_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin),
+  **Literature.** We found no erratum and no published counterexample (web search of 2026-12-26). The corrected
+  hypothesis is known: Tseng (2001, Section 5) assumes that the domain of `f₀` in `f = f₀ + ∑ fₖ` is a product
+  (Assumption C2) and gets coordinate-wise minima as cluster points (Proposition 5.1) if also `f` is quasiconvex in
+  each block, among other conditions. Y. Yu's lecture notes (*Alternating Minimization*, Section 9 of the notes for
+  CO673/CS794, University of Waterloo, version of October 2021) assume a product domain in Theorems 9.8 and 9.9 and
+  Corollary 9.10, call this assumption necessary (Alert 9.5), and also exempt two consecutive blocks from uniqueness.
+  Their example, `w² + z²` on the line `w + z = 0`, shows that a coordinate-wise minimum need not be a minimum; it
+  does not contradict Beck's theorem, since every point of the line is a coordinate-wise minimum. Beck names
+  Bertsekas, *Nonlinear Programming*, Proposition 2.7.1, as the origin. We had no access to the book; as quoted by
+  Vontobel and Koetter (arXiv:cs/0602088, Proposition 7), so at second hand, it is stated for a product of closed
+  convex sets and a continuously differentiable function.
+
+  *ReasBook* (branch `v4.30.0`) requires in its version of Theorem 14.3 uniqueness in every block and, at every point
+  of the domain, that a strictly better value in one block can be approximated by competitors with finite values from
+  all nearby base points, also from those outside the domain. Its comments say that this excludes domains where the
+  approximation fails. It also excludes functions with a product domain, for example `a + b` on `[0, 1]²`: at `(1, 0)`
+  the base points `(1, -ε)` have no competitor in the first block. We found no counterexample in its files on the
+  chapter.
+
+  **Lean:**
+  [`exists_altMin_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_tendsto_not_isCoordMin),
   [`exists_altMin_real_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_real_tendsto_not_isCoordMin),
   [`exists_altMin_coe_tendsto_not_isCoordMin`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.exists_altMin_coe_tendsto_not_isCoordMin),
   [`isCoordMin_coneAltMin_iff`](ConvexAnalysis/AlternatingMinimizationExamples.lean#ConvexAnalysis.isCoordMin_coneAltMin_iff),
   [`tendsto_altMinIter`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.tendsto_altMinIter),
   [`IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt_of_eq_pi),
   [`IsAltMinRun.isCoordMin_of_mapClusterPt`](ConvexAnalysis/AlternatingMinimization.lean#ConvexAnalysis.IsAltMinRun.isCoordMin_of_mapClusterPt).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
-- **Nocedal–Wright, Exercise 9.13** (forward differences of a noisy function `f = h + φ`), a wrong constant. The
-  exercise asks for a proof that the error in the maximum norm is at most `L_h ε + η / ε`, where `L_h` is a Lipschitz
-  constant of `∇h` and `η` the supremum of `|φ|` on the box `z ≥ x`, `‖z - x‖∞ ≤ ε`. The noise enters at both points of
-  the difference quotient, so its share can be `2 η / ε`: for `h = 0`, `L_h = 0` and the noise `φ = -1` at `x`, `φ = 1`
-  elsewhere, every coordinate of the difference gradient is `2 / ε`, but the bound is `1 / ε`. With the factor `2` the
-  bound holds, also with `L_h ε / 2` in place of `L_h ε`: the Lean theorem bounds the `i`-th coordinate and uses `∇h`, its
-  Lipschitz condition (only relative to `x`) and the noise only on the segment from `x` to `x + ε eᵢ`, which lies in
-  the box. The slip does not affect the text of the book: Lemma 9.1, on
-  central differences, is correct, and the estimate (8.5) for forward differences with rounding errors has the factor
-  `2`. Literature: neither the authors' list of errata (May 2008) nor Carreira-Perpiñán's mentions it; no other
-  sources were searched.
-  Lean: [`not_forall_abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.not_forall_abs_inner_forwardDiffGradient_sub_le),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+- **Nocedal–Wright, Exercise 9.13** (forward differences of a noisy function `f = h + φ`), a wrong constant.
+
+  **Printed.** The exercise asks for a proof that the error in the maximum norm is at most `L_h ε + η / ε`, where
+  `L_h` is a Lipschitz constant of `∇h` and `η` the supremum of `|φ|` on the box `z ≥ x`, `‖z - x‖∞ ≤ ε`.
+
+  **Problem.** The noise enters at both points of the difference quotient, so its share can be `2 η / ε`: for `h = 0`,
+  `L_h = 0` and the noise `φ = -1` at `x`, `φ = 1` elsewhere, every coordinate of the difference gradient is `2 / ε`,
+  but the bound is `1 / ε`.
+
+  **Correct.** With the factor `2` the bound holds, also with `L_h ε / 2` in place of `L_h ε`: the Lean theorem bounds
+  the `i`-th coordinate and uses `∇h`, its Lipschitz condition (only relative to `x`) and the noise only on the
+  segment from `x` to `x + ε eᵢ`, which lies in the box.
+
+  **Scope.** The slip does not affect the text of the book: Lemma 9.1, on central differences, is correct, and the
+  estimate (8.5) for forward differences with rounding errors has the factor `2`.
+
+  **Literature.** Neither the authors' list of errata (May 2008) nor Carreira-Perpiñán's mentions it; no other sources
+  were searched.
+
+  **Lean:**
+  [`not_forall_abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.not_forall_abs_inner_forwardDiffGradient_sub_le),
   [`exists_noise_inner_forwardDiffGradient_eq`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.exists_noise_inner_forwardDiffGradient_eq),
   [`abs_inner_forwardDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_forwardDiffGradient_sub_le),
   [`abs_inner_centralDiffGradient_sub_le`](ConvexAnalysis/ImplicitFiltering.lean#ConvexAnalysis.abs_inner_centralDiffGradient_sub_le).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
 - **Nesterov, Theorem 4.2.3** (*Lectures on Convex Optimization*, 2nd ed.; the accelerated cubic Newton method: `f (x
-  k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45) are
-  derived from the condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥
-  2/3`, which holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for `k = 3`. It
-  holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`. The original paper
-  (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2) has this choice and the constant
-  `14`; the slip is in the book only. The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on it as well. **The printed
-  bound is false**: this is a result of ReasBook, not of this library. Its branch `book/optimization-lean432` (commit of
-  2026-12-19) proves that for a convex function on `ℝ²` with a `1`-Lipschitz Hessian a run of the method with the
-  parameters of the book has at some step an error above the bound, even with `14` in place of `8`
-  (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and `counterexample`). It also proves the bound with `14`
-  for `C = 12 L`, and the bound with `8` for the method of the book in special cases, among them `k ≤ 7` and dimension
-  one. We found the failure of (4.2.43) independently; we have read the statements in ReasBook, not built their proofs.
-  Lean:
+  k) - f x⋆ ≤ 8 L ‖x 0 - x⋆‖³ / (k (k + 1) (k + 2))`): the printed bound is false, as shown by ReasBook, not by this
+  library.
+
+  **Printed.** The bound above, for the parameters `M = 2 L`, `C = 2 (L + M) = 6 L` (4.2.45), which are derived from the
+  condition (4.2.43) with the estimate `a_k^(-3/2) A_{k+1} = √2 (k + 3) / (3 √((k + 1) (k + 2))) ≥ 2/3`.
+
+  **Problem.** The estimate holds only for `k ≤ 2`; the infimum is `√2 / 3`. With these parameters (4.2.43) fails for
+  `k = 3`. That the printed bound itself is false is a result of ReasBook, not of this library. Its branch
+  `book/optimization-lean432` (commit of 2026-12-19) proves that for a convex function on `ℝ²` with a `1`-Lipschitz
+  Hessian a run of the method with the parameters of the book has at some step an error above the bound, even with
+  `14` in place of `8` (`AcceleratedCubic.Excursion.Profile.printed_counterexample` and `counterexample`).
+
+  **Correct.** (4.2.43) holds for all `k` iff `C ≥ 4 (L + M) = 12 L`, which gives the constant `14` instead of `8`.
+  ReasBook also proves the bound with `14` for `C = 12 L`, and the bound with `8` for the method of the book in
+  special cases, among them `k ≤ 7` and dimension one.
+
+  **Scope.** The constants of Lemma 4.2.7 and Theorem 4.2.4 depend on this choice as well.
+
+  **Literature.** The original paper (Math. Program. 112, 2008; CORE Discussion Paper 2005/68, (4.7) and Theorem 2)
+  has the corrected choice and the constant `14`; the slip is in the book only. We found the failure of (4.2.43)
+  independently; we have read the statements in ReasBook, not built their proofs.
+
+  **Lean:**
   [`not_cubicWeight_condition`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.not_cubicWeight_condition),
   [`forall_cubicWeight_condition_iff`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.forall_cubicWeight_condition_iff),
   [`IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen`](ConvexAnalysis/AcceleratedCubicNewton.lean#ConvexAnalysis.IsAcceleratedCubicNewtonRun.mul_sub_le_fourteen).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
-- **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for
-  `f(x) + g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version). The convergence theorem assumes bounded
-  iterates. This is an explanatory remark, not a result with a proof: it lists scenarios in which the assumption holds, and
-  one of them is that `f` and `g` have bounded level sets. This is not sufficient under the assumptions of the paper: `H` may tend to
-  `-∞`, and then `f` and `g` can grow while the sum decreases. For `f x = x²/2`, `g y = y²/2`,
-  `H (x, y) = √(1 + x²) - x - x²/2 + y²/2` all assumptions of the convergence theorem except boundedness hold, and the iterates
-  are unbounded from every start, for every constant step in `(0, 1)`. The remark is right if `H` is bounded below, as for
-  the coupling of matrix factorization, and the theorem itself is not affected. A similar earlier remark of Attouch, Bolte, Redont
-  and Soubeyran on alternating minimization (Math. Oper. Res. 35, 2010; Remark 5 (a) in arXiv:0801.1780) has nonnegative couplings and
-  does not have the problem. We found no erratum.
-  Lean: [`exists_palm_forall_not_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.exists_palm_forall_not_isBounded_range), the corrected form
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+- **Bolte–Sabach–Teboulle 2014, Remark 3.4 (i)** (proximal alternating linearized minimization, PALM, for `f(x) +
+  g(y) + H(x, y)`; Math. Program. 146; read in the authors' public version): bounded level sets of `f` and `g` do not give
+  bounded iterates.
+
+  **Printed.** The convergence theorem assumes bounded iterates. This is an explanatory remark, not a result with a
+  proof: it lists scenarios in which the assumption holds, and one of them is that `f` and `g` have bounded level
+  sets.
+
+  **Problem.** This is not sufficient under the assumptions of the paper: `H` may tend to `-∞`, and then `f` and `g`
+  can grow while the sum decreases. For `f x = x²/2`, `g y = y²/2`, `H (x, y) = √(1 + x²) - x - x²/2 + y²/2` all
+  assumptions of the convergence theorem except boundedness hold, and the iterates are unbounded from every start, for
+  every constant step in `(0, 1)`.
+
+  **Correct.** The remark is right if `H` is bounded below, as for the coupling of matrix factorization, and the
+  theorem itself is not affected.
+
+  **Literature.** A similar earlier remark of Attouch, Bolte, Redont and Soubeyran on alternating minimization (Math.
+  Oper. Res. 35, 2010; Remark 5 (a) in arXiv:0801.1780) has nonnegative couplings and does not have the problem. We
+  found no erratum.
+
+  **Lean:**
+  [`exists_palm_forall_not_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.exists_palm_forall_not_isBounded_range),
+  the corrected form
   [`isBounded_setOf_add_le`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.isBounded_setOf_add_le) with
   [`palm_isBounded_range`](ConvexAnalysis/SemialgebraicDescent.lean#ConvexAnalysis.palm_isBounded_range).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
 
 ## Statements that need their context
 
@@ -464,88 +671,154 @@ counterexample to the first reading and the statement under the contextual one.
 
 - **Nocedal–Wright, Theorem 17.3**, first part (a strict local solution `x⋆` "at which the first-order necessary
   conditions of Theorem 12.1 are satisfied, with Lagrange multipliers `λ⋆`" is a local minimizer of the `ℓ₁` penalty
-  function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is ambiguous, and false if these conditions are the KKT conditions, as NW use the phrase before
-  Theorem 17.2 ("any KKT point (that is, a point satisfying first-order necessary conditions; see (12.34))"): for
-  `min -x²` subject to `x³ = 0`, `0` is the only feasible point and a KKT point with every multiplier, but no
-  `φ₁(·; μ)` has a local minimum at `0`. Theorem 17.5, in contrast, states LICQ explicitly. If the phrase is read as
-  including LICQ (the hypothesis of Theorem 12.1), the statement holds, also for local solutions that are not strict,
-  with a proof by metric regularity of the active constraints. Literature: NW's source, Han–Mangasarian (1979,
-  Theorem 4.4), assumes a constraint qualification, and the phenomenon, with an almost identical example, is
-  published (Bertsekas–Ozdaglar, JOTA 2002, Example 7.3); new is at most the remark on NW's statement.
-  Lean: [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
+  function `φ₁(·; μ)` for all `μ > ‖λ⋆‖∞`) is ambiguous, and false if these conditions are the KKT conditions, as NW
+  use the phrase before Theorem 17.2 ("any KKT point (that is, a point satisfying first-order necessary conditions;
+  see (12.34))").
+
+  **Problem.** For `min -x²` subject to `x³ = 0`, `0` is the only feasible point and a KKT point with every
+  multiplier, but no `φ₁(·; μ)` has a local minimum at `0`. Theorem 17.5, in contrast, states LICQ explicitly.
+
+  **Correct.** If the phrase is read as including LICQ (the hypothesis of Theorem 12.1), the statement holds, also for
+  local solutions that are not strict, with a proof by metric regularity of the active constraints.
+
+  **Literature.** NW's source, Han–Mangasarian (1979, Theorem 4.4), assumes a constraint qualification, and the
+  phenomenon, with an almost identical example, is published (Bertsekas–Ozdaglar, JOTA 2002, Example 7.3); new is at
+  most the remark on NW's statement.
+
+  **Lean:**
+  [`isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.isKKTPoint_neg_sq_and_not_isLocalMin_l1Penalty),
   [`IsLocalMinOn.isLocalMin_l1Penalty`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsLocalMinOn.isLocalMin_l1Penalty),
   [`IsKKTPoint.eventually_lt_l1Penalty_of_licqAt`](ConvexAnalysis/PenaltyMethods.lean#ConvexAnalysis.IsKKTPoint.eventually_lt_l1Penalty_of_licqAt).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
-- **Horst–Tuy, Proposition XI.1** (one-step optimality of the Piyavskii–Shubert method: the minimizer of the
-  saw-tooth cover minimizes the worst-case error (17), (18) of the next step over the `L`-Lipschitz functions with
-  the known values): the statement omits the standing assumption of the paragraph before it (p. 614), that `a` and
-  `b` are among the evaluated points, which the proof (pp. 615–616) uses (the remark on p. 613 that the second and
-  third points are `a` and `b` holds up to ties: after `x¹ = (a + b)/2` and `x² = a`, the cover is also minimal
-  inside `(a, x¹)` if `f(a) = f(x¹) - L (x¹ - a)`). Without it the statement fails at the third
-  point of Horst–Tuy's own Algorithm XI.3, which starts at the midpoint: for `f t = |t - 1/2|` on `[0, 1]`, `L = 1`,
-  `x¹ = 1/2`, `x² = 0`, the cover has the unique minimizer `1`, where the worst-case error is `1/4`, while evaluating
-  at `5/6` leaves at most `1/6`. With the assumption (from the fourth point on) the statement holds. Known in
-  substance: Sukharev (*Minimax Models in the Theory of Numerical Methods*, 1992, Chapter 4, Subsection 4.2,
-  pp. 172–173) derives the one-step optimal rule, which at an unevaluated end gap takes a point inside the gap (here
-  `5/6`), and which coincides from the third step on with the polygonal method started at the endpoint `x₁ = 0` (his
-  (4.11)), not with Piyavskii's rule as such.
-  Lean: [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+- **Horst–Tuy, Proposition XI.1** (one-step optimality of the Piyavskii–Shubert method: the minimizer of the saw-tooth
+  cover minimizes the worst-case error (17), (18) of the next step over the `L`-Lipschitz functions with the known
+  values): true with the standing assumption of its context, false without it.
+
+  **Problem.** The statement omits the standing assumption of the paragraph before it (p. 614), that `a` and `b` are
+  among the evaluated points, which the proof (pp. 615–616) uses (the remark on p. 613 that the second and third
+  points are `a` and `b` holds up to ties: after `x¹ = (a + b)/2` and `x² = a`, the cover is also minimal inside `(a,
+  x¹)` if `f(a) = f(x¹) - L (x¹ - a)`). Without it the statement fails at the third point of Horst–Tuy's own Algorithm
+  XI.3, which starts at the midpoint: for `f t = |t - 1/2|` on `[0, 1]`, `L = 1`, `x¹ = 1/2`, `x² = 0`, the cover has
+  the unique minimizer `1`, where the worst-case error is `1/4`, while evaluating at `5/6` leaves at most `1/6`.
+
+  **Correct.** With the assumption (from the fourth point on) the statement holds.
+
+  **Literature.** Known in substance: Sukharev (*Minimax Models in the Theory of Numerical Methods*, 1992, Chapter 4,
+  Subsection 4.2, pp. 172–173) derives the one-step optimal rule, which at an unevaluated end gap takes a point inside
+  the gap (here `5/6`), and which coincides from the third step on with the polygonal method started at the endpoint
+  `x₁ = 0` (his (4.11)), not with Piyavskii's rule as such.
+
+  **Lean:**
+  [`not_oneStepOptimal_third_point`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.not_oneStepOptimal_third_point),
   [`exists_error_le_of_isMinOn`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.exists_error_le_of_isMinOn),
   [`IsPiyavskiiRun.exists_error_le`](ConvexAnalysis/LipschitzOptimization.lean#ConvexAnalysis.IsPiyavskiiRun.exists_error_le).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112).
+
 - **Nocedal–Wright, Algorithm 18.3 and Theorem 18.3** (every limit point of line search SQP with the `ℓ₁` merit
-  function is a KKT point). The theorem assumes "a backtracking line search, starting from the unit steplength". NW
-  define backtracking in Section 3.1 (Algorithm 3.1), with a fixed factor `ρ ∈ (0, 1)`, and require of varying
-  factors `ρ ∈ [ρ_lo, ρ_hi]` with fixed `0 < ρ_lo < ρ_hi < 1`; with this definition the theorem is true as stated.
-  The rule printed in Algorithm 18.3, `α ← τ_α α` "for some `τ_α ∈ (0, τ]`", lacks the lower bound of Section 3.1,
-  and with it the conclusion of Theorem 18.3 fails: for `min y² / 2` subject to `y + 7 ≥ 0` with `B k = 1/4`,
-  `μ = 1` and any `η, τ ∈ (0, 1)`, the iterates `x k = 1 + τ / 2ᵏ` reject the unit step, accept the first reduced
-  step, satisfy all other hypotheses and converge to `1`, while the solution is `0`. (Algorithm 15.2 has the bound:
-  `[τ₁ α, τ₂ α]`.) So the entry concerns only the printed rule of the algorithm. Literature: the authors' errata
-  page for the second edition is empty, and M. Carreira-Perpiñán's list of errata has no entry on it; Powell's 1983
-  paper, the source of the theorem, was not available to us.
-  Lean: [`exists_sqp_tendsto_forall_not_isKKTPoint`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint),
+  function is a KKT point): the step rule printed in the algorithm lacks a lower bound.
+
+  **Printed.** The theorem assumes "a backtracking line search, starting from the unit steplength".
+
+  **Problem.** The rule printed in Algorithm 18.3, `α ← τ_α α` "for some `τ_α ∈ (0, τ]`", lacks the lower bound of
+  Section 3.1, and with it the conclusion of Theorem 18.3 fails: for `min y² / 2` subject to `y + 7 ≥ 0` with `B k =
+  1/4`, `μ = 1` and any `η, τ ∈ (0, 1)`, the iterates `x k = 1 + τ / 2ᵏ` reject the unit step, accept the first
+  reduced step, satisfy all other hypotheses and converge to `1`, while the solution is `0`. (Algorithm 15.2 has the
+  bound: `[τ₁ α, τ₂ α]`.)
+
+  **Correct.** NW define backtracking in Section 3.1 (Algorithm 3.1), with a fixed factor `ρ ∈ (0, 1)`, and require of
+  varying factors `ρ ∈ [ρ_lo, ρ_hi]` with fixed `0 < ρ_lo < ρ_hi < 1`; with this definition the theorem is true as
+  stated.
+
+  **Scope.** The entry concerns only the printed rule of the algorithm.
+
+  **Literature.** The authors' errata page for the second edition is empty, and M. Carreira-Perpiñán's list of errata
+  has no entry on it; Powell's 1983 paper, the source of the theorem, was not available to us.
+
+  **Lean:**
+  [`exists_sqp_tendsto_forall_not_isKKTPoint`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.exists_sqp_tendsto_forall_not_isKKTPoint),
   [`IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt`](ConvexAnalysis/LineSearchSQP.lean#ConvexAnalysis.IsLineSearchSQPRun.exists_isKKTPoint_of_mapClusterPt).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
-- **Nocedal–Wright, Section 15.6** (second-order correction), an explanatory remark, not a theorem: the correction
-  decreases `‖c(x)‖` "to the order of" `‖x k - x⋆‖³`, "provided the primary step `p k` satisfies
-  `A k p k + c(x k) = 0`". This condition alone is not enough: at `x k = x⋆` it allows every tangential `p`, and on
-  the unit sphere the violation after the correction is then `‖p‖⁴ / 4`. The bound `O(‖p k‖³)` holds, for
-  constraints with Lipschitz gradients under LICQ. It gives NW's order when `‖p k‖ = O(‖x k - x⋆‖)`; this holds, in
-  finite dimension, for SQP steps near a solution with LICQ and the second-order sufficient conditions whose model
-  Hessians are near `∇²ₓₓL(x⋆, λ⋆)`, the case NW may have in mind. Literature: neither list of errata mentions it; a
-  short web search found nothing on NW's sentence.
-  Lean: [`not_exists_abs_secondOrderCorrection_le_sub`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.not_exists_abs_secondOrderCorrection_le_sub),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+- **Nocedal–Wright, Section 15.6** (second-order correction), an explanatory remark, not a theorem: its condition
+  alone is not enough.
+
+  **Printed.** The correction decreases `‖c(x)‖` "to the order of" `‖x k - x⋆‖³`, "provided the primary step `p k`
+  satisfies `A k p k + c(x k) = 0`".
+
+  **Problem.** This condition alone is not enough: at `x k = x⋆` it allows every tangential `p`, and on the unit
+  sphere the violation after the correction is then `‖p‖⁴ / 4`.
+
+  **Correct.** The bound `O(‖p k‖³)` holds, for constraints with Lipschitz gradients under LICQ. It gives NW's order
+  when `‖p k‖ = O(‖x k - x⋆‖)`; this holds, in finite dimension, for SQP steps near a solution with LICQ and the
+  second-order sufficient conditions whose model Hessians are near `∇²ₓₓL(x⋆, λ⋆)`, the case NW may have in mind.
+
+  **Literature.** Neither list of errata mentions it; a short web search found nothing on NW's sentence.
+
+  **Lean:**
+  [`not_exists_abs_secondOrderCorrection_le_sub`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.not_exists_abs_secondOrderCorrection_le_sub),
   [`exists_forall_abs_secondOrderCorrection_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_abs_secondOrderCorrection_le),
   [`exists_forall_norm_sqpStep_le`](ConvexAnalysis/MeritFunctions.lean#ConvexAnalysis.exists_forall_norm_sqpStep_le).
-- **Nocedal–Wright, Theorem 17.6** (error bounds `M ‖λ k - λ⋆‖ / μ k` for the method of multipliers, uniformly for
-  `μ k ≥ μ̄`; quoted from Bertsekas without proof) takes `μ̄` "chosen as in" Theorem 17.5. That theorem states only that
-  `x⋆` is a strict local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof chooses `μ̄` with a positive definite
-  Hessian of `L_A(·, λ⋆; μ)` (17.41). With `μ̄` as in the proof the theorem holds. With the stated property alone it
-  fails: for `min -y² / 2 + y⁴` subject to `y = 0` and `μ̄ = 1`, `0` is a strict minimizer of `L_A(·, 0; μ)` for all
-  `μ ≥ 1`, but `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has its only minimizer at `s`, which is not `O(s³)`. Excluding
-  `μ = μ̄` does not help: for `μ = 1 + s²`, `L_A(y, 5 s³; μ) = y⁴ + s² y² / 2 - 5 s³ y` also has its only minimizer at
-  `s`, so there are no common constants for all `μ > μ̄`. For all `μ ≥ μ₁` with a fixed `μ₁ > μ̄` the theorem holds,
-  with constants that depend on `μ₁`: the Hessian is positive definite for every `μ > μ̄`. Literature: Bertsekas'
-  *Constrained Optimization and Lagrange Multiplier Methods* (1982), Proposition 2.4, has the positive definite
-  Hessian at the threshold as an explicit hypothesis, which "chosen as in" Theorem 17.5 leaves out; NW's source,
-  Proposition 4.2.3 of Bertsekas' *Nonlinear Programming* (1999), was not consulted. Neither list of errata mentions
-  it.
-  Lean: [`exists_forall_exists_lt_norm_sub_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian),
+
+- **Nocedal–Wright, Theorem 17.6** (error bounds `M ‖λ k - λ⋆‖ / μ k` for the method of multipliers, uniformly for `μ
+  k ≥ μ̄`; quoted from Bertsekas without proof): true with `μ̄` as in the proof of Theorem 17.5, false with only its
+  stated property.
+
+  **Printed.** The theorem takes `μ̄` "chosen as in" Theorem 17.5. That theorem states only that `x⋆` is a strict
+  local minimizer of `L_A(·, λ⋆; μ)` for all `μ ≥ μ̄`; its proof chooses `μ̄` with a positive definite Hessian of
+  `L_A(·, λ⋆; μ)` (17.41).
+
+  **Problem.** With the stated property alone the theorem fails: for `min -y² / 2 + y⁴` subject to `y = 0` and `μ̄ =
+  1`, `0` is a strict minimizer of `L_A(·, 0; μ)` for all `μ ≥ 1`, but `L_A(y, 4 s³; 1) = y⁴ - 4 s³ y` has its only
+  minimizer at `s`, which is not `O(s³)`. Excluding `μ = μ̄` does not help: for `μ = 1 + s²`, `L_A(y, 5 s³; μ) = y⁴ +
+  s² y² / 2 - 5 s³ y` also has its only minimizer at `s`, so there are no common constants for all `μ > μ̄`.
+
+  **Correct.** With `μ̄` as in the proof the theorem holds. For all `μ ≥ μ₁` with a fixed `μ₁ > μ̄` the theorem holds,
+  with constants that depend on `μ₁`: the Hessian is positive definite for every `μ > μ̄`.
+
+  **Literature.** Bertsekas' *Constrained Optimization and Lagrange Multiplier Methods* (1982), Proposition 2.4, has
+  the positive definite Hessian at the threshold as an explicit hypothesis, which "chosen as in" Theorem 17.5 leaves
+  out; NW's source, Proposition 4.2.3 of Bertsekas' *Nonlinear Programming* (1999), was not consulted. Neither list of
+  errata mentions it.
+
+  **Lean:**
+  [`exists_forall_exists_lt_norm_sub_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_exists_lt_norm_sub_augmentedLagrangian),
   [`exists_forall_isMinOn_augmentedLagrangian`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.exists_forall_isMinOn_augmentedLagrangian),
   [`inner_augmentedLagrangianHessian_pos_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.inner_augmentedLagrangianHessian_pos_of_isLocalMin),
   [`IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin`](ConvexAnalysis/MultiplierMethodLocal.lean#ConvexAnalysis.IsKKTPoint.exists_forall_isMinOn_augmentedLagrangian_of_isLocalMin).
-  Note: [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
-- **Winston–Kolter 2020, Theorem 2** (*Monotone operator equilibrium networks*, arXiv:2006.08591, Section 3.5; the derivative of the equilibrium `z = σ(W z + U x + b)` is
-  `(I - J W)⁻¹ J ∂(W z + U x + b)`, with `J` "the Clarke generalized Jacobian" of the activation): the theorem adds that for strongly monotone `I - W` "this derivative always exists". The proof
-  shows that `I - J W` is invertible, so that the formula makes sense, and with this reading the statement is right. Read as a statement about the equilibrium, it
-  holds where the activation is differentiable at the point; there the formula is the derivative. At a kink the equilibrium is still Lipschitz, but it need not be differentiable: for `W = 0` and ReLU in dimension one it is `max b 0`.
-  The generalized Jacobian of the equilibrium then lies in the convex hull of the matrices of the formula, over all elements `J`. For a single `J` the matrix need not belong to it: in an example in `ℝ³` the formula with `J = I` gives a
-  third component `2`, where every generalized derivative has `1`. The paper is informal at this point; its use of the formula for training is not affected.
-  Literature: Bolte, Le, Pauwels and Silveti-Falls (*Nonsmooth implicit differentiation for machine-learning and optimization*, NeurIPS 2021, arXiv:2106.04350v2, Section 3) noted before us that the theorem uses the
-  Clarke Jacobian formally as a classical Jacobian, and justify the formula with conservative Jacobians (their Proposition 3), for a path differentiable activation. The inclusion for the generalized Jacobian
-  and the examples are what is added here.
-  Lean: [`hasFDerivAt_of_eventually_isFixedPt_layer`](ConvexAnalysis/EquilibriumNetwork.lean#ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer),
+
+  **Note:** [aiXiv:2612.05112](https://aixiv.online/abs/2612.05112) (version 4).
+
+- **Winston–Kolter 2020, Theorem 2** (*Monotone operator equilibrium networks*, arXiv:2006.08591, Section 3.5; the
+  derivative of the equilibrium `z = σ(W z + U x + b)` is `(I - J W)⁻¹ J ∂(W z + U x + b)`, with `J` "the Clarke
+  generalized Jacobian" of the activation): right as a statement about the formula, not about the derivative at a
+  kink.
+
+  **Printed.** The theorem adds that for strongly monotone `I - W` "this derivative always exists".
+
+  **Problem.** Read as a statement about the equilibrium, it holds where the activation is differentiable at the
+  point; there the formula is the derivative. At a kink the equilibrium is still Lipschitz, but it need not be
+  differentiable: for `W = 0` and ReLU in dimension one it is `max b 0`. The generalized Jacobian of the equilibrium
+  then lies in the convex hull of the matrices of the formula, over all elements `J`. For a single `J` the matrix need
+  not belong to it: in an example in `ℝ³` the formula with `J = I` gives a third component `2`, where every
+  generalized derivative has `1`.
+
+  **Correct.** The proof shows that `I - J W` is invertible, so that the formula makes sense, and with this reading
+  the statement is right.
+
+  **Scope.** The paper is informal at this point; its use of the formula for training is not affected.
+
+  **Literature.** Bolte, Le, Pauwels and Silveti-Falls (*Nonsmooth implicit differentiation for machine-learning and
+  optimization*, NeurIPS 2021, arXiv:2106.04350v2, Section 3) noted before us that the theorem uses the Clarke
+  Jacobian formally as a classical Jacobian, and justify the formula with conservative Jacobians (their Proposition
+  3), for a path differentiable activation. The inclusion for the generalized Jacobian and the examples are what is
+  added here.
+
+  **Lean:**
+  [`hasFDerivAt_of_eventually_isFixedPt_layer`](ConvexAnalysis/EquilibriumNetwork.lean#ConvexAnalysis.hasFDerivAt_of_eventually_isFixedPt_layer),
   [`clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.clarkeJacobian_subset_convexHull_of_eventually_isFixedPt_layer),
   [`isFixedPt_layer_relu_and_not_differentiableAt`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.isFixedPt_layer_relu_and_not_differentiableAt),
   [`EquilibriumKink.clarkeJacobian_equilibrium_ssubset`](ConvexAnalysis/ConservativeJacobian.lean#ConvexAnalysis.EquilibriumKink.clarkeJacobian_equilibrium_ssubset).

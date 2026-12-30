@@ -1,5 +1,8 @@
 # Build and checks
 
+What these checks mean for a reader, and what they do not show, is summed up on the website under
+[Trust](https://formalconvexity.dev/trust.html).
+
 ## Build
 
 Toolchain and Mathlib follow Mathlib master. The exact commit is pinned in `lake-manifest.json`.
@@ -25,18 +28,17 @@ CI runs all of them on every push.
 - **Names in docstrings.** `verify/check_site.sh` compares every name `ConvexAnalysis.…` in backticks in a library file with
   the public declarations and the modules of the compiled library, so that a renamed lemma leaves no dead name behind.
   Names without the prefix `ConvexAnalysis` are not checked.
-- **Other checkers.** `verify/con-leche.sh` re-checks the library and everything it imports (about 490,000
-  declarations) with [con-leche](https://github.com/leanprover/con-leche), an external checker of the Lean FRO whose
+- **Other checkers.** `verify/con-leche.sh` re-checks the library and everything it imports with [con-leche](https://github.com/leanprover/con-leche), an external checker of the Lean FRO whose
   consistency is proved in Lean: it accepts no file with a proof of `False` and only the three standard axioms. The
   declarations reach it through `lean4export`, since its `.olean` reader does not yet read the format of this toolchain.
   The website build also re-checks everything with [Tenet](https://github.com/keithadler/tenet), another independent
-  kernel.
+  kernel. The two group declarations differently, so the counts in their logs do not agree.
 - **Vacuous statements.** The kernel does not check whether a statement says something: a theorem whose hypotheses can
   never hold together is proved vacuously. `verify/Vacuity.lean` tries, with bounded automation (for theorems
   `contradiction`, `linarith`, `nlinarith`, `omega`, `simp_all`, `positivity`, `aesop`; for definitions `simp_all`,
   `linarith`, `constructor`, `cases`, `aesop`), to derive `False` from the hypotheses of every theorem, and to prove or
-  refute every `Prop`-valued definition for all arguments. After M21 (2026-12-26) it scanned 8,550 theorems, 210 predicates
-  and 92 set-valued definitions without a hit; the log of every CI run has the current numbers. This is a
+  refute every `Prop`-valued definition for all arguments. The log of every CI run has the numbers of theorems,
+  predicates and set-valued definitions that it scanned. This is a
   heuristic: automation cannot prove that hypotheses are consistent.
 - **Concrete data.** `verify/NonVacuity.lean` shows for at least one main theorem of each file that its hypotheses can
   hold (several hundred examples): it applies the theorems to concrete data (`x²` with step sizes at the edge of the
@@ -64,6 +66,7 @@ written. To build it locally:
 (cd docbuild && lake build ConvexAnalysis:docs)              # API docs in docbuild/.lake/build/doc
 lake env lean tools/Docstrings.lean > docstrings.json        # the docstrings, for the index
 pip install markdown latex2mathml pygments                   # the versions are pinned in .github/workflows/docs.yml
+python3 site/fetch_vendor.py                                 # fonts and MathJax for the API docs
 python3 site/build.py _site --docstrings docstrings.json --api-docs docbuild/.lake/build/doc
 python3 site/check_links.py --site _site
 python3 -m http.server -d _site
@@ -73,6 +76,12 @@ python3 -m http.server -d _site
 the root, run `MATHLIB_NO_CACHE_ON_UPDATE=1 lake update doc-gen4` in `docbuild`. Docstrings follow Mathlib's
 [documentation style](https://leanprover-community.github.io/contribute/doc.html). Every cited work has an entry
 in `docs/references.bib`; a citation `[BC, Theorem 5.5][BC]` (or a bare `[BC]`) links to it on the references page.
+
+The website loads nothing from other servers. `site/api_docs.py` changes doc-gen4's pages for this: MathJax and the
+fonts of the API documentation are downloaded by `site/fetch_vendor.py` at fixed versions with checked SHA-256, and the
+build fails if a page or stylesheet still loads a script, style or font from another server. It also adds the links from
+the API documentation to the website and to the declaration map. `site/search.py` makes the index of the search page;
+`site/test_search.js` checks its ranking.
 
 `site/book_index.py` makes the index from the citations in the docstrings; its header says how it reads them, and
 `site/test_book_index.py` checks it on known pairs, requires a minimum size, and fails if an entry of `FINDINGS.md` has no
